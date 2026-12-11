@@ -275,7 +275,10 @@ describe('personal y contactos', () => {
     for (let d = 0; d < 20; d++) {
       sim.run(TICKS_PER_DAY);
       const json = JSON.stringify(sim.getView());
-      expect(json).not.toMatch(/hands|acquisition|"infection"|strain|surfaces|sinks/);
+      // "reason":"infection" (motivo de un cultivo clínico) sí es observable; el evento real de infección no.
+      expect(json).not.toMatch(
+        /"hands"|"type":"acquisition"|"type":"infection"|strain|surfaces|sinks|carriage/,
+      );
     }
   });
 });

@@ -108,6 +108,38 @@ export interface PathogenDef {
     /** Probabilidad diaria de perder la colonización espontáneamente. */
     clearancePerDay: number;
   };
+  lab: LabDef;
+}
+
+/** Intervalo uniforme en horas. */
+export interface HoursRange {
+  min: number;
+  max: number;
+}
+
+export interface LabDef {
+  clinical: {
+    /** Probabilidad de que una infección clínica lleve a pedir un cultivo. */
+    requestProbOnInfection: number;
+    /** Tiempo entre el inicio de la infección y la toma de la muestra. */
+    collectionDelay: HoursRange;
+    turnaround: HoursRange;
+    /** Sensibilidad del cultivo clínico en un paciente infectado. */
+    sensitivity: number;
+    /** Cultivos clínicos por otros motivos (fiebre, control...), por paciente y día. */
+    backgroundPerPatientDay: number;
+    /** Sensibilidad de esos cultivos para detectar a un paciente solo colonizado. */
+    backgroundSensitivityColonized: number;
+  };
+  screening: {
+    site: 'rectal' | 'nasal';
+    turnaround: HoursRange;
+    sensitivity: { colonized: number; infected: number };
+    specificity: number;
+  };
+  typing: {
+    turnaround: HoursRange;
+  };
 }
 
 export type StaffRole = 'nurse' | 'doctor' | 'aux' | 'cleaner';
@@ -251,7 +283,106 @@ export interface DepartedPatient {
   carriage: Record<PathogenId, PathogenStatus>;
 }
 
-export type Action = { type: 'setAdmissionsOpen'; open: boolean };
+// ─── Laboratorio y estado conocido ────────────────────────────────────────────
+
+export type SampleKind = 'clinical' | 'screening';
+export type SampleReason = 'infection' | 'background' | 'admission' | 'weekly' | 'point' | 'manual';
+
+/** Petición de muestra pendiente de tomar. */
+export interface LabOrder {
+  patientId: PatientId;
+  kind: SampleKind;
+  reason: SampleReason;
+  dueTick: number;
+  site: InfectionSite | 'rectal' | 'nasal';
+}
+
+/** Muestra tomada y en proceso. Los campos de resultado ya están decididos (verdad) pero no se ven. */
+export interface LabSample {
+  id: string;
+  patientId: PatientId;
+  bedId: BedId;
+  kind: SampleKind;
+  reason: SampleReason;
+  site: InfectionSite | 'rectal' | 'nasal';
+  takenTick: number;
+  resultTick: number;
+  /** Resultado por microorganismo: cepa aislada (o "fp" si es un falso positivo), null si negativo. */
+  outcome: Record<PathogenId, string | null>;
+}
+
+/** Resultado entregado: esto sí lo ve el jugador (salvo la cepa, que solo revela el tipado). */
+export interface LabResult {
+  sampleId: string;
+  patientId: PatientId;
+  bedId: BedId;
+  kind: SampleKind;
+  reason: SampleReason;
+  site: InfectionSite | 'rectal' | 'nasal';
+  takenTick: number;
+  resultTick: number;
+  pathogen: PathogenId;
+  positive: boolean;
+  /** Id del aislado (para pedir tipado) si es positivo. */
+  isolateId: string | null;
+}
+
+export interface Isolate {
+  id: string;
+  pathogen: PathogenId;
+  patientId: PatientId;
+  takenTick: number;
+  /** Verdad: cepa real (null si es un falso positivo). Nunca va a la vista. */
+  strainId: string | null;
+}
+
+export interface TypingRequest {
+  id: string;
+  isolateIds: string[];
+  requestedTick: number;
+  resultTick: number;
+}
+
+export interface TypingResult {
+  id: string;
+  isolateIds: string[];
+  requestedTick: number;
+  resultTick: number;
+  /** Etiqueta de clon por aislado: mismos clones comparten etiqueta ("A", "B"...). */
+  clusters: Record<string, string>;
+}
+
+/** Lo que el equipo de PCI sabe de un paciente para un microorganismo. */
+export type KnownCarriage = 'unknown' | 'negative' | 'colonized' | 'infected';
+
+export interface KnownPatient {
+  status: Record<PathogenId, KnownCarriage>;
+  /** Último tick con resultado de laboratorio, por microorganismo. */
+  lastResultTick: Record<PathogenId, number | null>;
+}
+
+export interface LabState {
+  orders: LabOrder[];
+  samples: LabSample[];
+  results: LabResult[];
+  isolates: Record<string, Isolate>;
+  typingPending: TypingRequest[];
+  typingResults: TypingResult[];
+  screening: { onAdmission: boolean; weekly: boolean };
+  /** Estado conocido de todos los pacientes que han pasado por la unidad (incluidos los que se fueron). */
+  known: Record<PatientId, KnownPatient>;
+  nextSampleId: number;
+  nextTypingId: number;
+}
+
+export type Action =
+  | { type: 'setAdmissionsOpen'; open: boolean }
+  | { type: 'setAdmissionScreening'; enabled: boolean }
+  | { type: 'setWeeklyScreening'; enabled: boolean }
+  /** Búsqueda activa puntual: cribado de todos los pacientes presentes. */
+  | { type: 'pointPrevalenceScreening' }
+  | { type: 'screenPatient'; patientId: PatientId }
+  | { type: 'requestTyping'; isolateIds: string[] };
 
 export interface LoggedAction {
   tick: number;
@@ -268,6 +399,10 @@ export type SimEvent =
   | { type: 'contact'; tick: number; staffId: StaffId; bedId: BedId; order: number }
   | { type: 'handHygiene'; tick: number; staffId: StaffId; bedId: BedId; moment: 'before' | 'after' }
   | { type: 'cleaning'; tick: number; bedId: BedId; kind: 'routine' | 'terminal' }
+  | { type: 'sampleTaken'; tick: number; sampleId: string; patientId: PatientId; kind: SampleKind }
+  | { type: 'labResult'; tick: number; result: LabResult }
+  | { type: 'typingResult'; tick: number; result: TypingResult }
+  | { type: 'actionRejected'; tick: number; action: Action; reason: string }
   // Solo verdad (nunca llegan a la vista):
   | {
       type: 'acquisition';
@@ -296,6 +431,7 @@ export interface SimStats {
   /** Oportunidades de higiene de manos y acciones realizadas (antes + después). */
   hygieneOpportunities: number;
   hygieneActions: number;
+  samples: { clinical: number; screening: number };
 }
 
 export interface SimState {
@@ -314,6 +450,7 @@ export interface SimState {
   activeShift: number;
   environment: EnvironmentState;
   modifiers: Modifiers;
+  lab: LabState;
   pendingActions: Action[];
   actionLog: LoggedAction[];
   /** Eventos del último tick (la vista filtra los que no son observables). */

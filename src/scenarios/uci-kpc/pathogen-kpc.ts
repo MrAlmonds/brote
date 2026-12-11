@@ -52,4 +52,27 @@ export const kpc: PathogenDef = {
     extraLos: { medianDays: 7, sigma: 0.6 }, // REF_TODO: valor orientativo, verificar (prolongación de estancia)
     clearancePerDay: 0.003, // REF_TODO: valor orientativo, verificar (pérdida espontánea de la colonización)
   },
+
+  lab: {
+    clinical: {
+      requestProbOnInfection: 0.85, // REF_TODO: valor orientativo, verificar
+      collectionDelay: { min: 0, max: 12 }, // horas. REF_TODO: valor orientativo, verificar
+      turnaround: { min: 48, max: 72 }, // horas (SPEC §3.4)
+      sensitivity: 0.9, // REF_TODO: valor orientativo, verificar
+      backgroundPerPatientDay: 0.08, // REF_TODO: valor orientativo, verificar (cultivos por otros motivos)
+      backgroundSensitivityColonized: 0.25, // REF_TODO: valor orientativo, verificar
+    },
+    screening: {
+      site: 'rectal', // frotis rectal para enterobacterias
+      turnaround: { min: 24, max: 48 }, // horas. REF_TODO: valor orientativo, verificar (cultivo en medio cromogénico)
+      sensitivity: {
+        colonized: 0.8, // REF_TODO: valor orientativo, verificar
+        infected: 0.9, // REF_TODO: valor orientativo, verificar
+      },
+      specificity: 0.995, // REF_TODO: valor orientativo, verificar
+    },
+    typing: {
+      turnaround: { min: 5 * 24, max: 10 * 24 }, // horas. REF_TODO: valor orientativo, verificar
+    },
+  },
 };

@@ -3,7 +3,10 @@
 // Contrato:
 //   - step() avanza 1 tick (1 hora). Orden dentro del tick:
 //       acciones pendientes → altas (y limpieza terminal) → llegadas → relevo de turno
-//       → contactos y transmisión por manos → entorno y desagües → evolución clínica → contadores.
+//       → contactos y transmisión por manos → entorno y desagües → evolución clínica
+//       → laboratorio (peticiones, tomas, resultados, tipado) → contadores.
+//   - Una acción inválida (p. ej. tipar un aislado que no existe) se registra igualmente y genera
+//     un evento actionRejected, para que el replay sea idéntico.
 //   - dispatch(action) encola la acción; se aplica al principio del siguiente step() y queda en actionLog
 //     con el tick en que se aplicó. replay(semilla, actionLog) reproduce la partida exacta.
 //   - getView() devuelve SOLO lo observable por el jugador. getTruth() expone el estado real
@@ -12,6 +15,16 @@
 import { admit, createPatient, freeBeds, release } from './agents/patients';
 import { createRoster, generateContacts, shiftAt, startShift } from './agents/staff';
 import { hashState } from './hash';
+import {
+  applyLabAction,
+  collectSamples,
+  createLabState,
+  deliverResults,
+  deliverTyping,
+  orderScreening,
+  registerKnown,
+  scheduleOrders,
+} from './lab';
 import { parseMap, type ParsedMap } from './map';
 import { dailyClinicalUpdate, progressionHour } from './progression';
 import { RngStreams } from './rng';
@@ -60,6 +73,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       sinks: Object.fromEntries(map.rooms.filter((r) => r.sinks.length > 0).map((r) => [r.id, clean()])),
     },
     modifiers: { hygieneBoost: 0, ppeBoost: 0, cleaning: 'routine', fatigue: INITIAL_FATIGUE },
+    lab: createLabState(),
     pendingActions: [],
     actionLog: [],
     events: [],
@@ -77,15 +91,25 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       contacts: 0,
       hygieneOpportunities: 0,
       hygieneActions: 0,
+      samples: { clinical: 0, screening: 0 },
     },
   };
 }
 
-function applyAction(state: SimState, action: Action): void {
+/** Aplica una acción. Devuelve el motivo de rechazo o null si se aplicó. */
+function applyAction(
+  state: SimState,
+  scenario: ScenarioDef,
+  action: Action,
+  streams: RngStreams,
+  tick: number,
+): string | null {
   switch (action.type) {
     case 'setAdmissionsOpen':
       state.admissionsOpen = action.open;
-      break;
+      return null;
+    default:
+      return applyLabAction(state, scenario, action, streams.stream('labActions'), tick);
   }
 }
 
@@ -118,6 +142,7 @@ export function createSim(scenario: ScenarioDef, seed: number): Sim {
       );
       admit(state, patient);
       countImports(state, patient);
+      registerKnown(state, scenario, patient.id);
       state.stats.initialCensus++;
     }
   }
@@ -131,9 +156,13 @@ export function createSim(scenario: ScenarioDef, seed: number): Sim {
 
     // 1. Acciones del jugador.
     for (const action of state.pendingActions) {
-      applyAction(state, action);
+      const rejected = applyAction(state, scenario, action, streams, tick);
       state.actionLog.push({ tick, action });
-      events.push({ type: 'action', tick, action });
+      events.push(
+        rejected
+          ? { type: 'actionRejected', tick, action, reason: rejected }
+          : { type: 'action', tick, action },
+      );
     }
     state.pendingActions = [];
 
@@ -177,8 +206,10 @@ export function createSim(scenario: ScenarioDef, seed: number): Sim {
         const patient = createPatient(scenario, streams, { arrivalIndex, service: svc }, bedId, tick);
         admit(state, patient);
         countImports(state, patient);
+        registerKnown(state, scenario, patient.id);
         state.stats.admitted++;
         events.push({ type: 'admission', tick, patientId: patient.id, bedId });
+        if (state.lab.screening.onAdmission) orderScreening(state, scenario, patient, 'admission', tick);
       }
     }
 
@@ -200,7 +231,14 @@ export function createSim(scenario: ScenarioDef, seed: number): Sim {
     progressionHour(state, scenario, streams, tick, events);
     if (hour === 0 && tick > 0) dailyClinicalUpdate(state, scenario, streams, tick);
 
-    // 8. Contadores.
+    // 8. Laboratorio: peticiones, tomas, resultados y tipado.
+    const labRng = streams.stream('lab');
+    scheduleOrders(state, scenario, labRng, tick, hour, events);
+    collectSamples(state, scenario, labRng, tick, events);
+    deliverResults(state, scenario, tick, events);
+    deliverTyping(state, tick, events);
+
+    // 9. Contadores.
     state.stats.patientTicks += Object.keys(state.patients).length;
     state.events = events;
     state.tick = tick + 1;

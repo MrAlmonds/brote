@@ -1,9 +1,24 @@
 // Vista observable: lo ÚNICO que reciben la interfaz y el render.
-// Aquí no aparece el estado real de colonización/infección: eso llega por el laboratorio (H3).
+// No aparece el estado real de colonización/infección, ni las cepas, ni las manos:
+// solo lo que el laboratorio ha informado (estado conocido) y lo que se ve en planta.
 
 import type { ParsedMap } from './map';
 import { dayOf, hourOf, TICKS_PER_DAY } from './time';
-import type { Action, BedId, PatientId, RoomId, SimEvent, SimState, StaffId, StaffRole } from './types';
+import type {
+  Action,
+  BedId,
+  KnownCarriage,
+  LabResult,
+  PathogenId,
+  PatientId,
+  RoomId,
+  SampleKind,
+  SimEvent,
+  SimState,
+  StaffId,
+  StaffRole,
+  TypingResult,
+} from './types';
 
 export interface PatientView {
   id: PatientId;
@@ -14,6 +29,11 @@ export interface PatientView {
   abx: { active: boolean; broad: boolean; days: number };
   transferIn: boolean;
   precautions: { contact: boolean };
+  /** Estado conocido por microorganismo (lo que dice el laboratorio). */
+  known: Record<PathogenId, KnownCarriage>;
+  lastResultTick: Record<PathogenId, number | null>;
+  /** Muestras tomadas cuyo resultado aún no ha llegado. */
+  pendingSamples: number;
 }
 
 export interface BedView {
@@ -30,16 +50,38 @@ export type ObservableEvent =
   | { type: 'diverted'; tick: number; reason: 'closed' | 'full' }
   | { type: 'discharge' | 'death'; tick: number; patientId: PatientId; bedId: BedId }
   | { type: 'action'; tick: number; action: Action }
+  | { type: 'actionRejected'; tick: number; action: Action; reason: string }
   | { type: 'shiftChange'; tick: number; shift: number }
   // Movimiento visible del personal (para la animación). El estado de las manos NO se expone.
   | { type: 'contact'; tick: number; staffId: StaffId; bedId: BedId; order: number }
   | { type: 'handHygiene'; tick: number; staffId: StaffId; bedId: BedId; moment: 'before' | 'after' }
-  | { type: 'cleaning'; tick: number; bedId: BedId; kind: 'routine' | 'terminal' };
+  | { type: 'cleaning'; tick: number; bedId: BedId; kind: 'routine' | 'terminal' }
+  | { type: 'sampleTaken'; tick: number; sampleId: string; patientId: PatientId; kind: SampleKind }
+  | { type: 'labResult'; tick: number; result: LabResult }
+  | { type: 'typingResult'; tick: number; result: TypingResult };
 
 export interface StaffView {
   id: StaffId;
   role: StaffRole;
   assignedBeds: BedId[];
+}
+
+export interface IsolateView {
+  id: string;
+  pathogen: PathogenId;
+  patientId: PatientId;
+  takenTick: number;
+}
+
+export interface LabView {
+  results: LabResult[];
+  isolates: IsolateView[];
+  typingResults: TypingResult[];
+  typingPending: { id: string; isolateIds: string[]; requestedTick: number }[];
+  screening: { onAdmission: boolean; weekly: boolean };
+  pendingSamples: number;
+  /** Estado conocido de todos los pacientes (también los ya dados de alta). */
+  known: Record<PatientId, Record<PathogenId, KnownCarriage>>;
 }
 
 export interface SimView {
@@ -57,6 +99,7 @@ export interface SimView {
   /** Personal de turno. */
   staff: StaffView[];
   activeShift: number;
+  lab: LabView;
   events: ObservableEvent[];
 }
 
@@ -74,8 +117,13 @@ function observable(e: SimEvent): ObservableEvent | null {
 }
 
 export function buildView(state: SimState, _map: ParsedMap): SimView {
+  const pendingByPatient = new Map<PatientId, number>();
+  for (const s of state.lab.samples)
+    pendingByPatient.set(s.patientId, (pendingByPatient.get(s.patientId) ?? 0) + 1);
+
   const beds: BedView[] = state.beds.map((b) => {
     const p = b.patientId ? state.patients[b.patientId] : undefined;
+    const known = p ? state.lab.known[p.id] : undefined;
     return {
       id: b.id,
       roomId: b.roomId,
@@ -92,6 +140,9 @@ export function buildView(state: SimState, _map: ParsedMap): SimView {
             abx: { ...p.abx },
             transferIn: p.transferIn,
             precautions: { ...p.precautions },
+            known: { ...(known?.status ?? {}) },
+            lastResultTick: { ...(known?.lastResultTick ?? {}) },
+            pendingSamples: pendingByPatient.get(p.id) ?? 0,
           }
         : null,
     };
@@ -101,6 +152,26 @@ export function buildView(state: SimState, _map: ParsedMap): SimView {
   const staff: StaffView[] = state.staff
     .filter((s) => s.onDuty)
     .map((s) => ({ id: s.id, role: s.role, assignedBeds: [...s.assignedBeds] }));
+
+  const lab: LabView = {
+    results: structuredClone(state.lab.results),
+    // Sin la cepa: solo el tipado revela si dos aislados son del mismo clon.
+    isolates: Object.values(state.lab.isolates).map(({ id, pathogen, patientId, takenTick }) => ({
+      id,
+      pathogen,
+      patientId,
+      takenTick,
+    })),
+    typingResults: structuredClone(state.lab.typingResults),
+    typingPending: state.lab.typingPending.map(({ id, isolateIds, requestedTick }) => ({
+      id,
+      isolateIds: [...isolateIds],
+      requestedTick,
+    })),
+    screening: { ...state.lab.screening },
+    pendingSamples: state.lab.samples.length,
+    known: Object.fromEntries(Object.entries(state.lab.known).map(([id, k]) => [id, { ...k.status }])),
+  };
 
   const { arrivals, admitted, diverted, discharged, died } = state.stats;
   return {
@@ -117,6 +188,7 @@ export function buildView(state: SimState, _map: ParsedMap): SimView {
     stats: { arrivals, admitted, diverted, discharged, died },
     staff,
     activeShift: state.activeShift,
+    lab,
     events,
   };
 }
