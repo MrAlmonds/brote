@@ -29,6 +29,7 @@ export function createRoster(scenario: ScenarioDef): Staff[] {
           onDuty: false,
           hands: Object.fromEntries(scenario.pathogens.map((p) => [p.id, null])),
           assignedBeds: [],
+          cohort: false,
         });
       }
     }
@@ -56,14 +57,36 @@ export function startShift(state: SimState, shift: number): void {
   assignBeds(state);
 }
 
-/** Reparto de camas entre las enfermeras de turno (por orden de cama, en bloques contiguos). */
+/** Camas de la cohorte (la sala abierta) cuando la cohorte está activa. */
+export function cohortBedIds(state: SimState): Set<BedId> {
+  return new Set(state.levers.cohort ? state.beds.filter((b) => b.roomKind === 'bay').map((b) => b.id) : []);
+}
+
+/**
+ * Reparto de camas entre las enfermeras de turno (por orden de cama, en bloques contiguos).
+ * Con cohorte, la primera enfermera y la primera auxiliar del turno se dedican solo a la cohorte.
+ */
 export function assignBeds(state: SimState): void {
-  const nurses = state.staff.filter((s) => s.onDuty && s.role === 'nurse');
+  const onDuty = state.staff.filter((s) => s.onDuty);
+  for (const s of state.staff) s.cohort = false;
+  const nurses = onDuty.filter((s) => s.role === 'nurse');
+  for (const n of nurses) n.assignedBeds = [];
   if (nurses.length === 0) return;
-  const beds = state.beds.map((b) => b.id);
-  const per = Math.ceil(beds.length / nurses.length);
-  nurses.forEach((n, i) => {
-    n.assignedBeds = beds.slice(i * per, (i + 1) * per);
+  const cohort = cohortBedIds(state);
+  let rest = state.beds.map((b) => b.id);
+  let general = nurses;
+  if (cohort.size > 0 && nurses.length > 1) {
+    const [cn, ...others] = nurses;
+    cn!.cohort = true;
+    cn!.assignedBeds = [...cohort];
+    const aux = onDuty.find((s) => s.role === 'aux');
+    if (aux && onDuty.filter((s) => s.role === 'aux').length > 1) aux.cohort = true;
+    rest = rest.filter((b) => !cohort.has(b));
+    general = others;
+  }
+  const per = Math.ceil(rest.length / general.length);
+  general.forEach((n, i) => {
+    n.assignedBeds = rest.slice(i * per, (i + 1) * per);
   });
 }
 
@@ -85,6 +108,11 @@ export function generateContacts(state: SimState, scenario: ScenarioDef, hour: n
     aux: onDuty('aux'),
     doctor: onDuty('doctor'),
   };
+  const cohort = cohortBedIds(state);
+  const auxFor = (inCohort: boolean) => {
+    const pool = pools.aux.filter((s) => s.cohort === inCohort);
+    return pool.length > 0 ? pool : pools.aux;
+  };
   const nurseByBed = new Map<BedId, Staff>();
   for (const n of pools.nurse) for (const b of n.assignedBeds) nurseByBed.set(b, n);
 
@@ -105,7 +133,12 @@ export function generateContacts(state: SimState, scenario: ScenarioDef, hour: n
       if (role === 'doctor') rate *= round ? st.doctorRoundFactor : night ? 0.2 : 0.5;
       const n = rng.poisson(rate);
       for (let i = 0; i < n; i++) {
-        const who = role === 'nurse' ? (nurseByBed.get(bed.id) ?? rng.pick(pool)) : rng.pick(pool);
+        const who =
+          role === 'nurse'
+            ? (nurseByBed.get(bed.id) ?? rng.pick(pool))
+            : role === 'aux'
+              ? rng.pick(auxFor(cohort.has(bed.id)))
+              : rng.pick(pool);
         contacts.push({ staffId: who.id, bedId: bed.id });
       }
     }

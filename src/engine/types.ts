@@ -108,6 +108,8 @@ export interface PathogenDef {
     /** Probabilidad diaria de perder la colonización espontáneamente. */
     clearancePerDay: number;
   };
+  /** Descolonización dirigida: probabilidad de éxito por tratamiento y retraso hasta el efecto. */
+  decolonization: { successProb: number; delayDays: number };
   lab: LabDef;
 }
 
@@ -215,6 +217,138 @@ export interface SurveillanceDef {
   defaultAlertRule: AlertRule;
 }
 
+// ─── Palancas, medidores, eventos y puntuación (H5) ──────────────────────────
+
+export interface Cost {
+  euros: number;
+  hours: number;
+}
+
+/** Costes de las acciones. Son parámetros de diseño de juego (no epidemiológicos). */
+export interface EconomyDef {
+  /** € que llegan al inicio de cada mes de juego (28 días). */
+  monthlyBudget: number;
+  /** Horas del equipo de PCI disponibles cada semana. */
+  weeklyPciHours: number;
+  costs: {
+    hygieneCampaign: Cost;
+    auditPerWeek: Cost;
+    contactPrecautionsPerPatientDay: Cost;
+    isolationPerPatientDay: Cost;
+    movePatient: Cost;
+    cohortPerDay: Cost;
+    screeningSample: Cost;
+    pointPrevalence: Cost;
+    reinforcedCleaningPerDay: Cost;
+    terminalCleaning: Cost;
+    uvDisinfection: Cost;
+    drainDisinfection: Cost;
+    stewardshipPerWeek: Cost;
+    bundlePerWeek: Cost;
+    typingPerIsolate: Cost;
+    investigation: Cost;
+    investigationPerWeek: Cost;
+    communication: Cost;
+    decolonization: Cost;
+  };
+}
+
+export type BundleId = 'cvc' | 'urinary' | 'mv' | 'ssi';
+
+/** Efecto de las intervenciones sobre el modelo. */
+export interface InterventionsDef {
+  campaign: {
+    /** Suma al cumplimiento de higiene de manos en el pico. */
+    boost: number;
+    delayDays: number;
+    halfLifeDays: number;
+    /** Una campaña repetida dentro de esta ventana rinde menos ("fatiga de campañas"). */
+    repeatWindowDays: number;
+    repeatFactor: number;
+  };
+  audit: { boost: number; rampDays: number; halfLifeAfterStopDays: number };
+  /** Suma al cumplimiento al atender a un paciente aislado en habitación individual. */
+  isolationHygieneBoost: number;
+  /** Efecto de la atención que genera una investigación de brote abierta. */
+  investigationBoost: number;
+  stewardship: { delayDays: number; deescalationPerDay: number };
+  bundles: Record<BundleId, { delayDays: number; riskReduction: number; removalMultiplier: number }>;
+  /** Fracción del nivel del desagüe eliminada por una desinfección (la biopelícula vuelve). */
+  drainDisinfectionEfficacy: number;
+  /** Caída del cumplimiento mientras falta solución hidroalcohólica (solo agua y jabón). */
+  stockoutCompliancePenalty: number;
+}
+
+export interface MetersDef {
+  initial: { trust: number; morale: number; reputation: number };
+  morale: {
+    baseline: number;
+    /** Fracción de la distancia a la basal que se recupera cada día. */
+    recoveryPerDay: number;
+    perPrecautionPatientDay: number;
+    cohortPerDay: number;
+    auditPerDay: number;
+    stewardshipPerDay: number;
+    campaignRepeat: number;
+    /** Por cada paciente por enfermera por encima de la referencia, al día. */
+    workloadPerDay: number;
+  };
+  trust: {
+    /** Pérdida de confianza por cada 1.000 € gastados. */
+    perThousandEuros: number;
+    closedAdmissionsPerDay: number;
+    blockedBedPerDay: number;
+    negativeBudgetPerDay: number;
+    /** Ganancia semanal si la semana cierra sin alerta. */
+    quietWeek: number;
+    alertWeek: number;
+  };
+  /** Probabilidad diaria de filtración a la prensa por infección real reciente y por muerte atribuible reciente. */
+  leak: { perRecentInfection: number; perRecentDeath: number; windowDays: number };
+}
+
+export type EventId =
+  | 'kpcTransfer'
+  | 'externalAudit'
+  | 'fluWave'
+  | 'rubStockout'
+  | 'journalist'
+  | 'newResident'
+  | 'surgicalPressure'
+  | 'prevalenceSurvey';
+
+export type EventTrigger =
+  /** Ocurre una vez, en un día sorteado dentro de la ventana. */
+  | { kind: 'scripted'; fromDay: number; toDay: number }
+  /** Puede ocurrir cada día de la ventana con esa probabilidad (como máximo `maxTimes`). */
+  | { kind: 'random'; fromDay: number; toDay: number; perDay: number; maxTimes: number }
+  /** Lo dispara el motor (p. ej. la filtración a la prensa). */
+  | { kind: 'conditional'; fromDay: number; toDay: number; maxTimes: number };
+
+export interface ScenarioEventDef {
+  id: EventId;
+  trigger: EventTrigger;
+}
+
+export interface ScoringDef {
+  base: number;
+  perAvoidedAcquisition: number;
+  perAvoidedInfection: number;
+  perAttributableDeath: number;
+  perThousandEuros: number;
+  perLostBedDay: number;
+  perTrustPoint: number;
+  perMoralePoint: number;
+}
+
+export type ObjectiveDef =
+  /** Colonizaciones adquiridas reales ≤ maxRatio × las del contrafactual (o ≤ minAbsolute). */
+  | { id: 'controlTransmission'; maxRatio: number; minAbsolute: number }
+  /** Primer caso del brote (la cepa del traslado o un adquirido) detectado antes de este día. */
+  | { id: 'earlyDetection'; byDay: number }
+  /** Sin cerrar ingresos en toda la partida. */
+  | { id: 'noClosure' };
+
 export interface ScenarioDef {
   id: string;
   durationDays: number;
@@ -223,6 +357,12 @@ export interface ScenarioDef {
   pathogens: readonly PathogenDef[];
   staffing: StaffingDef;
   surveillance: SurveillanceDef;
+  economy: EconomyDef;
+  interventions: InterventionsDef;
+  meters: MetersDef;
+  events: readonly ScenarioEventDef[];
+  scoring: ScoringDef;
+  objectives: readonly ObjectiveDef[];
   /** Fracción de camas ocupadas al empezar. */
   initialOccupancy: number;
 }
@@ -261,13 +401,15 @@ export interface Patient {
   surgical: boolean;
   abx: { active: boolean; broad: boolean; days: number };
   transferIn: boolean;
-  precautions: { contact: boolean };
+  /** Precauciones de contacto y aislamiento en habitación individual (el aislamiento implica precauciones). */
+  precautions: { contact: boolean; isolation: boolean };
   carriage: Record<PathogenId, PathogenStatus>;
 }
 
 export interface Bed {
   id: BedId;
   roomId: RoomId;
+  roomKind: RoomKind;
   x: number;
   y: number;
   open: boolean;
@@ -284,6 +426,8 @@ export interface Staff {
   hands: Record<PathogenId, string | null>;
   /** Camas asignadas (enfermería). */
   assignedBeds: BedId[];
+  /** Personal dedicado a la cohorte (solo atiende a pacientes de la cohorte). */
+  cohort: boolean;
 }
 
 export interface Contamination {
@@ -297,15 +441,117 @@ export interface EnvironmentState {
   sinks: Record<RoomId, Record<PathogenId, Contamination>>;
 }
 
-/** Modificadores que cambian las acciones del jugador y los medidores (H5). */
+/** Modificadores derivados de las palancas, los eventos y los medidores (se recalculan cada hora). */
 export interface Modifiers {
   /** Suma absoluta al cumplimiento de higiene de manos (campañas, auditorías). */
   hygieneBoost: number;
+  /** Suma por estamento (p. ej. el residente nuevo baja la de medicina). */
+  roleHygiene: Record<ClinicalRole, number>;
   /** Suma absoluta al cumplimiento de guantes y bata. */
   ppeBoost: number;
   cleaning: 'routine' | 'reinforced';
-  /** Fatiga del personal (0–100). */
+  /** Fatiga del personal (0–100) = 100 − moral. */
   fatigue: number;
+  /** Hay solución hidroalcohólica (si no, solo agua y jabón). */
+  rubAvailable: boolean;
+  /** Multiplicadores de riesgo relativo de los dispositivos por los bundles (1 = sin efecto). */
+  bundleRisk: Record<BundleId, number>;
+  bundleRemoval: Record<'cvc' | 'urinary' | 'mv', number>;
+  stewardship: boolean;
+}
+
+/** Efecto temporal de un evento. */
+export interface TempEffect {
+  kind: 'hygiene' | 'roleHygiene' | 'stockout' | 'extraArrivals' | 'morale';
+  role?: ClinicalRole;
+  /** Suma (higiene, moral por día) o llegadas extra por día. */
+  amount: number;
+  untilTick: number;
+  source: EventId;
+}
+
+export interface Meters {
+  /** € disponibles. */
+  budget: number;
+  /** Horas del equipo de PCI que quedan esta semana. */
+  pciHours: number;
+  trust: number;
+  morale: number;
+  reputation: number;
+  operativeBeds: number;
+}
+
+export interface LeverState {
+  /** Ticks de inicio de cada campaña de higiene de manos. */
+  campaigns: { tick: number; strength: number }[];
+  audit: { active: boolean; since: number | null; stopped: number | null };
+  reinforcedCleaning: boolean;
+  cohort: boolean;
+  stewardship: { active: boolean; since: number | null };
+  bundles: Record<BundleId, { active: boolean; since: number | null }>;
+  investigationTick: number | null;
+  communications: { management: number | null; publicHealth: number | null };
+  decolonizations: { patientId: PatientId; pathogen: PathogenId; dueTick: number; treatment: number }[];
+  everClosed: boolean;
+}
+
+export interface Dialog {
+  id: string;
+  eventId: EventId;
+  openedTick: number;
+  /** Si nadie decide antes, se aplica la opción por defecto. */
+  expiresTick: number;
+  options: string[];
+  defaultOption: string;
+  /** Datos del evento para el texto del diálogo (cifras, ids...). */
+  data: Record<string, number | string>;
+}
+
+export interface ResolvedDialog extends Dialog {
+  option: string;
+  resolvedTick: number;
+  auto: boolean;
+}
+
+export interface DialogState {
+  open: Dialog[];
+  resolved: ResolvedDialog[];
+  /** Veces que ha ocurrido cada evento. */
+  count: Partial<Record<EventId, number>>;
+  /** Día sorteado de los eventos guionizados. */
+  scriptedDay: Partial<Record<EventId, number>>;
+  effects: TempEffect[];
+  /** Traslados aceptados esperando cama. */
+  pendingTransfers: { arrivalIndex: number; precautions: boolean; sinceTick: number }[];
+  /** Pacientes extra llegados por eventos (gripe, cirugía): numeración propia. */
+  extraArrivalCount: number;
+  nextId: number;
+  /** Penalización de reputación diferida (negar un brote real sale caro cuando se sabe). */
+  deferredReputation: { tick: number; amount: number }[];
+}
+
+export interface DailyRecord {
+  day: number;
+  meters: Meters;
+  census: number;
+  knownPositive: number;
+  spent: number;
+}
+
+/** Solo verdad: para el debrief. */
+export interface TruthDailyRecord {
+  day: number;
+  colonized: number;
+  infected: number;
+  cumAcquired: number;
+  cumInfections: number;
+  cumAttributableDeaths: number;
+}
+
+export interface GameOutcome {
+  reason: 'completed' | 'fired';
+  cause: 'trust' | 'reputation' | null;
+  tick: number;
 }
 
 /** Resumen de un paciente que ya ha salido de la unidad (para el debrief y las estadísticas). */
@@ -421,7 +667,24 @@ export type Action =
   | { type: 'pointPrevalenceScreening' }
   | { type: 'screenPatient'; patientId: PatientId }
   | { type: 'requestTyping'; isolateIds: string[] }
-  | { type: 'setAlertRule'; rule: AlertRule };
+  | { type: 'setAlertRule'; rule: AlertRule }
+  // Palancas (SPEC §3.7):
+  | { type: 'hygieneCampaign' }
+  | { type: 'setAudit'; enabled: boolean }
+  | { type: 'setContactPrecautions'; patientId: PatientId; enabled: boolean }
+  | { type: 'setIsolation'; patientId: PatientId; enabled: boolean }
+  | { type: 'movePatient'; patientId: PatientId; bedId: BedId }
+  | { type: 'setCohort'; enabled: boolean }
+  | { type: 'setReinforcedCleaning'; enabled: boolean }
+  | { type: 'terminalClean'; bedId: BedId }
+  | { type: 'uvDisinfection'; roomId: RoomId }
+  | { type: 'drainDisinfection'; roomId: RoomId }
+  | { type: 'setStewardship'; enabled: boolean }
+  | { type: 'setBundle'; bundle: BundleId; enabled: boolean }
+  | { type: 'startInvestigation' }
+  | { type: 'communicate'; to: 'management' | 'publicHealth' }
+  | { type: 'decolonize'; patientId: PatientId }
+  | { type: 'resolveEvent'; dialogId: string; option: string };
 
 // ─── Vigilancia ───────────────────────────────────────────────────────────────
 
@@ -457,6 +720,8 @@ export interface SurveillanceState {
 export interface LoggedAction {
   tick: number;
   action: Action;
+  /** Motivo del rechazo, si la acción no se pudo aplicar (sin presupuesto, sin horas...). */
+  rejected?: string;
 }
 
 export type SimEvent =
@@ -468,12 +733,31 @@ export type SimEvent =
   | { type: 'shiftChange'; tick: number; shift: number }
   | { type: 'contact'; tick: number; staffId: StaffId; bedId: BedId; order: number }
   | { type: 'handHygiene'; tick: number; staffId: StaffId; bedId: BedId; moment: 'before' | 'after' }
-  | { type: 'cleaning'; tick: number; bedId: BedId; kind: 'routine' | 'terminal' }
+  | { type: 'cleaning'; tick: number; bedId: BedId; kind: 'routine' | 'terminal' | 'uv' | 'drain' }
   | { type: 'sampleTaken'; tick: number; sampleId: string; patientId: PatientId; kind: SampleKind }
   | { type: 'labResult'; tick: number; result: LabResult }
   | { type: 'typingResult'; tick: number; result: TypingResult }
   | { type: 'actionRejected'; tick: number; action: Action; reason: string }
   | { type: 'alert'; tick: number; alert: Alert }
+  | { type: 'dialogOpened'; tick: number; dialog: Dialog }
+  | {
+      type: 'dialogResolved';
+      tick: number;
+      dialogId: string;
+      eventId: EventId;
+      option: string;
+      auto: boolean;
+    }
+  /** Una palanca continua se suspende por falta de horas o de presupuesto. */
+  | { type: 'leverSuspended'; tick: number; lever: string; reason: 'noHours' | 'noBudget' }
+  | {
+      type: 'meterDelta';
+      tick: number;
+      meter: 'trust' | 'morale' | 'reputation';
+      amount: number;
+      source: string;
+    }
+  | { type: 'gameOver'; tick: number; cause: 'trust' | 'reputation' }
   // Solo verdad (nunca llegan a la vista):
   | {
       type: 'acquisition';
@@ -497,12 +781,18 @@ export interface SimStats {
   patientTicks: number;
   /** Colonizaciones por vía (incluye las importadas). */
   acquisitions: Record<AcquisitionRoute, number>;
+  /** Cepas que se han transmitido en la unidad (y la del traslado guionizado): adquisiciones por cepa. */
+  transmittedStrains: Record<string, number>;
   infections: number;
   contacts: number;
   /** Oportunidades de higiene de manos y acciones realizadas (antes + después). */
   hygieneOpportunities: number;
   hygieneActions: number;
   samples: { clinical: number; screening: number };
+  /** Camas-tick perdidas: libres pero no disponibles (ingresos cerrados o reservadas a la cohorte). */
+  lostBedTicks: number;
+  closedTicks: number;
+  decolonized: number;
 }
 
 export interface SimState {
@@ -523,6 +813,13 @@ export interface SimState {
   modifiers: Modifiers;
   lab: LabState;
   surveillance: SurveillanceState;
+  meters: Meters;
+  levers: LeverState;
+  dialogs: DialogState;
+  ledger: { spent: number; hoursUsed: number; byItem: Record<string, number> };
+  history: DailyRecord[];
+  truthHistory: TruthDailyRecord[];
+  outcome: GameOutcome | null;
   pendingActions: Action[];
   actionLog: LoggedAction[];
   /** Eventos del último tick (la vista filtra los que no son observables). */

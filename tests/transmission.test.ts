@@ -9,7 +9,8 @@ function withPathogen(
   patch: (p: PathogenDef) => PathogenDef,
   scenarioPatch: Partial<ScenarioDef> = {},
 ): ScenarioDef {
-  return { ...uciKpc, ...scenarioPatch, pathogens: [patch(structuredClone(base))] };
+  // Mecánica aislada: sin eventos (el traslado guionizado añadiría una cepa no importada).
+  return { ...uciKpc, events: [], ...scenarioPatch, pathogens: [patch(structuredClone(base))] };
 }
 
 function totalTransmitted(sim: Sim): number {

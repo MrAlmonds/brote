@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createSim, replay, TICKS_PER_DAY, type Sim } from '../src/engine';
 import { uciKpc } from '../src/scenarios';
 
+// Proceso de ingresos sin eventos (la gripe y los traslados añaden llegadas fuera del proceso de Poisson).
+const quiet = { ...uciKpc, events: [] };
+
 function runWithClosure(seed: number, fromDay: number, toDay: number): Sim {
   const sim = createSim(uciKpc, seed);
   while (sim.state.status === 'running') {
@@ -107,7 +110,7 @@ describe('conservación de pacientes', () => {
   });
 
   it('con ingresos cerrados todas las llegadas se desvían', () => {
-    const sim = createSim(uciKpc, 8);
+    const sim = createSim(quiet, 8);
     sim.dispatch({ type: 'setAdmissionsOpen', open: false });
     sim.run(20 * TICKS_PER_DAY);
     expect(sim.state.stats.admitted).toBe(0);
@@ -118,7 +121,7 @@ describe('conservación de pacientes', () => {
 describe('dinámica de ingresos (comprobación estadística)', () => {
   const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
   const runs = seeds.map((s) => {
-    const sim = createSim(uciKpc, s);
+    const sim = createSim(quiet, s);
     sim.runToEnd();
     return sim.state;
   });

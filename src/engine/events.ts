@@ -1,0 +1,339 @@
+// Eventos con diálogo (SPEC §3.8): guionizados, aleatorios y condicionales.
+//
+// - Cada día a las 9:00 se comprueba si se dispara algún evento. Los sorteos usan generadores derivados
+//   de (semilla, evento, día), así que un evento aleatorio ocurre el mismo día en la partida y en el
+//   contrafactual, decida lo que decida el jugador.
+// - Un evento abre un diálogo con 2–3 opciones. Si nadie decide en 48 h se aplica la opción por defecto
+//   (la que corresponde a "no intervenir"): el contrafactual sin acciones usa siempre esas.
+// - El texto vive en i18n (`events.<id>.*`); aquí solo hay ids, cifras y consecuencias.
+
+import { adjustMeter, admissionBeds, charge, canAfford, isCohortBed } from './levers';
+import { orderScreening } from './lab';
+import type { RngStreams } from './rng';
+import { dayOf, hourOf, TICKS_PER_DAY } from './time';
+import { handHygieneCompliance } from './transmission';
+import type { Dialog, EventId, ScenarioDef, SimEvent, SimState, TempEffect } from './types';
+
+export const EVENT_CHECK_HOUR = 9;
+export const LEAK_CHECK_HOUR = 12;
+export const DIALOG_TIMEOUT_TICKS = 48;
+/** Numeración de los pacientes que no llegan por el proceso normal (no altera la de los demás). */
+export const TRANSFER_INDEX_BASE = 900_000;
+export const EXTRA_INDEX_BASE = 800_000;
+
+interface Ctx {
+  state: SimState;
+  scenario: ScenarioDef;
+  tick: number;
+  events: SimEvent[];
+}
+
+interface EventSpec {
+  options: readonly string[];
+  defaultOption: string;
+  /** Se ejecuta al abrir el diálogo (p. ej. la rotura de stock ya está pasando). Devuelve datos para el texto. */
+  onOpen?(ctx: Ctx): Record<string, number | string>;
+  resolve(ctx: Ctx, option: string, dialog: Dialog): void;
+}
+
+const days = (n: number) => n * TICKS_PER_DAY;
+
+function addEffect(ctx: Ctx, e: Omit<TempEffect, 'source'>, source: EventId): void {
+  ctx.state.dialogs.effects.push({ ...e, source });
+}
+
+/** Paga horas si las hay; si no, devuelve false (la opción se queda en la alternativa barata). */
+function tryHours(ctx: Ctx, hours: number, item: string): boolean {
+  if (canAfford(ctx.state, { euros: 0, hours })) {
+    charge(ctx.state, ctx.scenario, { euros: 0, hours }, item);
+    return true;
+  }
+  return false;
+}
+
+/** Colonizaciones adquiridas reales en los últimos `d` días (verdad; para consecuencias "del mundo"). */
+function realAcquiredLastDays(state: SimState, d: number): number {
+  const h = state.truthHistory;
+  const now = h.at(-1)?.cumAcquired ?? 0;
+  const before = h.length > d ? h[h.length - 1 - d]!.cumAcquired : 0;
+  return now - before;
+}
+
+export const EVENT_SPECS: Record<EventId, EventSpec> = {
+  // Traslado desde un hospital con un brote de EPC: el paciente llega colonizado (verdad).
+  kpcTransfer: {
+    options: ['acceptPrecautions', 'acceptStandard', 'refuse'],
+    defaultOption: 'acceptStandard',
+    resolve(ctx, option) {
+      const d = ctx.state.dialogs;
+      if (option === 'refuse') {
+        adjustMeter(ctx.state, 'trust', -10, 'kpcTransfer', ctx.tick, ctx.events);
+        adjustMeter(ctx.state, 'reputation', -3, 'kpcTransfer', ctx.tick, ctx.events);
+        return;
+      }
+      d.pendingTransfers.push({
+        arrivalIndex: TRANSFER_INDEX_BASE + (d.count.kpcTransfer ?? 1),
+        precautions: option === 'acceptPrecautions',
+        sinceTick: ctx.tick,
+      });
+    },
+  },
+
+  // Auditoría externa de higiene de manos: el resultado depende del cumplimiento real del momento.
+  externalAudit: {
+    options: ['prepare', 'asUsual'],
+    defaultOption: 'asUsual',
+    resolve(ctx, option, dialog) {
+      let measured = 0;
+      for (const role of ['nurse', 'aux', 'doctor'] as const)
+        for (const m of ['before', 'after'] as const)
+          measured += handHygieneCompliance(ctx.state, ctx.scenario, role, m) / 6;
+      if (option === 'prepare' && tryHours(ctx, 8, 'externalAudit')) {
+        measured += 0.05;
+        addEffect(ctx, { kind: 'hygiene', amount: 0.05, untilTick: ctx.tick + days(7) }, 'externalAudit');
+      }
+      dialog.data.measured = Math.round(measured * 100);
+      const [trust, rep] = measured >= 0.6 ? [6, 3] : measured >= 0.45 ? [0, 0] : [-6, -2];
+      adjustMeter(ctx.state, 'trust', trust, 'externalAudit', ctx.tick, ctx.events);
+      adjustMeter(ctx.state, 'reputation', rep, 'externalAudit', ctx.tick, ctx.events);
+    },
+  },
+
+  // Corte de prevalencia regional: participar da un cribado puntual gratis.
+  prevalenceSurvey: {
+    options: ['participate', 'decline'],
+    defaultOption: 'decline',
+    resolve(ctx, option) {
+      if (option === 'participate' && tryHours(ctx, 6, 'prevalenceSurvey')) {
+        for (const id of Object.keys(ctx.state.patients).sort())
+          orderScreening(ctx.state, ctx.scenario, ctx.state.patients[id]!, 'point', ctx.tick);
+        adjustMeter(ctx.state, 'reputation', 2, 'prevalenceSurvey', ctx.tick, ctx.events);
+      } else {
+        adjustMeter(ctx.state, 'trust', -2, 'prevalenceSurvey', ctx.tick, ctx.events);
+      }
+    },
+  },
+
+  // Ola de gripe: más ingresos y más carga.
+  fluWave: {
+    options: ['absorb', 'divertElective'],
+    defaultOption: 'absorb',
+    resolve(ctx, option) {
+      const until = ctx.tick + days(14);
+      if (option === 'absorb') {
+        addEffect(ctx, { kind: 'extraArrivals', amount: 1.2, untilTick: until }, 'fluWave');
+        addEffect(ctx, { kind: 'morale', amount: -0.5, untilTick: until }, 'fluWave');
+      } else {
+        addEffect(ctx, { kind: 'extraArrivals', amount: 0.4, untilTick: until }, 'fluWave');
+        adjustMeter(ctx.state, 'trust', -6, 'fluWave', ctx.tick, ctx.events);
+      }
+    },
+  },
+
+  // Rotura de stock de solución hidroalcohólica (ya está pasando al abrir el diálogo).
+  rubStockout: {
+    options: ['emergencyPurchase', 'soapAndWater'],
+    defaultOption: 'soapAndWater',
+    onOpen(ctx) {
+      addEffect(ctx, { kind: 'stockout', amount: 1, untilTick: ctx.tick + days(5) }, 'rubStockout');
+      return { days: 5, euros: 2000 };
+    },
+    resolve(ctx, option) {
+      const cost = { euros: 2000, hours: 0 };
+      if (option === 'emergencyPurchase' && canAfford(ctx.state, cost) === null) {
+        charge(ctx.state, ctx.scenario, cost, 'rubStockout');
+        for (const e of ctx.state.dialogs.effects)
+          if (e.source === 'rubStockout' && e.kind === 'stockout')
+            e.untilTick = Math.min(e.untilTick, ctx.tick + 12);
+      }
+    },
+  },
+
+  // Residente nuevo que se salta la higiene de manos (baja el cumplimiento de medicina).
+  newResident: {
+    options: ['training', 'ignore', 'reportToChief'],
+    defaultOption: 'ignore',
+    onOpen(ctx) {
+      addEffect(
+        ctx,
+        { kind: 'roleHygiene', role: 'doctor', amount: -0.2, untilTick: ctx.tick + days(21) },
+        'newResident',
+      );
+      return { days: 21 };
+    },
+    resolve(ctx, option) {
+      const eff = ctx.state.dialogs.effects.find(
+        (e) => e.source === 'newResident' && e.kind === 'roleHygiene',
+      );
+      if (!eff) return;
+      if (option === 'training' && tryHours(ctx, 3, 'newResident')) eff.untilTick = ctx.tick + days(1);
+      else if (option === 'reportToChief') {
+        eff.amount = -0.08;
+        adjustMeter(ctx.state, 'morale', -3, 'newResident', ctx.tick, ctx.events);
+      }
+    },
+  },
+
+  // Cirugía presiona para no cancelar quirófanos: quiere camas de UCI para posoperatorios.
+  surgicalPressure: {
+    options: ['accept', 'refuse', 'negotiate'],
+    defaultOption: 'accept',
+    resolve(ctx, option) {
+      const until = ctx.tick + days(5);
+      if (option === 'accept') {
+        ctx.state.admissionsOpen = true;
+        addEffect(ctx, { kind: 'extraArrivals', amount: 1, untilTick: until }, 'surgicalPressure');
+      } else if (option === 'negotiate' && tryHours(ctx, 3, 'surgicalPressure')) {
+        adjustMeter(ctx.state, 'trust', -3, 'surgicalPressure', ctx.tick, ctx.events);
+        addEffect(ctx, { kind: 'extraArrivals', amount: 0.5, untilTick: until }, 'surgicalPressure');
+      } else {
+        adjustMeter(ctx.state, 'trust', -8, 'surgicalPressure', ctx.tick, ctx.events);
+      }
+    },
+  },
+
+  // Un periodista pregunta (lo dispara una filtración). Haber avisado a Salud Pública amortigua el golpe.
+  journalist: {
+    options: ['transparent', 'noComment', 'deny'],
+    defaultOption: 'noComment',
+    resolve(ctx, option) {
+      const { state, tick, events } = ctx;
+      const ph = state.levers.communications.publicHealth;
+      const shielded = ph !== null && tick - ph < days(42);
+      const k = shielded ? 0.3 : 1;
+      if (option === 'transparent') {
+        adjustMeter(state, 'reputation', -6 * k, 'journalist', tick, events);
+        adjustMeter(state, 'trust', -3, 'journalist', tick, events);
+      } else if (option === 'noComment') {
+        adjustMeter(state, 'reputation', -10 * k, 'journalist', tick, events);
+      } else {
+        adjustMeter(state, 'trust', 2, 'journalist', tick, events);
+        // Negar un brote real sale caro cuando se publica (una semana después).
+        if (realAcquiredLastDays(state, 28) >= 3)
+          state.dialogs.deferredReputation.push({ tick: tick + days(7), amount: -30 * (shielded ? 0.5 : 1) });
+      }
+    },
+  },
+};
+
+// ─── Motor ───────────────────────────────────────────────────────────────────
+
+export function initDialogs(state: SimState, scenario: ScenarioDef, streams: RngStreams): void {
+  for (const ev of scenario.events) {
+    if (ev.trigger.kind !== 'scripted') continue;
+    const r = streams.derive(`evday:${ev.id}`);
+    const { fromDay, toDay } = ev.trigger;
+    state.dialogs.scriptedDay[ev.id] = fromDay + r.int(toDay - fromDay + 1);
+  }
+}
+
+export function openDialog(ctx: Ctx, id: EventId): Dialog {
+  const spec = EVENT_SPECS[id];
+  const d = ctx.state.dialogs;
+  d.count[id] = (d.count[id] ?? 0) + 1;
+  const dialog: Dialog = {
+    id: `EV${String(d.nextId++).padStart(3, '0')}`,
+    eventId: id,
+    openedTick: ctx.tick,
+    expiresTick: ctx.tick + DIALOG_TIMEOUT_TICKS,
+    options: [...spec.options],
+    defaultOption: spec.defaultOption,
+    data: {},
+  };
+  dialog.data = spec.onOpen?.(ctx) ?? {};
+  d.open.push(dialog);
+  ctx.events.push({ type: 'dialogOpened', tick: ctx.tick, dialog: structuredClone(dialog) });
+  return dialog;
+}
+
+function resolve(ctx: Ctx, dialog: Dialog, option: string, auto: boolean): void {
+  const d = ctx.state.dialogs;
+  d.open = d.open.filter((x) => x.id !== dialog.id);
+  EVENT_SPECS[dialog.eventId].resolve(ctx, option, dialog);
+  d.resolved.push({ ...dialog, option, resolvedTick: ctx.tick, auto });
+  ctx.events.push({
+    type: 'dialogResolved',
+    tick: ctx.tick,
+    dialogId: dialog.id,
+    eventId: dialog.eventId,
+    option,
+    auto,
+  });
+}
+
+export function resolveDialogAction(ctx: Ctx, dialogId: string, option: string): string | null {
+  const dialog = ctx.state.dialogs.open.find((x) => x.id === dialogId);
+  if (!dialog) return 'unknownDialog';
+  if (!dialog.options.includes(option)) return 'invalidOption';
+  resolve(ctx, dialog, option, false);
+  return null;
+}
+
+/** Diálogos caducados: se aplica la opción por defecto. */
+export function expireDialogs(ctx: Ctx): void {
+  for (const dialog of [...ctx.state.dialogs.open])
+    if (dialog.expiresTick <= ctx.tick) resolve(ctx, dialog, dialog.defaultOption, true);
+}
+
+function isOpen(state: SimState, id: EventId): boolean {
+  return state.dialogs.open.some((d) => d.eventId === id);
+}
+
+/** Comprobaciones diarias: eventos guionizados y aleatorios (9:00) y filtraciones (12:00). */
+export function checkTriggers(ctx: Ctx, streams: RngStreams): void {
+  const { state, scenario, tick } = ctx;
+  const hour = hourOf(tick);
+  const day = dayOf(tick);
+  for (const ev of scenario.events) {
+    const t = ev.trigger;
+    if (day < t.fromDay || day > t.toDay || isOpen(state, ev.id)) continue;
+    const count = state.dialogs.count[ev.id] ?? 0;
+    if (t.kind === 'scripted') {
+      if (hour === EVENT_CHECK_HOUR && count === 0 && state.dialogs.scriptedDay[ev.id] === day)
+        openDialog(ctx, ev.id);
+    } else if (t.kind === 'random') {
+      if (hour !== EVENT_CHECK_HOUR || count >= t.maxTimes) continue;
+      if (streams.derive(`ev:${ev.id}:${day}`).bernoulli(t.perDay)) openDialog(ctx, ev.id);
+    } else if (ev.id === 'journalist') {
+      if (hour !== LEAK_CHECK_HOUR || count >= t.maxTimes) continue;
+      if (streams.derive(`leak:${day}`).bernoulli(leakProbability(state, scenario))) openDialog(ctx, ev.id);
+    }
+  }
+}
+
+/** Probabilidad diaria de filtración: crece con infecciones y muertes atribuibles reales recientes. */
+export function leakProbability(state: SimState, scenario: ScenarioDef): number {
+  const lk = scenario.meters.leak;
+  const h = state.truthHistory;
+  const last = h.at(-1);
+  if (!last) return 0;
+  const prev = h.length > lk.windowDays ? h[h.length - 1 - lk.windowDays]! : undefined;
+  const inf = last.cumInfections - (prev?.cumInfections ?? 0);
+  const deaths = last.cumAttributableDeaths - (prev?.cumAttributableDeaths ?? 0);
+  return Math.min(0.5, lk.perRecentInfection * inf + lk.perRecentDeath * deaths);
+}
+
+/** Llegadas extra por efectos activos (gripe, posoperatorios), en su propio flujo. */
+export function extraArrivalsThisHour(state: SimState, tick: number, streams: RngStreams): number {
+  const rate = state.dialogs.effects
+    .filter((e) => e.kind === 'extraArrivals' && e.untilTick > tick)
+    .reduce((s, e) => s + e.amount, 0);
+  return rate > 0 ? streams.stream('extraArrivals').poisson(rate / TICKS_PER_DAY) : 0;
+}
+
+/** Hay cama para el traslado (los traslados aceptados entran aunque los ingresos estén cerrados). */
+export function transferBed(state: SimState): string | null {
+  const free = state.beds.filter((b) => b.open && b.patientId === null);
+  const single = free.find((b) => b.roomKind === 'single');
+  return single?.id ?? admissionBeds(state)[0] ?? free.find((b) => !isCohortBed(state, b))?.id ?? null;
+}
+
+export function applyDeferred(ctx: Ctx): void {
+  const d = ctx.state.dialogs;
+  if (!d.deferredReputation.some((x) => x.tick <= ctx.tick)) return;
+  d.deferredReputation = d.deferredReputation.filter((x) => {
+    if (x.tick > ctx.tick) return true;
+    adjustMeter(ctx.state, 'reputation', x.amount, 'journalistDenial', ctx.tick, ctx.events);
+    return false;
+  });
+}

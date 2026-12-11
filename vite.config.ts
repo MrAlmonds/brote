@@ -23,5 +23,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // Algunos tests simulan decenas de partidas completas (Monte Carlo pequeño).
+    testTimeout: 30_000,
   },
 });

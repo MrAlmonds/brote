@@ -7,17 +7,28 @@
 import { clamp, perDayToPerTick } from './math';
 import type { RngStreams } from './rng';
 import { TICKS_PER_DAY, daysToTicks, dayOf } from './time';
-import type { InfectionSite, Patient, PathogenDef, ScenarioDef, SimEvent, SimState } from './types';
+import type {
+  BundleId,
+  InfectionSite,
+  Modifiers,
+  Patient,
+  PathogenDef,
+  ScenarioDef,
+  SimEvent,
+  SimState,
+} from './types';
 
 /** Riesgo diario de infección de un paciente colonizado. */
-export function infectionHazardPerDay(patient: Patient, p: PathogenDef): number {
+export function infectionHazardPerDay(patient: Patient, p: PathogenDef, m?: Modifiers): number {
   const rr = p.progression.relativeRisk;
+  // Un bundle reduce el exceso de riesgo asociado al dispositivo: RR' = 1 + (RR − 1)·factor.
+  const adj = (r: number, b: BundleId) => 1 + (r - 1) * (m?.bundleRisk[b] ?? 1);
   let h = p.progression.infectionPerDay;
-  if (patient.devices.cvc) h *= rr.cvc;
-  if (patient.devices.mv) h *= rr.mv;
-  if (patient.devices.urinary) h *= rr.urinary;
+  if (patient.devices.cvc) h *= adj(rr.cvc, 'cvc');
+  if (patient.devices.mv) h *= adj(rr.mv, 'mv');
+  if (patient.devices.urinary) h *= adj(rr.urinary, 'urinary');
   if (patient.abx.active && patient.abx.broad) h *= rr.broadAbx;
-  if (patient.surgical) h *= rr.surgical;
+  if (patient.surgical) h *= adj(rr.surgical, 'ssi');
   h *= rr.severity[patient.severity - 1]!;
   return clamp(h, 0, 0.99);
 }
@@ -51,7 +62,7 @@ export function progressionHour(
       if (!ps || ps.status !== 'C') continue;
       const r = streams.derive(`prog:${patient.arrivalIndex}:${p.id}:${tick}`);
 
-      if (r.bernoulli(perDayToPerTick(infectionHazardPerDay(patient, p), TICKS_PER_DAY))) {
+      if (r.bernoulli(perDayToPerTick(infectionHazardPerDay(patient, p, state.modifiers), TICKS_PER_DAY))) {
         ps.status = 'I';
         ps.sinceTick = tick;
         ps.infectedTick = tick;
@@ -91,10 +102,18 @@ export function dailyClinicalUpdate(
     if (!svc) continue;
     const r = streams.derive(`clin:${patient.arrivalIndex}:${day}`);
     const removal = svc.deviceRemovalPerDay;
-    // Se sortean siempre los tres para que el consumo de números no dependa del estado.
-    const [uc, uu, um] = [r.next(), r.next(), r.next()];
-    if (patient.devices.cvc && uc < removal.cvc) patient.devices.cvc = false;
-    if (patient.devices.urinary && uu < removal.urinary) patient.devices.urinary = false;
-    if (patient.devices.mv && um < removal.mv) patient.devices.mv = false;
+    const mult = state.modifiers.bundleRemoval;
+    // Se sortean siempre los cuatro para que el consumo de números no dependa del estado.
+    const [uc, uu, um, ua] = [r.next(), r.next(), r.next(), r.next()];
+    if (patient.devices.cvc && uc < removal.cvc * mult.cvc) patient.devices.cvc = false;
+    if (patient.devices.urinary && uu < removal.urinary * mult.urinary) patient.devices.urinary = false;
+    if (patient.devices.mv && um < removal.mv * mult.mv) patient.devices.mv = false;
+    // PROA: desescalada del tratamiento de amplio espectro.
+    if (
+      state.modifiers.stewardship &&
+      patient.abx.broad &&
+      ua < scenario.interventions.stewardship.deescalationPerDay
+    )
+      patient.abx.broad = false;
   }
 }

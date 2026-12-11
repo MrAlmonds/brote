@@ -11,8 +11,10 @@ import { cloneLabel, WEEKLY_SCREENING_HOUR } from '../src/engine/lab';
 import { uciKpc } from '../src/scenarios';
 
 const base = uciKpc.pathogens[0]!;
+// Mecánica del laboratorio aislada: sin eventos (el traslado guionizado añadiría portadores).
 const withPathogen = (patch: (p: PathogenDef) => PathogenDef): ScenarioDef => ({
   ...uciKpc,
+  events: [],
   pathogens: [patch(structuredClone(base))],
 });
 const highPrev = withPathogen((p) => ({ ...p, importPrevalence: 0.15 }));

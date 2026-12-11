@@ -85,7 +85,7 @@ export function createPatient(
     surgical,
     abx: { active: onAbx, broad, days: initial ? Math.floor(elapsed / TICKS_PER_DAY) : 0 },
     transferIn,
-    precautions: { contact: false },
+    precautions: { contact: false, isolation: false },
     carriage,
   };
 }

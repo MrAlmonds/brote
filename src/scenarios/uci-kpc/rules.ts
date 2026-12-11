@@ -1,0 +1,125 @@
+import type {
+  EconomyDef,
+  InterventionsDef,
+  MetersDef,
+  ObjectiveDef,
+  ScenarioEventDef,
+  ScoringDef,
+} from '../../engine/types';
+
+// Economía, medidores, eventos, puntuación y objetivos de la UCI.
+//
+// Hay dos tipos de valores:
+//   - Parámetros de DISEÑO DE JUEGO (costes, medidores, puntuación): no son datos reales; se ajustan
+//     en el balance (H6) para que el juego enseñe lo que tiene que enseñar.
+//   - Efectos de las INTERVENCIONES sobre el modelo epidemiológico: llevan REF_TODO.
+
+export const uciEconomy: EconomyDef = {
+  monthlyBudget: 15_000, // diseño de juego
+  weeklyPciHours: 30, // diseño de juego
+  costs: {
+    hygieneCampaign: { euros: 1500, hours: 8 },
+    auditPerWeek: { euros: 0, hours: 6 },
+    contactPrecautionsPerPatientDay: { euros: 25, hours: 0 },
+    isolationPerPatientDay: { euros: 40, hours: 0 },
+    movePatient: { euros: 0, hours: 0.5 },
+    cohortPerDay: { euros: 300, hours: 0 },
+    screeningSample: { euros: 30, hours: 0 },
+    pointPrevalence: { euros: 0, hours: 3 },
+    reinforcedCleaningPerDay: { euros: 200, hours: 0 },
+    terminalCleaning: { euros: 150, hours: 0.5 },
+    uvDisinfection: { euros: 600, hours: 1 },
+    drainDisinfection: { euros: 250, hours: 0.5 },
+    stewardshipPerWeek: { euros: 0, hours: 4 },
+    bundlePerWeek: { euros: 100, hours: 2 },
+    typingPerIsolate: { euros: 120, hours: 0.5 },
+    investigation: { euros: 0, hours: 10 },
+    investigationPerWeek: { euros: 0, hours: 3 },
+    communication: { euros: 0, hours: 2 },
+    decolonization: { euros: 200, hours: 0 },
+  },
+};
+
+export const uciInterventions: InterventionsDef = {
+  campaign: {
+    boost: 0.15, // REF_TODO: valor orientativo, verificar (mejora del cumplimiento tras una campaña multimodal)
+    delayDays: 3, // REF_TODO: valor orientativo, verificar
+    halfLifeDays: 21, // REF_TODO: valor orientativo, verificar (pérdida del efecto con el tiempo)
+    repeatWindowDays: 28, // diseño de juego
+    repeatFactor: 0.5, // diseño de juego
+  },
+  audit: {
+    boost: 0.1, // REF_TODO: valor orientativo, verificar (observación directa con feedback)
+    rampDays: 5, // REF_TODO: valor orientativo, verificar
+    halfLifeAfterStopDays: 10, // REF_TODO: valor orientativo, verificar
+  },
+  isolationHygieneBoost: 0.1, // REF_TODO: valor orientativo, verificar
+  investigationBoost: 0.03, // REF_TODO: valor orientativo, verificar
+  stewardship: {
+    delayDays: 3, // REF_TODO: valor orientativo, verificar
+    deescalationPerDay: 0.25, // REF_TODO: valor orientativo, verificar (desescalada de amplio espectro con PROA)
+  },
+  bundles: {
+    cvc: { delayDays: 5, riskReduction: 0.5, removalMultiplier: 1.5 }, // REF_TODO: valor orientativo, verificar
+    urinary: { delayDays: 5, riskReduction: 0.4, removalMultiplier: 1.5 }, // REF_TODO: valor orientativo, verificar
+    mv: { delayDays: 5, riskReduction: 0.4, removalMultiplier: 1.3 }, // REF_TODO: valor orientativo, verificar
+    ssi: { delayDays: 7, riskReduction: 0.4, removalMultiplier: 1 }, // REF_TODO: valor orientativo, verificar
+  },
+  drainDisinfectionEfficacy: 0.7, // REF_TODO: valor orientativo, verificar (la biopelícula del desagüe se regenera)
+  stockoutCompliancePenalty: 0.25, // REF_TODO: valor orientativo, verificar
+};
+
+export const uciMeters: MetersDef = {
+  // Todo diseño de juego.
+  initial: { trust: 60, morale: 70, reputation: 70 },
+  morale: {
+    baseline: 70,
+    recoveryPerDay: 0.1,
+    perPrecautionPatientDay: 0.3,
+    cohortPerDay: 0.8,
+    auditPerDay: 0.3,
+    stewardshipPerDay: 0.2,
+    campaignRepeat: 4,
+    workloadPerDay: 0.5,
+  },
+  trust: {
+    perThousandEuros: 0.5,
+    closedAdmissionsPerDay: 2,
+    blockedBedPerDay: 0.3,
+    negativeBudgetPerDay: 3,
+    quietWeek: 1.5,
+    alertWeek: -1,
+  },
+  leak: { perRecentInfection: 0.01, perRecentDeath: 0.04, windowDays: 28 },
+};
+
+export const uciEvents: readonly ScenarioEventDef[] = [
+  // El traslado colonizado que desencadena el brote (SPEC §8).
+  { id: 'kpcTransfer', trigger: { kind: 'scripted', fromDay: 6, toDay: 12 } },
+  { id: 'externalAudit', trigger: { kind: 'scripted', fromDay: 40, toDay: 55 } },
+  { id: 'prevalenceSurvey', trigger: { kind: 'scripted', fromDay: 56, toDay: 63 } },
+  { id: 'fluWave', trigger: { kind: 'random', fromDay: 15, toDay: 60, perDay: 0.03, maxTimes: 1 } },
+  { id: 'rubStockout', trigger: { kind: 'random', fromDay: 10, toDay: 75, perDay: 0.02, maxTimes: 1 } },
+  { id: 'newResident', trigger: { kind: 'random', fromDay: 5, toDay: 70, perDay: 0.03, maxTimes: 1 } },
+  { id: 'surgicalPressure', trigger: { kind: 'random', fromDay: 10, toDay: 80, perDay: 0.03, maxTimes: 2 } },
+  // Lo dispara una filtración (más probable con infecciones y muertes reales recientes).
+  { id: 'journalist', trigger: { kind: 'conditional', fromDay: 7, toDay: 84, maxTimes: 2 } },
+];
+
+export const uciScoring: ScoringDef = {
+  // Diseño de juego.
+  base: 500,
+  perAvoidedAcquisition: 30,
+  perAvoidedInfection: 60,
+  perAttributableDeath: 120,
+  perThousandEuros: 8,
+  perLostBedDay: 4,
+  perTrustPoint: 2,
+  perMoralePoint: 1,
+};
+
+export const uciObjectives: readonly ObjectiveDef[] = [
+  { id: 'controlTransmission', maxRatio: 0.5, minAbsolute: 2 },
+  { id: 'earlyDetection', byDay: 28 },
+  { id: 'noClosure' },
+];

@@ -53,6 +53,11 @@ export const kpc: PathogenDef = {
     clearancePerDay: 0.003, // REF_TODO: valor orientativo, verificar (pérdida espontánea de la colonización)
   },
 
+  decolonization: {
+    successProb: 0.1, // REF_TODO: valor orientativo, verificar (eficacia baja: no es una práctica habitual en EPC)
+    delayDays: 7, // REF_TODO: valor orientativo, verificar
+  },
+
   lab: {
     clinical: {
       requestProbOnInfection: 0.85, // REF_TODO: valor orientativo, verificar

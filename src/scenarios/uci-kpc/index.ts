@@ -2,10 +2,10 @@ import type { ScenarioDef } from '../../engine/types';
 import { uciMap } from './map';
 import { kpc } from './pathogen-kpc';
 import { uciStaffing } from './staffing';
+import { uciEconomy, uciEvents, uciInterventions, uciMeters, uciObjectives, uciScoring } from './rules';
 import { uciSurveillance } from './surveillance';
 
 // Escenario 1: UCI – enterobacteria productora de carbapenemasa (KPC).
-// Laboratorio, eventos y objetivos se añaden en los hitos H3–H5.
 // Todos los valores sin fuente verificada están marcados REF_TODO para que el autor los revise.
 
 export const uciKpc: ScenarioDef = {
@@ -40,4 +40,10 @@ export const uciKpc: ScenarioDef = {
   pathogens: [kpc],
   staffing: uciStaffing,
   surveillance: uciSurveillance,
+  economy: uciEconomy,
+  interventions: uciInterventions,
+  meters: uciMeters,
+  events: uciEvents,
+  scoring: uciScoring,
+  objectives: uciObjectives,
 };

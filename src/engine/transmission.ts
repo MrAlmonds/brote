@@ -50,7 +50,8 @@ export function handHygieneCompliance(
   const workload = 1 - st.workloadPenalty * Math.max(0, perNurse - st.workloadReference);
   const fatigue = 1 - (st.fatiguePenalty * state.modifiers.fatigue) / 100;
   const base = st.compliance[moment][role];
-  return clamp(base * Math.max(0, workload) * fatigue + state.modifiers.hygieneBoost, 0, 0.98);
+  const m = state.modifiers;
+  return clamp(base * Math.max(0, workload) * fatigue + m.hygieneBoost + m.roleHygiene[role], 0, 0.98);
 }
 
 export function ppeCompliance(state: SimState, scenario: ScenarioDef): number {
@@ -75,12 +76,15 @@ export function colonize(
   ps.colonizedTick = tick;
   ps.acquiredBy = route;
   state.stats.acquisitions[route]++;
+  if (route !== 'import')
+    state.stats.transmittedStrains[strainId] = (state.stats.transmittedStrains[strainId] ?? 0) + 1;
   events.push({ type: 'acquisition', tick, patientId: patient.id, pathogen, route, strainId });
 }
 
-function cleanHands(staff: Staff, pathogens: readonly PathogenDef[], rng: Rng): void {
+function cleanHands(staff: Staff, pathogens: readonly PathogenDef[], rub: boolean, rng: Rng): void {
   for (const p of pathogens) {
-    if (staff.hands[p.id] && rng.bernoulli(p.handHygieneEfficacy.alcoholRub)) staff.hands[p.id] = null;
+    const eff = rub ? p.handHygieneEfficacy.alcoholRub : p.handHygieneEfficacy.soapAndWater;
+    if (staff.hands[p.id] && rng.bernoulli(eff)) staff.hands[p.id] = null;
   }
 }
 
@@ -113,14 +117,17 @@ export function processContacts(
     const patient = bed?.patientId ? state.patients[bed.patientId] : undefined;
     if (!staff || !bed || !patient || staff.role === 'cleaner') return;
     const role = staff.role;
+    // Entrar en una habitación de aislamiento recuerda la higiene de manos.
+    const iso = patient.precautions.isolation ? scenario.interventions.isolationHygieneBoost : 0;
+    const rub = state.modifiers.rubAvailable;
     state.stats.contacts++;
     events.push({ type: 'contact', tick, staffId: staff.id, bedId: bed.id, order });
 
     // 1. Antes del contacto.
     state.stats.hygieneOpportunities++;
-    if (rng.bernoulli(comp(role, 'before'))) {
+    if (rng.bernoulli(clamp(comp(role, 'before') + iso, 0, 0.98))) {
       state.stats.hygieneActions++;
-      cleanHands(staff, scenario.pathogens, rng);
+      cleanHands(staff, scenario.pathogens, rub, rng);
       events.push({ type: 'handHygiene', tick, staffId: staff.id, bedId: bed.id, moment: 'before' });
     }
 
@@ -153,9 +160,9 @@ export function processContacts(
 
     // 6. Después del contacto.
     state.stats.hygieneOpportunities++;
-    if (rng.bernoulli(comp(role, 'after'))) {
+    if (rng.bernoulli(clamp(comp(role, 'after') + iso, 0, 0.98))) {
       state.stats.hygieneActions++;
-      cleanHands(staff, scenario.pathogens, rng);
+      cleanHands(staff, scenario.pathogens, rub, rng);
       events.push({ type: 'handHygiene', tick, staffId: staff.id, bedId: bed.id, moment: 'after' });
     }
   });
@@ -169,7 +176,7 @@ function decay(c: Contamination, halfLifeDays: number): void {
   }
 }
 
-function reduce(c: Contamination, efficacy: number): void {
+export function reduceContamination(c: Contamination, efficacy: number): void {
   c.level *= 1 - efficacy;
   if (c.level < EPS) {
     c.level = 0;
@@ -234,7 +241,7 @@ export function environmentHour(
   if (hour === scenario.staffing.routineCleaningHour) {
     for (const bed of state.beds) {
       for (const p of scenario.pathogens) {
-        reduce(env.surfaces[bed.id]![p.id]!, p.cleaningEfficacy[state.modifiers.cleaning]);
+        reduceContamination(env.surfaces[bed.id]![p.id]!, p.cleaningEfficacy[state.modifiers.cleaning]);
       }
       events.push({ type: 'cleaning', tick, bedId: bed.id, kind: 'routine' });
     }
@@ -253,7 +260,8 @@ export function terminalCleaning(
   const done = rng.bernoulli(scenario.staffing.terminalCleaningCompliance);
   for (const p of scenario.pathogens) {
     const surface = state.environment.surfaces[bedId]?.[p.id];
-    if (surface) reduce(surface, done ? p.cleaningEfficacy.terminal : p.cleaningEfficacy.routine);
+    if (surface)
+      reduceContamination(surface, done ? p.cleaningEfficacy.terminal : p.cleaningEfficacy.routine);
   }
   events.push({ type: 'cleaning', tick, bedId, kind: 'terminal' });
 }

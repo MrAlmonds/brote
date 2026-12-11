@@ -9,6 +9,13 @@ import type {
   Action,
   Alert,
   BedId,
+  DailyRecord,
+  Dialog,
+  EventId,
+  GameOutcome,
+  LeverState,
+  Meters,
+  ResolvedDialog,
   ScenarioDef,
   KnownCarriage,
   LabResult,
@@ -31,7 +38,7 @@ export interface PatientView {
   surgical: boolean;
   abx: { active: boolean; broad: boolean; days: number };
   transferIn: boolean;
-  precautions: { contact: boolean };
+  precautions: { contact: boolean; isolation: boolean };
   /** Estado conocido por microorganismo (lo que dice el laboratorio). */
   known: Record<PathogenId, KnownCarriage>;
   lastResultTick: Record<PathogenId, number | null>;
@@ -58,11 +65,29 @@ export type ObservableEvent =
   // Movimiento visible del personal (para la animación). El estado de las manos NO se expone.
   | { type: 'contact'; tick: number; staffId: StaffId; bedId: BedId; order: number }
   | { type: 'handHygiene'; tick: number; staffId: StaffId; bedId: BedId; moment: 'before' | 'after' }
-  | { type: 'cleaning'; tick: number; bedId: BedId; kind: 'routine' | 'terminal' }
+  | { type: 'cleaning'; tick: number; bedId: BedId; kind: 'routine' | 'terminal' | 'uv' | 'drain' }
   | { type: 'sampleTaken'; tick: number; sampleId: string; patientId: PatientId; kind: SampleKind }
   | { type: 'labResult'; tick: number; result: LabResult }
   | { type: 'typingResult'; tick: number; result: TypingResult }
-  | { type: 'alert'; tick: number; alert: Alert };
+  | { type: 'alert'; tick: number; alert: Alert }
+  | { type: 'dialogOpened'; tick: number; dialog: Dialog }
+  | {
+      type: 'dialogResolved';
+      tick: number;
+      dialogId: string;
+      eventId: EventId;
+      option: string;
+      auto: boolean;
+    }
+  | { type: 'leverSuspended'; tick: number; lever: string; reason: 'noHours' | 'noBudget' }
+  | {
+      type: 'meterDelta';
+      tick: number;
+      meter: 'trust' | 'morale' | 'reputation';
+      amount: number;
+      source: string;
+    }
+  | { type: 'gameOver'; tick: number; cause: 'trust' | 'reputation' };
 
 export interface StaffView {
   id: StaffId;
@@ -105,6 +130,16 @@ export interface SimView {
   activeShift: number;
   lab: LabView;
   surveillance: SurveillanceView;
+  meters: Meters;
+  /** Estado de las palancas (lo decide el jugador: es observable). */
+  levers: LeverState;
+  dialogs: { open: Dialog[]; resolved: ResolvedDialog[] };
+  /** Efectos temporales en curso que el jugador conoce (rotura de stock, gripe...). */
+  activeEffects: { source: EventId; kind: string; untilTick: number }[];
+  ledger: { spent: number; hoursUsed: number; byItem: Record<string, number> };
+  history: DailyRecord[];
+  /** Desenlace de la partida (fin o cese). */
+  ending: GameOutcome | null;
   events: ObservableEvent[];
 }
 
@@ -195,6 +230,15 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     activeShift: state.activeShift,
     lab,
     surveillance: buildSurveillanceView(state, scenario),
+    meters: { ...state.meters },
+    levers: structuredClone(state.levers),
+    dialogs: { open: structuredClone(state.dialogs.open), resolved: structuredClone(state.dialogs.resolved) },
+    activeEffects: state.dialogs.effects
+      .filter((e) => e.untilTick > state.tick)
+      .map(({ source, kind, untilTick }) => ({ source, kind, untilTick })),
+    ledger: structuredClone(state.ledger),
+    history: structuredClone(state.history),
+    ending: state.outcome ? { ...state.outcome } : null,
     events,
   };
 }
