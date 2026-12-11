@@ -59,9 +59,15 @@ export const cloneLabel = (n: number): string => {
 
 const between = (rng: Rng, r: HoursRange): number => r.min + Math.round(rng.next() * (r.max - r.min));
 
-export function registerKnown(state: SimState, scenario: ScenarioDef, patientId: PatientId): void {
+export function registerKnown(
+  state: SimState,
+  scenario: ScenarioDef,
+  patientId: PatientId,
+  admittedTick: number,
+): void {
   if (state.lab.known[patientId]) return;
   state.lab.known[patientId] = {
+    admittedTick,
     status: Object.fromEntries(scenario.pathogens.map((p) => [p.id, 'unknown' as KnownCarriage])),
     lastResultTick: Object.fromEntries(scenario.pathogens.map((p) => [p.id, null])),
   };
@@ -190,7 +196,8 @@ export function collectSamples(
 }
 
 function updateKnown(state: SimState, scenario: ScenarioDef, r: LabResult): void {
-  registerKnown(state, scenario, r.patientId);
+  // Todo paciente con muestra se registró al ingresar; esto solo protege frente a estados antiguos.
+  registerKnown(state, scenario, r.patientId, r.takenTick);
   const k = state.lab.known[r.patientId]!;
   const prev = k.status[r.pathogen] ?? 'unknown';
   if (r.positive) {

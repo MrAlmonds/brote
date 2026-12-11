@@ -179,6 +179,42 @@ export interface StaffingDef {
   terminalCleaningCompliance: number;
 }
 
+/** Indicador sobre el que se calculan SIR, funnel plot y alertas. */
+export type SurveillanceMetric = 'acquisition' | 'infection';
+
+export type AlertRule =
+  | {
+      method: 'threshold';
+      metric: SurveillanceMetric;
+      /** Alerta si P(X ≥ observados | basal) < alpha. */
+      alpha: number;
+      /** Mínimo de casos en la semana para alertar. */
+      minCases: number;
+    }
+  | {
+      method: 'cusum';
+      metric: SurveillanceMetric;
+      /** Cambio a detectar: μ1 = shiftRatio · μ0. */
+      shiftRatio: number;
+      /** Umbral de decisión. */
+      h: number;
+    };
+
+export interface SurveillanceDef {
+  /** Horas desde el ingreso a partir de las cuales un caso se considera adquirido en la unidad. */
+  acquiredAfterHours: number;
+  /** Tasas de referencia por 1.000 pacientes-día (esperados del SIR y basal de las alertas). */
+  referenceRates: Record<SurveillanceMetric, number>;
+  referenceHospitals: {
+    count: number;
+    /** Pacientes-día de cada hospital de referencia en el periodo comparado. */
+    patientDays: { min: number; max: number };
+    /** Forma de la gamma de la heterogeneidad entre hospitales (más alta = menos dispersión). */
+    overdispersionShape: number;
+  };
+  defaultAlertRule: AlertRule;
+}
+
 export interface ScenarioDef {
   id: string;
   durationDays: number;
@@ -186,6 +222,7 @@ export interface ScenarioDef {
   services: readonly ServiceDef[];
   pathogens: readonly PathogenDef[];
   staffing: StaffingDef;
+  surveillance: SurveillanceDef;
   /** Fracción de camas ocupadas al empezar. */
   initialOccupancy: number;
 }
@@ -356,6 +393,7 @@ export interface TypingResult {
 export type KnownCarriage = 'unknown' | 'negative' | 'colonized' | 'infected';
 
 export interface KnownPatient {
+  admittedTick: number;
   status: Record<PathogenId, KnownCarriage>;
   /** Último tick con resultado de laboratorio, por microorganismo. */
   lastResultTick: Record<PathogenId, number | null>;
@@ -382,7 +420,39 @@ export type Action =
   /** Búsqueda activa puntual: cribado de todos los pacientes presentes. */
   | { type: 'pointPrevalenceScreening' }
   | { type: 'screenPatient'; patientId: PatientId }
-  | { type: 'requestTyping'; isolateIds: string[] };
+  | { type: 'requestTyping'; isolateIds: string[] }
+  | { type: 'setAlertRule'; rule: AlertRule };
+
+// ─── Vigilancia ───────────────────────────────────────────────────────────────
+
+/** Hospital de referencia sintético (no identificable) para el funnel plot. */
+export interface ReferenceHospital {
+  id: string;
+  patientDays: number;
+  observed: Record<SurveillanceMetric, number>;
+}
+
+export interface Alert {
+  id: string;
+  tick: number;
+  week: number;
+  metric: SurveillanceMetric;
+  method: AlertRule['method'];
+  observed: number;
+  expected: number;
+  /** p-valor (umbral) o valor del CUSUM. */
+  statistic: number;
+}
+
+export interface SurveillanceState {
+  /** Pacientes-tick acumulados por semana (índice = semana). */
+  weeklyPatientTicks: number[];
+  referenceHospitals: ReferenceHospital[];
+  alertRule: AlertRule;
+  cusum: number;
+  alerts: Alert[];
+  nextAlertId: number;
+}
 
 export interface LoggedAction {
   tick: number;
@@ -403,6 +473,7 @@ export type SimEvent =
   | { type: 'labResult'; tick: number; result: LabResult }
   | { type: 'typingResult'; tick: number; result: TypingResult }
   | { type: 'actionRejected'; tick: number; action: Action; reason: string }
+  | { type: 'alert'; tick: number; alert: Alert }
   // Solo verdad (nunca llegan a la vista):
   | {
       type: 'acquisition';
@@ -451,6 +522,7 @@ export interface SimState {
   environment: EnvironmentState;
   modifiers: Modifiers;
   lab: LabState;
+  surveillance: SurveillanceState;
   pendingActions: Action[];
   actionLog: LoggedAction[];
   /** Eventos del último tick (la vista filtra los que no son observables). */

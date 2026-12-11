@@ -3,10 +3,13 @@
 // solo lo que el laboratorio ha informado (estado conocido) y lo que se ve en planta.
 
 import type { ParsedMap } from './map';
+import { buildSurveillanceView, type SurveillanceView } from './surveillance';
 import { dayOf, hourOf, TICKS_PER_DAY } from './time';
 import type {
   Action,
+  Alert,
   BedId,
+  ScenarioDef,
   KnownCarriage,
   LabResult,
   PathogenId,
@@ -58,7 +61,8 @@ export type ObservableEvent =
   | { type: 'cleaning'; tick: number; bedId: BedId; kind: 'routine' | 'terminal' }
   | { type: 'sampleTaken'; tick: number; sampleId: string; patientId: PatientId; kind: SampleKind }
   | { type: 'labResult'; tick: number; result: LabResult }
-  | { type: 'typingResult'; tick: number; result: TypingResult };
+  | { type: 'typingResult'; tick: number; result: TypingResult }
+  | { type: 'alert'; tick: number; alert: Alert };
 
 export interface StaffView {
   id: StaffId;
@@ -100,6 +104,7 @@ export interface SimView {
   staff: StaffView[];
   activeShift: number;
   lab: LabView;
+  surveillance: SurveillanceView;
   events: ObservableEvent[];
 }
 
@@ -116,7 +121,7 @@ function observable(e: SimEvent): ObservableEvent | null {
   }
 }
 
-export function buildView(state: SimState, _map: ParsedMap): SimView {
+export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMap): SimView {
   const pendingByPatient = new Map<PatientId, number>();
   for (const s of state.lab.samples)
     pendingByPatient.set(s.patientId, (pendingByPatient.get(s.patientId) ?? 0) + 1);
@@ -189,6 +194,7 @@ export function buildView(state: SimState, _map: ParsedMap): SimView {
     staff,
     activeShift: state.activeShift,
     lab,
+    surveillance: buildSurveillanceView(state, scenario),
     events,
   };
 }

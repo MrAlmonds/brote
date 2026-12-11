@@ -4,7 +4,7 @@
 //   - step() avanza 1 tick (1 hora). Orden dentro del tick:
 //       acciones pendientes → altas (y limpieza terminal) → llegadas → relevo de turno
 //       → contactos y transmisión por manos → entorno y desagües → evolución clínica
-//       → laboratorio (peticiones, tomas, resultados, tipado) → contadores.
+//       → laboratorio (peticiones, tomas, resultados, tipado) → contadores y alertas semanales.
 //   - Una acción inválida (p. ej. tipar un aislado que no existe) se registra igualmente y genera
 //     un evento actionRejected, para que el replay sea idéntico.
 //   - dispatch(action) encola la acción; se aplica al principio del siguiente step() y queda en actionLog
@@ -27,8 +27,9 @@ import {
 } from './lab';
 import { parseMap, type ParsedMap } from './map';
 import { dailyClinicalUpdate, progressionHour } from './progression';
-import { RngStreams } from './rng';
-import { hourOf, TICKS_PER_DAY } from './time';
+import { RngStreams, type RngState } from './rng';
+import { applySurveillanceAction, createSurveillanceState, evaluateAlerts } from './surveillance';
+import { hourOf, TICKS_PER_DAY, TICKS_PER_WEEK, weekOf } from './time';
 import { environmentHour, processContacts, terminalCleaning } from './transmission';
 import type { Action, LoggedAction, Patient, ScenarioDef, SimEvent, SimState } from './types';
 import { buildView, type SimView } from './view';
@@ -54,13 +55,16 @@ const INITIAL_FATIGUE = 30; // REF_TODO: valor orientativo, verificar
 function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimState {
   const pathogenIds = scenario.pathogens.map((p) => p.id);
   const clean = () => Object.fromEntries(pathogenIds.map((id) => [id, { level: 0, strainId: null }]));
+  const rng: Record<string, RngState> = {};
+  // Hospitales de referencia: se generan una vez, en su propio flujo (iguales en la partida y su contrafactual).
+  const refRng = new RngStreams(seed >>> 0, rng).stream('referenceHospitals');
   return {
     scenarioId: scenario.id,
     seed: seed >>> 0,
     tick: 0,
     endTick: scenario.durationDays * TICKS_PER_DAY,
     status: 'running',
-    rng: {},
+    rng,
     nextArrivalIndex: 0,
     admissionsOpen: true,
     beds: map.beds.map((b) => ({ id: b.id, roomId: b.roomId, x: b.x, y: b.y, open: true, patientId: null })),
@@ -74,6 +78,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
     },
     modifiers: { hygieneBoost: 0, ppeBoost: 0, cleaning: 'routine', fatigue: INITIAL_FATIGUE },
     lab: createLabState(),
+    surveillance: createSurveillanceState(scenario, refRng),
     pendingActions: [],
     actionLog: [],
     events: [],
@@ -108,6 +113,8 @@ function applyAction(
     case 'setAdmissionsOpen':
       state.admissionsOpen = action.open;
       return null;
+    case 'setAlertRule':
+      return applySurveillanceAction(state, action);
     default:
       return applyLabAction(state, scenario, action, streams.stream('labActions'), tick);
   }
@@ -142,7 +149,7 @@ export function createSim(scenario: ScenarioDef, seed: number): Sim {
       );
       admit(state, patient);
       countImports(state, patient);
-      registerKnown(state, scenario, patient.id);
+      registerKnown(state, scenario, patient.id, patient.admittedTick);
       state.stats.initialCensus++;
     }
   }
@@ -206,7 +213,7 @@ export function createSim(scenario: ScenarioDef, seed: number): Sim {
         const patient = createPatient(scenario, streams, { arrivalIndex, service: svc }, bedId, tick);
         admit(state, patient);
         countImports(state, patient);
-        registerKnown(state, scenario, patient.id);
+        registerKnown(state, scenario, patient.id, patient.admittedTick);
         state.stats.admitted++;
         events.push({ type: 'admission', tick, patientId: patient.id, bedId });
         if (state.lab.screening.onAdmission) orderScreening(state, scenario, patient, 'admission', tick);
@@ -238,8 +245,15 @@ export function createSim(scenario: ScenarioDef, seed: number): Sim {
     deliverResults(state, scenario, tick, events);
     deliverTyping(state, tick, events);
 
-    // 9. Contadores.
-    state.stats.patientTicks += Object.keys(state.patients).length;
+    // 9. Contadores y vigilancia (alertas al cerrar cada semana).
+    const census = Object.keys(state.patients).length;
+    state.stats.patientTicks += census;
+    const week = weekOf(tick);
+    const weekly = state.surveillance.weeklyPatientTicks;
+    while (weekly.length <= week) weekly.push(0);
+    weekly[week]! += census;
+    if ((tick + 1) % TICKS_PER_WEEK === 0) evaluateAlerts(state, scenario, week, tick, events);
+
     state.events = events;
     state.tick = tick + 1;
     if (state.tick >= state.endTick) state.status = 'ended';
@@ -259,7 +273,7 @@ export function createSim(scenario: ScenarioDef, seed: number): Sim {
     dispatch(action) {
       state.pendingActions.push(structuredClone(action));
     },
-    getView: () => buildView(state, map),
+    getView: () => buildView(state, scenario, map),
     getTruth: () => state,
     hash: () => hashState(state),
   };

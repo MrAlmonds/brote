@@ -112,6 +112,27 @@ export class Rng {
     return median * Math.exp(sigma * this.normal());
   }
 
+  /** Gamma(forma, escala) por el método de Marsaglia y Tsang (2000). */
+  gamma(shape: number, scale = 1): number {
+    if (shape <= 0) throw new Error('gamma: la forma debe ser > 0');
+    if (shape < 1) {
+      let u = 0;
+      while (u === 0) u = this.next();
+      return this.gamma(shape + 1, scale) * Math.pow(u, 1 / shape);
+    }
+    const d = shape - 1 / 3;
+    const c = 1 / Math.sqrt(9 * d);
+    for (;;) {
+      const x = this.normal();
+      let v = 1 + c * x;
+      if (v <= 0) continue;
+      v = v * v * v;
+      const u = this.next();
+      if (u < 1 - 0.0331 * x ** 4) return d * v * scale;
+      if (Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v * scale;
+    }
+  }
+
   exponential(rate: number): number {
     let u = 0;
     while (u === 0) u = this.next();
