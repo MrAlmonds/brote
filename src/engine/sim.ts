@@ -1,18 +1,23 @@
 // Bucle principal de la simulación.
 //
 // Contrato:
-//   - step() avanza 1 tick (1 hora). Orden dentro del tick: acciones pendientes → altas → llegadas → contadores.
+//   - step() avanza 1 tick (1 hora). Orden dentro del tick:
+//       acciones pendientes → altas (y limpieza terminal) → llegadas → relevo de turno
+//       → contactos y transmisión por manos → entorno y desagües → evolución clínica → contadores.
 //   - dispatch(action) encola la acción; se aplica al principio del siguiente step() y queda en actionLog
 //     con el tick en que se aplicó. replay(semilla, actionLog) reproduce la partida exacta.
 //   - getView() devuelve SOLO lo observable por el jugador. getTruth() expone el estado real
 //     (solo para el debrief, los tests y el balance).
 
 import { admit, createPatient, freeBeds, release } from './agents/patients';
+import { createRoster, generateContacts, shiftAt, startShift } from './agents/staff';
 import { hashState } from './hash';
 import { parseMap, type ParsedMap } from './map';
+import { dailyClinicalUpdate, progressionHour } from './progression';
 import { RngStreams } from './rng';
 import { hourOf, TICKS_PER_DAY } from './time';
-import type { Action, LoggedAction, ScenarioDef, SimEvent, SimState } from './types';
+import { environmentHour, processContacts, terminalCleaning } from './transmission';
+import type { Action, LoggedAction, Patient, ScenarioDef, SimEvent, SimState } from './types';
 import { buildView, type SimView } from './view';
 
 export interface Sim {
@@ -30,7 +35,12 @@ export interface Sim {
   hash(): string;
 }
 
+/** Fatiga inicial del personal hasta que los medidores la gestionen (H5). */
+const INITIAL_FATIGUE = 30; // REF_TODO: valor orientativo, verificar
+
 function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimState {
+  const pathogenIds = scenario.pathogens.map((p) => p.id);
+  const clean = () => Object.fromEntries(pathogenIds.map((id) => [id, { level: 0, strainId: null }]));
   return {
     scenarioId: scenario.id,
     seed: seed >>> 0,
@@ -43,6 +53,13 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
     beds: map.beds.map((b) => ({ id: b.id, roomId: b.roomId, x: b.x, y: b.y, open: true, patientId: null })),
     patients: {},
     departed: [],
+    staff: createRoster(scenario),
+    activeShift: -1,
+    environment: {
+      surfaces: Object.fromEntries(map.beds.map((b) => [b.id, clean()])),
+      sinks: Object.fromEntries(map.rooms.filter((r) => r.sinks.length > 0).map((r) => [r.id, clean()])),
+    },
+    modifiers: { hygieneBoost: 0, ppeBoost: 0, cleaning: 'routine', fatigue: INITIAL_FATIGUE },
     pendingActions: [],
     actionLog: [],
     events: [],
@@ -53,7 +70,13 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       diverted: 0,
       discharged: 0,
       died: 0,
+      attributableDeaths: 0,
       patientTicks: 0,
+      acquisitions: { import: 0, hands: 0, environment: 0, sink: 0, scripted: 0 },
+      infections: 0,
+      contacts: 0,
+      hygieneOpportunities: 0,
+      hygieneActions: 0,
     },
   };
 }
@@ -64,6 +87,11 @@ function applyAction(state: SimState, action: Action): void {
       state.admissionsOpen = action.open;
       break;
   }
+}
+
+function countImports(state: SimState, patient: Patient): void {
+  for (const ps of Object.values(patient.carriage))
+    if (ps.acquiredBy === 'import') state.stats.acquisitions.import++;
 }
 
 export function createSim(scenario: ScenarioDef, seed: number): Sim {
@@ -89,13 +117,16 @@ export function createSim(scenario: ScenarioDef, seed: number): Sim {
         true,
       );
       admit(state, patient);
+      countImports(state, patient);
       state.stats.initialCensus++;
     }
   }
+  startShift(state, shiftAt(scenario.staffing, hourOf(0)));
 
   function step(): void {
     if (state.status !== 'running') return;
     const tick = state.tick;
+    const hour = hourOf(tick);
     const events: SimEvent[] = [];
 
     // 1. Acciones del jugador.
@@ -106,19 +137,21 @@ export function createSim(scenario: ScenarioDef, seed: number): Sim {
     }
     state.pendingActions = [];
 
-    // 2. Altas y fallecimientos (orden estable por id).
+    // 2. Altas y fallecimientos (orden estable por id), con limpieza terminal de la cama.
+    const cleaningRng = streams.stream('cleaning');
     for (const id of Object.keys(state.patients).sort()) {
       const p = state.patients[id]!;
-      if (p.plannedLeaveTick <= tick) {
-        release(state, p, tick);
-        if (p.outcome === 'death') {
-          state.stats.died++;
-          events.push({ type: 'death', tick, patientId: p.id, bedId: p.bedId });
-        } else {
-          state.stats.discharged++;
-          events.push({ type: 'discharge', tick, patientId: p.id, bedId: p.bedId });
-        }
+      if (p.plannedLeaveTick > tick) continue;
+      release(state, p, tick);
+      if (p.outcome === 'death') {
+        state.stats.died++;
+        if (p.attributableDeath) state.stats.attributableDeaths++;
+        events.push({ type: 'death', tick, patientId: p.id, bedId: p.bedId });
+      } else {
+        state.stats.discharged++;
+        events.push({ type: 'discharge', tick, patientId: p.id, bedId: p.bedId });
       }
+      terminalCleaning(state, scenario, p.bedId, cleaningRng, tick, events);
     }
 
     // 3. Llegadas: Poisson por servicio en su propio flujo (independiente de las decisiones del jugador).
@@ -143,17 +176,32 @@ export function createSim(scenario: ScenarioDef, seed: number): Sim {
         const bedId = free[bedRng.int(free.length)]!;
         const patient = createPatient(scenario, streams, { arrivalIndex, service: svc }, bedId, tick);
         admit(state, patient);
+        countImports(state, patient);
         state.stats.admitted++;
         events.push({ type: 'admission', tick, patientId: patient.id, bedId });
       }
     }
 
-    // 4. Contadores por día (a medianoche) y pacientes-tick.
-    if (hourOf(tick) === 0 && tick > 0) {
-      for (const p of Object.values(state.patients)) if (p.abx.active) p.abx.days++;
+    // 4. Relevo de turno.
+    const shift = shiftAt(scenario.staffing, hour);
+    if (shift !== state.activeShift) {
+      startShift(state, shift);
+      events.push({ type: 'shiftChange', tick, shift });
     }
-    state.stats.patientTicks += Object.keys(state.patients).length;
 
+    // 5. Contactos de la hora y transmisión por manos.
+    const contacts = generateContacts(state, scenario, hour, streams.stream('contacts'));
+    processContacts(state, scenario, contacts, streams.stream('transmission'), tick, events);
+
+    // 6. Entorno: excreción, persistencia, desagües, limpieza diaria.
+    environmentHour(state, scenario, streams.stream('environment'), tick, hour, events);
+
+    // 7. Evolución clínica.
+    progressionHour(state, scenario, streams, tick, events);
+    if (hour === 0 && tick > 0) dailyClinicalUpdate(state, scenario, streams, tick);
+
+    // 8. Contadores.
+    state.stats.patientTicks += Object.keys(state.patients).length;
     state.events = events;
     state.tick = tick + 1;
     if (state.tick >= state.endTick) state.status = 'ended';

@@ -7,6 +7,7 @@ export type PathogenId = string;
 export type BedId = string;
 export type PatientId = string;
 export type RoomId = string;
+export type StaffId = string;
 
 // ─── Escenario (datos de entrada, inmutables) ─────────────────────────────────
 
@@ -32,9 +33,9 @@ export interface RoomDef {
 }
 
 export interface LosDef {
-  /** Mediana de la estancia en días. */
+  /** Mediana en días. */
   medianDays: number;
-  /** Desviación típica del logaritmo de la estancia. */
+  /** Desviación típica del logaritmo. */
   sigma: number;
 }
 
@@ -48,18 +49,102 @@ export interface ServiceDef {
   /** Pesos de gravedad 1 (leve), 2 (moderada), 3 (grave). */
   severityWeights: readonly [number, number, number];
   deviceProb: { cvc: number; urinary: number; mv: number };
+  /** Probabilidad diaria de retirar cada dispositivo. */
+  deviceRemovalPerDay: { cvc: number; urinary: number; mv: number };
   abxProb: number;
   broadAbxProb: number;
   surgicalProb: number;
   transferInProb: number;
 }
 
-export interface PathogenImportDef {
+export type InfectionSite = 'bloodstream' | 'pneumonia' | 'urinary' | 'surgicalSite' | 'other';
+
+/** Parámetros de un microorganismo. Cada valor lleva su fuente o REF_TODO en el fichero del escenario. */
+export interface PathogenDef {
   id: PathogenId;
-  /** Prevalencia de colonización al ingreso (pacientes de la comunidad o del propio hospital). */
+  /** Prevalencia de colonización al ingreso. */
   importPrevalence: number;
   /** Multiplicador de la prevalencia en los traslados interhospitalarios. */
   transferMultiplier: number;
+  transmission: {
+    /** Probabilidad de que las manos se contaminen en un contacto con un paciente colonizado. */
+    patientToHands: number;
+    /** Multiplicador de la excreción si el paciente está infectado (frente a colonizado). */
+    infectedMultiplier: number;
+    /** Probabilidad de colonizar a un paciente susceptible en un contacto con manos contaminadas. */
+    handsToPatient: number;
+    /** Probabilidad de contaminarse las manos con el entorno de la cama, multiplicada por el nivel (0–1). */
+    environmentToHands: number;
+    /** Probabilidad diaria de colonización desde el entorno, multiplicada por el nivel (0–1). */
+    environmentToPatientPerDay: number;
+    /** Aumento diario del nivel de contaminación de la superficie por un paciente colonizado. */
+    sheddingPerDay: number;
+    surfaceHalfLifeDays: number;
+    /** Probabilidad diaria de que un paciente colonizado contamine el desagüe del lavabo de su habitación. */
+    sinkSeedingPerDay: number;
+    /** Probabilidad diaria de colonización desde el desagüe, multiplicada por su nivel (0–1). */
+    sinkToPatientPerDay: number;
+    sinkHalfLifeDays: number;
+  };
+  /** Fracción de microorganismos eliminada de las manos. */
+  handHygieneEfficacy: { alcoholRub: number; soapAndWater: number };
+  /** Reducción de la transmisión por contacto con guantes y bata. */
+  ppeEfficacy: number;
+  /** Fracción de contaminación eliminada de las superficies. */
+  cleaningEfficacy: { routine: number; reinforced: number; terminal: number; uv: number };
+  progression: {
+    /** Riesgo diario basal de pasar de colonizado a infectado. */
+    infectionPerDay: number;
+    relativeRisk: {
+      cvc: number;
+      mv: number;
+      urinary: number;
+      broadAbx: number;
+      surgical: number;
+      severity: readonly [number, number, number];
+    };
+    attributableMortality: number;
+    extraLos: LosDef;
+    /** Probabilidad diaria de perder la colonización espontáneamente. */
+    clearancePerDay: number;
+  };
+}
+
+export type StaffRole = 'nurse' | 'doctor' | 'aux' | 'cleaner';
+export type ClinicalRole = Exclude<StaffRole, 'cleaner'>;
+
+export interface ShiftDef {
+  startHour: number;
+  nurse: number;
+  doctor: number;
+  aux: number;
+  cleaner: number;
+}
+
+export interface StaffingDef {
+  /** Turnos en orden cronológico; cada uno dura hasta el inicio del siguiente. */
+  shifts: readonly ShiftDef[];
+  /** Contactos por paciente y hora, por estamento. */
+  contactsPerPatientHour: Record<ClinicalRole, number>;
+  nightHours: readonly [number, number];
+  nightFactor: number;
+  doctorRoundHours: readonly [number, number];
+  doctorRoundFactor: number;
+  severityFactor: readonly [number, number, number];
+  mechanicalVentilationFactor: number;
+  /** Cumplimiento basal de higiene de manos antes (momentos 1–2) y después (3–5) del contacto. */
+  compliance: { before: Record<ClinicalRole, number>; after: Record<ClinicalRole, number> };
+  /** Cumplimiento basal de guantes y bata en pacientes con precauciones de contacto. */
+  ppeCompliance: number;
+  /** Pacientes por enfermera a partir de los cuales cae el cumplimiento. */
+  workloadReference: number;
+  /** Caída relativa del cumplimiento por cada paciente extra por enfermera. */
+  workloadPenalty: number;
+  /** Caída relativa máxima del cumplimiento con fatiga 100. */
+  fatiguePenalty: number;
+  routineCleaningHour: number;
+  /** Probabilidad de que la limpieza terminal tras el alta se haga correctamente. */
+  terminalCleaningCompliance: number;
 }
 
 export interface ScenarioDef {
@@ -67,7 +152,8 @@ export interface ScenarioDef {
   durationDays: number;
   map: MapDef;
   services: readonly ServiceDef[];
-  pathogens: readonly PathogenImportDef[];
+  pathogens: readonly PathogenDef[];
+  staffing: StaffingDef;
   /** Fracción de camas ocupadas al empezar. */
   initialOccupancy: number;
 }
@@ -84,6 +170,10 @@ export interface PathogenStatus {
   strainId: string | null;
   sinceTick: number;
   acquiredBy: AcquisitionRoute | null;
+  /** Tick en que se colonizó (se conserva aunque luego se infecte). */
+  colonizedTick: number | null;
+  infectedTick: number | null;
+  site: InfectionSite | null;
 }
 
 export interface Patient {
@@ -95,6 +185,8 @@ export interface Patient {
   admittedTick: number;
   plannedLeaveTick: number;
   outcome: 'discharge' | 'death';
+  /** Fallecimiento atribuible a una infección adquirida (para la puntuación). */
+  attributableDeath: boolean;
   severity: 1 | 2 | 3;
   devices: { cvc: boolean; urinary: boolean; mv: boolean };
   surgical: boolean;
@@ -113,6 +205,40 @@ export interface Bed {
   patientId: PatientId | null;
 }
 
+export interface Staff {
+  id: StaffId;
+  role: StaffRole;
+  /** Índice del turno en StaffingDef.shifts. */
+  shift: number;
+  onDuty: boolean;
+  /** Cepa que llevan las manos por microorganismo (null = limpias). */
+  hands: Record<PathogenId, string | null>;
+  /** Camas asignadas (enfermería). */
+  assignedBeds: BedId[];
+}
+
+export interface Contamination {
+  /** Nivel de contaminación entre 0 y 1. */
+  level: number;
+  strainId: string | null;
+}
+
+export interface EnvironmentState {
+  surfaces: Record<BedId, Record<PathogenId, Contamination>>;
+  sinks: Record<RoomId, Record<PathogenId, Contamination>>;
+}
+
+/** Modificadores que cambian las acciones del jugador y los medidores (H5). */
+export interface Modifiers {
+  /** Suma absoluta al cumplimiento de higiene de manos (campañas, auditorías). */
+  hygieneBoost: number;
+  /** Suma absoluta al cumplimiento de guantes y bata. */
+  ppeBoost: number;
+  cleaning: 'routine' | 'reinforced';
+  /** Fatiga del personal (0–100). */
+  fatigue: number;
+}
+
 /** Resumen de un paciente que ya ha salido de la unidad (para el debrief y las estadísticas). */
 export interface DepartedPatient {
   id: PatientId;
@@ -121,6 +247,7 @@ export interface DepartedPatient {
   admittedTick: number;
   leftTick: number;
   outcome: 'discharge' | 'death';
+  attributableDeath: boolean;
   carriage: Record<PathogenId, PathogenStatus>;
 }
 
@@ -136,7 +263,21 @@ export type SimEvent =
   | { type: 'diverted'; tick: number; arrivalIndex: number; reason: 'closed' | 'full' }
   | { type: 'discharge'; tick: number; patientId: PatientId; bedId: BedId }
   | { type: 'death'; tick: number; patientId: PatientId; bedId: BedId }
-  | { type: 'action'; tick: number; action: Action };
+  | { type: 'action'; tick: number; action: Action }
+  | { type: 'shiftChange'; tick: number; shift: number }
+  | { type: 'contact'; tick: number; staffId: StaffId; bedId: BedId; order: number }
+  | { type: 'handHygiene'; tick: number; staffId: StaffId; bedId: BedId; moment: 'before' | 'after' }
+  | { type: 'cleaning'; tick: number; bedId: BedId; kind: 'routine' | 'terminal' }
+  // Solo verdad (nunca llegan a la vista):
+  | {
+      type: 'acquisition';
+      tick: number;
+      patientId: PatientId;
+      pathogen: PathogenId;
+      route: AcquisitionRoute;
+      strainId: string;
+    }
+  | { type: 'infection'; tick: number; patientId: PatientId; pathogen: PathogenId; site: InfectionSite };
 
 export interface SimStats {
   initialCensus: number;
@@ -145,8 +286,16 @@ export interface SimStats {
   diverted: number;
   discharged: number;
   died: number;
+  attributableDeaths: number;
   /** Suma de camas ocupadas en cada tick: pacientes-día = patientTicks / 24. */
   patientTicks: number;
+  /** Colonizaciones por vía (incluye las importadas). */
+  acquisitions: Record<AcquisitionRoute, number>;
+  infections: number;
+  contacts: number;
+  /** Oportunidades de higiene de manos y acciones realizadas (antes + después). */
+  hygieneOpportunities: number;
+  hygieneActions: number;
 }
 
 export interface SimState {
@@ -161,9 +310,13 @@ export interface SimState {
   beds: Bed[];
   patients: Record<PatientId, Patient>;
   departed: DepartedPatient[];
+  staff: Staff[];
+  activeShift: number;
+  environment: EnvironmentState;
+  modifiers: Modifiers;
   pendingActions: Action[];
   actionLog: LoggedAction[];
-  /** Eventos del último tick (la vista los usa para animar). */
+  /** Eventos del último tick (la vista filtra los que no son observables). */
   events: SimEvent[];
   stats: SimStats;
 }

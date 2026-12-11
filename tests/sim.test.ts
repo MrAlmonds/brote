@@ -71,8 +71,10 @@ describe('números aleatorios comunes (base del contrafactual)', () => {
     for (const [idx, pa] of a) {
       const pb = b.get(idx);
       if (!pb || pa.admittedTick !== pb.admittedTick) continue;
-      expect(pb.outcome).toBe(pa.outcome);
-      expect(pb.carriage).toEqual(pa.carriage);
+      // Lo decidido al ingreso coincide; lo que pasa después (transmisión) puede diferir legítimamente.
+      if (!pa.attributableDeath && !pb.attributableDeath) expect(pb.outcome).toBe(pa.outcome);
+      const imported = (p: typeof pa) => Object.values(p.carriage).map((c) => c.acquiredBy === 'import');
+      expect(imported(pb)).toEqual(imported(pa));
       compared++;
     }
     expect(compared).toBeGreaterThan(50);

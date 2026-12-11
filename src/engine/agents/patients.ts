@@ -9,6 +9,9 @@ import { Rng, type RngStreams } from '../rng';
 import { daysToTicks, TICKS_PER_DAY } from '../time';
 import type { DepartedPatient, Patient, PathogenStatus, ScenarioDef, ServiceDef, SimState } from '../types';
 
+// Nota: el estado de colonización al ingreso se sortea aquí (verdad); el jugador no lo ve
+// hasta que un cultivo o un cribado lo detecta (H3).
+
 export interface Arrival {
   arrivalIndex: number;
   service: ServiceDef;
@@ -49,8 +52,19 @@ export function createPatient(
           strainId: `${p.id}-imp-${arrival.arrivalIndex}`,
           sinceTick: tick,
           acquiredBy: 'import',
+          colonizedTick: tick,
+          infectedTick: null,
+          site: null,
         }
-      : { status: 'S', strainId: null, sinceTick: tick, acquiredBy: null };
+      : {
+          status: 'S',
+          strainId: null,
+          sinceTick: tick,
+          acquiredBy: null,
+          colonizedTick: null,
+          infectedTick: null,
+          site: null,
+        };
   }
 
   // Los pacientes presentes al empezar llevan ya parte de su estancia.
@@ -65,6 +79,7 @@ export function createPatient(
     admittedTick,
     plannedLeaveTick: admittedTick + losTicks,
     outcome,
+    attributableDeath: false,
     severity,
     devices,
     surgical,
@@ -98,6 +113,7 @@ export function release(state: SimState, patient: Patient, tick: number): Depart
     admittedTick: patient.admittedTick,
     leftTick: tick,
     outcome: patient.outcome,
+    attributableDeath: patient.attributableDeath,
     carriage: structuredClone(patient.carriage),
   };
   state.departed.push(departed);

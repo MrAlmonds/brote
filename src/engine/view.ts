@@ -3,7 +3,7 @@
 
 import type { ParsedMap } from './map';
 import { dayOf, hourOf, TICKS_PER_DAY } from './time';
-import type { Action, BedId, PatientId, RoomId, SimState } from './types';
+import type { Action, BedId, PatientId, RoomId, SimEvent, SimState, StaffId, StaffRole } from './types';
 
 export interface PatientView {
   id: PatientId;
@@ -29,7 +29,18 @@ export type ObservableEvent =
   | { type: 'admission'; tick: number; patientId: PatientId; bedId: BedId }
   | { type: 'diverted'; tick: number; reason: 'closed' | 'full' }
   | { type: 'discharge' | 'death'; tick: number; patientId: PatientId; bedId: BedId }
-  | { type: 'action'; tick: number; action: Action };
+  | { type: 'action'; tick: number; action: Action }
+  | { type: 'shiftChange'; tick: number; shift: number }
+  // Movimiento visible del personal (para la animación). El estado de las manos NO se expone.
+  | { type: 'contact'; tick: number; staffId: StaffId; bedId: BedId; order: number }
+  | { type: 'handHygiene'; tick: number; staffId: StaffId; bedId: BedId; moment: 'before' | 'after' }
+  | { type: 'cleaning'; tick: number; bedId: BedId; kind: 'routine' | 'terminal' };
+
+export interface StaffView {
+  id: StaffId;
+  role: StaffRole;
+  assignedBeds: BedId[];
+}
 
 export interface SimView {
   tick: number;
@@ -43,7 +54,23 @@ export interface SimView {
   openBeds: number;
   patientDays: number;
   stats: { arrivals: number; admitted: number; diverted: number; discharged: number; died: number };
+  /** Personal de turno. */
+  staff: StaffView[];
+  activeShift: number;
   events: ObservableEvent[];
+}
+
+/** Filtra los eventos: los de colonización e infección real nunca llegan a la vista. */
+function observable(e: SimEvent): ObservableEvent | null {
+  switch (e.type) {
+    case 'acquisition':
+    case 'infection':
+      return null;
+    case 'diverted':
+      return { type: 'diverted', tick: e.tick, reason: e.reason };
+    default:
+      return structuredClone(e);
+  }
 }
 
 export function buildView(state: SimState, _map: ParsedMap): SimView {
@@ -70,9 +97,10 @@ export function buildView(state: SimState, _map: ParsedMap): SimView {
     };
   });
 
-  const events: ObservableEvent[] = state.events.map((e) =>
-    e.type === 'diverted' ? { type: 'diverted', tick: e.tick, reason: e.reason } : structuredClone(e),
-  );
+  const events = state.events.map(observable).filter((e): e is ObservableEvent => e !== null);
+  const staff: StaffView[] = state.staff
+    .filter((s) => s.onDuty)
+    .map((s) => ({ id: s.id, role: s.role, assignedBeds: [...s.assignedBeds] }));
 
   const { arrivals, admitted, diverted, discharged, died } = state.stats;
   return {
@@ -87,6 +115,8 @@ export function buildView(state: SimState, _map: ParsedMap): SimView {
     openBeds: beds.filter((b) => b.open).length,
     patientDays: state.stats.patientTicks / TICKS_PER_DAY,
     stats: { arrivals, admitted, diverted, discharged, died },
+    staff,
+    activeShift: state.activeShift,
     events,
   };
 }

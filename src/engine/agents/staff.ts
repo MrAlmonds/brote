@@ -1,0 +1,124 @@
+// Personal asistencial: plantilla por turnos, asignación de camas y contactos por hora.
+
+import type { Rng } from '../rng';
+import type {
+  BedId,
+  ClinicalRole,
+  ScenarioDef,
+  SimEvent,
+  SimState,
+  Staff,
+  StaffId,
+  StaffRole,
+  StaffingDef,
+} from '../types';
+
+const ROLE_PREFIX: Record<StaffRole, string> = { nurse: 'N', doctor: 'M', aux: 'A', cleaner: 'L' };
+const ROLES: readonly StaffRole[] = ['nurse', 'doctor', 'aux', 'cleaner'];
+export const CLINICAL_ROLES: readonly ClinicalRole[] = ['nurse', 'aux', 'doctor'];
+
+export function createRoster(scenario: ScenarioDef): Staff[] {
+  const staff: Staff[] = [];
+  scenario.staffing.shifts.forEach((shift, s) => {
+    for (const role of ROLES) {
+      for (let k = 0; k < shift[role]; k++) {
+        staff.push({
+          id: `${ROLE_PREFIX[role]}${s + 1}-${k + 1}`,
+          role,
+          shift: s,
+          onDuty: false,
+          hands: Object.fromEntries(scenario.pathogens.map((p) => [p.id, null])),
+          assignedBeds: [],
+        });
+      }
+    }
+  });
+  return staff;
+}
+
+/** Índice del turno vigente a una hora del día. */
+export function shiftAt(staffing: StaffingDef, hour: number): number {
+  let current = staffing.shifts.length - 1; // antes del primer inicio sigue el último turno (noche)
+  staffing.shifts.forEach((s, i) => {
+    if (hour >= s.startHour) current = i;
+  });
+  return current;
+}
+
+/** Relevo: entra el turno indicado. Las manos del turno saliente dejan de importar y se limpian. */
+export function startShift(state: SimState, shift: number): void {
+  state.activeShift = shift;
+  for (const s of state.staff) {
+    s.onDuty = s.shift === shift;
+    s.assignedBeds = [];
+    if (!s.onDuty) for (const k of Object.keys(s.hands)) s.hands[k] = null;
+  }
+  assignBeds(state);
+}
+
+/** Reparto de camas entre las enfermeras de turno (por orden de cama, en bloques contiguos). */
+export function assignBeds(state: SimState): void {
+  const nurses = state.staff.filter((s) => s.onDuty && s.role === 'nurse');
+  if (nurses.length === 0) return;
+  const beds = state.beds.map((b) => b.id);
+  const per = Math.ceil(beds.length / nurses.length);
+  nurses.forEach((n, i) => {
+    n.assignedBeds = beds.slice(i * per, (i + 1) * per);
+  });
+}
+
+export interface Contact {
+  staffId: StaffId;
+  bedId: BedId;
+}
+
+function inRange(hour: number, [from, to]: readonly [number, number]): boolean {
+  return hour >= from && hour < to;
+}
+
+/** Genera los contactos personal–paciente de una hora, en orden aleatorio. */
+export function generateContacts(state: SimState, scenario: ScenarioDef, hour: number, rng: Rng): Contact[] {
+  const st = scenario.staffing;
+  const onDuty = (role: ClinicalRole) => state.staff.filter((s) => s.onDuty && s.role === role);
+  const pools: Record<ClinicalRole, Staff[]> = {
+    nurse: onDuty('nurse'),
+    aux: onDuty('aux'),
+    doctor: onDuty('doctor'),
+  };
+  const nurseByBed = new Map<BedId, Staff>();
+  for (const n of pools.nurse) for (const b of n.assignedBeds) nurseByBed.set(b, n);
+
+  const night = inRange(hour, st.nightHours);
+  const round = inRange(hour, st.doctorRoundHours);
+  const contacts: Contact[] = [];
+
+  for (const bed of state.beds) {
+    if (!bed.patientId) continue;
+    const p = state.patients[bed.patientId]!;
+    const intensity =
+      st.severityFactor[p.severity - 1]! * (p.devices.mv ? st.mechanicalVentilationFactor : 1);
+    for (const role of CLINICAL_ROLES) {
+      const pool = pools[role];
+      if (pool.length === 0) continue;
+      let rate = st.contactsPerPatientHour[role] * intensity;
+      if (night && role !== 'doctor') rate *= st.nightFactor;
+      if (role === 'doctor') rate *= round ? st.doctorRoundFactor : night ? 0.2 : 0.5;
+      const n = rng.poisson(rate);
+      for (let i = 0; i < n; i++) {
+        const who = role === 'nurse' ? (nurseByBed.get(bed.id) ?? rng.pick(pool)) : rng.pick(pool);
+        contacts.push({ staffId: who.id, bedId: bed.id });
+      }
+    }
+  }
+
+  // Fisher–Yates: el orden importa porque las manos llevan la contaminación de un contacto al siguiente.
+  for (let i = contacts.length - 1; i > 0; i--) {
+    const j = rng.int(i + 1);
+    [contacts[i], contacts[j]] = [contacts[j]!, contacts[i]!];
+  }
+  return contacts;
+}
+
+export function shiftChangeEvent(tick: number, shift: number): SimEvent {
+  return { type: 'shiftChange', tick, shift };
+}
