@@ -17,11 +17,11 @@ export const kpc: PathogenDef = {
     infectedMultiplier: 1.5, // REF_TODO: valor orientativo, verificar
     handsToPatient: 0.08, // REF_TODO: valor orientativo, verificar (por contacto con manos contaminadas)
     environmentToHands: 0.05, // REF_TODO: valor orientativo, verificar (× nivel de contaminación)
-    environmentToPatientPerDay: 0.01, // REF_TODO: valor orientativo, verificar (× nivel de contaminación)
+    environmentToPatientPerDay: 0.1, // REF_TODO: valor orientativo, verificar (× nivel de contaminación)
     sheddingPerDay: 0.25, // REF_TODO: valor orientativo, verificar
     surfaceHalfLifeDays: 4, // REF_TODO: valor orientativo, verificar (persistencia en superficies secas)
-    sinkSeedingPerDay: 0.03, // REF_TODO: valor orientativo, verificar (colonización del desagüe por paciente colonizado)
-    sinkToPatientPerDay: 0.015, // REF_TODO: valor orientativo, verificar (× nivel del desagüe)
+    sinkSeedingPerDay: 0.08, // REF_TODO: valor orientativo, verificar (colonización del desagüe por paciente colonizado)
+    sinkToPatientPerDay: 0.06, // REF_TODO: valor orientativo, verificar (× nivel del desagüe)
     sinkHalfLifeDays: 120, // REF_TODO: valor orientativo, verificar (biopelícula persistente en desagües)
   },
 
@@ -74,7 +74,7 @@ export const kpc: PathogenDef = {
         colonized: 0.8, // REF_TODO: valor orientativo, verificar
         infected: 0.9, // REF_TODO: valor orientativo, verificar
       },
-      specificity: 0.995, // REF_TODO: valor orientativo, verificar
+      specificity: 0.98, // REF_TODO: valor orientativo, verificar
     },
     typing: {
       turnaround: { min: 5 * 24, max: 10 * 24 }, // horas. REF_TODO: valor orientativo, verificar

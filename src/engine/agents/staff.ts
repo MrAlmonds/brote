@@ -1,6 +1,6 @@
 // Personal asistencial: plantilla por turnos, asignación de camas y contactos por hora.
 
-import type { Rng } from '../rng';
+import type { RngStreams } from '../rng';
 import type {
   BedId,
   ClinicalRole,
@@ -99,8 +99,20 @@ function inRange(hour: number, [from, to]: readonly [number, number]): boolean {
   return hour >= from && hour < to;
 }
 
-/** Genera los contactos personal–paciente de una hora, en orden aleatorio. */
-export function generateContacts(state: SimState, scenario: ScenarioDef, hour: number, rng: Rng): Contact[] {
+/**
+ * Genera los contactos personal–paciente de una hora, en orden aleatorio.
+ *
+ * Números aleatorios comunes: cada cama usa un generador derivado de (hora, cama) y cada contacto
+ * consume siempre los mismos sorteos. Si una cama tiene el mismo paciente en la partida y en el
+ * contrafactual, sus contactos son los mismos aunque en otras camas haya pasado algo distinto.
+ */
+export function generateContacts(
+  state: SimState,
+  scenario: ScenarioDef,
+  hour: number,
+  streams: RngStreams,
+  tick: number,
+): Contact[] {
   const st = scenario.staffing;
   const onDuty = (role: ClinicalRole) => state.staff.filter((s) => s.onDuty && s.role === role);
   const pools: Record<ClinicalRole, Staff[]> = {
@@ -118,38 +130,33 @@ export function generateContacts(state: SimState, scenario: ScenarioDef, hour: n
 
   const night = inRange(hour, st.nightHours);
   const round = inRange(hour, st.doctorRoundHours);
-  const contacts: Contact[] = [];
+  const keyed: { key: number; contact: Contact }[] = [];
 
   for (const bed of state.beds) {
     if (!bed.patientId) continue;
     const p = state.patients[bed.patientId]!;
+    const rng = streams.derive(`ct:${tick}:${bed.id}`);
     const intensity =
       st.severityFactor[p.severity - 1]! * (p.devices.mv ? st.mechanicalVentilationFactor : 1);
     for (const role of CLINICAL_ROLES) {
-      const pool = pools[role];
-      if (pool.length === 0) continue;
       let rate = st.contactsPerPatientHour[role] * intensity;
       if (night && role !== 'doctor') rate *= st.nightFactor;
       if (role === 'doctor') rate *= round ? st.doctorRoundFactor : night ? 0.2 : 0.5;
       const n = rng.poisson(rate);
+      const pool = role === 'aux' ? auxFor(cohort.has(bed.id)) : pools[role];
       for (let i = 0; i < n; i++) {
+        const u = rng.next();
+        const key = rng.next();
+        if (pool.length === 0) continue;
         const who =
-          role === 'nurse'
-            ? (nurseByBed.get(bed.id) ?? rng.pick(pool))
-            : role === 'aux'
-              ? rng.pick(auxFor(cohort.has(bed.id)))
-              : rng.pick(pool);
-        contacts.push({ staffId: who.id, bedId: bed.id });
+          (role === 'nurse' ? nurseByBed.get(bed.id) : undefined) ?? pool[Math.floor(u * pool.length)]!;
+        keyed.push({ key, contact: { staffId: who.id, bedId: bed.id } });
       }
     }
   }
-
-  // Fisher–Yates: el orden importa porque las manos llevan la contaminación de un contacto al siguiente.
-  for (let i = contacts.length - 1; i > 0; i--) {
-    const j = rng.int(i + 1);
-    [contacts[i], contacts[j]] = [contacts[j]!, contacts[i]!];
-  }
-  return contacts;
+  // El orden importa (las manos llevan la contaminación de un contacto al siguiente): orden por clave aleatoria.
+  keyed.sort((a, b) => a.key - b.key);
+  return keyed.map((k) => k.contact);
 }
 
 export function shiftChangeEvent(tick: number, shift: number): SimEvent {

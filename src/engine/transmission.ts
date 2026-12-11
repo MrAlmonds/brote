@@ -10,7 +10,7 @@
 // La presión de colonización no se impone: emerge de cuántos colonizados hay y de cómo se mueven las manos.
 
 import { clamp, perDayToPerTick } from './math';
-import type { Rng } from './rng';
+import type { Rng, RngStreams } from './rng';
 import { TICKS_PER_DAY } from './time';
 import type {
   AcquisitionRoute,
@@ -81,19 +81,31 @@ export function colonize(
   events.push({ type: 'acquisition', tick, patientId: patient.id, pathogen, route, strainId });
 }
 
-function cleanHands(staff: Staff, pathogens: readonly PathogenDef[], rub: boolean, rng: Rng): void {
-  for (const p of pathogens) {
+/** Higiene de manos: elimina la contaminación con la eficacia del producto (un sorteo fijo por microorganismo). */
+function cleanHands(
+  staff: Staff,
+  pathogens: readonly PathogenDef[],
+  rub: boolean,
+  u: readonly number[],
+): void {
+  pathogens.forEach((p, k) => {
     const eff = rub ? p.handHygieneEfficacy.alcoholRub : p.handHygieneEfficacy.soapAndWater;
-    if (staff.hands[p.id] && rng.bernoulli(eff)) staff.hands[p.id] = null;
-  }
+    if (staff.hands[p.id] && u[k]! < eff) staff.hands[p.id] = null;
+  });
 }
 
-/** Procesa los contactos de una hora en orden. */
+/**
+ * Procesa los contactos de una hora en orden.
+ *
+ * Números aleatorios comunes: cada contacto usa un generador derivado de (hora, cama, n.º de contacto en
+ * esa cama) y consume siempre el mismo número de sorteos, se usen o no. Así una decisión del jugador solo
+ * cambia lo que de verdad cambia, y la diferencia con el contrafactual no es ruido de otro sorteo.
+ */
 export function processContacts(
   state: SimState,
   scenario: ScenarioDef,
   contacts: readonly Contact[],
-  rng: Rng,
+  streams: RngStreams,
   tick: number,
   events: SimEvent[],
 ): void {
@@ -110,12 +122,25 @@ export function processContacts(
     }
     return c;
   };
+  const perBed = new Map<string, number>();
+  const np = scenario.pathogens.length;
 
   contacts.forEach((c, order) => {
     const staff = staffById.get(c.staffId);
     const bed = bedById.get(c.bedId);
     const patient = bed?.patientId ? state.patients[bed.patientId] : undefined;
     if (!staff || !bed || !patient || staff.role === 'cleaner') return;
+    const k = perBed.get(bed.id) ?? 0;
+    perBed.set(bed.id, k + 1);
+    const rng = streams.derive(`tx:${tick}:${bed.id}:${k}`);
+    // Sorteos fijos: antes, eficacia antes (×np), EPI, 3 por microorganismo, después, eficacia después (×np).
+    const uBefore = rng.next();
+    const uBeforeEff = Array.from({ length: np }, () => rng.next());
+    const uPpe = rng.next();
+    const uPath = Array.from({ length: np }, () => [rng.next(), rng.next(), rng.next()] as const);
+    const uAfter = rng.next();
+    const uAfterEff = Array.from({ length: np }, () => rng.next());
+
     const role = staff.role;
     // Entrar en una habitación de aislamiento recuerda la higiene de manos.
     const iso = patient.precautions.isolation ? scenario.interventions.isolationHygieneBoost : 0;
@@ -125,44 +150,44 @@ export function processContacts(
 
     // 1. Antes del contacto.
     state.stats.hygieneOpportunities++;
-    if (rng.bernoulli(clamp(comp(role, 'before') + iso, 0, 0.98))) {
+    if (uBefore < clamp(comp(role, 'before') + iso, 0, 0.98)) {
       state.stats.hygieneActions++;
-      cleanHands(staff, scenario.pathogens, rub, rng);
+      cleanHands(staff, scenario.pathogens, rub, uBeforeEff);
       events.push({ type: 'handHygiene', tick, staffId: staff.id, bedId: bed.id, moment: 'before' });
     }
 
     // 2. Guantes y bata.
-    const ppe = patient.precautions.contact && rng.bernoulli(ppeP);
+    const ppe = patient.precautions.contact && uPpe < ppeP;
 
-    for (const p of scenario.pathogens) {
+    scenario.pathogens.forEach((p, pi) => {
+      const [uHP, uPH, uEH] = uPath[pi]!;
       const tr = p.transmission;
       const barrier = ppe ? 1 - p.ppeEfficacy : 1;
       const carried = staff.hands[p.id] ?? null;
 
       // 3. Manos → paciente.
-      if (carried && isSusceptible(patient, p.id) && rng.bernoulli(tr.handsToPatient * barrier)) {
+      if (carried && isSusceptible(patient, p.id) && uHP < tr.handsToPatient * barrier) {
         colonize(state, patient, p.id, carried, 'hands', tick, events);
       }
       // 4. Paciente → manos.
       if (isCarrier(patient, p.id)) {
         const mult = patient.carriage[p.id]!.status === 'I' ? tr.infectedMultiplier : 1;
-        if (rng.bernoulli(clamp(tr.patientToHands * mult * barrier, 0, 1))) {
+        if (uPH < clamp(tr.patientToHands * mult * barrier, 0, 1)) {
           staff.hands[p.id] = patient.carriage[p.id]!.strainId;
         }
       }
       // 5. Entorno → manos.
       const surface = state.environment.surfaces[bed.id]?.[p.id];
       if (surface && surface.strainId && surface.level > 0) {
-        if (rng.bernoulli(tr.environmentToHands * surface.level * barrier))
-          staff.hands[p.id] = surface.strainId;
+        if (uEH < tr.environmentToHands * surface.level * barrier) staff.hands[p.id] = surface.strainId;
       }
-    }
+    });
 
     // 6. Después del contacto.
     state.stats.hygieneOpportunities++;
-    if (rng.bernoulli(clamp(comp(role, 'after') + iso, 0, 0.98))) {
+    if (uAfter < clamp(comp(role, 'after') + iso, 0, 0.98)) {
       state.stats.hygieneActions++;
-      cleanHands(staff, scenario.pathogens, rub, rng);
+      cleanHands(staff, scenario.pathogens, rub, uAfterEff);
       events.push({ type: 'handHygiene', tick, staffId: staff.id, bedId: bed.id, moment: 'after' });
     }
   });
@@ -188,7 +213,7 @@ export function reduceContamination(c: Contamination, efficacy: number): void {
 export function environmentHour(
   state: SimState,
   scenario: ScenarioDef,
-  rng: Rng,
+  streams: RngStreams,
   tick: number,
   hour: number,
   events: SimEvent[],
@@ -203,6 +228,9 @@ export function environmentHour(
       const patient = bed.patientId ? state.patients[bed.patientId] : undefined;
       if (!patient) continue;
       const ps = patient.carriage[p.id]!;
+      // Números comunes: tres sorteos fijos por (hora, cama, microorganismo).
+      const rng = streams.derive(`env:${tick}:${bed.id}:${p.id}`);
+      const [uSeed, uEnv, uSink] = [rng.next(), rng.next(), rng.next()];
 
       if (isCarrier(patient, p.id)) {
         // Excreción al entorno de la cama.
@@ -211,7 +239,7 @@ export function environmentHour(
         surface.strainId = ps.strainId;
         // Siembra del desagüe del lavabo de la habitación.
         const sink = env.sinks[bed.roomId]?.[p.id];
-        if (sink && rng.bernoulli(perDayToPerTick(tr.sinkSeedingPerDay, TICKS_PER_DAY))) {
+        if (sink && uSeed < perDayToPerTick(tr.sinkSeedingPerDay, TICKS_PER_DAY)) {
           sink.level = Math.min(1, sink.level + 0.25);
           sink.strainId ??= ps.strainId;
         }
@@ -219,14 +247,13 @@ export function environmentHour(
         // Entorno de la cama → paciente.
         if (surface.strainId && surface.level > 0) {
           const pr = perDayToPerTick(tr.environmentToPatientPerDay * surface.level, TICKS_PER_DAY);
-          if (rng.bernoulli(pr))
-            colonize(state, patient, p.id, surface.strainId, 'environment', tick, events);
+          if (uEnv < pr) colonize(state, patient, p.id, surface.strainId, 'environment', tick, events);
         }
         // Desagüe → paciente (salpicaduras al usar el lavabo).
         const sink = env.sinks[bed.roomId]?.[p.id];
         if (patient.carriage[p.id]!.status !== 'C' && sink?.strainId && sink.level > 0) {
           const pr = perDayToPerTick(tr.sinkToPatientPerDay * sink.level, TICKS_PER_DAY);
-          if (rng.bernoulli(pr)) colonize(state, patient, p.id, sink.strainId, 'sink', tick, events);
+          if (uSink < pr) colonize(state, patient, p.id, sink.strainId, 'sink', tick, events);
         }
       }
     }

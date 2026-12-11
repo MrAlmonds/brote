@@ -363,6 +363,13 @@ export interface ScenarioDef {
   events: readonly ScenarioEventDef[];
   scoring: ScoringDef;
   objectives: readonly ObjectiveDef[];
+  /** Perfil del paciente del traslado guionizado (un paciente complejo que viene de otra UCI). */
+  transferPatient: {
+    severity: 1 | 2 | 3;
+    devices: { cvc: boolean; urinary: boolean; mv: boolean };
+    broadAbx: boolean;
+    minStayDays: number;
+  };
   /** Fracción de camas ocupadas al empezar. */
   initialOccupancy: number;
 }
@@ -522,7 +529,13 @@ export interface DialogState {
   scriptedDay: Partial<Record<EventId, number>>;
   effects: TempEffect[];
   /** Traslados aceptados esperando cama. */
-  pendingTransfers: { arrivalIndex: number; precautions: boolean; sinceTick: number }[];
+  /** Traslados aceptados: llegan a partir de `notBeforeTick` (fijo, decida cuando decida el jugador). */
+  pendingTransfers: {
+    arrivalIndex: number;
+    precautions: boolean;
+    sinceTick: number;
+    notBeforeTick: number;
+  }[];
   /** Pacientes extra llegados por eventos (gripe, cirugía): numeración propia. */
   extraArrivalCount: number;
   nextId: number;

@@ -2,7 +2,16 @@
 // Regla: TypeScript puro. Sin Phaser, sin Preact y sin DOM (lo vigilan ESLint y tests/engine-purity.test.ts).
 
 export { createSim, replay, type Sim, type SimOptions } from './sim';
-export { buildDebrief, runCounterfactual, type Debrief, type AlertReview, type TimelineDay } from './debrief';
+export { STRATEGIES, STRATEGY_BY_ID, playStrategy, type StrategyId } from './strategies';
+export {
+  buildDebrief,
+  runCounterfactual,
+  runExpert,
+  type DebriefOptions,
+  type Debrief,
+  type AlertReview,
+  type TimelineDay,
+} from './debrief';
 export {
   computeResult,
   truthSummary,

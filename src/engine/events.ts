@@ -64,7 +64,7 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
   kpcTransfer: {
     options: ['acceptPrecautions', 'acceptStandard', 'refuse'],
     defaultOption: 'acceptStandard',
-    resolve(ctx, option) {
+    resolve(ctx, option, dialog) {
       const d = ctx.state.dialogs;
       if (option === 'refuse') {
         adjustMeter(ctx.state, 'trust', -10, 'kpcTransfer', ctx.tick, ctx.events);
@@ -75,6 +75,8 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
         arrivalIndex: TRANSFER_INDEX_BASE + (d.count.kpcTransfer ?? 1),
         precautions: option === 'acceptPrecautions',
         sinceTick: ctx.tick,
+        // El paciente llega a las 48 h de la llamada: decidir antes solo cambia cómo se le recibe.
+        notBeforeTick: dialog.openedTick + DIALOG_TIMEOUT_TICKS,
       });
     },
   },
@@ -118,8 +120,9 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
   fluWave: {
     options: ['absorb', 'divertElective'],
     defaultOption: 'absorb',
-    resolve(ctx, option) {
-      const until = ctx.tick + days(14);
+    resolve(ctx, option, dialog) {
+      // Los efectos cuentan desde que empieza el evento, no desde que se decide.
+      const until = dialog.openedTick + days(14);
       if (option === 'absorb') {
         addEffect(ctx, { kind: 'extraArrivals', amount: 1.2, untilTick: until }, 'fluWave');
         addEffect(ctx, { kind: 'morale', amount: -0.5, untilTick: until }, 'fluWave');
@@ -178,8 +181,8 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
   surgicalPressure: {
     options: ['accept', 'refuse', 'negotiate'],
     defaultOption: 'accept',
-    resolve(ctx, option) {
-      const until = ctx.tick + days(5);
+    resolve(ctx, option, dialog) {
+      const until = dialog.openedTick + days(5);
       if (option === 'accept') {
         ctx.state.admissionsOpen = true;
         addEffect(ctx, { kind: 'extraArrivals', amount: 1, untilTick: until }, 'surgicalPressure');

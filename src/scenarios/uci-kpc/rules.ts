@@ -20,8 +20,8 @@ export const uciEconomy: EconomyDef = {
   costs: {
     hygieneCampaign: { euros: 1500, hours: 8 },
     auditPerWeek: { euros: 0, hours: 6 },
-    contactPrecautionsPerPatientDay: { euros: 25, hours: 0 },
-    isolationPerPatientDay: { euros: 40, hours: 0 },
+    contactPrecautionsPerPatientDay: { euros: 20, hours: 0 },
+    isolationPerPatientDay: { euros: 20, hours: 0 },
     movePatient: { euros: 0, hours: 0.5 },
     cohortPerDay: { euros: 300, hours: 0 },
     screeningSample: { euros: 30, hours: 0 },
@@ -42,9 +42,9 @@ export const uciEconomy: EconomyDef = {
 
 export const uciInterventions: InterventionsDef = {
   campaign: {
-    boost: 0.15, // REF_TODO: valor orientativo, verificar (mejora del cumplimiento tras una campaña multimodal)
+    boost: 0.1, // REF_TODO: valor orientativo, verificar (mejora del cumplimiento tras una campaña multimodal)
     delayDays: 3, // REF_TODO: valor orientativo, verificar
-    halfLifeDays: 21, // REF_TODO: valor orientativo, verificar (pérdida del efecto con el tiempo)
+    halfLifeDays: 14, // REF_TODO: valor orientativo, verificar (pérdida del efecto con el tiempo)
     repeatWindowDays: 28, // diseño de juego
     repeatFactor: 0.5, // diseño de juego
   },
@@ -109,17 +109,17 @@ export const uciEvents: readonly ScenarioEventDef[] = [
 export const uciScoring: ScoringDef = {
   // Diseño de juego.
   base: 500,
-  perAvoidedAcquisition: 30,
+  perAvoidedAcquisition: 40,
   perAvoidedInfection: 60,
   perAttributableDeath: 120,
-  perThousandEuros: 8,
+  perThousandEuros: 5,
   perLostBedDay: 4,
-  perTrustPoint: 2,
+  perTrustPoint: 1,
   perMoralePoint: 1,
 };
 
 export const uciObjectives: readonly ObjectiveDef[] = [
   { id: 'controlTransmission', maxRatio: 0.5, minAbsolute: 2 },
-  { id: 'earlyDetection', byDay: 28 },
+  { id: 'earlyDetection', byDay: 15 },
   { id: 'noClosure' },
 ];

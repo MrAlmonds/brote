@@ -137,7 +137,8 @@ export function computeResult(
       items.reduce((s, i) => s + i.points, 0),
     ),
     items,
-    stars: fired ? 0 : objectives.filter((o) => o.met).length,
+    // El primer objetivo es el principal: sin él no hay estrellas (ni si te cesan).
+    stars: fired || !objectives[0]?.met ? 0 : objectives.filter((o) => o.met).length,
     objectives,
     player,
     counterfactual,

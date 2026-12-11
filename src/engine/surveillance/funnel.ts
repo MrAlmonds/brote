@@ -33,9 +33,10 @@ export interface FunnelLimits {
 
 /** Curvas de control en una rejilla logarítmica de esperados. */
 export function funnelLimits(minExpected: number, maxExpected: number, points = 48): FunnelLimits {
-  const lo = Math.log(Math.max(0.05, minExpected));
-  const hi = Math.log(Math.max(minExpected * 1.5, maxExpected));
-  const expected = Array.from({ length: points }, (_, i) => Math.exp(lo + ((hi - lo) * i) / (points - 1)));
+  // Extremos redondeados a medias potencias de 2: la rejilla cambia poco y los límites se reutilizan.
+  const lo = Math.floor(2 * Math.log2(Math.max(0.05, minExpected))) / 2;
+  const hi = Math.ceil(2 * Math.log2(Math.max(minExpected * 1.5, maxExpected))) / 2;
+  const expected = Array.from({ length: points }, (_, i) => 2 ** (lo + ((hi - lo) * i) / (points - 1)));
   return {
     expected,
     lower95: expected.map((e) => funnelLimit(e, 0.025)),

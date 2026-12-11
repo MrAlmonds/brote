@@ -46,4 +46,11 @@ export const uciKpc: ScenarioDef = {
   events: uciEvents,
   scoring: uciScoring,
   objectives: uciObjectives,
+  // Diseño del escenario: el traslado es un paciente complejo de estancia larga (SPEC §8: brote lento).
+  transferPatient: {
+    severity: 3,
+    devices: { cvc: true, urinary: true, mv: true },
+    broadAbx: true,
+    minStayDays: 14,
+  },
 };

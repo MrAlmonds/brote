@@ -153,7 +153,8 @@ describe('sensibilidad y especificidad del cribado', () => {
     expect(tp + fn).toBeGreaterThan(100);
     expect(sens).toBeGreaterThan(0.7);
     expect(sens).toBeLessThan(0.92);
-    expect(spec).toBeGreaterThan(0.98);
+    // Especificidad del parámetro ± 1,5 puntos (n ≈ 1.000 no portadores).
+    expect(Math.abs(spec - base.lab.screening.specificity)).toBeLessThan(0.015);
   });
 
   it('con especificidad < 1 aparecen falsos positivos; con 1, ninguno', () => {

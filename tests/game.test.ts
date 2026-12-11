@@ -137,7 +137,7 @@ describe('efectos de las palancas', () => {
     expect(sim.state.modifiers.hygieneBoost).toBe(0); // aún dentro del retraso
     sim.run(3 * TICKS_PER_DAY);
     const peak = sim.state.modifiers.hygieneBoost;
-    expect(peak).toBeGreaterThan(0.1);
+    expect(peak).toBeGreaterThan(0.8 * quiet.interventions.campaign.boost);
     expect(handHygieneCompliance(sim.state, quiet, 'nurse', 'before')).toBeGreaterThan(before);
     sim.run(30 * TICKS_PER_DAY);
     expect(sim.state.modifiers.hygieneBoost).toBeLessThan(peak / 2);
@@ -408,7 +408,7 @@ describe('contrafactual, puntuación y debrief', () => {
         r.items.reduce((s, i) => s + i.points, 0),
       ),
     );
-    expect(r.stars).toBe(r.objectives.filter((o) => o.met).length);
+    expect(r.stars).toBe(r.objectives[0]!.met ? r.objectives.filter((o) => o.met).length : 0);
     expect(r.objectives.map((o) => o.id)).toEqual(['controlTransmission', 'earlyDetection', 'noClosure']);
   });
 
@@ -425,8 +425,12 @@ describe('contrafactual, puntuación y debrief', () => {
     expect(d.detection.realCarriers).toBeGreaterThan(0);
     expect(d.detection.detectedCarriers).toBeLessThanOrEqual(d.detection.realCarriers);
     expect(d.detection.neverDetected).toBe(d.detection.realCarriers - d.detection.detectedCarriers);
-    for (const a of d.alerts)
-      expect(a.verdict).toBe(a.realAcquisitionsBefore > 0 ? 'truePositive' : 'falsePositive');
+    for (const a of d.alerts) {
+      expect(a.realCasesInAlert).toBeLessThanOrEqual(a.casesInAlert);
+      expect(a.verdict === 'truePositive').toBe(
+        a.realCasesInAlert > 0 && 2 * a.realCasesInAlert >= a.casesInAlert,
+      );
+    }
     expect(d.decisions[0]!.action.type).toBe('setWeeklyScreening');
   });
 });

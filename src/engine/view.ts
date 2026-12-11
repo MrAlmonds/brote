@@ -22,6 +22,7 @@ import type {
   PathogenId,
   PatientId,
   RoomId,
+  RoomKind,
   SampleKind,
   SimEvent,
   SimState,
@@ -49,6 +50,7 @@ export interface PatientView {
 export interface BedView {
   id: BedId;
   roomId: RoomId;
+  roomKind: RoomKind;
   x: number;
   y: number;
   open: boolean;
@@ -167,6 +169,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     return {
       id: b.id,
       roomId: b.roomId,
+      roomKind: b.roomKind,
       x: b.x,
       y: b.y,
       open: b.open,

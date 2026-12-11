@@ -297,6 +297,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
   function admitTransfers(tick: number, events: SimEvent[]): void {
     const d = state.dialogs;
     d.pendingTransfers = d.pendingTransfers.filter((t) => {
+      if (tick < t.notBeforeTick) return true;
       const bedId = transferBed(state);
       if (!bedId) return true;
       const patient = createPatient(
@@ -307,6 +308,11 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
         tick,
       );
       patient.transferIn = true;
+      const tp = scenario.transferPatient;
+      patient.severity = tp.severity;
+      patient.devices = { ...tp.devices };
+      if (tp.broadAbx) patient.abx = { active: true, broad: true, days: 0 };
+      patient.plannedLeaveTick = Math.max(patient.plannedLeaveTick, tick + tp.minStayDays * TICKS_PER_DAY);
       const p0 = scenario.pathogens[0]!;
       const strainId = `${p0.id}-transfer-${t.arrivalIndex - 900_000}`;
       patient.carriage[p0.id] = {
@@ -407,11 +413,11 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     }
 
     // 5. Contactos de la hora y transmisión por manos.
-    const contacts = generateContacts(state, scenario, hour, streams.stream('contacts'));
-    processContacts(state, scenario, contacts, streams.stream('transmission'), tick, events);
+    const contacts = generateContacts(state, scenario, hour, streams, tick);
+    processContacts(state, scenario, contacts, streams, tick, events);
 
     // 6. Entorno: excreción, persistencia, desagües, limpieza diaria.
-    environmentHour(state, scenario, streams.stream('environment'), tick, hour, events);
+    environmentHour(state, scenario, streams, tick, hour, events);
 
     // 7. Evolución clínica y descolonizaciones.
     progressionHour(state, scenario, streams, tick, events);

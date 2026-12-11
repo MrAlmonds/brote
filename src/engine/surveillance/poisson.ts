@@ -83,12 +83,22 @@ export interface Interval {
 /** IC exacto de Garwood para un recuento de Poisson observado x. */
 export function poissonCI(x: number, level = 0.95): Interval {
   if (x < 0 || !Number.isInteger(x)) throw new Error('poissonCI: x debe ser un entero ≥ 0');
-  const alpha = 1 - level;
-  return {
-    lower: x === 0 ? 0 : gammaQuantile(alpha / 2, x),
-    upper: gammaQuantile(1 - alpha / 2, x + 1),
-  };
+  const key = `${x}|${level}`;
+  let ci = ciCache.get(key);
+  if (!ci) {
+    const alpha = 1 - level;
+    ci = {
+      lower: x === 0 ? 0 : gammaQuantile(alpha / 2, x),
+      upper: gammaQuantile(1 - alpha / 2, x + 1),
+    };
+    if (ciCache.size > 5_000) ciCache.clear();
+    ciCache.set(key, ci);
+  }
+  return { ...ci };
 }
+
+/** Memoria de IC ya calculados (función pura; x suele ser un recuento pequeño). */
+const ciCache = new Map<string, Interval>();
 
 export interface RateEstimate {
   count: number;
@@ -155,6 +165,19 @@ export function poissonQuantile(p: number, mu: number): number {
  */
 export function funnelLimit(expected: number, p: number): number {
   if (expected <= 0) return NaN;
+  // Función pura y cara: se memoriza (la vista la pide cientos de veces con los mismos valores).
+  const key = `${expected}|${p}`;
+  const hit = limitCache.get(key);
+  if (hit !== undefined) return hit;
+  if (limitCache.size > 20_000) limitCache.clear();
+  const value = computeFunnelLimit(expected, p);
+  limitCache.set(key, value);
+  return value;
+}
+
+const limitCache = new Map<string, number>();
+
+function computeFunnelLimit(expected: number, p: number): number {
   const r = poissonQuantile(p, expected);
   const fr = poissonCdf(r, expected);
   const fr1 = poissonCdf(r - 1, expected);
