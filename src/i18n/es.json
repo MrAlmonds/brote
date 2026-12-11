@@ -1,0 +1,26 @@
+{
+  "app": {
+    "title": "BROTE",
+    "tagline": "Prevención y control de infecciones relacionadas con la asistencia sanitaria",
+    "status": "Fase 1 en construcción"
+  },
+  "ui": {
+    "language": {
+      "label": "Idioma",
+      "names": {
+        "ca": "Català",
+        "es": "Español",
+        "en": "English"
+      }
+    },
+    "units": {
+      "days": {
+        "one": "{count} día",
+        "other": "{count} días"
+      }
+    },
+    "game": {
+      "canvasLabel": "Plano del hospital"
+    }
+  }
+}

@@ -1,0 +1,64 @@
+# BROTE — convenciones del proyecto
+
+Juego serio de prevención y control de infecciones (PCI) hospitalarias. La especificación completa está en `SPEC.md`; el plan de la Fase 1 se organiza en hitos H0–H11 (motor → tests → balance → vista → interfaz → contenido).
+
+## Comandos
+
+```
+npm run dev          # servidor de desarrollo (Vite)
+npm test             # tests (Vitest, entorno node)
+npm run lint         # ESLint (incluye las reglas de arquitectura y de i18n)
+npm run typecheck    # tsc --noEmit
+npm run build        # typecheck + build estático en dist/
+npm run format       # Prettier
+```
+
+Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github/workflows/deploy.yml`). `base` relativo (`./`), así que `dist/` funciona en cualquier hosting estático.
+
+## Arquitectura
+
+- `src/engine/`: simulación **TypeScript puro**. **Prohibido** importar Phaser, Preact, `src/game`, `src/ui` o `src/app`, y usar `window`, `document`, `navigator`, `localStorage`, `Math.random` o `Date.now`. Lo vigilan ESLint (`no-restricted-*`) y `tests/engine-purity.test.ts`. Tiene que poder ejecutarse headless en Node.
+- `src/scenarios/<id>/`: datos de cada escenario (mapa, parámetros, eventos, objetivos). Las mismas reglas de pureza que el motor.
+- `src/game/`: escenas Phaser. Solo **leen** el snapshot del motor y envían acciones.
+- `src/ui/`: paneles Preact + `@preact/signals`. Solo **leen** y **envían acciones**.
+- `src/app/`: unión entre capas (reloj de juego, store, i18n reactivo, `storage.ts`).
+- `src/i18n/`: `ca.json`, `es.json`, `en.json` y `t.ts` (puro).
+- `tools/`: scripts Node (`balance.ts`, Monte Carlo headless).
+- `tests/`: Vitest.
+
+### Determinismo
+
+- Toda la aleatoriedad pasa por el RNG con semilla (`sfc32`), con **flujos independientes por subsistema** (`rng.fork('admissions')`, etc.). Así el contrafactual comparte números aleatorios comunes con la partida.
+- Misma semilla + mismo log `{tick, action}` = mismo resultado. No se usa el reloj real dentro del motor.
+- 1 tick = 1 hora de juego. Las acciones enviadas se aplican en el siguiente tick.
+
+### Verdad frente a vigilancia
+
+El motor guarda el estado real (`truth`) y lo conocido (`known`). La UI y la vista **solo** reciben lo conocido. Nunca se muestra el estado real de un paciente no detectado, salvo en el debrief.
+
+## Regla de i18n
+
+- **Ningún texto visible** se escribe en el código: todo pasa por `t('clave.jerarquica', params)`. ESLint (`i18next/no-literal-string`) lo comprueba en `src/ui` y `src/game`.
+- Cada clave nueva se añade **a la vez** en `ca.json`, `es.json` y `en.json`. `tests/i18n.test.ts` falla si falta una clave, si hay un texto vacío o si los `{param}` no coinciden.
+- Plurales: objeto `{ "one": ..., "other": ... }` con `params.count`.
+- Terminología: ES «infección relacionada con la asistencia sanitaria», «precauciones de contacto», «pacientes-día»; CA «infecció relacionada amb l'atenció sanitària», «precaucions de contacte», «pacients-dia»; EN «healthcare-associated infection», «contact precautions», «patient-days».
+- Los nombres de los idiomas se escriben en su propia lengua (Català, Español, English).
+
+## Regla de referencias y parámetros
+
+- **Nunca inventar cifras ni referencias** presentándolas como reales.
+- Cada parámetro epidemiológico lleva un comentario con su fuente verificable o `// REF_TODO: valor orientativo, verificar`.
+- Al final de la Fase 1 se genera `PARAMETERS.md` con todos los parámetros, su valor y su fuente o REF_TODO.
+- Todo es sintético: ni datos reales de pacientes ni hospitales identificables.
+
+## Arte y contenido
+
+- Sprites, personajes y nombres 100% originales. Nada de assets con copyright de terceros. En la Fase 1, sprites generados por código (matrices de píxeles + paleta).
+- Tono: motor riguroso, personajes con humor; la mortalidad se trata con sobriedad.
+
+## Estilo
+
+- TypeScript `strict` y `noUncheckedIndexedAccess`. Prettier (comillas simples, 110 columnas).
+- Comentarios y nombres de dominio pueden ir en castellano; los identificadores de código, en inglés.
+- `localStorage` solo a través de `src/app/storage.ts` (siempre con try/catch).
+- Un commit por hito, con un mensaje claro. Al cerrar un hito: tests + lint + build en verde y explicar cómo probarlo.

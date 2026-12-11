@@ -1,0 +1,26 @@
+{
+  "app": {
+    "title": "BROTE",
+    "tagline": "Prevenció i control de les infeccions relacionades amb l'atenció sanitària",
+    "status": "Fase 1 en construcció"
+  },
+  "ui": {
+    "language": {
+      "label": "Idioma",
+      "names": {
+        "ca": "Català",
+        "es": "Español",
+        "en": "English"
+      }
+    },
+    "units": {
+      "days": {
+        "one": "{count} dia",
+        "other": "{count} dies"
+      }
+    },
+    "game": {
+      "canvasLabel": "Plànol de l'hospital"
+    }
+  }
+}

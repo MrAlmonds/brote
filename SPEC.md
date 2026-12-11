@@ -1,0 +1,257 @@
+# BROTE — Especificación para Claude Code
+
+> Pega este documento en la raíz de un repositorio vacío como `SPEC.md` y pídele a Claude Code:
+> **"Lee SPEC.md entero. Entra en plan mode, propón la arquitectura y el plan de la Fase 1, hazme las preguntas que necesites y no escribas código hasta que apruebe el plan."**
+
+---
+
+## 0. Contexto y rol
+
+Eres el desarrollador principal de **BROTE** (título provisional), un juego serio de gestión sobre **prevención y control de infecciones (PCI) hospitalarias**. El jugador dirige el equipo de PCI de un hospital y debe detectar y controlar infecciones relacionadas con la asistencia sanitaria **a partir de datos de vigilancia imperfectos**.
+
+El autor del proyecto es estadístico y epidemiólogo de un programa de vigilancia de infecciones nosocomiales. Prioriza el **rigor epidemiológico** del motor, pero el juego tiene que ser **divertido** antes que didáctico: no queremos un e-learning disfrazado.
+
+**Público objetivo:** primero, alumnos de máster en PCI y profesionales sanitarios (uso en clase y formación continuada). Más adelante, el público general en las tiendas de apps.
+
+**Concepto diferencial:** el jugador no ve la realidad, solo ve su vigilancia. Hay retraso del laboratorio, colonizados asintomáticos invisibles, ruido de Poisson y falsas alarmas. Es una "niebla de guerra estadística". Tres casos en UCI pueden ser un brote o mala suerte: si actúas pronto, gastas camas y paciencia de Dirección; si actúas tarde, el brote explota.
+
+---
+
+## 1. Decisiones de diseño ya tomadas
+
+| Aspecto | Decisión |
+|---|---|
+| Vista | Pixel art **cenital** (estilo RPG clásico de 16 bits). **Sprites, personajes y nombres 100% originales**: no se puede usar ningún asset ni personaje de Pokémon ni de otra franquicia. |
+| Interacción | **Vista de simulación**: el personal, los pacientes y las visitas se mueven solos. El jugador actúa con clics o toques sobre camas y salas, y con paneles. No hay avatar controlable en esta versión. |
+| Tiempo | **Tiempo real pausable**, con velocidades ×1, ×2 y ×4 (pausa con barra espaciadora o botón). |
+| Tono | **Equilibrado**: motor riguroso y personajes con humor (Dirección obsesionada con las camas, cirujano escéptico, supervisora quemada, periodista local). |
+| Idiomas | **Selector de idioma: catalán, castellano e inglés**. Todos los textos van en ficheros de traducción y ninguno se escribe directamente en el código. |
+| Plataforma | Web **responsive**, en ordenador y móvil (táctil). |
+| Victoria / derrota | **Puntuación final** + **1 a 3 estrellas por objetivos** de cada escenario + **game over** (cese del jugador) si la confianza de Dirección o la reputación pública llegan a cero. |
+| Vigilancia | Curvas de incidencia, **SIR y funnel plot**, **alertas automáticas** (que a veces son falsas) y **mapa de calor** de colonización por cama, visible solo donde se ha cribado. |
+| Escenarios | Cuatro, que se construyen por fases (ver §8). |
+
+---
+
+## 2. Stack técnico (propuesta; justifícala o mejórala en plan mode)
+
+- **TypeScript + Vite**.
+- **Phaser 3** para la vista del hospital (tilemap, sprites, animaciones, cámara con zoom y desplazamiento).
+- **Interfaz de paneles en HTML/CSS** sobre el canvas, con Preact o con DOM a mano. Así es accesible, fácil de traducir y responsive.
+- **Gráficos** del panel con uPlot o canvas propio: ligeros y sin dependencias pesadas.
+- **Vitest** para los tests del motor.
+- **RNG con semilla** (p. ej. mulberry32 o sfc32): toda la aleatoriedad pasa por él.
+- Sin backend. Las partidas y ajustes se guardan en `localStorage`, siempre dentro de try/catch.
+- Debe poder desplegarse como sitio estático (GitHub Pages o Netlify).
+
+### Principio de arquitectura clave
+**El motor de simulación (`/src/engine`) es TypeScript puro, sin dependencias de Phaser ni del DOM.**
+- Tiene que poder ejecutarse sin interfaz (headless) en Node para tests y para equilibrar el juego con Monte Carlo.
+- Renderizado e interfaz solo **leen** el estado y **envían acciones** al motor.
+- Es determinista: misma semilla + mismas acciones en el mismo tick = mismo resultado. Esto permite repetir una partida, que toda una clase juegue el mismo escenario y calcular el contrafactual del debrief.
+
+Estructura orientativa:
+```
+/src
+  /engine        # simulación pura: agentes, transmisión, laboratorio, vigilancia, eventos, puntuación
+  /scenarios     # definición de cada escenario (JSON/TS): mapa, parámetros, objetivos, eventos guionizados
+  /game          # escenas Phaser, sprites, animación, input sobre el mapa
+  /ui            # paneles, dashboard, diálogos, menús, debrief
+  /i18n          # ca.json, es.json, en.json + helper t()
+  /assets        # tilesets y sprites
+/tools
+  balance.ts     # Monte Carlo headless: N semillas × estrategias -> distribución de resultados
+/tests
+```
+
+---
+
+## 3. Motor de simulación
+
+### 3.1 Tiempo
+- Tick base = 1 hora de juego. A ×1, un día de juego dura unos 10 s reales (ajustable).
+- La lógica epidemiológica avanza por ticks. La animación de los sprites es solo visual e interpola entre ticks.
+
+### 3.2 Agentes
+**Pacientes**
+- Estado por patógeno: `susceptible | colonizado | infectado` (y `descolonizado` cuando proceda).
+- Atributos: días de estancia, dispositivos (catéter venoso central, sonda urinaria, ventilación mecánica), cirugía (tipo, fecha), exposición antibiótica (días, amplio espectro sí/no), gravedad o comorbilidad (índice simple), cama asignada, precauciones activas.
+- Ingresos según un proceso de Poisson por servicio, con **prevalencia de importación** del patógeno al ingreso (parámetro del escenario). Traslados interhospitalarios con mayor riesgo.
+- Altas según una distribución de estancia (lognormal por servicio). Hay mortalidad atribuible para la puntuación, tratada con sobriedad.
+
+**Personal** (enfermería, medicina, auxiliares, limpieza, celadores)
+- Rondas por las camas siguiendo rutas por el mapa.
+- Estado de las manos: limpias o contaminadas (por patógeno).
+- **Cumplimiento de higiene de manos** por momento OMS (antes y después del contacto), que baja con la **fatiga** y la **carga asistencial** y sube con campañas, auditorías y feedback (con efecto que decae en el tiempo).
+- Cumplimiento de las precauciones de contacto: guantes y bata.
+
+**Entorno**
+- Contaminación de superficies por cama o habitación (más persistente para C. difficile), con limpieza diaria, limpieza terminal tras el alta y desinfección UV.
+
+### 3.3 Transmisión (modelo base; parametrizable por patógeno)
+- Contacto paciente → manos: probabilidad p_adq si el paciente está colonizado o infectado (reducida si se usan guantes y bata).
+- Manos → paciente: probabilidad p_trans si las manos están contaminadas y no hubo higiene previa.
+- Paciente ↔ entorno: depósito y adquisición desde las superficies.
+- Paso de colonizado a infectado: riesgo instantáneo modulado por dispositivos, antibióticos, cirugía y gravedad.
+- **Presión de colonización** emergente: no se impone, sale del modelo.
+- Todos los parámetros van en un fichero por patógeno **con un comentario que cite la fuente bibliográfica**. ⚠️ **No inventes referencias.** Si no tienes una fuente verificable, deja `// REF_TODO: valor orientativo, verificar` y el autor la completará.
+
+### 3.4 Laboratorio y detección (la "niebla de guerra")
+- **Cultivo clínico**: se pide cuando un paciente desarrolla infección clínica (con probabilidad <1). El resultado llega en 48–72 h (distribución), con sensibilidad <1.
+- **Cribado** (frotis rectal o nasal según patógeno): solo si el jugador lo activa (al ingreso, semanal, o puntual en una planta). Tiene coste, retraso y sensibilidad <1.
+- **Tipado molecular** (acción de investigación): tarda días y revela si los casos están relacionados (clonalidad).
+- El jugador **solo** ve en el panel los casos **detectados**. El estado real se guarda para el debrief.
+
+### 3.5 Vigilancia (lo que ve el jugador)
+- **Curvas**: incidencia semanal por planta y microorganismo (casos por 1.000 pacientes-día), con IC de Poisson exactos y distinción entre infección y colonización.
+- **SIR**: observados / esperados. Los esperados salen de tasas de referencia por servicio × pacientes-día. IC exactos.
+- **Funnel plot**: tu hospital (y tus plantas) frente a ~30–50 hospitales de referencia simulados, con límites de control al 95% y al 99,8% de Poisson.
+- **Alertas automáticas**: regla configurable (umbral sobre la incidencia basal, o CUSUM/EWMA sencillo). Debe generar **falsos positivos realistas**: el jugador tiene que aprender a distinguirlos.
+- **Mapa de calor**: capa sobre el plano con el estado conocido por cama: desconocido (no cribado), negativo, colonizado, infectado. Las camas no cribadas se ven grises, nunca con el estado real.
+
+### 3.6 Recursos y medidores
+- **Presupuesto** mensual (en €).
+- **Horas del equipo PCI** por semana: cada acción consume horas.
+- **Camas operativas**: los aislamientos y cierres las reducen.
+- **Confianza de Dirección** (0–100): baja con el gasto, los cierres de camas y las cancelaciones quirúrgicas, y sube con buenos indicadores.
+- **Moral y fatiga del personal** (0–100): afecta al cumplimiento de todas las medidas.
+- **Reputación pública** (0–100): cae si un brote se filtra a la prensa.
+- **Game over** si la confianza de Dirección o la reputación llegan a 0 (te cesan), con una pantalla de cese con humor y el debrief igualmente disponible.
+
+### 3.7 Acciones del jugador (palancas)
+Cada acción tiene **coste** (€ y/o horas), **retraso** hasta que hace efecto, **efecto** sobre los parámetros, **efectos secundarios** sobre los medidores y, cuando aplica, **decaimiento** en el tiempo.
+1. Campaña de higiene de manos: sube el cumplimiento y el efecto decae en semanas.
+2. Auditoría y observación directa con feedback.
+3. Precauciones de contacto para un paciente: más coste y menos fatiga disponible.
+4. Aislamiento en habitación individual o cohorte de pacientes y personal: cuesta camas.
+5. Cribado: al ingreso (por servicio), periódico, o búsqueda activa puntual en una planta.
+6. Limpieza: refuerzo diario, limpieza terminal de una habitación, desinfección UV.
+7. PROA (optimización de antibióticos): reduce la exposición antibiótica y C. difficile, pero genera fricción con los clínicos.
+8. Bundles: catéter venoso central, sonda urinaria, ventilación mecánica, infección de sitio quirúrgico (profilaxis, preparación de la piel, normotermia...).
+9. Cerrar ingresos en una planta: muy eficaz y muy caro políticamente.
+10. Investigación de brote: definición de caso, curva epidémica, tipado molecular.
+11. Comunicar a Dirección o a Salud Pública: puede proteger la reputación o gastar confianza, según el momento.
+12. Descolonización (cuando proceda por patógeno, p. ej. SARM).
+
+### 3.8 Eventos
+Mezcla de eventos **guionizados por escenario** y **aleatorios**: traslado desde otro hospital con un patógeno multirresistente, auditoría externa, corte de prevalencia, ola de gripe que satura camas, rotura de stock de solución hidroalcohólica, periodista preguntando, residente nuevo que se salta todo, presión de cirugía para no cancelar quirófanos... Se presentan como **diálogos con personajes** que ofrecen 2–3 opciones con consecuencias.
+
+### 3.9 Puntuación y estrellas
+- **Puntuación final**: combinación ponderada de infecciones evitadas (frente al contrafactual sin intervención con la misma semilla), mortalidad atribuible, coste, días-cama perdidos, confianza y moral finales.
+- **Estrellas (1–3)**: objetivos específicos por escenario (p. ej. "SIR < 1 al final", "sin cierre de planta", "detectar el brote antes del día X").
+
+### 3.10 Debrief (crítico: es lo que lo hace formativo)
+Al terminar (por victoria o game over):
+- **Realidad frente a vigilancia**: línea temporal con los casos reales (incluidos los colonizados invisibles) superpuesta a lo que el jugador detectó.
+- **Contrafactual**: misma semilla sin intervenciones, y opcionalmente con una "estrategia experta" de referencia.
+- **Tus decisiones** en la línea temporal y su efecto estimado.
+- **Por qué funciona cada medida**: tarjetas breves con la evidencia (referencias marcadas `REF_TODO` si no están verificadas).
+- **Lección estadística**: p. ej. "Esta alerta del día 12 era un falso positivo: el funnel plot mostraba que estaba dentro de los límites del 99,8%".
+- Exportar el resumen de la partida (JSON y/o imagen) para usarlo en clase.
+
+---
+
+## 4. Vista del juego (Phaser)
+
+- Plano del hospital con tilemap en pixel art de 16×16 (escalado ×3 o ×4, `pixelArt: true`, sin suavizado).
+- Elementos: habitaciones, camas, control de enfermería, pasillos, almacén, puntos de solución hidroalcohólica (con sprite), lavabos, ascensor/entrada.
+- **Sprites animados** (4 direcciones, 2–4 frames al andar) para cada tipo de personal (distinguible por color de uniforme), pacientes en cama, visitas y personal de limpieza.
+- **Feedback visual de la niebla de guerra:**
+  - Una partícula o icono de "manos sucias" sobre un sprite solo si el jugador ha activado una auditoría en esa planta (la observación directa revela el cumplimiento).
+  - Halo de color sobre las camas según el **estado conocido**, nunca el real.
+  - Icono de aislamiento o carro de precauciones en la puerta.
+  - Animación de higiene de manos cuando un sprite pasa por un dispensador y la usa.
+- Al hacer clic o tocar una cama se abre la ficha del paciente con lo conocido: días de ingreso, dispositivos, antibióticos, resultados y precauciones, y las acciones disponibles.
+- Cámara con zoom (rueda o pellizco) y desplazamiento (arrastrar).
+
+### Assets
+- **Fase 1: genera los sprites por código** (matrices de píxeles en TS → texturas en Phaser) con una paleta coherente de 16–32 colores. Así no dependemos de assets externos y todo es original.
+- Deja el pipeline preparado para sustituirlos después por un tileset CC0 (p. ej. de Kenney.nl, comprobando la licencia) o por arte encargado.
+- **Nada de assets con copyright de terceros.**
+
+---
+
+## 5. Interfaz y responsive
+
+- **Escritorio:** mapa del hospital en el centro; barra superior con fecha, velocidad, presupuesto, horas y medidores; panel lateral derecho con pestañas (Vigilancia, Acciones, Alertas, Planta); diálogos de eventos en modal.
+- **Móvil:** mapa a pantalla completa; barra superior compacta; barra inferior de pestañas que abre **bottom sheets** (Vigilancia, Acciones, Alertas); áreas táctiles de al menos 44 px; el juego se pausa automáticamente al abrir un diálogo importante.
+- Accesibilidad básica: contraste suficiente, que la información de color tenga siempre icono o texto (el mapa de calor también usa patrón o icono), navegación por teclado en los paneles y tamaño de texto legible.
+- Tipografía pixel solo para los títulos; texto de interfaz en una fuente legible.
+- **Gráficos** del panel con estilo limpio: ejes etiquetados, unidades (por 1.000 pacientes-día) y tooltip al pasar el ratón o tocar.
+
+---
+
+## 6. Internacionalización
+
+- `ca.json`, `es.json` y `en.json` con claves jerárquicas (`ui.speed.pause`, `events.transfer.title`...).
+- Helper `t(key, params)` con interpolación y plurales.
+- Selector de idioma en el menú principal y en ajustes. Por defecto se usa el idioma del navegador (ca/es/en; si no coincide, inglés) y se guarda la preferencia.
+- **Todos** los textos, incluidos diálogos de eventos, tarjetas de evidencia y debrief, se escriben en los tres idiomas desde el principio. Terminología técnica correcta:
+  - ES: "infección relacionada con la asistencia sanitaria", "precauciones de contacto", "pacientes-día".
+  - CA: "infecció relacionada amb l'atenció sanitària", "precaucions de contacte", "pacients-dia".
+  - EN: "healthcare-associated infection", "contact precautions", "patient-days".
+- Un test que falle si a algún idioma le falta una clave.
+
+---
+
+## 7. Equilibrado (Monte Carlo headless)
+
+`tools/balance.ts` debe:
+- ejecutar cada escenario con N semillas (p. ej. 500) y varias **estrategias automáticas** (no hacer nada, todo al máximo, respuesta razonable rápida, respuesta tardía, ciega a la vigilancia);
+- informar de la distribución de casos, SIR final, coste, probabilidad de game over y estrellas obtenidas;
+- servir para comprobar que: (a) no hacer nada pierde casi siempre, (b) hacerlo todo al máximo **también** sale mal (te quedas sin presupuesto o Dirección te cesa), (c) la estrategia "razonable" gana con 2–3 estrellas en la mayoría de las semillas, y (d) **el azar importa, pero no decide**.
+
+---
+
+## 8. Escenarios
+
+Cada escenario se define en `/src/scenarios/<id>` con: mapa, servicios y camas, patógeno(s) y parámetros, prevalencia de importación, tasas de referencia, eventos guionizados, duración, objetivos de estrellas, personajes y textos en los tres idiomas.
+
+1. **UCI – Enterobacteria productora de carbapenemasa (KPC)** — 12 camas, unas 12 semanas. Un traslado colonizado desencadena un brote lento con mucha transmisión cruzada y entorno (lavabos y desagües). Claves: cribado, cohortes, tipado, decidir si cerrar ingresos. *(Fase 1)*
+2. **Planta de medicina – SARM** — unas 30 camas. Transmisión por manos, descolonización, precauciones de contacto frente a la fatiga del personal. *(Fase 2)*
+3. **Geriatría – C. difficile** — esporas en el entorno (la solución hidroalcohólica no basta, hay que lavarse las manos con agua y jabón), lejía o esporicidas, PROA y presión antibiótica. *(Fase 2)*
+4. **Cirugía – Infección de sitio quirúrgico** — bundles, profilaxis antibiótica (momento y duración), vigilancia postalta (casos detectados semanas después), cirujanos escépticos. Aquí la dinámica es menos de transmisión y más de cumplimiento de procesos. *(Fase 2)*
+
+Menú de campaña con los escenarios desbloqueables y las estrellas obtenidas.
+
+---
+
+## 9. Fases y criterios de aceptación
+
+### Fase 1 (empezar aquí)
+- [ ] Proyecto Vite + TS + Phaser montado, desplegable como web estática.
+- [ ] Motor headless con RNG con semilla, agentes, transmisión, laboratorio con retraso, cribado, vigilancia (curvas, SIR, funnel plot, alertas) y medidores.
+- [ ] Tests del motor: determinismo (misma semilla → mismo resultado), conservación del número de pacientes, IC de Poisson correctos, no hay detección sin cultivo o cribado.
+- [ ] Vista pixel art de la UCI con sprites generados por código y personal que se mueve haciendo rondas.
+- [ ] Tiempo real con pausa y ×1/×2/×4.
+- [ ] Todas las acciones de §3.7 aplicables a la UCI.
+- [ ] Panel de vigilancia completo (las cuatro piezas de §3.5).
+- [ ] Al menos 6 eventos con diálogo (guionizados + aleatorios).
+- [ ] Puntuación, estrellas, game over y **debrief con contrafactual**.
+- [ ] i18n ca/es/en completa con selector de idioma.
+- [ ] Responsive, probado a 375 px de ancho y en escritorio.
+- [ ] `tools/balance.ts` funcionando, con un informe del escenario de UCI.
+- [ ] Tutorial breve integrado (primeros 2–3 días guiados con globos de ayuda, que se pueden saltar).
+
+### Fase 2
+- [ ] Escenarios 2, 3 y 4.
+- [ ] Menú de campaña con estrellas y desbloqueos.
+- [ ] Guardado y carga de partida.
+- [ ] Ajuste de equilibrio con los informes Monte Carlo.
+
+### Futuro (no hacer ahora, pero que la arquitectura no lo impida)
+- Modo docente: el profesor comparte un código de escenario y semilla y luego compara los resultados de la clase.
+- Editor o modo libre de hospital.
+- Avatar caminable (modo híbrido).
+- Empaquetado móvil (Capacitor) para App Store y Google Play.
+
+---
+
+## 10. Forma de trabajar
+
+1. Empieza en **plan mode**: propón la arquitectura, el modelo de datos del motor y el plan de la Fase 1 en hitos pequeños. Pregúntame lo que no esté claro. No escribas código hasta que apruebe el plan.
+2. Crea un `CLAUDE.md` con las convenciones del proyecto (arquitectura, comandos, estilo, regla de que el motor no depende de Phaser, regla de i18n y regla de referencias).
+3. Trabaja **por hitos verificables**: motor → tests → balance headless → vista → interfaz → contenido. Haz un commit por hito con un mensaje claro.
+4. Al terminar cada hito: ejecuta los tests, levanta el servidor de desarrollo y dime cómo probarlo.
+5. **Parámetros epidemiológicos y evidencia:** nunca inventes cifras ni referencias presentándolas como reales. Valor orientativo = comentario `REF_TODO`. Al final de la Fase 1, genera `PARAMETERS.md` con una tabla de todos los parámetros, su valor, su fuente o `REF_TODO`, para que el autor los revise.
+6. No uses datos reales de pacientes ni de hospitales identificables. Todo es sintético.

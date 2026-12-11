@@ -1,0 +1,26 @@
+{
+  "app": {
+    "title": "BROTE",
+    "tagline": "Prevention and control of healthcare-associated infections",
+    "status": "Phase 1 under construction"
+  },
+  "ui": {
+    "language": {
+      "label": "Language",
+      "names": {
+        "ca": "Català",
+        "es": "Español",
+        "en": "English"
+      }
+    },
+    "units": {
+      "days": {
+        "one": "{count} day",
+        "other": "{count} days"
+      }
+    },
+    "game": {
+      "canvasLabel": "Hospital floor plan"
+    }
+  }
+}

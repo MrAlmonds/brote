@@ -1,0 +1,92 @@
+:root {
+  --bg: #1b1f2a;
+  --panel: rgba(20, 24, 34, 0.92);
+  --text: #eef1f6;
+  --muted: #a9b1c2;
+  --accent: #5ec8a0;
+  --radius: 8px;
+  --touch: 44px;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+}
+
+/* La capa de UI no captura eventos salvo en sus paneles, para que el mapa siga siendo interactivo. */
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.overlay > * {
+  pointer-events: auto;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--panel);
+}
+
+.title-pixel {
+  margin: 0;
+  font-size: 1.5rem;
+  letter-spacing: 0.15em;
+  color: var(--accent);
+}
+
+.tagline {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.lang {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lang select {
+  min-height: var(--touch);
+  padding: 0 0.5rem;
+  border-radius: var(--radius);
+  background: #2b3245;
+  color: var(--text);
+  border: 1px solid #44506b;
+  font-size: 1rem;
+}
+
+.status {
+  display: inline-block;
+  margin: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--muted);
+}
