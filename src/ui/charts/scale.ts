@@ -81,3 +81,16 @@ export function heatColor(fraction: number): string {
   const c = from.map((a, i) => Math.round(a + (to[i]! - a) * f));
   return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
+
+/** Separa las etiquetas finales que caerían una encima de otra. */
+export function spreadLabels(ys: readonly number[], gap: number): number[] {
+  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
+  const out = [...ys];
+  let prev = -Infinity;
+  for (const o of order) {
+    const y = Math.max(o.y, prev + gap);
+    out[o.i] = y;
+    prev = y;
+  }
+  return out;
+}

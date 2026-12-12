@@ -1,0 +1,24 @@
+// Personajes del escenario (originales). Los nombres y cargos están en los diccionarios de i18n
+// (characters.<id>.name / .role); aquí solo va quién habla en cada evento.
+
+export const CHARACTER_IDS = [
+  'director',
+  'surgeon',
+  'supervisor',
+  'journalist',
+  'microbiologist',
+  'mentor',
+] as const;
+export type CharacterId = (typeof CHARACTER_IDS)[number];
+
+/** Quién presenta cada evento del escenario. */
+export const EVENT_SPEAKERS: Record<string, CharacterId> = {
+  kpcTransfer: 'director',
+  externalAudit: 'director',
+  prevalenceSurvey: 'microbiologist',
+  fluWave: 'director',
+  rubStockout: 'supervisor',
+  newResident: 'supervisor',
+  surgicalPressure: 'surgeon',
+  journalist: 'journalist',
+};

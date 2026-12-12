@@ -1,13 +1,16 @@
 import type { GameOutcome } from '../engine';
 import { locale, t } from '../app/i18n';
-import { result, startSession } from '../app/store';
+import { showDebrief, toMenu } from '../app/launch';
+import { result } from '../app/store';
 import { formatNumber } from './format';
 import { ICON } from './icons';
+import { Portrait } from './Portrait';
 
-/** Fin de partida (cese o escenario completado). El debrief completo llega en H10. */
+/** Fin de partida: cese (con humor) o escenario completado. Desde aquí se abre el informe final. */
 export function EndScreen({ ending }: { ending: GameOutcome }) {
   const r = result.value;
   const fired = ending.reason === 'fired';
+  const speaker = !fired ? 'mentor' : ending.cause === 'reputation' ? 'journalist' : 'director';
   return (
     <div class="modal-backdrop">
       <div class="modal end" role="dialog" aria-modal="true" aria-labelledby="end-title">
@@ -17,6 +20,12 @@ export function EndScreen({ ending }: { ending: GameOutcome }) {
             ? t(`ui.end.cause.${ending.cause}`)
             : t('ui.end.completed', { day: Math.floor(ending.tick / 24) })}
         </p>
+        <div class="speaker">
+          <Portrait id={speaker} size={64} />
+          <p class="quote">
+            {fired && ending.cause ? t(`ui.end.firedQuote.${ending.cause}`) : t('ui.end.completedQuote')}
+          </p>
+        </div>
         {r ? (
           <>
             <p class="stars" aria-label={t('ui.end.stars', { count: r.stars })}>
@@ -27,10 +36,14 @@ export function EndScreen({ ending }: { ending: GameOutcome }) {
         ) : (
           <p class="muted">{t('ui.end.computing')}</p>
         )}
-        <p class="muted small">{t('ui.end.debriefSoon')}</p>
-        <button type="button" class="btn option" onClick={() => startSession()}>
-          {t('ui.end.newGame')}
-        </button>
+        <div class="modal-options">
+          <button type="button" class="btn btn-primary" disabled={!r} onClick={showDebrief}>
+            {t('ui.end.debrief')}
+          </button>
+          <button type="button" class="btn option" onClick={toMenu}>
+            {t('ui.end.menu')}
+          </button>
+        </div>
       </div>
     </div>
   );

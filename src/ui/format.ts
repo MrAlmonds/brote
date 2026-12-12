@@ -9,7 +9,7 @@ export function formatNumber(locale: string, n: number, digits = 0): string {
   return new Intl.NumberFormat(locale, {
     maximumFractionDigits: digits,
     minimumFractionDigits: digits,
-  }).format(n);
+  }).format(Number(n.toFixed(digits)) || 0);
 }
 
 /** «1.500 € · 8 h a la semana», «Sin coste»... */

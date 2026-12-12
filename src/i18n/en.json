@@ -443,8 +443,196 @@
         "other": "{count} stars"
       },
       "computing": "Calculating the result…",
-      "debriefSoon": "The full debrief (reality vs surveillance, counterfactual and decisions) arrives in H10.",
-      "newGame": "New game"
+      "newGame": "New game",
+      "firedQuote": {
+        "trust": "Camila Ocupa calls you into her office: \"We truly value your work. That's why we've decided someone else should do it.\"",
+        "reputation": "Your photo is on the front page next to the word \"outbreak\". Quique Titular thanks you for the exclusive."
+      },
+      "completedQuote": "Remedios Gel leaves a coffee on your desk: \"Twelve weeks. Let's see what really happened.\"",
+      "debrief": "See the final report",
+      "menu": "Back to menu"
+    },
+    "menu": {
+      "subtitle": "A serious game about infection prevention and control",
+      "scenarioTitle": "ICU: carbapenemase-producing Enterobacterales",
+      "scenarioBody": "Twelve weeks in charge of infection prevention and control in a 12-bed ICU. A transfer may bring in KPC. What you don't screen, you won't see.",
+      "seed": "Seed (optional)",
+      "seedHint": "With the same seed, the whole class plays the same game.",
+      "tutorial": "Guided tutorial (days 1–3)",
+      "play": "Start",
+      "synthetic": "All data, patients and hospitals are synthetic. Parameters marked REF_TODO are pending verification.",
+      "invalidSeed": "The seed must be a whole number between 0 and 4,294,967,295."
+    },
+    "debrief": {
+      "title": "Final report",
+      "seed": "Seed {seed}",
+      "computing": "Computing the counterfactual and the expert strategy…",
+      "outcome": {
+        "completed": "Scenario completed on day {day}",
+        "fired": "Dismissed on day {day}"
+      },
+      "objectives": "Objectives",
+      "objective": {
+        "controlTransmission": "Control transmission: {value} real acquisitions (maximum {target})",
+        "earlyDetection": "Detect the outbreak before day {target}: day {value}",
+        "earlyDetectionNone": "Detect the outbreak before day {target}: no outbreak, or it was not detected",
+        "noClosure": "Keep admissions open: {value} days closed"
+      },
+      "met": "Met",
+      "unmet": "Not met",
+      "scoreTitle": "Score",
+      "item": {
+        "base": "Base",
+        "avoidedAcquisitions": "Acquisitions avoided: {value}",
+        "avoidedInfections": "Infections avoided: {value}",
+        "attributableDeaths": "Attributable deaths: {value}",
+        "cost": "Spending: €{value}",
+        "lostBedDays": "Bed-days lost: {value}",
+        "trust": "Final management trust: {value}",
+        "morale": "Final morale: {value}"
+      },
+      "points": "{points} pts",
+      "compareTitle": "Counterfactual: same seed, same patients",
+      "compareNote": "\"No intervention\" is the same game with none of your actions. \"Expert strategy\" is the same game played by an automatic strategy that sees only what you saw.",
+      "col": {
+        "measure": "Outcome",
+        "you": "You",
+        "none": "No intervention",
+        "expert": "Expert strategy"
+      },
+      "row": {
+        "acquired": "Real acquisitions in the unit",
+        "infections": "Infections",
+        "deaths": "Attributable deaths",
+        "spent": "Spending (€)"
+      },
+      "avoided": "Compared with doing nothing, you avoided {count} acquisitions.",
+      "worse": "There were {count} more acquisitions than with no intervention (same patients, same luck).",
+      "realityTitle": "Reality versus surveillance",
+      "realityChart": "Carriers in the unit each day",
+      "series": {
+        "real": "Real (including undetected)",
+        "known": "Known to you",
+        "you": "You",
+        "none": "No intervention",
+        "expert": "Expert",
+        "realShort": "Real",
+        "knownShort": "Known"
+      },
+      "cumChart": "Cumulative real acquisitions",
+      "axisDay": "Day",
+      "axisPatients": "patients",
+      "axisCases": "cases",
+      "detection": "There were {real} real carriers: you detected {detected} and {never} were never detected.",
+      "decisionsTitle": "Your decisions",
+      "decision": "Day {day}, {hour}:00: {action}",
+      "rejected": "rejected: {reason}",
+      "more": {
+        "one": "and {count} more decision",
+        "other": "and {count} more decisions"
+      },
+      "noDecisions": "You made no decisions.",
+      "eventsTitle": "Events and what you decided",
+      "eventLine": "{title}: {option}",
+      "auto": "(default, no answer)",
+      "alertsTitle": "Your alerts, checked against the truth",
+      "noAlerts": "No alert was raised.",
+      "alertLine": "Week {week} alert ({metric}): {real} of its {cases} cases were real acquisitions in the unit.",
+      "verdict": {
+        "truePositive": "True positive",
+        "falsePositive": "False positive"
+      },
+      "zone": {
+        "within95": "On the funnel plot you were within the 95% limit: the signal was consistent with chance.",
+        "between95and998": "On the funnel plot you were between 95% and 99.8%: a warning zone, not an alarm.",
+        "beyond998": "On the funnel plot you were above 99.8%: a strong signal."
+      },
+      "lessonsTitle": "Statistics lesson",
+      "lesson": {
+        "falsePositive": "The week {week} alert was a false positive. {zone} With few cases, one high week can be chance: check the CI and the trend before acting.",
+        "truePositive": "The week {week} alert caught real transmission. {zone}",
+        "hidden": "{never} carriers were never detected: surveillance only sees what is cultured or screened. A low rate without screening may just be blindness.",
+        "silent": "There were {real} real acquisitions and no alert. An insensitive rule or little screening delays the signal.",
+        "smallNumbers": "With about {pd} patient-days a week, a single case moves the rate by more than {step} per 1,000 patient-days. That is why the CIs are so wide."
+      },
+      "evidenceTitle": "Why each measure works",
+      "evidenceNote": "An indicative summary. References are pending verification (REF_TODO).",
+      "used": "You used it",
+      "refTodo": "Reference: REF_TODO (pending verification)",
+      "card": {
+        "handHygiene": {
+          "title": "Hand hygiene",
+          "body": "Staff hands carry microorganisms from one patient to another. Hand rubbing with alcohol-based hand rub at the five moments breaks that route. Campaigns raise compliance, but the effect fades unless sustained."
+        },
+        "audit": {
+          "title": "Audit and feedback",
+          "body": "Observing and feeding data back to the team sustains compliance longer than a one-off campaign. It takes hours and, if perceived as punitive, wears down morale."
+        },
+        "contactPrecautions": {
+          "title": "Contact precautions",
+          "body": "Gloves and gowns when caring for a known carrier reduce contamination of hands and uniforms. They only protect against the carriers you know about: without screening they come too late."
+        },
+        "isolation": {
+          "title": "Isolation and cohorting",
+          "body": "Placing carriers in single rooms or a cohort with dedicated staff limits cross-contacts. It costs beds and organisation."
+        },
+        "screening": {
+          "title": "Active screening",
+          "body": "Colonised carriers have no symptoms: without a rectal swab they stay invisible. Screening on admission and periodically brings detection forward and allows earlier isolation."
+        },
+        "environment": {
+          "title": "Environment, sinks and drains",
+          "body": "Surfaces and, for Enterobacterales, sink drains can act as reservoirs. Terminal cleaning, enhanced cleaning and drain disinfection reduce that source."
+        },
+        "stewardship": {
+          "title": "Antimicrobial stewardship",
+          "body": "Broad-spectrum antibiotics favour colonisation by resistant bacteria and progression to infection. Reviewing indication and duration reduces that selective pressure."
+        },
+        "bundles": {
+          "title": "Device care bundles",
+          "body": "Catheters, tubes and mechanical ventilation are portals of entry. Applying the full bundle at every insertion and during maintenance reduces device-associated infections."
+        },
+        "admissions": {
+          "title": "Closing admissions",
+          "body": "Closing the unit stops new susceptible patients and new carriers arriving. It is very effective and very expensive: management feels it every day."
+        },
+        "investigation": {
+          "title": "Outbreak investigation and typing",
+          "body": "A case definition, an epidemic curve and molecular typing tell a clonal outbreak from unrelated cases. That is how you know whether there is transmission in the unit."
+        },
+        "decolonization": {
+          "title": "Decolonisation",
+          "body": "For some organisms, such as MRSA, it is used to reduce carrier load. For carbapenemase-producing Enterobacterales its role is not established: in this game it has a modest effect."
+        },
+        "communication": {
+          "title": "Timely communication",
+          "body": "Informing management and public health when there is a solid signal protects trust and reputation. Doing it too early or too late has costs."
+        }
+      },
+      "exportTitle": "Export for class",
+      "exportJson": "Download the summary (JSON)",
+      "exportPng": "Download the image (PNG)",
+      "pngTitle": "BROTE · game report",
+      "menu": "Back to menu",
+      "again": "Replay with the same seed",
+      "starsRule": "Stars count the objectives met, but only if transmission is controlled."
+    },
+    "tutorial": {
+      "next": "Got it",
+      "skip": "Skip tutorial",
+      "progress": "Step {step} of {total}",
+      "steps": {
+        "welcome": "Hi! I'm Remedios Gel. You'll be running infection prevention and control in this ICU for twelve weeks. I'll keep you company for the first few days.",
+        "map": "This is the floor plan. Staff go from bed to bed: every contact can carry bacteria on their hands. Tap a bed to see the patient record.",
+        "unknown": "Grey striped beds are unscreened patients: you don't know whether they are carriers. The game never shows you what you haven't detected.",
+        "resources": "You have a monthly budget and weekly IPC hours. Every action costs euros, hours or both.",
+        "meters": "Keep an eye on these three meters. If management trust or reputation reaches zero, you're dismissed.",
+        "actions": "These are your levers. Try switching on admission screening: every order takes effect in the next hour.",
+        "clock": "Pause with the space bar and change speed with 1, 2 and 3. Important events pause the game on their own.",
+        "lab": "It's day 2. Lab results take 48 to 72 hours. Look at the surveillance tab: rates, SIR and funnel plot.",
+        "alerts": "In Alerts you choose the rule: threshold over baseline or CUSUM. An alert can be false: check it before acting.",
+        "done": "It's day 3: from here on, you're on your own. At the end you'll see what really happened, including the carriers you missed. Good luck!"
+      }
     }
   },
   "events": {
@@ -455,7 +643,8 @@
         "acceptPrecautions": "Accept with contact precautions and screening",
         "acceptStandard": "Accept as a normal admission",
         "refuse": "Refuse the transfer"
-      }
+      },
+      "quote": "An empty bed is a bed that doesn't bill. And you have one."
     },
     "externalAudit": {
       "title": "External audit",
@@ -463,7 +652,8 @@
       "options": {
         "prepare": "Prepare the team (8 IPC hours)",
         "asUsual": "Let them see business as usual"
-      }
+      },
+      "quote": "The auditors are coming. Make everything shine. Especially the indicators."
     },
     "prevalenceSurvey": {
       "title": "Regional point-prevalence survey",
@@ -471,7 +661,8 @@
       "options": {
         "participate": "Take part (6 IPC hours)",
         "decline": "Decline"
-      }
+      },
+      "quote": "Point-prevalence survey time. The numbers won't collect themselves, will they?"
     },
     "fluWave": {
       "title": "Flu wave",
@@ -479,7 +670,8 @@
       "options": {
         "absorb": "Absorb the pressure",
         "divertElective": "Divert elective admissions"
-      }
+      },
+      "quote": "The ED is bursting. I need beds, not protocols."
     },
     "rubStockout": {
       "title": "Out of alcohol-based hand rub",
@@ -487,7 +679,8 @@
       "options": {
         "emergencyPurchase": "Emergency purchase (€{euros})",
         "soapAndWater": "Make do with soap and water"
-      }
+      },
+      "quote": "We're out of alcohol-based hand rub. Again. Don't look at me like that, I only place the orders."
     },
     "newResident": {
       "title": "New resident",
@@ -496,7 +689,8 @@
         "training": "On-ward training (3 IPC hours)",
         "ignore": "Let it go",
         "reportToChief": "Tell their head of department"
-      }
+      },
+      "quote": "The new resident goes from bed to bed without touching the dispenser. And the others are copying."
     },
     "surgicalPressure": {
       "title": "Pressure from surgery",
@@ -505,7 +699,8 @@
         "accept": "Accept the admissions",
         "refuse": "Refuse",
         "negotiate": "Negotiate (3 IPC hours)"
-      }
+      },
+      "quote": "My patients don't get infected. Well, hardly ever. I need theatres."
     },
     "journalist": {
       "title": "A journalist calls",
@@ -514,7 +709,34 @@
         "transparent": "Explain it openly",
         "noComment": "No comment",
         "deny": "Deny there is an outbreak"
-      }
+      },
+      "quote": "Just two questions. Well, three. Is it true about the outbreak?"
+    }
+  },
+  "characters": {
+    "director": {
+      "name": "Camila Ocupa",
+      "role": "Medical director"
+    },
+    "surgeon": {
+      "name": "Rodrigo Prisas",
+      "role": "Head of surgery"
+    },
+    "supervisor": {
+      "name": "Maite Turnos",
+      "role": "ICU nurse manager"
+    },
+    "journalist": {
+      "name": "Quique Titular",
+      "role": "Local newspaper reporter"
+    },
+    "microbiologist": {
+      "name": "Elena Placa",
+      "role": "Microbiologist"
+    },
+    "mentor": {
+      "name": "Remedios Gel",
+      "role": "Veteran IPC nurse"
     }
   }
 }

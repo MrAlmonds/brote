@@ -1,5 +1,5 @@
-import { LOCALES, type Locale } from '../i18n';
-import { locale, setLocale, t } from '../app/i18n';
+import { locale, t } from '../app/i18n';
+import { LanguageSelect } from './LanguageSelect';
 import { SPEEDS } from '../app/clock';
 import { clockState, getSession, heatLayer, view } from '../app/store';
 import { formatNumber } from './format';
@@ -109,20 +109,7 @@ export function TopBar() {
         <Meter id="morale" value={m.morale} />
         <Meter id="reputation" value={m.reputation} />
       </div>
-      <label class="lang">
-        <span class="sr-only">{t('ui.language.label')}</span>
-        <select
-          aria-label={t('ui.language.label')}
-          value={loc}
-          onChange={(e) => setLocale((e.currentTarget as HTMLSelectElement).value as Locale)}
-        >
-          {LOCALES.map((l) => (
-            <option key={l} value={l}>
-              {t(`ui.language.names.${l}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <LanguageSelect />
     </header>
   );
 }

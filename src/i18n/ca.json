@@ -443,8 +443,196 @@
         "other": "{count} estrelles"
       },
       "computing": "Calculant el resultat…",
-      "debriefSoon": "L’informe final complet (realitat davant vigilància, contrafactual i decisions) arriba a H10.",
-      "newGame": "Partida nova"
+      "newGame": "Partida nova",
+      "firedQuote": {
+        "trust": "La Camila Ocupa et rep al seu despatx: «Valorem molt la teva feina. Per això hem decidit que la faci una altra persona».",
+        "reputation": "La teva foto surt a la portada al costat de la paraula «brot». En Quique Titular et dona les gràcies per l'exclusiva."
+      },
+      "completedQuote": "La Remedios Gel et deixa un cafè a la taula: «Dotze setmanes. Vegem què va passar de veritat».",
+      "debrief": "Veure l'informe final",
+      "menu": "Tornar al menú"
+    },
+    "menu": {
+      "subtitle": "Un joc seriós de prevenció i control d'infeccions",
+      "scenarioTitle": "UCI: enterobacteris productors de carbapenemases",
+      "scenarioBody": "Dotze setmanes al capdavant de la prevenció i el control d'infeccions d'una UCI de 12 llits. Un trasllat pot portar una KPC. El que no cribris, no ho veuràs.",
+      "seed": "Llavor (opcional)",
+      "seedHint": "Amb la mateixa llavor, tota la classe juga la mateixa partida.",
+      "tutorial": "Amb tutorial guiat (dies 1–3)",
+      "play": "Començar",
+      "synthetic": "Totes les dades, pacients i hospitals són sintètics. Els paràmetres marcats com a REF_TODO estan pendents de verificar.",
+      "invalidSeed": "La llavor ha de ser un nombre enter entre 0 i 4.294.967.295."
+    },
+    "debrief": {
+      "title": "Informe final",
+      "seed": "Llavor {seed}",
+      "computing": "Calculant el contrafactual i l'estratègia experta…",
+      "outcome": {
+        "completed": "Escenari completat el dia {day}",
+        "fired": "Cessat el dia {day}"
+      },
+      "objectives": "Objectius",
+      "objective": {
+        "controlTransmission": "Controlar la transmissió: {value} adquisicions reals (màxim {target})",
+        "earlyDetection": "Detectar el brot abans del dia {target}: dia {value}",
+        "earlyDetectionNone": "Detectar el brot abans del dia {target}: no hi va haver brot o no es va detectar",
+        "noClosure": "No tancar ingressos: {value} dies tancats"
+      },
+      "met": "Assolit",
+      "unmet": "No assolit",
+      "scoreTitle": "Puntuació",
+      "item": {
+        "base": "Base",
+        "avoidedAcquisitions": "Adquisicions evitades: {value}",
+        "avoidedInfections": "Infeccions evitades: {value}",
+        "attributableDeaths": "Morts atribuïbles: {value}",
+        "cost": "Despesa: {value} €",
+        "lostBedDays": "Dies-llit perduts: {value}",
+        "trust": "Confiança de la Direcció final: {value}",
+        "morale": "Moral final: {value}"
+      },
+      "points": "{points} pts",
+      "compareTitle": "Contrafactual: mateixa llavor, mateixos pacients",
+      "compareNote": "«Sense intervenció» és la mateixa partida sense cap acció teva. «Estratègia experta» és la mateixa partida jugada per una estratègia automàtica que només veu el mateix que tu.",
+      "col": {
+        "measure": "Resultat",
+        "you": "Tu",
+        "none": "Sense intervenció",
+        "expert": "Estratègia experta"
+      },
+      "row": {
+        "acquired": "Adquisicions reals a la unitat",
+        "infections": "Infeccions",
+        "deaths": "Morts atribuïbles",
+        "spent": "Despesa (€)"
+      },
+      "avoided": "Respecte a no fer res vas evitar {count} adquisicions.",
+      "worse": "Hi va haver {count} adquisicions més que sense intervenció (mateixos pacients, mateix atzar).",
+      "realityTitle": "Realitat davant de vigilància",
+      "realityChart": "Portadors a la unitat cada dia",
+      "series": {
+        "real": "Reals (inclosos els no detectats)",
+        "known": "Coneguts per tu",
+        "you": "Tu",
+        "none": "Sense intervenció",
+        "expert": "Experta",
+        "realShort": "Reals",
+        "knownShort": "Coneguts"
+      },
+      "cumChart": "Adquisicions reals acumulades",
+      "axisDay": "Dia",
+      "axisPatients": "pacients",
+      "axisCases": "casos",
+      "detection": "Hi va haver {real} portadors reals: en vas detectar {detected} i {never} no es van detectar mai.",
+      "decisionsTitle": "Les teves decisions",
+      "decision": "Dia {day}, {hour} h: {action}",
+      "rejected": "rebutjada: {reason}",
+      "more": {
+        "one": "i {count} decisió més",
+        "other": "i {count} decisions més"
+      },
+      "noDecisions": "No vas prendre cap decisió.",
+      "eventsTitle": "Avisos i què vas decidir",
+      "eventLine": "{title}: {option}",
+      "auto": "(per defecte, sense resposta)",
+      "alertsTitle": "Les teves alertes, revisades amb la veritat",
+      "noAlerts": "No va saltar cap alerta.",
+      "alertLine": "Alerta de la setmana {week} ({metric}): {real} dels seus {cases} casos eren adquisicions reals a la unitat.",
+      "verdict": {
+        "truePositive": "Veritable positiu",
+        "falsePositive": "Fals positiu"
+      },
+      "zone": {
+        "within95": "Al funnel plot eres dins del límit del 95%: el senyal era compatible amb l'atzar.",
+        "between95and998": "Al funnel plot eres entre el 95% i el 99,8%: zona d'avís, no d'alarma.",
+        "beyond998": "Al funnel plot eres per sobre del 99,8%: un senyal fort."
+      },
+      "lessonsTitle": "Lliçó estadística",
+      "lesson": {
+        "falsePositive": "L'alerta de la setmana {week} era un fals positiu. {zone} Amb pocs casos, una sola setmana alta pot ser atzar: mira l'IC i la tendència abans d'actuar.",
+        "truePositive": "L'alerta de la setmana {week} va detectar transmissió real. {zone}",
+        "hidden": "{never} portadors no es van detectar mai: la vigilància només veu el que es cultiva o es cribra. Una taxa baixa sense cribratge pot ser només ceguesa.",
+        "silent": "Hi va haver {real} adquisicions reals i cap alerta. Una regla poc sensible o poc cribratge endarrereixen el senyal.",
+        "smallNumbers": "Amb uns {pd} pacients-dia a la setmana, un sol cas mou la taxa més de {step} per 1.000 pacients-dia. Per això els IC són tan amples."
+      },
+      "evidenceTitle": "Per què funciona cada mesura",
+      "evidenceNote": "Resum orientatiu. Les referències estan pendents de verificar (REF_TODO).",
+      "used": "La vas fer servir",
+      "refTodo": "Referència: REF_TODO (pendent de verificar)",
+      "card": {
+        "handHygiene": {
+          "title": "Higiene de mans",
+          "body": "Les mans del personal porten els microorganismes d'un pacient a un altre. La fricció amb solució hidroalcohòlica en els cinc moments talla aquesta via. Les campanyes pugen el compliment, però l'efecte es dilueix si no es manté."
+        },
+        "audit": {
+          "title": "Auditoria amb retroacció",
+          "body": "Observar i retornar les dades a l'equip manté el compliment més temps que una campanya aïllada. Consumeix hores i, si es percep com a vigilància punitiva, desgasta la moral."
+        },
+        "contactPrecautions": {
+          "title": "Precaucions de contacte",
+          "body": "Guants i bata en atendre un portador conegut redueixen la contaminació de les mans i de l'uniforme. Només protegeixen davant dels portadors que coneixes: sense cribratge, arriben tard."
+        },
+        "isolation": {
+          "title": "Aïllament i cohort",
+          "body": "Separar els portadors en habitacions individuals o en una cohort amb personal dedicat limita els contactes creuats. Costa llits i organització."
+        },
+        "screening": {
+          "title": "Cribratge actiu",
+          "body": "Els portadors colonitzats no tenen símptomes: sense un frotis rectal no es veuen. Cribrar a l'ingrés i periòdicament avança la detecció i permet aïllar abans."
+        },
+        "environment": {
+          "title": "Entorn, lavabos i desguassos",
+          "body": "Les superfícies i, en els enterobacteris, els desguassos dels lavabos poden fer de reservori. La neteja terminal, el reforç i la desinfecció de desguassos redueixen aquesta font."
+        },
+        "stewardship": {
+          "title": "Optimització d'antibiòtics",
+          "body": "Els antibiòtics d'ampli espectre afavoreixen la colonització per bacteris resistents i la seva progressió a infecció. Revisar indicació i durada redueix aquesta pressió selectiva."
+        },
+        "bundles": {
+          "title": "Paquets de mesures de dispositius",
+          "body": "Catèters, sondes i ventilació mecànica són portes d'entrada. Aplicar el paquet complet de mesures a cada inserció i manteniment redueix les infeccions associades."
+        },
+        "admissions": {
+          "title": "Tancar ingressos",
+          "body": "Tancar la unitat talla l'arribada de pacients susceptibles i de nous portadors. És molt eficaç i molt car: la Direcció ho nota cada dia."
+        },
+        "investigation": {
+          "title": "Investigació del brot i tipatge",
+          "body": "La definició de cas, la corba epidèmica i el tipatge molecular distingeixen un brot clonal de casos independents. Així saps si hi ha transmissió a la unitat."
+        },
+        "decolonization": {
+          "title": "Descolonització",
+          "body": "En alguns microorganismes, com el SARM, s'utilitza per reduir la càrrega del portador. En els enterobacteris productors de carbapenemases el seu paper no està establert: en aquest joc té un efecte modest."
+        },
+        "communication": {
+          "title": "Comunicar a temps",
+          "body": "Informar la Direcció i Salut Pública quan hi ha un senyal sòlid protegeix la confiança i la reputació. Fer-ho massa aviat o massa tard té costos."
+        }
+      },
+      "exportTitle": "Exportar per a classe",
+      "exportJson": "Descarregar el resum (JSON)",
+      "exportPng": "Descarregar la imatge (PNG)",
+      "pngTitle": "BROTE · informe de la partida",
+      "menu": "Tornar al menú",
+      "again": "Repetir amb la mateixa llavor",
+      "starsRule": "Les estrelles compten els objectius assolits, però només si es controla la transmissió."
+    },
+    "tutorial": {
+      "next": "Entesos",
+      "skip": "Saltar el tutorial",
+      "progress": "Pas {step} de {total}",
+      "steps": {
+        "welcome": "Hola! Soc la Remedios Gel. Portaràs la prevenció i el control d'infeccions d'aquesta UCI durant dotze setmanes. T'acompanyo els primers dies.",
+        "map": "Aquest és el plànol. El personal va de llit en llit: cada contacte pot portar bacteris a les mans. Toca un llit per veure la fitxa del pacient.",
+        "unknown": "Els llits grisos ratllats són pacients sense cribrar: no saps si són portadors. El joc mai no t'ensenya el que no has detectat.",
+        "resources": "Tens un pressupost mensual i unes hores de PCI setmanals. Cada acció costa euros, hores o totes dues coses.",
+        "meters": "Vigila aquests tres indicadors. Si la confiança de la Direcció o la reputació arriben a zero, et cessen.",
+        "actions": "Aquí tens les teves palanques. Prova d'activar el cribratge a l'ingrés: cada ordre s'aplica a l'hora següent.",
+        "clock": "Pots pausar amb la barra espaiadora i canviar la velocitat amb 1, 2 i 3. Els avisos importants pausen el joc sols.",
+        "lab": "Ja és el dia 2. Els resultats de laboratori triguen entre 48 i 72 hores. Mira la pestanya de vigilància: taxes, SIR i funnel plot.",
+        "alerts": "A Alertes pots triar la regla: llindar sobre la basal o CUSUM. Una alerta pot ser falsa: comprova-la abans d'actuar.",
+        "done": "És el dia 3: a partir d'ara, continues tu. Al final veuràs què va passar de veritat, inclosos els portadors que no vas detectar. Sort!"
+      }
     }
   },
   "events": {
@@ -455,7 +643,8 @@
         "acceptPrecautions": "Acceptar amb precaucions de contacte i cribratge",
         "acceptStandard": "Acceptar com un ingrés normal",
         "refuse": "Rebutjar el trasllat"
-      }
+      },
+      "quote": "Un llit lliure és un llit que no factura. I tu en tens un."
     },
     "externalAudit": {
       "title": "Auditoria externa",
@@ -463,7 +652,8 @@
       "options": {
         "prepare": "Preparar l’equip (8 h de PCI)",
         "asUsual": "Que vegin el dia a dia"
-      }
+      },
+      "quote": "Venen els auditors. Que tot brilli. Sobretot els indicadors."
     },
     "prevalenceSurvey": {
       "title": "Tall de prevalença regional",
@@ -471,7 +661,8 @@
       "options": {
         "participate": "Participar (6 h de PCI)",
         "decline": "No participar"
-      }
+      },
+      "quote": "Toca el tall de prevalença. Les dades no es recullen soles, oi?"
     },
     "fluWave": {
       "title": "Onada de grip",
@@ -479,7 +670,8 @@
       "options": {
         "absorb": "Absorbir la pressió",
         "divertElective": "Derivar ingressos programats"
-      }
+      },
+      "quote": "Urgències és a vessar. Necessito llits, no protocols."
     },
     "rubStockout": {
       "title": "Sense solució hidroalcohòlica",
@@ -487,7 +679,8 @@
       "options": {
         "emergencyPurchase": "Compra urgent ({euros} €)",
         "soapAndWater": "Aguantar amb aigua i sabó"
-      }
+      },
+      "quote": "S'ha acabat la solució hidroalcohòlica. Una altra vegada. No em miris així, jo només faig les comandes."
     },
     "newResident": {
       "title": "Resident nou",
@@ -496,7 +689,8 @@
         "training": "Formació a la planta (3 h de PCI)",
         "ignore": "Deixar-ho córrer",
         "reportToChief": "Avisar el seu cap de servei"
-      }
+      },
+      "quote": "El resident nou va de llit en llit sense tocar el dispensador. I l'estan copiant."
     },
     "surgicalPressure": {
       "title": "Pressió de cirurgia",
@@ -505,7 +699,8 @@
         "accept": "Acceptar els ingressos",
         "refuse": "Negar-s’hi",
         "negotiate": "Negociar (3 h de PCI)"
-      }
+      },
+      "quote": "Els meus pacients no s'infecten. Bé, gairebé mai. Necessito quiròfans."
     },
     "journalist": {
       "title": "Truca un periodista",
@@ -514,7 +709,34 @@
         "transparent": "Explicar-ho amb transparència",
         "noComment": "Sense comentaris",
         "deny": "Negar que hi hagi un brot"
-      }
+      },
+      "quote": "Només seran dues preguntes. Bé, tres. És veritat això del brot?"
+    }
+  },
+  "characters": {
+    "director": {
+      "name": "Camila Ocupa",
+      "role": "Directora mèdica"
+    },
+    "surgeon": {
+      "name": "Rodrigo Prisas",
+      "role": "Cap de cirurgia"
+    },
+    "supervisor": {
+      "name": "Maite Turnos",
+      "role": "Supervisora d'infermeria de l'UCI"
+    },
+    "journalist": {
+      "name": "Quique Titular",
+      "role": "Periodista d'un diari local"
+    },
+    "microbiologist": {
+      "name": "Elena Placa",
+      "role": "Microbiòloga"
+    },
+    "mentor": {
+      "name": "Remedios Gel",
+      "role": "Infermera de PCI veterana"
     }
   }
 }

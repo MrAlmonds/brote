@@ -1,0 +1,130 @@
+// Datos derivados del informe final. Puro (sin DOM): se testea en Node.
+
+import type { Action, Debrief } from '../engine';
+
+export const CARD_IDS = [
+  'handHygiene',
+  'audit',
+  'contactPrecautions',
+  'isolation',
+  'screening',
+  'environment',
+  'stewardship',
+  'bundles',
+  'admissions',
+  'investigation',
+  'decolonization',
+  'communication',
+] as const;
+export type CardId = (typeof CARD_IDS)[number];
+
+const CARD_OF: Partial<Record<Action['type'], CardId>> = {
+  hygieneCampaign: 'handHygiene',
+  setAudit: 'audit',
+  setContactPrecautions: 'contactPrecautions',
+  setIsolation: 'isolation',
+  setCohort: 'isolation',
+  movePatient: 'isolation',
+  setAdmissionScreening: 'screening',
+  setWeeklyScreening: 'screening',
+  pointPrevalenceScreening: 'screening',
+  screenPatient: 'screening',
+  setReinforcedCleaning: 'environment',
+  terminalClean: 'environment',
+  uvDisinfection: 'environment',
+  drainDisinfection: 'environment',
+  setStewardship: 'stewardship',
+  setBundle: 'bundles',
+  setAdmissionsOpen: 'admissions',
+  startInvestigation: 'investigation',
+  requestTyping: 'investigation',
+  decolonize: 'decolonization',
+  communicate: 'communication',
+};
+
+/** Medidas que el jugador llegó a aplicar (decisiones aceptadas por el motor). */
+export function usedCards(decisions: Debrief['decisions']): Set<CardId> {
+  const out = new Set<CardId>();
+  for (const d of decisions) {
+    if (d.rejected) continue;
+    const card = CARD_OF[d.action.type];
+    if (card) out.add(card);
+  }
+  return out;
+}
+
+export type Lesson =
+  | { key: 'falsePositive' | 'truePositive'; week: number; zone: Debrief['alerts'][number]['funnelZone'] }
+  | { key: 'hidden'; never: number }
+  | { key: 'silent'; real: number }
+  | { key: 'smallNumbers'; pd: number; step: number };
+
+/**
+ * Lecciones estadísticas elegidas según lo que pasó: la primera alerta falsa y la primera verdadera,
+ * los portadores nunca detectados, la transmisión sin alerta y el problema de los números pequeños.
+ */
+export function pickLessons(d: Debrief, weeklyPatientDays: number): Lesson[] {
+  const out: Lesson[] = [];
+  const firstFalse = d.alerts.find((a) => a.verdict === 'falsePositive');
+  const firstTrue = d.alerts.find((a) => a.verdict === 'truePositive');
+  if (firstFalse)
+    out.push({ key: 'falsePositive', week: firstFalse.alert.week + 1, zone: firstFalse.funnelZone });
+  if (firstTrue)
+    out.push({ key: 'truePositive', week: firstTrue.alert.week + 1, zone: firstTrue.funnelZone });
+  if (d.detection.neverDetected > 0) out.push({ key: 'hidden', never: d.detection.neverDetected });
+  if (d.alerts.length === 0 && d.result.player.acquired >= 2)
+    out.push({ key: 'silent', real: d.result.player.acquired });
+  if (weeklyPatientDays > 0) {
+    const pd = Math.round(weeklyPatientDays);
+    out.push({ key: 'smallNumbers', pd, step: Math.floor(1000 / pd) });
+  }
+  return out;
+}
+
+/** Versión del formato del resumen exportado (cambia si cambian sus campos). */
+export const EXPORT_VERSION = '1';
+
+export interface ExportMeta {
+  scenario: string;
+  seed: number;
+  locale: string;
+  version: string;
+}
+
+/** Resumen exportable para clase: sin datos personales (todo es sintético) y con la semilla para repetirla. */
+export function exportSummary(d: Debrief, meta: ExportMeta) {
+  const last = d.timeline.at(-1);
+  return {
+    game: 'BROTE',
+    ...meta,
+    outcome: d.result.outcome,
+    score: Math.round(d.result.score),
+    stars: d.result.stars,
+    objectives: d.result.objectives,
+    scoreItems: d.result.items,
+    you: d.result.player,
+    noIntervention: d.result.counterfactual,
+    expert: d.expert,
+    detection: d.detection,
+    finalMeters: last?.meters ?? null,
+    alerts: d.alerts.map((a) => ({
+      week: a.alert.week + 1,
+      metric: a.alert.metric,
+      method: a.alert.method,
+      verdict: a.verdict,
+      funnelZone: a.funnelZone,
+      cases: a.casesInAlert,
+      realCases: a.realCasesInAlert,
+    })),
+    events: d.events.map((e) => ({ event: e.eventId, option: e.option, auto: e.auto, tick: e.resolvedTick })),
+    decisions: d.decisions.map((x) => ({ tick: x.tick, action: x.action, rejected: x.rejected })),
+    timeline: d.timeline.map((t) => ({
+      day: t.day,
+      realCarriers: t.real.colonized + t.real.infected,
+      knownPositive: t.knownPositive,
+      cumAcquired: t.real.cumAcquired,
+      cumAcquiredNoIntervention: t.counterfactual?.cumAcquired ?? null,
+      cumAcquiredExpert: t.expert?.cumAcquired ?? null,
+    })),
+  };
+}

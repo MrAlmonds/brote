@@ -4,10 +4,10 @@
 
 import { signal } from '@preact/signals';
 import {
-  computeResult,
+  buildDebrief,
   createSim,
-  runCounterfactual,
   type Action,
+  type Debrief,
   type GameResult,
   type ObservableEvent,
   type ParsedMap,
@@ -25,6 +25,18 @@ export interface Session {
 }
 
 export type Tab = 'surveillance' | 'actions' | 'alerts' | 'ward';
+export type Screen = 'menu' | 'game' | 'debrief';
+
+/** Pantalla actual: menú principal, partida o informe final. */
+export const screen = signal<Screen>('menu');
+/** Informe final (se calcula una vez terminada la partida; incluye contrafactual y experta). */
+export const debrief = signal<Debrief | null>(null);
+/** Paso del tutorial que se está mostrando (null = ninguno) y si el tutorial está activo. */
+export const tutorial = signal<{ active: boolean; step: number; showing: boolean }>({
+  active: false,
+  step: 0,
+  showing: false,
+});
 
 /** Vista observable de la hora actual. */
 export const view = signal<SimView | null>(null);
@@ -47,6 +59,7 @@ export const result = signal<GameResult | null>(null);
 
 let session: Session | null = null;
 const seenDialogs = new Set<string>();
+let debriefFor: Sim | null = null;
 
 function randomSeed(): number {
   const a = new Uint32Array(1);
@@ -75,7 +88,11 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed()): Sessi
   feed.value = [];
   pendingActions.value = [];
   result.value = null;
+  debrief.value = null;
   selectedBed.value = null;
+  sheetOpen.value = false;
+  activeTab.value = 'actions';
+  screen.value = 'game';
   view.value = sim.getView();
   clockState.value = { paused: clock.paused, speed: clock.speed };
   clock.start();
@@ -93,13 +110,28 @@ function publish(sim: Sim, clock: GameClock): void {
       seenDialogs.add(d.id);
       if (!clock.paused) clock.togglePause();
     }
-  if (v.ending && !result.value) {
-    // El contrafactual es una partida completa sin acciones (unos 100 ms): se calcula fuera del fotograma.
+  if (v.ending && debriefFor !== sim) {
+    debriefFor = sim;
+    // El contrafactual y la estrategia experta son dos partidas completas más (unos cientos de ms):
+    // se calculan fuera del fotograma.
     setTimeout(() => {
-      const cf = runCounterfactual(sim.scenario, sim.state.seed, sim.state.tick);
-      result.value = computeResult(sim.state, sim.scenario, cf.summary);
+      if (session?.sim !== sim) return;
+      const d = buildDebrief(sim, { withExpert: true });
+      debrief.value = d;
+      result.value = d.result;
     }, 0);
   }
+}
+
+/** Detiene la partida en curso (al volver al menú). */
+export function endSession(): void {
+  session?.clock.stop();
+  session = null;
+  view.value = null;
+}
+
+export function hasSession(): boolean {
+  return session !== null;
 }
 
 export function getSession(): Session {
