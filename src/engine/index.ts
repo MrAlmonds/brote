@@ -21,7 +21,7 @@ export {
 } from './scoring';
 export { EVENT_SPECS } from './events';
 export { BUNDLES } from './levers';
-export type { SimView, BedView, PatientView, ObservableEvent } from './view';
+export type { SimView, BedView, PatientView, ObservableEvent, StaffView } from './view';
 export { parseMap, type ParsedMap, type TileKind } from './map';
 export { Rng, RngStreams, hashString } from './rng';
 export { hashState, stableStringify } from './hash';

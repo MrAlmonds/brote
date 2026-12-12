@@ -2,7 +2,7 @@
   "app": {
     "title": "BROTE",
     "tagline": "Prevenció i control de les infeccions relacionades amb l'atenció sanitària",
-    "status": "Fase 1 en construcció"
+    "status": "Fase 1 en construcció: vista de l’hospital"
   },
   "ui": {
     "language": {
@@ -21,6 +21,54 @@
     },
     "game": {
       "canvasLabel": "Plànol de l'hospital"
+    },
+    "clock": {
+      "day": "Dia {day} · {hour}:00",
+      "pause": "Pausa",
+      "resume": "Reprèn",
+      "speed": "Velocitat ×{speed}",
+      "ended": "Partida acabada"
+    },
+    "map": {
+      "heat": "Mapa de calor",
+      "hint": "Arrossega per moure’t · roda o pessic: zoom · toca un llit · Espai: pausa · 1, 2, 3: velocitat · C: mapa de calor",
+      "legend": {
+        "title": "Estat conegut",
+        "unknown": "Sense cribratge",
+        "negative": "Negatiu",
+        "colonized": "Colonitzat",
+        "infected": "Infectat",
+        "pending": "Resultat pendent",
+        "cart": "Precaucions de contacte"
+      }
+    },
+    "bed": {
+      "title": "Llit {id}",
+      "close": "Tanca la fitxa",
+      "empty": "Llit lliure",
+      "closed": "Llit tancat",
+      "room": {
+        "single": "Box individual",
+        "bay": "Sala oberta"
+      },
+      "days": {
+        "one": "{count} dia d’ingrés",
+        "other": "{count} dies d’ingrés"
+      },
+      "known": "Estat conegut: {state}",
+      "pending": {
+        "one": "{count} mostra pendent",
+        "other": "{count} mostres pendents"
+      },
+      "contact": "Precaucions de contacte",
+      "isolation": "Aïllament",
+      "devices": "Dispositius: {list}",
+      "noDevices": "Sense dispositius",
+      "device": {
+        "cvc": "catèter venós central",
+        "urinary": "sonda urinària",
+        "mv": "ventilació mecànica"
+      }
     }
   }
 }

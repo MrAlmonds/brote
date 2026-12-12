@@ -1,0 +1,301 @@
+// Animación del personal: puramente visual. El motor decide los contactos de cada hora; aquí cada
+// persona los convierte en visitas (andar hasta la cama, higiene de manos, atender) a ritmo de
+// animación. A ×1 una hora dura ~0,4 s, así que se anima una muestra: la cola guarda las visitas
+// más recientes y descarta las antiguas. Nunca se muestra el estado real de manos ni pacientes.
+
+import type { BedView, ObservableEvent, StaffRole, StaffView } from '../../engine';
+import type { Layout } from './layout';
+import type { PathCache, Point } from './pathfinding';
+
+export interface Visit {
+  bedId: string;
+  kind: 'care' | 'clean';
+  hygieneBefore: boolean;
+  hygieneAfter: boolean;
+  /** El paciente tiene precauciones de contacto: bata y guantes al atender. */
+  gown: boolean;
+}
+
+/** Convierte los eventos visibles de una hora en visitas por persona, en orden. */
+export function visitsFromEvents(
+  events: readonly ObservableEvent[],
+  beds: readonly BedView[],
+  staff: readonly StaffView[],
+): Map<string, Visit[]> {
+  const gownByBed = new Map(beds.map((b) => [b.id, b.patient?.precautions.contact ?? false]));
+  const hygiene = new Map<string, number>();
+  for (const e of events)
+    if (e.type === 'handHygiene') {
+      const k = `${e.staffId}|${e.bedId}|${e.moment}`;
+      hygiene.set(k, (hygiene.get(k) ?? 0) + 1);
+    }
+  const take = (k: string) => {
+    const n = hygiene.get(k) ?? 0;
+    if (n <= 0) return false;
+    hygiene.set(k, n - 1);
+    return true;
+  };
+
+  const out = new Map<string, Visit[]>();
+  const push = (id: string, v: Visit) => {
+    const list = out.get(id) ?? [];
+    list.push(v);
+    out.set(id, list);
+  };
+  const contacts = events
+    .filter((e): e is Extract<ObservableEvent, { type: 'contact' }> => e.type === 'contact')
+    .sort((a, b) => a.order - b.order);
+  for (const c of contacts)
+    push(c.staffId, {
+      bedId: c.bedId,
+      kind: 'care',
+      hygieneBefore: take(`${c.staffId}|${c.bedId}|before`),
+      hygieneAfter: take(`${c.staffId}|${c.bedId}|after`),
+      gown: gownByBed.get(c.bedId) ?? false,
+    });
+
+  // La limpieza no lleva persona en el motor: se reparte entre el personal de limpieza de guardia.
+  const cleaners = staff.filter((s) => s.role === 'cleaner');
+  let k = 0;
+  for (const e of events)
+    if (e.type === 'cleaning' && cleaners.length > 0) {
+      push(cleaners[k++ % cleaners.length]!.id, {
+        bedId: e.bedId,
+        kind: 'clean',
+        hygieneBefore: true,
+        hygieneAfter: true,
+        gown: gownByBed.get(e.bedId) ?? false,
+      });
+    }
+  return out;
+}
+
+export type Facing = 'down' | 'up' | 'side';
+export type Pose = 'walk' | 'stand' | 'rub' | 'care';
+
+/** Duraciones en segundos de animación (a ×1). */
+export const TIMING = {
+  speedTilesPerSecond: 6,
+  rub: 0.6,
+  care: 0.9,
+  clean: 1.8,
+  idleBeforeReturn: 1.5,
+  maxQueue: 2,
+};
+
+type Phase = 'rubBefore' | 'care' | 'rubAfter';
+
+export interface AgentContext {
+  layout: Layout;
+  paths: PathCache;
+}
+
+export class StaffAgent {
+  x: number;
+  y: number;
+  facing: Facing = 'down';
+  /** Mirando a la izquierda (se dibuja el perfil reflejado). */
+  flip = false;
+  pose: Pose = 'stand';
+  gown = false;
+  /** Atendiendo sin higiene previa (solo se enseña con auditoría activa). */
+  missedHygiene = false;
+  /** Tiempo andando acumulado (para el frame de la animación). */
+  walkTime = 0;
+  /** Se incrementa cada vez que empieza una higiene de manos (la escena lanza las partículas). */
+  rubCount = 0;
+  leaving = false;
+  gone = false;
+
+  private queue: Visit[] = [];
+  private path: Point[] = [];
+  private task: { visit: Visit; phases: Phase[]; timer: number } | null = null;
+  private walkingTo: 'visit' | 'idle' | 'exit' | null = null;
+  private pending: Visit | null = null;
+  private idleTimer = 0;
+
+  constructor(
+    readonly id: string,
+    readonly role: StaffRole,
+    readonly variant: number,
+    start: Point,
+    private readonly idleSpot: Point,
+  ) {
+    this.x = start.x;
+    this.y = start.y;
+  }
+
+  enqueue(visits: readonly Visit[]): void {
+    if (this.leaving) return;
+    this.queue.push(...visits);
+    if (this.queue.length > TIMING.maxQueue) this.queue.splice(0, this.queue.length - TIMING.maxQueue);
+  }
+
+  /** Fin de turno: termina lo que esté haciendo y se va por la entrada. */
+  leave(ctx: AgentContext): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.queue = [];
+    if (!this.task) this.walkTo(ctx.layout.entrance, 'exit', ctx);
+  }
+
+  get tile(): Point {
+    return { x: Math.round(this.x), y: Math.round(this.y) };
+  }
+
+  get queued(): number {
+    return this.queue.length;
+  }
+
+  update(dt: number, ctx: AgentContext): void {
+    if (this.gone || dt <= 0) return;
+    if (this.path.length > 0) {
+      this.move(dt);
+      if (this.path.length === 0) this.arrive(ctx);
+      return;
+    }
+    if (this.task) {
+      this.work(dt, ctx);
+      return;
+    }
+    if (this.leaving) {
+      this.walkTo(ctx.layout.entrance, 'exit', ctx);
+      if (this.path.length === 0) this.gone = true;
+      return;
+    }
+    const next = this.queue.shift();
+    if (next) {
+      const bed = ctx.layout.bedById.get(next.bedId);
+      if (!bed) return;
+      this.pending = next;
+      this.walkTo(bed.side, 'visit', ctx);
+      if (this.path.length === 0) this.arrive(ctx);
+      return;
+    }
+    this.pose = 'stand';
+    this.idleTimer += dt;
+    const t = this.tile;
+    if (this.idleTimer > TIMING.idleBeforeReturn && (t.x !== this.idleSpot.x || t.y !== this.idleSpot.y)) {
+      this.idleTimer = 0;
+      this.walkTo(this.idleSpot, 'idle', ctx);
+    }
+  }
+
+  private walkTo(target: Point, why: 'visit' | 'idle' | 'exit', ctx: AgentContext): void {
+    const path = ctx.paths.get(this.tile, target);
+    this.walkingTo = why;
+    // Sin camino (no debería pasar en un plano válido): se teletransporta para no bloquearse.
+    if (!path) {
+      this.x = target.x;
+      this.y = target.y;
+      this.path = [];
+      return;
+    }
+    this.path = path.slice(1);
+    // Corrige la posición fraccionaria al centro de la baldosa de partida.
+    if (path[0]) {
+      this.x = Math.abs(this.x - path[0].x) < 0.5 ? this.x : path[0].x;
+      this.y = Math.abs(this.y - path[0].y) < 0.5 ? this.y : path[0].y;
+    }
+  }
+
+  private move(dt: number): void {
+    this.pose = 'walk';
+    let budget = TIMING.speedTilesPerSecond * dt;
+    this.walkTime += dt;
+    while (budget > 0 && this.path.length > 0) {
+      const p = this.path[0]!;
+      const dx = p.x - this.x;
+      const dy = p.y - this.y;
+      const d = Math.hypot(dx, dy);
+      if (Math.abs(dx) > Math.abs(dy)) {
+        this.facing = 'side';
+        this.flip = dx < 0;
+      } else if (d > 0) {
+        this.facing = dy > 0 ? 'down' : 'up';
+        this.flip = false;
+      }
+      if (d <= budget) {
+        this.x = p.x;
+        this.y = p.y;
+        budget -= d;
+        this.path.shift();
+      } else {
+        this.x += (dx / d) * budget;
+        this.y += (dy / d) * budget;
+        budget = 0;
+      }
+    }
+  }
+
+  private arrive(ctx: AgentContext): void {
+    const why = this.walkingTo;
+    this.walkingTo = null;
+    if (why === 'exit') {
+      this.gone = true;
+      return;
+    }
+    if (why === 'visit' && this.pending) {
+      const v = this.pending;
+      this.pending = null;
+      const bed = ctx.layout.bedById.get(v.bedId);
+      if (bed) this.face(bed);
+      const phases: Phase[] = [];
+      if (v.hygieneBefore) phases.push('rubBefore');
+      phases.push('care');
+      if (v.hygieneAfter) phases.push('rubAfter');
+      this.task = { visit: v, phases, timer: 0 };
+      this.startPhase();
+      return;
+    }
+    this.pose = 'stand';
+    this.facing = 'down';
+  }
+
+  private face(bed: { x: number; y: number }): void {
+    const dx = bed.x - this.x;
+    const dy = bed.y - this.y;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      this.facing = 'side';
+      this.flip = dx < 0;
+    } else {
+      this.facing = dy > 0 ? 'down' : 'up';
+      this.flip = false;
+    }
+  }
+
+  private startPhase(): void {
+    const task = this.task!;
+    const phase = task.phases[0]!;
+    task.timer = 0;
+    if (phase === 'care') {
+      this.pose = 'care';
+      this.gown = task.visit.gown;
+      this.missedHygiene = !task.visit.hygieneBefore && task.visit.kind === 'care';
+    } else {
+      this.pose = 'rub';
+      this.rubCount++;
+      this.missedHygiene = false;
+      if (phase === 'rubAfter') this.gown = false;
+    }
+  }
+
+  private work(dt: number, ctx: AgentContext): void {
+    const task = this.task!;
+    task.timer += dt;
+    const phase = task.phases[0]!;
+    const dur = phase === 'care' ? (task.visit.kind === 'clean' ? TIMING.clean : TIMING.care) : TIMING.rub;
+    if (task.timer < dur) return;
+    task.phases.shift();
+    if (task.phases.length > 0) {
+      this.startPhase();
+      return;
+    }
+    this.task = null;
+    this.gown = false;
+    this.missedHygiene = false;
+    this.pose = 'stand';
+    this.idleTimer = 0;
+    if (this.leaving) this.walkTo(ctx.layout.entrance, 'exit', ctx);
+  }
+}

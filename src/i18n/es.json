@@ -2,7 +2,7 @@
   "app": {
     "title": "BROTE",
     "tagline": "Prevención y control de infecciones relacionadas con la asistencia sanitaria",
-    "status": "Fase 1 en construcción"
+    "status": "Fase 1 en construcción: vista del hospital"
   },
   "ui": {
     "language": {
@@ -21,6 +21,54 @@
     },
     "game": {
       "canvasLabel": "Plano del hospital"
+    },
+    "clock": {
+      "day": "Día {day} · {hour}:00",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "speed": "Velocidad ×{speed}",
+      "ended": "Partida terminada"
+    },
+    "map": {
+      "heat": "Mapa de calor",
+      "hint": "Arrastra para moverte · rueda o pellizco: zoom · toca una cama · Espacio: pausa · 1, 2, 3: velocidad · C: mapa de calor",
+      "legend": {
+        "title": "Estado conocido",
+        "unknown": "Sin cribar",
+        "negative": "Negativo",
+        "colonized": "Colonizado",
+        "infected": "Infectado",
+        "pending": "Resultado pendiente",
+        "cart": "Precauciones de contacto"
+      }
+    },
+    "bed": {
+      "title": "Cama {id}",
+      "close": "Cerrar ficha",
+      "empty": "Cama libre",
+      "closed": "Cama cerrada",
+      "room": {
+        "single": "Box individual",
+        "bay": "Sala abierta"
+      },
+      "days": {
+        "one": "{count} día de ingreso",
+        "other": "{count} días de ingreso"
+      },
+      "known": "Estado conocido: {state}",
+      "pending": {
+        "one": "{count} muestra pendiente",
+        "other": "{count} muestras pendientes"
+      },
+      "contact": "Precauciones de contacto",
+      "isolation": "Aislamiento",
+      "devices": "Dispositivos: {list}",
+      "noDevices": "Sin dispositivos",
+      "device": {
+        "cvc": "catéter venoso central",
+        "urinary": "sonda urinaria",
+        "mv": "ventilación mecánica"
+      }
     }
   }
 }

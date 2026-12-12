@@ -2,7 +2,7 @@
   "app": {
     "title": "BROTE",
     "tagline": "Prevention and control of healthcare-associated infections",
-    "status": "Phase 1 under construction"
+    "status": "Phase 1 under construction: hospital view"
   },
   "ui": {
     "language": {
@@ -21,6 +21,54 @@
     },
     "game": {
       "canvasLabel": "Hospital floor plan"
+    },
+    "clock": {
+      "day": "Day {day} · {hour}:00",
+      "pause": "Pause",
+      "resume": "Resume",
+      "speed": "Speed ×{speed}",
+      "ended": "Game over"
+    },
+    "map": {
+      "heat": "Heat map",
+      "hint": "Drag to move · wheel or pinch: zoom · tap a bed · Space: pause · 1, 2, 3: speed · C: heat map",
+      "legend": {
+        "title": "Known status",
+        "unknown": "Not screened",
+        "negative": "Negative",
+        "colonized": "Colonised",
+        "infected": "Infected",
+        "pending": "Result pending",
+        "cart": "Contact precautions"
+      }
+    },
+    "bed": {
+      "title": "Bed {id}",
+      "close": "Close record",
+      "empty": "Empty bed",
+      "closed": "Closed bed",
+      "room": {
+        "single": "Single room",
+        "bay": "Open bay"
+      },
+      "days": {
+        "one": "{count} day since admission",
+        "other": "{count} days since admission"
+      },
+      "known": "Known status: {state}",
+      "pending": {
+        "one": "{count} sample pending",
+        "other": "{count} samples pending"
+      },
+      "contact": "Contact precautions",
+      "isolation": "Isolation",
+      "devices": "Devices: {list}",
+      "noDevices": "No devices",
+      "device": {
+        "cvc": "central venous catheter",
+        "urinary": "urinary catheter",
+        "mv": "mechanical ventilation"
+      }
     }
   }
 }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BootScene } from './scenes/BootScene';
+import { HospitalScene } from './scenes/HospitalScene';
 
 /** Arranca Phaser dentro del contenedor dado. La UI (Preact) va en una capa HTML encima. */
 export function startGame(parent: HTMLElement): Phaser.Game {
@@ -10,6 +10,8 @@ export function startGame(parent: HTMLElement): Phaser.Game {
     roundPixels: true,
     backgroundColor: '#1b1f2a',
     scale: { mode: Phaser.Scale.RESIZE, width: parent.clientWidth, height: parent.clientHeight },
-    scene: [BootScene],
+    // El teclado se escucha en la ventana, pero sin bloquear las teclas de los paneles (inputs, selects).
+    input: { keyboard: { target: window } },
+    scene: [HospitalScene],
   });
 }

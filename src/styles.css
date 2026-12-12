@@ -82,6 +82,158 @@ body {
   font-size: 1rem;
 }
 
+.overlay {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.btn {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 0.6rem;
+  border-radius: var(--radius);
+  background: #2b3245;
+  color: var(--text);
+  border: 1px solid #44506b;
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn[aria-pressed='true'] {
+  background: #3b6b5e;
+  border-color: var(--accent);
+}
+
+.btn:focus-visible,
+.lang select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.clock-day {
+  min-width: 8.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.legend,
+.bedcard {
+  margin: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius);
+  background: var(--panel);
+  max-width: 17rem;
+  font-size: 0.875rem;
+}
+
+.legend h2,
+.bedcard h2 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.legend ul,
+.bedcard ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.legend {
+  position: absolute;
+  left: 0;
+  bottom: 2.75rem;
+}
+
+.bedcard {
+  position: absolute;
+  right: 0;
+  top: 5.5rem;
+  min-width: 15rem;
+}
+
+.bedcard header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.muted {
+  margin: 0 0 0.4rem;
+  color: var(--muted);
+}
+
+.lg-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-right: 0.45rem;
+  border: 1px solid #1b1a24;
+  border-radius: 2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fff;
+  vertical-align: -0.15rem;
+}
+
+.lg-unknown {
+  background: repeating-linear-gradient(45deg, #8e96a6 0 2px, #5c6373 2px 4px);
+}
+.lg-negative {
+  background: #3f7a2a;
+}
+.lg-colonized {
+  background: #c0403b;
+}
+.lg-infected {
+  background: #9e2b2b;
+}
+.lg-pending {
+  background: #f2c14e;
+  color: #1b1a24;
+}
+.lg-cart {
+  background: #c08a1e;
+}
+
+.hint {
+  margin: auto 0.75rem 0.75rem;
+  align-self: flex-start;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 767px) {
+  .tagline,
+  .lang span,
+  .legend {
+    display: none;
+  }
+  .bedcard {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 3.5rem;
+    max-width: none;
+    margin: 0.5rem;
+  }
+}
+
 .status {
   display: inline-block;
   margin: 1rem;
