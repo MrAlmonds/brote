@@ -1,5 +1,5 @@
 // Punto de entrada público del motor de simulación.
-// Regla: TypeScript puro. Sin Phaser, sin Preact y sin DOM (lo vigilan ESLint y tests/engine-purity.test.ts).
+// Regla: TypeScript puro. Sin Three.js, sin Phaser, sin Preact y sin DOM (lo vigilan ESLint y tests/engine-purity.test.ts).
 
 export { createSim, replay, type Sim, type SimOptions } from './sim';
 export { STRATEGIES, STRATEGY_BY_ID, playStrategy, type StrategyId } from './strategies';

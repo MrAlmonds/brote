@@ -15,7 +15,7 @@ export default tseslint.config(
     },
   },
 
-  // Regla de arquitectura: el motor es TS puro, sin Phaser, sin Preact y sin DOM.
+  // Regla de arquitectura: el motor es TS puro, sin Three.js, sin Preact y sin DOM.
   {
     files: ['src/engine/**/*.ts', 'src/scenarios/**/*.ts'],
     languageOptions: { globals: {} },
@@ -24,7 +24,7 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            { group: ['phaser', 'phaser/*'], message: 'El motor no puede depender de Phaser.' },
+            { group: ['three', 'three/*'], message: 'El motor no puede depender de Three.js.' },
             { group: ['preact', 'preact/*', '@preact/*'], message: 'El motor no puede depender de Preact.' },
             {
               group: ['**/game/**', '**/ui/**', '**/app/**'],

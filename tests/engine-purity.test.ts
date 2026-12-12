@@ -3,10 +3,11 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // Segunda línea de defensa (además de ESLint): el motor y los escenarios deben
-// poder ejecutarse en Node sin Phaser, sin Preact y sin DOM.
+// poder ejecutarse en Node sin Three.js, sin Preact y sin DOM.
 
 const ROOTS = ['src/engine', 'src/scenarios'];
-const FORBIDDEN_IMPORT = /from\s+['"](phaser|preact|@preact\/[^'"]+|[^'"]*\/(game|ui|app)(\/[^'"]*)?)['"]/;
+const FORBIDDEN_IMPORT =
+  /from\s+['"](three|three\/[^'"]+|phaser|preact|@preact\/[^'"]+|[^'"]*\/(game|ui|app)(\/[^'"]*)?)['"]/;
 const FORBIDDEN_GLOBAL = /\b(window|document|navigator|localStorage|sessionStorage)\s*\.|\bMath\.random\s*\(/;
 
 function walk(dir: string): string[] {

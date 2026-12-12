@@ -1,5 +1,5 @@
 // Lectura del plano para la vista: qué baldosa dibujar, por dónde se camina y dónde se coloca
-// cada cosa (al lado de la cama, puertas, puntos de espera). Puro: sin Phaser.
+// cada cosa (al lado de la cama, puertas, puntos de espera). Puro: sin Three.js ni DOM.
 
 import type { ParsedMap, TileKind } from '../../engine';
 import type { Point } from './pathfinding';

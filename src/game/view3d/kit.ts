@@ -1,0 +1,155 @@
+// Kit de modelado de la vista 3D: paleta, piezas biseladas y pintura con degradado vertical.
+//
+// Estilo de referencia: diorama isométrico low-poly (serie «Mini» de Kenney, CC0). No se usa ningún
+// modelo de terceros: todo se construye aquí con primitivas. Lo que se copia es la receta visual,
+// medida en el pack de referencia: cada pieza lleva un degradado vertical (más claro arriba), los
+// materiales son mates y sin metal, y la luz es suave.
+
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/** Pares [arriba, abajo] del degradado de cada color. */
+export type Grad = readonly [string, string];
+
+export const G = {
+  lav: ['#bdbad5', '#9390ae'],
+  lavD: ['#928fad', '#6a6683'],
+  ora: ['#ff9d44', '#ff7244'],
+  red: ['#fe6d40', '#d0534f'],
+  blu: ['#6793d8', '#5755bc'],
+  sky: ['#cee6fe', '#6995da'],
+  grn: ['#5fc98a', '#1a8368'],
+  yel: ['#ffd565', '#eeab3e'],
+  skin: ['#f1be98', '#c8825a'],
+  skinL: ['#fde3c6', '#f3c997'],
+  skinD: ['#af6041', '#835442'],
+  brn: ['#ef966b', '#b16142'],
+  ink: ['#474751', '#343438'],
+  slate: ['#545767', '#3b3d49'],
+  steel: ['#858aa0', '#626277'],
+  wh: ['#fdfdfe', '#bcbcd4'],
+  peri: ['#c4cdf5', '#767c94'],
+  pur: ['#a677e7', '#5c39b8'],
+  pink: ['#f4c7f0', '#d69bdb'],
+} as const satisfies Record<string, Grad>;
+
+export const BG = '#4b4a5c';
+
+const ca = new THREE.Color();
+const cb = new THREE.Color();
+const cc = new THREE.Color();
+
+/** Pinta la geometría con un degradado vertical entre sus extremos (en sus coordenadas locales). */
+export function paint(geo: THREE.BufferGeometry, g: Grad | string): THREE.BufferGeometry {
+  const [top, bottom] = typeof g === 'string' ? [g, g] : g;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox!;
+  const y0 = bb.min.y;
+  const dy = Math.max(1e-4, bb.max.y - y0);
+  const pos = geo.attributes.position!;
+  const col = new Float32Array(pos.count * 3);
+  ca.set(top);
+  cb.set(bottom);
+  for (let i = 0; i < pos.count; i++) {
+    cc.copy(cb).lerp(ca, (pos.getY(i) - y0) / dy);
+    col[i * 3] = cc.r;
+    col[i * 3 + 1] = cc.g;
+    col[i * 3 + 2] = cc.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
+}
+
+/** Caja con las aristas redondeadas (el bisel es la seña del estilo). */
+export function box(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
+  const rr = Math.min(r, w / 2 - 0.002, h / 2 - 0.002, d / 2 - 0.002);
+  return rr > 0.004 ? new RoundedBoxGeometry(w, h, d, 2, rr) : new THREE.BoxGeometry(w, h, d);
+}
+
+export const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+const glowCache = new Map<string, THREE.MeshStandardMaterial>();
+
+/** Material que brilla un poco (indicadores, LED, selección). */
+export function glow(color: string, opacity = 1): THREE.MeshStandardMaterial {
+  const k = `${color}|${opacity}`;
+  let m = glowCache.get(k);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.9,
+      emissive: color,
+      emissiveIntensity: 0.45,
+      transparent: opacity < 1,
+      opacity,
+      depthWrite: opacity >= 1,
+    });
+    glowCache.set(k, m);
+  }
+  return m;
+}
+
+export interface PartOpts {
+  rx?: number;
+  ry?: number;
+  rz?: number;
+  shadow?: boolean;
+  material?: THREE.Material;
+}
+
+/** Añade una pieza pintada a un grupo. */
+export function part(
+  parent: THREE.Object3D,
+  geo: THREE.BufferGeometry,
+  g: Grad | string,
+  x: number,
+  y: number,
+  z: number,
+  o: PartOpts = {},
+): THREE.Mesh {
+  const m = new THREE.Mesh(paint(geo, g), o.material ?? MAT);
+  m.position.set(x, y, z);
+  m.rotation.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0);
+  m.castShadow = o.shadow !== false;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+/** Atajo: caja biselada pintada. */
+export function block(
+  parent: THREE.Object3D,
+  w: number,
+  h: number,
+  d: number,
+  g: Grad | string,
+  x: number,
+  y: number,
+  z: number,
+  r = 0.04,
+  o: PartOpts = {},
+): THREE.Mesh {
+  return part(parent, box(w, h, d, r), g, x, y, z, o);
+}
+
+/** Tubo suave por una lista de puntos (barandillas, goteros). */
+export function tube(
+  parent: THREE.Object3D,
+  pts: readonly [number, number, number][],
+  radius: number,
+  g: Grad | string,
+): THREE.Mesh {
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+  return part(parent, new THREE.TubeGeometry(curve, Math.max(8, pts.length * 12), radius, 8), g, 0, 0, 0, {
+    shadow: false,
+  });
+}
+
+/** Libera geometrías y texturas de un árbol de objetos (los materiales compartidos se quedan). */
+export function disposeTree(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) m.geometry.dispose();
+    const s = o as THREE.Sprite;
+    if (s.isSprite) s.material.map?.dispose();
+  });
+}

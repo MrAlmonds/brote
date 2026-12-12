@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createSim, TICKS_PER_DAY, type BedView, type ObservableEvent } from '../src/engine';
 import { uciKpc } from '../src/scenarios';
-import { buildCatalog, STAFF_DIRS, STAFF_ROLES, STAFF_VARIANTS, staffKey } from '../src/game/sprites/defs';
+import * as THREE from 'three';
 import { PALETTE } from '../src/game/sprites/palette';
-import { rasterize, validateSprite } from '../src/game/sprites/raster';
-import { ProceduralSprites } from '../src/game/sprites/source';
+import { G, box, paint } from '../src/game/view3d/kit';
+import { Chibi } from '../src/game/view3d/characters';
+import { buildStatic } from '../src/game/view3d/models';
 import { findPath, PathCache } from '../src/game/logic/pathfinding';
 import { buildLayout } from '../src/game/logic/layout';
 import { StaffAgent, TIMING, visitsFromEvents } from '../src/game/logic/agents';
@@ -14,44 +15,55 @@ import { GameClock, MS_PER_TICK } from '../src/app/clock';
 const sim = createSim(uciKpc, 11);
 const layout = buildLayout(sim.map);
 
-describe('sprites generados por código', () => {
-  const catalog = buildCatalog();
-
-  it('la paleta tiene entre 16 y 32 colores distintos', () => {
+describe('vista 3D: kit y modelos', () => {
+  it('la paleta 2D (retratos) tiene entre 16 y 32 colores distintos', () => {
     const colors = new Set(Object.values(PALETTE));
     expect(colors.size).toBeGreaterThanOrEqual(16);
     expect(colors.size).toBeLessThanOrEqual(32);
   });
 
-  it('todas las matrices tienen el tamaño declarado y solo colores de la paleta', () => {
-    for (const [key, s] of Object.entries(catalog)) {
-      expect(() => validateSprite(key, s)).not.toThrow();
-      for (const pk of Object.values(s.map)) expect(PALETTE[pk], `${key}: ${pk}`).toBeDefined();
+  it('cada pieza se pinta con un degradado vertical: claro arriba, oscuro abajo', () => {
+    const geo = paint(box(1, 1, 1), G.lav);
+    const pos = geo.attributes.position!;
+    const col = geo.attributes.color!;
+    const top = new THREE.Color(G.lav[0]);
+    const bottom = new THREE.Color(G.lav[1]);
+    for (let i = 0; i < pos.count; i++) {
+      const target = pos.getY(i) > 0.499 ? top : pos.getY(i) < -0.499 ? bottom : null;
+      if (target) expect(col.getX(i)).toBeCloseTo(target.r, 5);
     }
   });
 
-  it('hay sprite para cada rol, variante, bata, dirección y frame (4 direcciones, 3 frames)', () => {
-    for (const role of STAFF_ROLES)
-      for (let v = 0; v < STAFF_VARIANTS; v++)
-        for (const gown of [false, true]) {
-          for (const dir of STAFF_DIRS)
-            for (let f = 0; f < 3; f++) expect(catalog[staffKey(role, v, gown, dir, f)]).toBeDefined();
-          expect(catalog[staffKey(role, v, gown, 'rub', 0)]).toBeDefined();
-        }
+  it('los personajes son chibi: ~0,72 de alto y la cabeza mide más de la mitad', () => {
+    for (const role of ['nurse', 'aux', 'doctor', 'cleaner'] as const) {
+      const c = new Chibi(role, 0);
+      c.update('stand', 0, 0, 0, true);
+      c.root.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(c.root);
+      const h = bb.max.y - bb.min.y;
+      expect(h).toBeGreaterThan(0.68);
+      expect(h).toBeLessThan(0.82);
+      // La cabeza (la caja más ancha) mide más de la mitad del alto total.
+      let head = 0;
+      c.root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const b = new THREE.Box3().setFromObject(m);
+        if (b.max.x - b.min.x > 0.44) head = Math.max(head, b.max.y - b.min.y);
+      });
+      expect(head / h).toBeGreaterThan(0.5);
+    }
   });
 
-  it('los uniformes de cada rol se distinguen', () => {
-    const uniform = (role: (typeof STAFF_ROLES)[number]) =>
-      catalog[staffKey(role, 0, false, 'down', 0)]!.map.u;
-    expect(new Set(STAFF_ROLES.map(uniform)).size).toBe(STAFF_ROLES.length);
-  });
-
-  it('el rasterizado produce RGBA con transparencia', () => {
-    const img = rasterize('badge-negative', catalog['badge-negative']!);
-    expect(img.data.length).toBe(7 * 7 * 4);
-    const bed = rasterize('bed', catalog['bed']!);
-    expect(bed.data[3]).toBe(0); // esquina transparente
-    expect(new ProceduralSprites().images().length).toBe(Object.keys(catalog).length);
+  it('el plano 3D cubre el mapa entero y nada queda fuera', () => {
+    const g = buildStatic(sim.map, layout);
+    g.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(g);
+    expect(bb.min.x).toBeGreaterThanOrEqual(-0.5);
+    expect(bb.min.z).toBeGreaterThanOrEqual(-0.5);
+    expect(bb.max.x).toBeLessThanOrEqual(sim.map.width + 0.5);
+    expect(bb.max.z).toBeLessThanOrEqual(sim.map.height + 0.5);
+    expect(bb.max.y).toBeLessThan(1);
   });
 });
 

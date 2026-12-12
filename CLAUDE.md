@@ -18,9 +18,9 @@ Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github
 
 ## Arquitectura
 
-- `src/engine/`: simulación **TypeScript puro**. **Prohibido** importar Phaser, Preact, `src/game`, `src/ui` o `src/app`, y usar `window`, `document`, `navigator`, `localStorage`, `Math.random` o `Date.now`. Lo vigilan ESLint (`no-restricted-*`) y `tests/engine-purity.test.ts`. Tiene que poder ejecutarse headless en Node.
+- `src/engine/`: simulación **TypeScript puro**. **Prohibido** importar Three.js, Preact, `src/game`, `src/ui` o `src/app`, y usar `window`, `document`, `navigator`, `localStorage`, `Math.random` o `Date.now`. Lo vigilan ESLint (`no-restricted-*`) y `tests/engine-purity.test.ts`. Tiene que poder ejecutarse headless en Node.
 - `src/scenarios/<id>/`: datos de cada escenario (mapa, parámetros, eventos, objetivos). Las mismas reglas de pureza que el motor.
-- `src/game/`: escenas Phaser. Solo **leen** el snapshot del motor y envían acciones.
+- `src/game/`: vista del hospital. `view3d/` es el diorama 3D en Three.js (cámara isométrica ortográfica, modelos generados por código); `logic/` es la parte pura (plano, rutas A*, agentes animados, estado visible de la cama). Solo **leen** el snapshot del motor y envían acciones.
 - `src/ui/`: paneles Preact + `@preact/signals`. Solo **leen** y **envían acciones**.
 - `src/app/`: unión entre capas (reloj de juego, store, i18n reactivo, `storage.ts`).
 - `src/i18n/`: `ca.json`, `es.json`, `en.json` y `t.ts` (puro).
@@ -54,7 +54,8 @@ El motor guarda el estado real (`truth`) y lo conocido (`known`). La UI y la vis
 
 ## Arte y contenido
 
-- Sprites, personajes y nombres 100% originales. Nada de assets con copyright de terceros. En la Fase 1, sprites generados por código (matrices de píxeles + paleta).
+- Sprites, personajes y nombres 100% originales. Nada de assets con copyright de terceros (ni siquiera CC0: se imita el estilo, no se copian modelos).
+- Vista 3D: estilo diorama low-poly isométrico. Todo se construye con primitivas biseladas pintadas con un degradado vertical (`view3d/kit.ts`, paleta `G`), materiales mates y personajes chibi (cabeza ≈ 60 % del alto). Los retratos de la UI siguen siendo pixel art (`sprites/portraits.ts`).
 - Tono: motor riguroso, personajes con humor; la mortalidad se trata con sobriedad.
 
 ## Estilo

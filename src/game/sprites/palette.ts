@@ -1,4 +1,5 @@
-// Paleta propia de BROTE: 32 colores. Todos los sprites de la Fase 1 salen de aquí.
+// Paleta propia de BROTE: 32 colores para el pixel art de la interfaz (retratos). La vista 3D usa la
+// paleta de degradados de src/game/view3d/kit.ts.
 // Cambiar un color aquí lo cambia en todo el juego.
 
 export const PALETTE = {
@@ -42,9 +43,4 @@ export type PaletteKey = keyof typeof PALETTE;
 export function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-/** Color de la paleta como número (para Phaser.Graphics). */
-export function paletteNumber(key: PaletteKey): number {
-  return parseInt(PALETTE[key].slice(1), 16);
 }

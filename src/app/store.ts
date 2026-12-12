@@ -1,4 +1,4 @@
-// Estado compartido de la partida en curso. La vista (Phaser) y la interfaz (Preact) solo LEEN la
+// Estado compartido de la partida en curso. La vista 3D (Three.js) y la interfaz (Preact) solo LEEN la
 // vista observable del motor y ENVÍAN acciones; nunca tocan el estado real (salvo el resultado
 // final, que se calcula cuando la partida ha terminado).
 
