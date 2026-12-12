@@ -1,28 +1,57 @@
-// Vista 3D de la UCI (Three.js): diorama isométrico con modelos propios generados por código.
-// Igual que la vista anterior, solo LEE el snapshot conocido del motor (signals del store) y escribe
-// en `selectedBed` y `heatLayer`; las acciones van por el reloj y el store.
+// Vista 3D de la UCI (Three.js): diorama con modelos propios generados por código y cámara libre.
+// Solo LEE el snapshot conocido del motor (signals del store) y escribe en `selectedBed`, `heatLayer` y
+// `detective`; las acciones van por el reloj y el store.
 
 import * as THREE from 'three';
-import type { ParsedMap, SimView } from '../../engine';
+import type { BedId, Dialog, ParsedMap, PatientId, SimView } from '../../engine';
 import {
   cameraCommand,
   clockState,
+  detective,
   getSession,
   heatLayer,
   moveCamera,
+  pendingActions,
   selectedBed,
   view,
 } from '../../app/store';
+import { cinematic, dayNight, graphics } from '../../app/settings';
 import { SPEEDS } from '../../app/clock';
+import { EVENT_SPEAKERS } from '../../scenarios/uci-kpc/characters';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
+import { NOON, daylight } from '../logic/daylight';
+import type { Findings } from '../logic/investigation';
 import { buildLayout, type BedLayout, type Layout } from '../logic/layout';
+import {
+  EL_MAX,
+  EL_MIN,
+  focal,
+  nearestAzimuth,
+  project,
+  rad,
+  wallCut,
+  type Area,
+  type Shot,
+  type Vec3,
+} from '../logic/orbit';
 import { PathCache } from '../logic/pathfinding';
 import { bedVisual, type BedVisualState } from '../logic/bedState';
+import { occupancy, transfers, type Transfer } from '../logic/transfers';
 import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
-import { BG, G, disposeTree, type Grad } from './kit';
-import { Chibi, yawFor } from './characters';
+import { G, disposeTree, type Grad } from './kit';
+import { CameraRig, PACE } from './CameraRig';
+import { Chibi, yawFor, type ChibiPose } from './characters';
+import { DetectiveLayer } from './DetectiveLayer';
+import { Lighting, type LampSpot } from './Lighting';
+import { PORTRAIT_LOOKS } from './portraits';
+import { Post } from './Post';
+import { Transport } from './Transport';
 import {
+  LOW_H,
   MonitorScreen,
+  PATIENT_LOOKS,
+  buildGurney,
+  blob,
   buildBed,
   buildStatic,
   floorLetter,
@@ -30,25 +59,38 @@ import {
   iconMaterial,
   iconSprite,
   plateMaterial,
+  setWallHeight,
   type BedModel,
   type IconKind,
+  type Wall,
 } from './models';
 
 /** La animación va algo más rápida a ×2 y ×4, pero no al mismo ritmo que la simulación. */
 const VISUAL_SPEED: Record<number, number> = { 1: 1, 2: 1.5, 4: 2.5 };
 /** Variantes de aspecto del personal (piel, pelo, peinado). */
 const STAFF_VARIANTS = 9;
+const WARM_ROLES = ['nurse', 'doctor', 'aux'] as const;
 /**
- * Cámara: acimut desde +z hacia +x y elevación sobre el suelo, en grados. La planta es alargada: en un
- * hueco vertical (móvil) se mira casi desde el lateral para que su lado largo ocupe el alto.
+ * Vista general: acimut desde +z hacia +x y elevación sobre el suelo. La planta es alargada: en un hueco
+ * vertical (móvil) se mira casi desde el lateral para que su lado largo ocupe el alto.
  */
-const LANDSCAPE = { azimuth: 24, elevation: 40 };
-const PORTRAIT = { azimuth: 79, elevation: 50 };
-/** Píxeles por unidad de mundo (1 unidad = 1 baldosa). */
-const ZOOM_MIN = 8;
-const ZOOM_MAX = 220;
+const LANDSCAPE = { az: rad(24), el: rad(42) };
+const PORTRAIT = { az: rad(79), el: rad(52) };
+/** El investigador mira desde más arriba: los vínculos se leen como un mapa. */
+const DETECTIVE_EL = rad(60);
 /** Zoom mínimo al enfocar una cama con la hoja inferior abierta (móvil). */
 const FOCUS_ZOOM = 44;
+/** Positivos conocidos a la vez con los que el ambiente llega a su punto más frío. */
+const COLD_AT = 6;
+/** Nivel de calidad: 2 = todo, 1 = sin desenfoque y con sombras más ligeras, 0 = sin sombras. */
+const QUALITY = [
+  { ratio: 1.25, shadow: 0 },
+  { ratio: 2, shadow: 1024 },
+  { ratio: 2, shadow: 2048 },
+] as const;
+const LEVEL = { low: 0, medium: 1, high: 2 } as const;
+/** Moral por debajo de la cual se ve agotado a medio equipo (a todo, por debajo de la mitad). */
+const TIRED_AT = 45;
 /** Los personajes se dibujan algo mayores que su baldosa para que se lean con la planta entera. */
 const STAFF_SCALE = 1.22;
 
@@ -79,6 +121,8 @@ interface BedView3D {
   badge: THREE.Sprite;
   pending: THREE.Sprite;
   letter: THREE.Mesh;
+  blanket: THREE.Object3D;
+  occupied: boolean;
 }
 
 interface Particle {
@@ -88,46 +132,73 @@ interface Particle {
   age: number;
 }
 
+interface Effect {
+  object: THREE.Object3D;
+  age: number;
+  life: number;
+  update(k: number): void;
+}
+
 export class HospitalView {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+  private readonly rig: CameraRig;
+  private readonly lighting: Lighting;
+  private readonly post: Post;
+  private readonly clues: DetectiveLayer;
+  private readonly walls: Wall[];
+  private readonly ground: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly map: ParsedMap;
   private readonly layout: Layout;
   private readonly ctx: AgentContext;
   private readonly screen = new MonitorScreen();
   private readonly staff = new Map<string, StaffModel>();
   private readonly leaving: { chibi: Chibi; t: number }[] = [];
+  private readonly parked = new Map<string, Chibi[]>();
+  private warm = 0;
+  private warmWait = 0;
+  private readonly poolKey = new WeakMap<Chibi, string>();
+  private readonly gurneys: { look: number; group: THREE.Group; busy: boolean }[] = [];
   private readonly beds = new Map<string, BedView3D>();
   private readonly particles: Particle[] = [];
+  private readonly effects: Effect[] = [];
+  private readonly transports: Transport[] = [];
+  private occupied: Map<PatientId, BedId> | null = null;
   private readonly selection: THREE.Group;
   private readonly hover: THREE.Group;
-  private readonly sun = new THREE.DirectionalLight('#fff4ea', 1.55);
-  private azimuth = 0;
-  /** Media extensión de la planta en los ejes de la pantalla (con la cámara actual). */
-  private extent = { r: 1, u: 1 };
-  private fitZoom = 40;
-  /** Destino de la cámara mientras se mueve sola (enfocar una cama, zoom con botones, centrar). */
-  private goal: { target: THREE.Vector3; zoom: number } | null = null;
-  /** Encuadre previo a enfocar una cama, para volver a él al cerrar la ficha. */
-  private before: { target: THREE.Vector3; zoom: number } | null = null;
-  private focused: string | null = null;
-  private focusWait = 0;
+  /** Centro del control de enfermería y sitio donde se coloca quien presenta un aviso. */
+  private readonly desk: { x: number; z: number };
+  private readonly stage: { x: number; z: number };
+  private guest: { chibi: Chibi; dialogId: string; scale: number; leaving: boolean } | null = null;
+  /** Encuadre previo a que la cámara se moviera sola, para volver a él. */
+  private before: Shot | null = null;
+  /** Qué está encuadrando la cámara por su cuenta: una cama, un aviso o nada. */
+  private cue = '';
+  /** La cámara de cine está en un primer plano (con desenfoque y luz propia). */
+  private filming = false;
+  /** Se ve la planta entera: al girar con los botones se vuelve a encuadrar completa. */
+  private general = true;
+  private cueWait = 0;
   private lastCommand = cameraCommand.value.n;
+  private lastDetective = false;
+  private detectiveWait = 0;
+  private cluesKey = '';
+  private found: Findings | null = null;
   private readonly reduceMotion = prefersReducedMotion();
-  private readonly right = new THREE.Vector3();
-  private readonly up = new THREE.Vector3();
-  private readonly dir = new THREE.Vector3();
-  private readonly target = new THREE.Vector3();
-  private zoom = 40;
+  private autoLevel: 0 | 1 | 2 = matchMedia('(pointer: coarse)').matches ? 1 : 2;
+  private level: 0 | 1 | 2 = 2;
+  private pace = { sum: 0, n: 0 };
   private lastTick = -1;
   private time0 = 0;
   private lastFrame = 0;
+  private oddFrame = false;
   private raf = 0;
   private screenTimer = 0;
   private readonly pointers = new Map<number, { x: number; y: number }>();
-  private drag: { x: number; y: number; moved: boolean } | null = null;
-  private pinch: { dist: number; zoom: number } | null = null;
+  private drag: { x: number; y: number; moved: boolean; turn: boolean } | null = null;
+  /** Punto del suelo alrededor del que se gira, y encuadre al empezar el gesto. */
+  private grip: { p: Vec3; x: number; y: number; zoom: number; shot: Shot } | null = null;
+  private pinch: { dist: number; angle: number; mid: { x: number; y: number } } | null = null;
   private readonly cleanups: (() => void)[] = [];
 
   constructor(private readonly parent: HTMLElement) {
@@ -135,25 +206,36 @@ export class HospitalView {
     this.map = session.map;
     this.layout = buildLayout(this.map);
     this.ctx = { layout: this.layout, paths: new PathCache(this.layout.walkable) };
+    const { width: w, height: d } = this.map;
+    this.rig = new CameraRig({ w, d, height: 1.05 });
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.touchAction = 'none';
     parent.appendChild(this.renderer.domElement);
+    this.post = new Post(this.renderer);
 
-    this.scene.background = new THREE.Color(BG);
-    this.setupLights();
-    this.scene.add(backdrop());
-    this.scene.add(buildStatic(this.map, this.layout));
+    const n = this.map.nurseStation;
+    const deskX = n.length ? n.reduce((sum, p) => sum + p.x + 0.5, 0) / n.length : w / 2;
+    const deskY = n.length ? n[0]!.y : Math.floor(d / 2);
+    this.desk = { x: deskX, z: deskY + 0.5 };
+    this.stage = { x: (n.length ? Math.max(...n.map((p) => p.x)) : w / 2) + 3.5, z: deskY + 0.6 };
+    this.lighting = new Lighting(this.scene, { w, d }, this.desk, this.lampSpots());
+    this.ground = backdrop();
+    this.scene.add(this.ground);
+    const ward = buildStatic(this.map, this.layout);
+    this.walls = ward.walls;
+    this.scene.add(ward.group);
     for (const b of this.layout.beds) this.createBed(b);
+    this.clues = new DetectiveLayer(this.layout);
+    this.scene.add(this.clues.group);
     this.selection = frameRing(1.22, 1.22, 0.1, G.yel);
     this.hover = frameRing(1.18, 1.18, 0.06, ['#ffffff', '#e8e6f6']);
     this.selection.visible = this.hover.visible = false;
     this.scene.add(this.selection, this.hover);
-    this.orient(LANDSCAPE);
 
     this.setupInput();
     // Se reencuadra al cambiar el tamaño del contenedor o de la ventana (la interfaz cambia de forma al
@@ -174,6 +256,8 @@ export class HospitalView {
     // Se encuadra en el fotograma siguiente: así la interfaz HTML ya está colocada y se mide bien.
     requestAnimationFrame(() => this.fit());
     this.fit();
+    for (const wall of this.walls)
+      setWallHeight(wall, wallCut(wall.side, this.rig.shot.az) ? LOW_H : wall.tall);
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -181,47 +265,70 @@ export class HospitalView {
   destroy(): void {
     cancelAnimationFrame(this.raf);
     for (const c of this.cleanups) c();
+    this.clues.dispose();
+    this.lighting.dispose();
+    this.post.dispose();
+    this.ground.material.map?.dispose();
     disposeTree(this.scene);
+    for (const list of this.parked.values()) for (const c of list) disposeTree(c.root);
+    for (const g of this.gurneys) disposeTree(g.group);
     this.screen.texture.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
 
   // ── Escena ────────────────────────────────────────────────────────────────
 
-  private setupLights(): void {
-    this.scene.add(new THREE.HemisphereLight('#fbf9ff', '#6f6a8c', 1.5));
-    const sun = this.sun;
-    sun.target.position.set(this.map.width / 2, 0, this.map.height / 2);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    const s = Math.max(this.map.width, this.map.height) * 0.62;
-    Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 60 });
-    sun.shadow.bias = -0.0005;
-    sun.shadow.normalBias = 0.02;
-    sun.shadow.radius = 4;
-    this.scene.add(sun, sun.target);
+  /** Charcos de luz nocturna: cabeceros, control, pasillo y almacén. */
+  private lampSpots(): LampSpot[] {
+    const out: LampSpot[] = this.layout.beds.map((b) => ({
+      x: b.x + 0.5,
+      z: b.y + (b.headDown ? 0.75 : 0.25),
+      r: 1.5,
+    }));
+    out.push({ ...this.desk, r: 3 });
+    for (const r of this.map.rooms) {
+      const { x, y, w, h } = r.rect;
+      const step = r.kind === 'corridor' ? 6 : r.kind === 'support' ? 5 : 0;
+      if (step)
+        for (let lx = x + (r.kind === 'corridor' ? 14 : 2.5); lx < x + w - 1; lx += step)
+          out.push({ x: lx, z: y + h / 2, r: 1.9 });
+    }
+    return out;
   }
 
-  /** Orienta la cámara y todo lo que la mira: el sol, los monitores, los carteles y las letras. */
-  private orient({ azimuth, elevation }: { azimuth: number; elevation: number }): void {
-    const az = THREE.MathUtils.degToRad(azimuth);
-    const el = THREE.MathUtils.degToRad(elevation);
-    this.azimuth = az;
-    this.dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
-    this.right.set(Math.cos(az), 0, -Math.sin(az));
-    this.up.crossVectors(this.dir, this.right).normalize();
-    this.camera.up.copy(this.up);
-    // El sol entra siempre por la izquierda de la pantalla y un poco por delante.
-    this.sun.position
-      .copy(this.sun.target.position)
-      .addScaledVector(this.right, -12)
-      .add(new THREE.Vector3(Math.sin(az) * 3, 18, Math.cos(az) * 3));
-    for (const b of this.beds.values()) {
-      b.model.monitor.rotation.y = az + 0.12;
-      if (b.model.sign) b.model.sign.rotation.y = az;
-      b.letter.rotation.y = az;
+  private addChibi(role: ConstructorParameters<typeof Chibi>[0], variant: number): Chibi {
+    const key = `${role}:${variant}`;
+    let chibi = this.parked.get(key)?.pop();
+    if (!chibi) {
+      chibi = new Chibi(role, variant);
+      chibi.root.add(blob(0.62, 0.56));
+      this.poolKey.set(chibi, key);
     }
+    chibi.setGown(0);
+    chibi.root.visible = true;
+    chibi.root.scale.setScalar(STAFF_SCALE);
+    this.scene.add(chibi.root);
+    return chibi;
+  }
+
+  /** Construye la reserva de personajes de uno en uno, para que el primer relevo no dé un tirón. */
+  private warmUp(): void {
+    if (this.warm >= WARM_ROLES.length * STAFF_VARIANTS || ++this.warmWait < 12) return;
+    this.warmWait = 0;
+    const role = WARM_ROLES[this.warm % WARM_ROLES.length]!;
+    const variant = Math.floor(this.warm++ / WARM_ROLES.length);
+    if (!this.parked.has(`${role}:${variant}`)) this.park(this.addChibi(role, variant));
+  }
+
+  /** Retira un personaje de la planta y lo guarda: construirlo de nuevo en cada relevo daba tirones. */
+  private park(chibi: Chibi): void {
+    this.scene.remove(chibi.root);
+    const key = this.poolKey.get(chibi)!;
+    const list = this.parked.get(key);
+    if (list) list.push(chibi);
+    else this.parked.set(key, [chibi]);
   }
 
   private createBed(b: BedLayout): void {
@@ -251,17 +358,23 @@ export class HospitalView {
     badge.position.set(b.x + 0.5, 1.05, b.y + 0.5);
     const pending = iconSprite('pending', 0.3);
     pending.position.set(b.x + 0.5 - 0.33, 0.98, b.y + 0.5);
+    badge.layers.set(1);
+    pending.layers.set(1);
     this.scene.add(badge, pending);
-    this.beds.set(b.id, { model, rings, heat, badge, pending, letter });
+    const blanket = model.patient.getObjectByName('blanket')!;
+    this.beds.set(b.id, { model, rings, heat, badge, pending, letter, blanket, occupied: false });
   }
 
   // ── Bucle ─────────────────────────────────────────────────────────────────
 
   private readonly frame = (now: number): void => {
     this.raf = requestAnimationFrame(this.frame);
-    const delta = Math.min(0.1, (now - this.lastFrame) / 1000);
+    const raw = now - this.lastFrame;
+    const delta = THREE.MathUtils.clamp(raw / 1000, 0, 0.1);
     this.lastFrame = now;
+    this.watchPace(raw);
     const v = view.value;
+    let focus: number | null = null;
     if (v) {
       if (v.tick !== this.lastTick) {
         this.onNewHour(v);
@@ -270,18 +383,96 @@ export class HospitalView {
       const { paused, speed } = clockState.value;
       const dt = paused ? 0 : delta * (VISUAL_SPEED[speed] ?? 1);
       this.time0 += dt;
-      this.updateCamera(delta);
+      const dialog = this.openDialog(v);
+      this.updateGuest(dialog, now / 1000, delta);
+      this.updateCamera(dialog, delta);
       this.updateStaff(v, dt, delta);
+      this.updateTransports(dt, delta);
+      this.updateEffects(delta);
+      this.updateClues(v, now / 1000);
       this.updateOverlays(v, now);
       this.updateParticles(delta);
+      this.updateWorld(v, delta);
       this.screenTimer -= dt;
       if (this.screenTimer <= 0) {
         this.screen.draw(this.reduceMotion ? 0 : this.time0);
         this.screenTimer = 1 / 20;
       }
+      const at = this.filming ? this.cuePoint() : null;
+      if (at) focus = project(at, this.rig.shot, this.rig.view.H).depth;
     }
-    this.renderer.render(this.scene, this.camera);
+    this.warmUp();
+    // Las sombras se recalculan un fotograma de cada dos: no se nota y ahorra mucho dibujo.
+    this.oddFrame = !this.oddFrame;
+    if (this.oddFrame) this.renderer.shadowMap.needsUpdate = true;
+    this.post.render(this.scene, this.rig.camera, this.lighting.background, focus, delta, this.level === 2);
   };
+
+  /** Luz del día, ambiente, muros y orientación de lo que mira a la cámara. */
+  private updateWorld(v: SimView, dt: number): void {
+    const { speed } = clockState.value;
+    const { az } = this.rig.shot;
+    const light = dayNight.value ? daylight(v.hour + getSession().clock.fraction, speed) : NOON;
+    const pathogen = getSession().sim.scenario.pathogens[0]!.id;
+    // Solo cuentan los positivos conocidos: el ambiente no delata lo que el jugador no ha detectado.
+    let known = 0;
+    for (const b of v.beds) {
+      const k = b.patient?.known[pathogen];
+      if (k === 'colonized' || k === 'infected') known++;
+    }
+    this.lighting.update(
+      dt,
+      { light, mood: Math.min(1, known / COLD_AT), noir: detective.value },
+      this.rig.camera,
+      this.rig.distance,
+      this.reduceMotion,
+    );
+    this.lighting.tint(this.ground.material.color);
+    const k = this.reduceMotion ? 1 : 1 - Math.exp(-dt * 8);
+    for (const w of this.walls) {
+      const goal = wallCut(w.side, az) ? LOW_H : w.tall;
+      if (w.h !== goal) setWallHeight(w, Math.abs(goal - w.h) < 0.004 ? goal : w.h + (goal - w.h) * k);
+    }
+    for (const b of this.beds.values()) {
+      b.model.monitor.rotation.y = az + 0.12;
+      if (b.model.sign) b.model.sign.rotation.y = az;
+      b.letter.rotation.y = az;
+      if (!this.reduceMotion)
+        b.blanket.scale.y = 1 + 0.16 * (0.5 + 0.5 * Math.sin(this.time0 * 1.7 + b.model.layout.x));
+    }
+  }
+
+  // ── Calidad ───────────────────────────────────────────────────────────────
+
+  /** En automático, si el equipo no llega a unos 25 fotogramas por segundo se baja un nivel. */
+  private watchPace(ms: number): void {
+    const chosen = graphics.value;
+    if (chosen === 'auto' && !document.hidden && ms < 400) {
+      this.pace.sum += ms;
+      if (++this.pace.n >= 120) {
+        if (this.pace.sum / this.pace.n > 40 && this.autoLevel > 0)
+          this.autoLevel = this.autoLevel === 2 ? 1 : 0;
+        this.pace = { sum: 0, n: 0 };
+      }
+    }
+    const level = chosen === 'auto' ? this.autoLevel : LEVEL[chosen];
+    if (level !== this.level) {
+      this.level = level;
+      const { shadow } = QUALITY[level];
+      this.lighting.setShadows(shadow > 0, shadow || 1024);
+      this.resize();
+    }
+  }
+
+  private resize(): void {
+    const { W, H } = this.size();
+    const el = this.renderer.domElement;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY[this.level].ratio));
+    this.renderer.setSize(W, H, false);
+    el.style.width = `${W}px`;
+    el.style.height = `${H}px`;
+    this.rig.resize(W, H);
+  }
 
   private onNewHour(v: SimView): void {
     // Relevo de turno en el sitio: quien sale se encoge y desaparece, y quien entra aparece donde
@@ -301,17 +492,60 @@ export class HospitalView {
       const variant = hashId(s.id) % STAFF_VARIANTS;
       const start = handover[s.role]?.shift() ?? spot;
       const agent = new StaffAgent(s.id, s.role, variant, start, spot);
-      const chibi = new Chibi(s.role, variant);
-      chibi.root.scale.setScalar(STAFF_SCALE);
-      this.scene.add(chibi.root);
+      const chibi = this.addChibi(s.role, variant);
       const missed = iconSprite('missed', 0.3);
+      missed.layers.set(1);
       missed.visible = false;
       this.scene.add(missed);
       this.staff.set(s.id, { agent, chibi, missed, rubSeen: 0 });
     });
     for (const [id, visits] of visitsFromEvents(v.events, v.beds, v.staff))
       this.staff.get(id)?.agent.enqueue(visits);
+    if (this.occupied) for (const t of transfers(this.occupied, v)) this.startTransport(t);
+    this.occupied = occupancy(v);
+    for (const e of v.events)
+      if (e.type === 'cleaning' && !this.reduceMotion) {
+        const b = this.layout.bedById.get(e.bedId);
+        if (b && e.kind === 'uv') this.ultraviolet(b);
+        else if (b && e.kind !== 'routine') this.sparkle(b.x + 0.5, 0.6, b.y + 0.5, 9, 0.9);
+      }
     this.refreshBeds(v);
+  }
+
+  // ── Traslados en camilla ──────────────────────────────────────────────────
+
+  private startTransport(t: Transfer): void {
+    if (this.reduceMotion || this.transports.length >= 3) return;
+    const spot = (id: BedId | null) => (id ? this.layout.bedById.get(id)?.side : this.layout.entrance);
+    const [from, to] = [spot(t.from), spot(t.to)];
+    const path = from && to ? this.ctx.paths.get(from, to) : null;
+    if (!path || path.length < 2) return;
+    const porter = this.addChibi('aux', hashId(t.patientId) % STAFF_VARIANTS);
+    const look = hashId(t.patientId) % PATIENT_LOOKS;
+    let g = this.gurneys.find((x) => x.look === look && !x.busy);
+    if (!g) this.gurneys.push((g = { look, group: buildGurney(look), busy: false }));
+    g.busy = true;
+    const tr = new Transport(path, porter, g.group, t.to);
+    this.scene.add(tr.gurney);
+    this.transports.push(tr);
+  }
+
+  private updateTransports(dt: number, realDt: number): void {
+    for (let i = this.transports.length - 1; i >= 0; i--) {
+      const t = this.transports[i]!;
+      t.update(dt, realDt, this.time0);
+      if (!t.done) continue;
+      this.scene.remove(t.gurney);
+      for (const g of this.gurneys) if (g.group === t.gurney) g.busy = false;
+      this.leaving.push({ chibi: t.porter, t: 0 });
+      this.transports.splice(i, 1);
+    }
+    // El paciente no está en la cama hasta que llega su camilla (su ficha y su símbolo, sí).
+    // Al abrir la ficha se da por llegado: no se examina una cama vacía.
+    const open = selectedBed.value;
+    for (const t of this.transports) t.gurney.visible = t.bedId === null || t.bedId !== open;
+    for (const [id, b] of this.beds)
+      b.model.patient.visible = b.occupied && (id === open || !this.transports.some((t) => t.bedId === id));
   }
 
   private refreshBeds(v: SimView): void {
@@ -322,7 +556,8 @@ export class HospitalView {
       const vis = bedVisual(bv, pathogen);
       const m = b.model;
       const p = bv.patient;
-      m.patient.visible = p !== null;
+      b.occupied = p !== null;
+      if (p) m.looks.forEach((g, i) => (g.visible = i === hashId(p.id) % PATIENT_LOOKS));
       m.monitor.visible = p !== null;
       m.vent.visible = p?.devices.mv ?? false;
       m.cart.visible = p?.precautions.contact ?? false;
@@ -347,14 +582,23 @@ export class HospitalView {
       const a = s.agent;
       a.update(dt, this.ctx);
       if (a.gone) {
-        this.scene.remove(s.chibi.root, s.missed);
-        disposeTree(s.chibi.root);
+        this.scene.remove(s.missed);
+        this.park(s.chibi);
         this.staff.delete(id);
         continue;
       }
       s.chibi.root.position.set(a.x + 0.5, 0, a.y + 0.5);
-      s.chibi.setGown(a.gown);
-      s.chibi.update(a.pose, this.time0, yawFor(a.facing, a.flip), dt > 0 ? realDt : 0, still || dt === 0);
+      // Durante un aviso nadie se cruza entre la cámara y quien habla.
+      s.chibi.root.visible = !this.blocksStage(a.x + 0.5, a.y + 0.5);
+      s.chibi.setGown(a.gownAmount);
+      let pose: ChibiPose = a.pose;
+      let yaw = yawFor(a.facing, a.flip);
+      if (a.idle && pose === 'stand') {
+        // En el control: quien puede escribe la historia; con la moral por los suelos, se apaga.
+        pose = v.meters.morale < (a.variant % 2 ? TIRED_AT : TIRED_AT / 2) ? 'tired' : 'write';
+        yaw = Math.atan2(this.deskX(a.x + 0.5) - a.x - 0.5, this.desk.z - a.y - 0.5);
+      }
+      s.chibi.update(pose, this.time0, yaw, dt > 0 ? realDt : 0, still || dt === 0);
       if (a.rubCount !== s.rubSeen) {
         s.rubSeen = a.rubCount;
         if (!still) this.sparkle(a.x + 0.5, 0.55, a.y + 0.5);
@@ -363,14 +607,32 @@ export class HospitalView {
       s.missed.visible = a.missedHygiene && v.levers.audit.active;
       s.missed.position.set(a.x + 0.5, 1.2, a.y + 0.5);
     }
+    this.shrinkLeaving(realDt);
+  }
+
+  private blocksStage(x: number, z: number): boolean {
+    if (!this.filming || !this.cue.startsWith('event:')) return false;
+    const { az } = this.rig.destination;
+    const [dx, dz] = [x - this.stage.x, z - this.stage.z];
+    const front = dx * Math.sin(az) + dz * Math.cos(az);
+    const side = dx * Math.cos(az) - dz * Math.sin(az);
+    return front > -1.2 && front < 8 && Math.abs(side) < 1.9;
+  }
+
+  /** Punto del mostrador más cercano, para mirarlo de frente. */
+  private deskX(x: number): number {
+    const xs = this.map.nurseStation.map((p) => p.x + 0.5);
+    return THREE.MathUtils.clamp(x, Math.min(...xs), Math.max(...xs));
+  }
+
+  private shrinkLeaving(realDt: number): void {
     for (let i = this.leaving.length - 1; i >= 0; i--) {
       const l = this.leaving[i]!;
       l.t += realDt;
       const k = Math.max(0, 1 - l.t / 0.4);
       l.chibi.root.scale.setScalar(k * STAFF_SCALE);
       if (k <= 0) {
-        this.scene.remove(l.chibi.root);
-        disposeTree(l.chibi.root);
+        this.park(l.chibi);
         this.leaving.splice(i, 1);
       }
     }
@@ -389,29 +651,134 @@ export class HospitalView {
     // Los iconos flotan un poco (salvo con movimiento reducido).
     // Tamaño mínimo en pantalla: con la planta entera a la vista siguen leyéndose.
     const bob = this.reduceMotion ? 0 : Math.sin(now / 420) * 0.03;
-    const big = THREE.MathUtils.clamp(26 / this.zoom, 0.5, 1.25);
-    const small = big * 0.78;
+    const f = focal(this.rig.view.H);
+    const cam = this.rig.camera.position;
     for (const b of this.beds.values()) {
       const { x, y } = b.model.layout;
+      const dist = Math.hypot(cam.x - x - 0.5, cam.y - 1, cam.z - y - 0.5);
+      const big = THREE.MathUtils.clamp((27 * dist) / f, 0.3, 1.25);
       b.badge.position.set(x + 0.5, 0.85 + big / 2 + bob, y + 0.5);
       b.badge.scale.setScalar(big);
       // «Pendiente» va pegado a la izquierda del estado, sea cual sea la orientación de la cámara.
-      b.pending.position.copy(b.badge.position).addScaledVector(this.right, -big * 0.82);
-      b.pending.scale.setScalar(small);
+      b.pending.position.copy(b.badge.position).addScaledVector(this.rig.right, -big * 0.82);
+      b.pending.scale.setScalar(big * 0.78);
     }
-    for (const s of this.staff.values()) s.missed.scale.setScalar(small);
+    for (const s of this.staff.values())
+      s.missed.scale.setScalar(THREE.MathUtils.clamp((21 * cam.distanceTo(s.missed.position)) / f, 0.24, 1));
+  }
+
+  // ── Visión de investigador ────────────────────────────────────────────────
+
+  private updateClues(v: SimView, now: number): void {
+    if (!detective.value) {
+      this.clues.update(null, 0, true);
+      this.cluesKey = '';
+      return;
+    }
+    const key = `${v.tick}|${selectedBed.value}`;
+    if (key !== this.cluesKey) {
+      this.cluesKey = key;
+      const { log, sim } = getSession();
+      this.found = log.findings(v, sim.scenario.pathogens[0]!.id, selectedBed.value);
+    }
+    this.clues.update(this.found, now, this.reduceMotion);
+  }
+
+  // ── Personajes de los avisos ──────────────────────────────────────────────
+
+  /** Aviso abierto que aún no se ha contestado. */
+  private openDialog(v: SimView): Dialog | null {
+    const d = v.dialogs.open[0];
+    if (!d || v.ending) return null;
+    const answered = pendingActions.value.some((a) => a.type === 'resolveEvent' && a.dialogId === d.id);
+    return answered ? null : d;
+  }
+
+  /** Quien presenta el aviso aparece junto al control y habla a cámara. */
+  private updateGuest(dialog: Dialog | null, now: number, dt: number): void {
+    const g = this.guest;
+    if (g && g.dialogId !== dialog?.id) g.leaving = true;
+    const speaker = dialog && EVENT_SPEAKERS[dialog.eventId];
+    const look = speaker ? PORTRAIT_LOOKS[speaker] : undefined;
+    if (!g && dialog && look) {
+      const chibi = new Chibi('doctor', 1, { pants: G.slate, shoes: G.ink, ...look });
+      chibi.root.position.set(this.stage.x, 0, this.stage.z);
+      chibi.root.add(blob(0.62, 0.56));
+      this.scene.add(chibi.root);
+      this.guest = { chibi, dialogId: dialog.id, scale: this.reduceMotion ? 1 : 0.01, leaving: false };
+    }
+    const guest = this.guest;
+    if (!guest) return;
+    const k = this.reduceMotion ? 1 : 1 - Math.exp(-dt * 9);
+    guest.scale += ((guest.leaving ? 0 : 1) - guest.scale) * k;
+    if (guest.leaving && guest.scale < 0.03) {
+      this.scene.remove(guest.chibi.root);
+      disposeTree(guest.chibi.root);
+      this.guest = null;
+      return;
+    }
+    guest.chibi.root.scale.setScalar(guest.scale * STAFF_SCALE * 1.1);
+    guest.chibi.update('talk', now, this.rig.destination.az + 0.22, dt, this.reduceMotion);
+  }
+
+  // ── Efectos ───────────────────────────────────────────────────────────────
+
+  /** Desinfección ultravioleta: una torre violeta que sube y baja despacio de intensidad (sin destellos). */
+  private ultraviolet(b: BedLayout): void {
+    const rect = heatRect(b, this.map);
+    const group = new THREE.Group();
+    group.position.set(rect.x + rect.w / 2, 0, rect.y + rect.h / 2);
+    const mat = () =>
+      new THREE.MeshBasicMaterial({
+        color: '#9a6bff',
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(rect.w, rect.h), mat());
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0.02;
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 12), mat());
+    tower.position.y = 0.55;
+    group.add(floor, tower);
+    this.scene.add(group);
+    this.effects.push({
+      object: group,
+      age: 0,
+      life: 3.2,
+      update(k) {
+        const on = Math.sin(Math.PI * k);
+        floor.material.opacity = 0.55 * on;
+        tower.material.opacity = on;
+      },
+    });
+  }
+
+  private updateEffects(dt: number): void {
+    for (let i = this.effects.length - 1; i >= 0; i--) {
+      const e = this.effects[i]!;
+      e.age += dt;
+      if (e.age >= e.life) {
+        this.scene.remove(e.object);
+        disposeTree(e.object);
+        this.effects.splice(i, 1);
+      } else e.update(e.age / e.life);
+    }
   }
 
   // ── Partículas de higiene de manos ────────────────────────────────────────
 
-  private sparkle(x: number, y: number, z: number): void {
-    for (let i = 0; i < 4; i++) {
+  private sparkle(x: number, y: number, z: number, count = 4, spread = 0.36): void {
+    const { right } = this.rig;
+    for (let i = 0; i < count; i++) {
       const s = new THREE.Sprite(sparkleMaterial().clone());
-      s.position.set(x + (i - 1.5) * 0.09, y, z + 0.12);
+      const off = (i / Math.max(1, count - 1) - 0.5) * spread;
+      s.position.set(x + right.x * off, y, z + right.z * off);
       s.scale.setScalar(i % 2 ? 0.12 : 0.16);
       s.renderOrder = 11;
       this.scene.add(s);
-      this.particles.push({ sprite: s, vy: 0.5 + i * 0.12, life: 0.7, age: -i * 0.06 });
+      this.particles.push({ sprite: s, vy: 0.5 + (i % 4) * 0.12, life: 0.7, age: -i * 0.06 });
     }
   }
 
@@ -446,182 +813,173 @@ export class HospitalView {
     const tabs = withSheet ? panel : document.querySelector('.tabbar')?.getBoundingClientRect();
     const right = side ? panel.left : W;
     const bottom = !side && tabs ? Math.max(tabs.top, top + 60) : H;
-    return { left: 0, top, w: Math.max(right, W * 0.4), h: Math.max(bottom - top, 60), side };
+    // El cuaderno del investigador ocupa la izquierda en escritorio y la parte de arriba en móvil.
+    const clues = document.querySelector('.clues')?.getBoundingClientRect();
+    const left = clues && side ? clues.right : 0;
+    const y = clues && !side ? Math.min(clues.bottom, bottom - 120) : top;
+    return { left, top: y, w: Math.max(right - left, W * 0.4), h: Math.max(bottom - y, 60), side };
   }
 
   /** Encuadra la planta entera en el hueco libre, con la orientación que más la aprovecha. */
   private fit(animate = false): void {
-    const { W, H } = this.size();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.setSize(W, H, false);
-    this.renderer.domElement.style.width = `${W}px`;
-    this.renderer.domElement.style.height = `${H}px`;
+    this.resize();
+    this.before = null;
+    this.filming = false;
+    this.cue = '';
+    const shot = this.overview();
+    this.rig.minZoom = shot.zoom * 0.6;
+    if (animate) this.rig.moveTo(shot, PACE.quick);
+    else this.rig.jump(shot);
+  }
+
+  private overview(turn?: { az: number; el: number }): Shot {
     const area = this.freeArea();
     const portrait = area.h > area.w;
-    this.orient(portrait ? PORTRAIT : LANDSCAPE);
-    // Extensión de la planta proyectada en los ejes de la pantalla.
-    const c = new THREE.Vector3(this.map.width / 2, 0.2, this.map.height / 2);
-    let r = 0;
-    let u = 0;
-    for (const x of [0, this.map.width])
-      for (const z of [0, this.map.height])
-        for (const y of [0, 0.7]) {
-          const d = new THREE.Vector3(x, y, z).sub(c);
-          r = Math.max(r, Math.abs(d.dot(this.right)));
-          u = Math.max(u, Math.abs(d.dot(this.up)));
-        }
-    this.extent = { r, u };
-    const margin = portrait ? 0.5 : 1.1;
-    this.fitZoom = THREE.MathUtils.clamp(
-      Math.min(area.w / (2 * r + margin), area.h / (2 * u + margin)),
-      ZOOM_MIN,
-      ZOOM_MAX,
-    );
-    this.before = null;
-    const goal = this.framing(c, area, this.fitZoom);
-    if (animate) this.goal = goal;
-    else {
-      this.goal = null;
-      this.zoom = goal.zoom;
-      this.target.copy(goal.target);
-      this.applyCamera();
-    }
+    const { az, el } = portrait ? PORTRAIT : LANDSCAPE;
+    this.general = true;
+    const pad = portrait ? 6 : 22;
+    if (turn) return this.rig.overview(area, turn.az, turn.el, pad);
+    return this.rig.overview(area, az, detective.value ? DETECTIVE_EL : el, pad);
   }
 
-  /** Encuadre que pone el punto `p` en el centro de una zona de la pantalla. */
-  private framing(
-    p: THREE.Vector3,
-    area: { left: number; top: number; w: number; h: number },
-    zoom: number,
-  ): { target: THREE.Vector3; zoom: number } {
-    const { W, H } = this.size();
-    const sx = area.left + area.w / 2;
-    const sy = area.top + area.h / 2;
-    const target = p
-      .clone()
-      .addScaledVector(this.right, (W / 2 - sx) / zoom)
-      .addScaledVector(this.up, (sy - H / 2) / zoom);
-    return { target, zoom };
+  /** Lo que la cámara está enfocando por su cuenta. */
+  private cuePoint(): Vec3 | null {
+    if (this.cue.startsWith('event:')) return { x: this.stage.x, y: 0.55, z: this.stage.z };
+    const b = this.cue.startsWith('bed:') ? this.layout.bedById.get(this.cue.slice(4)) : undefined;
+    return b ? { x: b.x + 0.5, y: 0.45, z: b.y + 0.5 } : null;
   }
 
-  /** Órdenes de la interfaz, enfoque de la cama elegida y avance suave hacia el destino. */
-  private updateCamera(dt: number): void {
+  /** Órdenes de la interfaz, guion de la cámara y avance suave hacia el destino. */
+  private updateCamera(dialog: Dialog | null, dt: number): void {
     const { cmd, n } = cameraCommand.value;
     if (n !== this.lastCommand) {
       this.lastCommand = n;
-      if (cmd === 'center') this.fit(true);
-      else {
-        const from = this.goal ?? { target: this.target, zoom: this.zoom };
-        const zoom = THREE.MathUtils.clamp(
-          from.zoom * (cmd === 'in' ? 1.45 : 1 / 1.45),
-          this.minZoom,
-          ZOOM_MAX,
-        );
-        // Se amplía alrededor del centro del hueco libre, no del centro de la ventana.
-        const area = this.freeArea(true);
-        const { W, H } = this.size();
-        const p = from.target
-          .clone()
-          .addScaledVector(this.right, (area.w / 2 - W / 2) / from.zoom)
-          .addScaledVector(this.up, (H / 2 - area.top - area.h / 2) / from.zoom);
-        this.goal = this.framing(p, area, zoom);
+      this.command(cmd);
+    }
+    if (detective.value !== this.lastDetective) {
+      this.lastDetective = detective.value;
+      this.takeOver();
+      // El cuaderno tarda un par de fotogramas en colocarse: se mide después.
+      this.detectiveWait = 3;
+    }
+    if (this.detectiveWait > 0 && --this.detectiveWait === 0) this.rig.moveTo(this.overview(), PACE.cinema);
+    const film = cinematic.value && !detective.value;
+    const cue = film && dialog ? `event:${dialog.id}` : selectedBed.value ? `bed:${selectedBed.value}` : '';
+    if (cue !== this.cue) {
+      this.cue = cue;
+      // La ficha o el aviso tardan un par de fotogramas en colocarse: se miden después.
+      this.cueWait = cue ? 3 : 0;
+      if (!cue) {
+        if (this.before) this.rig.moveTo(this.before, film ? PACE.cinema : PACE.quick);
         this.before = null;
+        this.filming = false;
       }
     }
-    const id = selectedBed.value;
-    if (id !== this.focused) {
-      this.focused = id;
-      // La ficha tarda un par de fotogramas en colocarse: se mide después.
-      this.focusWait = id ? 3 : 0;
-      if (!id && this.before) {
-        this.goal = this.before;
-        this.before = null;
-      }
-    }
-    if (this.focusWait > 0 && --this.focusWait === 0) this.focusSelected();
-    if (!this.goal) return;
-    const k = this.reduceMotion ? 1 : 1 - Math.exp(-dt * 9);
-    this.target.lerp(this.goal.target, k);
-    this.zoom += (this.goal.zoom - this.zoom) * k;
-    if (Math.abs(this.goal.zoom - this.zoom) < 0.05 && this.target.distanceTo(this.goal.target) < 0.01) {
-      this.target.copy(this.goal.target);
-      this.zoom = this.goal.zoom;
-      this.goal = null;
-    }
-    this.applyCamera();
+    if (this.cueWait > 0 && --this.cueWait === 0) this.playCue(film);
+    this.lighting.focusOn(this.filming ? this.cuePoint() : null);
+    this.rig.step(dt, this.reduceMotion);
   }
 
-  /** Si la cama elegida queda tapada por la interfaz (o muy pequeña en móvil), la cámara va a ella. */
-  private focusSelected(): void {
-    const b = selectedBed.value ? this.layout.bedById.get(selectedBed.value) : undefined;
-    if (!b) return;
-    const { W, H } = this.size();
+  private command(cmd: typeof cameraCommand.value.cmd): void {
+    if (cmd === 'center') {
+      // Se queda en la vista general aunque haya una cama elegida.
+      const { cue } = this;
+      this.fit(true);
+      this.cue = cue;
+      return;
+    }
     const area = this.freeArea(true);
-    const p = new THREE.Vector3(b.x + 0.5, 0.4, b.y + 0.5);
-    const d = p.clone().sub(this.target);
-    const x = W / 2 + d.dot(this.right) * this.zoom;
-    const y = H / 2 - d.dot(this.up) * this.zoom;
-    const pad = 50;
-    const visible =
-      x > pad && x < area.w - pad && y > area.top + pad && y < area.top + area.h - (area.side ? pad : 20);
-    const zoom = area.side ? this.zoom : Math.max(this.zoom, FOCUS_ZOOM);
-    if (visible && zoom === this.zoom) return;
-    this.before ??= { target: this.target.clone(), zoom: this.zoom };
-    this.goal = this.framing(p, area, zoom);
+    const [x, y] = [area.left + area.w / 2, area.top + area.h / 2];
+    const from = this.rig.destination;
+    const p = this.rig.groundAt(x, y, from);
+    if (!p) return;
+    const zoom = this.rig.zoomAt(p, from) * (cmd === 'in' ? 1.45 : cmd === 'out' ? 1 / 1.45 : 1);
+    const az = from.az + (cmd === 'left' ? -1 : cmd === 'right' ? 1 : 0) * rad(45);
+    const el = from.el + (cmd === 'higher' ? 1 : cmd === 'lower' ? -1 : 0) * rad(12);
+    const whole = this.general && cmd !== 'in' && cmd !== 'out';
+    this.takeOver();
+    if (whole)
+      this.rig.moveTo(this.overview({ az, el: THREE.MathUtils.clamp(el, EL_MIN, EL_MAX) }), PACE.quick);
+    else this.rig.moveTo(this.rig.hold(p, x, y, zoom, az, el), PACE.quick);
   }
 
-  private get minZoom(): number {
-    return this.fitZoom * 0.75;
-  }
-
-  private applyCamera(): void {
-    const { W, H } = this.size();
-    const hw = W / 2 / this.zoom;
-    const hh = H / 2 / this.zoom;
-    Object.assign(this.camera, { left: -hw, right: hw, top: hh, bottom: -hh });
-    this.camera.position.copy(this.target).addScaledVector(this.dir, 60);
-    this.camera.lookAt(this.target);
-    this.camera.updateProjectionMatrix();
-  }
-
-  /** Punto del mundo (en el plano de la cámara que pasa por el objetivo) bajo un píxel. */
-  private worldAt(px: number, py: number, zoom = this.zoom): THREE.Vector3 {
-    const { W, H } = this.size();
-    return this.target
-      .clone()
-      .addScaledVector(this.right, (px - W / 2) / zoom)
-      .addScaledVector(this.up, (H / 2 - py) / zoom);
-  }
-
-  private setZoom(z: number, focus?: { x: number; y: number }): void {
-    const nz = THREE.MathUtils.clamp(z, this.minZoom, ZOOM_MAX);
-    this.goal = null;
-    this.before = null;
-    if (focus) {
-      const before = this.worldAt(focus.x, focus.y);
-      const { W, H } = this.size();
-      this.target
-        .copy(before)
-        .addScaledVector(this.right, -(focus.x - W / 2) / nz)
-        .addScaledVector(this.up, -(H / 2 - focus.y) / nz);
+  private playCue(film: boolean): void {
+    const p = this.cuePoint();
+    if (!p) return;
+    if (this.cue.startsWith('event:')) {
+      const area = this.besideDialog();
+      const az = nearestAzimuth(this.rig.shot.az, rad(20), rad(40));
+      const zoom = Math.min(area.h / (area.side ? 2.5 : 1.5), area.w / 2.2);
+      this.film(this.rig.frame(p, area, zoom, az, rad(20)));
+      return;
     }
-    this.zoom = nz;
-    this.clampTarget();
-    this.applyCamera();
+    const b = this.layout.bedById.get(this.cue.slice(4))!;
+    const area = this.freeArea(true);
+    if (film) {
+      // Desde los pies de la cama, sin girar más de lo necesario.
+      const az = nearestAzimuth(this.rig.shot.az, b.headDown ? Math.PI : 0, rad(58));
+      const zoom = Math.min(area.h / 4.2, area.w / 4.4);
+      this.film(this.rig.frame(p, area, zoom, az, rad(34)));
+      return;
+    }
+    // Sin cámara de cine (o investigando) solo se mueve si la interfaz tapa la cama o se ve muy pequeña.
+    const { W, H } = this.size();
+    const { shot } = this.rig;
+    const at = project(p, shot, H);
+    const [x, y] = [W / 2 + at.x, H / 2 - at.y];
+    const pad = detective.value ? 12 : 50;
+    const seen =
+      x > area.left + pad &&
+      x < area.left + area.w - pad &&
+      y > area.top + pad &&
+      y < area.top + area.h - (area.side ? pad : 20);
+    const now = this.rig.zoomAt(p);
+    const zoom = area.side ? now : Math.max(now, FOCUS_ZOOM);
+    if (seen && zoom === now) return;
+    this.before ??= this.rig.destination;
+    this.rig.moveTo(this.rig.frame(p, area, zoom, shot.az, shot.el), PACE.quick);
   }
 
-  /** No deja que la planta se pierda fuera de la pantalla al desplazarse. */
-  private clampTarget(): void {
-    const c = new THREE.Vector3(this.map.width / 2, 0.2, this.map.height / 2);
-    const d = this.target.clone().sub(c);
-    const r = THREE.MathUtils.clamp(d.dot(this.right), -this.extent.r, this.extent.r);
-    const u = THREE.MathUtils.clamp(d.dot(this.up), -this.extent.u, this.extent.u);
-    const rest = d.dot(this.dir);
-    this.target
-      .copy(c)
-      .addScaledVector(this.right, r)
-      .addScaledVector(this.up, u)
-      .addScaledVector(this.dir, rest);
+  private film(shot: Shot): void {
+    this.before ??= this.rig.destination;
+    this.general = false;
+    this.filming = true;
+    this.rig.moveTo(shot, PACE.cinema);
+  }
+
+  /** Hueco que deja libre la ventana del aviso (a su lado en escritorio, encima en móvil). */
+  private besideDialog(): Area & { side: boolean } {
+    const { W, H } = this.size();
+    const r = document.querySelector('.modal.event')?.getBoundingClientRect();
+    if (!r) return this.freeArea();
+    const free = this.freeArea();
+    const { top } = free;
+    if (r.left > W * 0.35) return { left: 0, top, w: r.left, h: H - top, side: true };
+    return { left: 0, top, w: free.side ? free.w : W, h: Math.max(90, r.top - top), side: false };
+  }
+
+  /** El jugador toma la cámara: se abandona el guion y ya no se vuelve al encuadre anterior. */
+  private takeOver(): void {
+    this.rig.stop();
+    this.before = null;
+    this.general = false;
+    this.filming = false;
+  }
+
+  private setZoom(factor: number, at: { x: number; y: number }): void {
+    this.takeOver();
+    const p = this.rig.groundAt(at.x, at.y);
+    if (!p) return;
+    const { az, el } = this.rig.shot;
+    this.rig.jump(this.rig.hold(p, at.x, at.y, this.rig.zoomAt(p) * factor, az, el));
+    this.rig.keepInside(this.freeArea());
+  }
+
+  /** Empieza un giro alrededor del punto del suelo que hay bajo el píxel. */
+  private seize(at: { x: number; y: number }): void {
+    this.takeOver();
+    const p = this.rig.groundAt(at.x, at.y);
+    this.grip = p ? { p, ...at, zoom: this.rig.zoomAt(p), shot: this.rig.shot } : null;
   }
 
   // ── Entrada ───────────────────────────────────────────────────────────────
@@ -647,7 +1005,7 @@ export class HospitalView {
       'wheel',
       (e) => {
         e.preventDefault();
-        this.setZoom(this.zoom * Math.pow(1.0008, -THREE.MathUtils.clamp(e.deltaY, -120, 120)), local(e));
+        this.setZoom(Math.pow(1.0012, -THREE.MathUtils.clamp(e.deltaY, -120, 120)), local(e));
       },
       { passive: false },
     );
@@ -655,8 +1013,12 @@ export class HospitalView {
       el.setPointerCapture(e.pointerId);
       const p = local(e);
       this.pointers.set(e.pointerId, p);
-      if (this.pointers.size === 1) this.drag = { ...p, moved: false };
+      if (this.pointers.size > 1) return;
+      // Botón derecho o central, o mayúsculas: girar e inclinar. El izquierdo desplaza.
+      const turn = e.button > 0 || e.shiftKey || e.ctrlKey;
+      this.drag = { ...p, moved: false, turn };
     });
+    listen(el, 'contextmenu', (e) => e.preventDefault());
     listen(el, 'pointermove', (e) => {
       if (!this.pointers.has(e.pointerId)) {
         if (e.pointerType === 'mouse') this.hoverAt(local(e));
@@ -665,41 +1027,48 @@ export class HospitalView {
       const p = local(e);
       this.pointers.set(e.pointerId, p);
       if (this.pointers.size >= 2) {
-        // Pellizco: zoom continuo según la distancia entre los dos dedos.
-        const [a, b] = [...this.pointers.values()];
-        const dist = Math.hypot(a!.x - b!.x, a!.y - b!.y);
-        if (!this.pinch) this.pinch = { dist, zoom: this.zoom };
-        this.setZoom(this.pinch.zoom * (dist / Math.max(1, this.pinch.dist)), {
-          x: (a!.x + b!.x) / 2,
-          y: (a!.y + b!.y) / 2,
-        });
-        if (this.drag) this.drag.moved = true;
+        this.twoFingers();
         return;
       }
-      if (!this.drag) return;
-      const dx = p.x - this.drag.x;
-      const dy = p.y - this.drag.y;
-      if (!this.drag.moved && Math.hypot(dx, dy) < 6) return;
-      this.drag.moved = true;
-      this.goal = null;
-      this.before = null;
-      this.target.addScaledVector(this.right, -dx / this.zoom).addScaledVector(this.up, dy / this.zoom);
-      this.clampTarget();
-      this.applyCamera();
-      this.drag.x = p.x;
-      this.drag.y = p.y;
+      const { drag } = this;
+      if (!drag) return;
+      if (!drag.moved) {
+        if (Math.hypot(p.x - drag.x, p.y - drag.y) < 6) return;
+        drag.moved = true;
+        this.hover.visible = false;
+        el.style.cursor = 'grabbing';
+        if (drag.turn) {
+          const area = this.freeArea(true);
+          this.seize({ x: area.left + area.w / 2, y: area.top + area.h / 2 });
+        }
+      }
+      if (drag.turn) {
+        const g = this.grip;
+        if (!g) return;
+        const az = g.shot.az - (p.x - drag.x) * 0.0065;
+        const elev = g.shot.el + (p.y - drag.y) * 0.005;
+        this.rig.jump(this.rig.hold(g.p, g.x, g.y, g.zoom, az, elev));
+        return;
+      }
+      this.takeOver();
+      this.rig.pan(drag, p);
+      this.rig.keepInside(this.freeArea());
+      drag.x = p.x;
+      drag.y = p.y;
     });
     const end = (e: PointerEvent) => {
       if (!this.pointers.has(e.pointerId)) return;
       this.pointers.delete(e.pointerId);
-      if (this.pointers.size < 2) this.pinch = null;
+      if (this.pointers.size < 2) this.pinch = this.grip = null;
+      el.style.cursor = 'grab';
       if (this.pointers.size === 0) {
-        if (this.drag && !this.drag.moved && e.type === 'pointerup') this.selectAt(local(e));
+        if (this.drag && !this.drag.moved && !this.drag.turn && e.type === 'pointerup')
+          this.selectAt(local(e));
         this.drag = null;
       } else {
         // Al levantar un dedo del pellizco se sigue arrastrando con el otro, sin saltos.
         const rest = [...this.pointers.values()][0]!;
-        this.drag = { ...rest, moved: true };
+        this.drag = { ...rest, moved: true, turn: false };
       }
     };
     listen(el, 'pointerup', end);
@@ -717,8 +1086,38 @@ export class HospitalView {
       else if (e.key === '+') moveCamera('in');
       else if (e.key === '-') moveCamera('out');
       else if (e.key === '0') moveCamera('center');
-      else if (e.key === 'Escape') selectedBed.value = null;
+      else if (e.key === 'q' || e.key === 'Q') moveCamera('left');
+      else if (e.key === 'e' || e.key === 'E') moveCamera('right');
+      else if (e.key === 'r' || e.key === 'R') moveCamera('higher');
+      else if (e.key === 'f' || e.key === 'F') moveCamera('lower');
+      else if (e.key === 'i' || e.key === 'I') detective.value = !detective.value;
+      else if (e.key === 'Escape') {
+        if (selectedBed.value) selectedBed.value = null;
+        else detective.value = false;
+      }
     });
+  }
+
+  /** Dos dedos: separar amplía, girar rota y subir o bajar ambos inclina. */
+  private twoFingers(): void {
+    const [a, b] = [...this.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
+    const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+    const angle = Math.atan2(b.y - a.y, b.x - a.x);
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    if (this.drag) this.drag.moved = true;
+    if (!this.pinch) {
+      this.pinch = { dist, angle, mid };
+      this.seize(mid);
+      return;
+    }
+    const g = this.grip;
+    if (!g) return;
+    const dead = (v: number, d: number) => Math.sign(v) * Math.max(0, Math.abs(v) - d);
+    const turn = Math.atan2(Math.sin(angle - this.pinch.angle), Math.cos(angle - this.pinch.angle));
+    const az = g.shot.az + dead(turn, rad(9));
+    const el = g.shot.el + dead(mid.y - this.pinch.mid.y, 22) * 0.004;
+    this.rig.jump(this.rig.hold(g.p, mid.x, g.y, g.zoom * (dist / this.pinch.dist), az, el));
+    this.rig.keepInside(this.freeArea());
   }
 
   private readonly ray = new THREE.Raycaster();
@@ -738,7 +1137,7 @@ export class HospitalView {
 
   private bedAt(p: { x: number; y: number }): string | null {
     const { W, H } = this.size();
-    this.ray.setFromCamera(new THREE.Vector2((p.x / W) * 2 - 1, -(p.y / H) * 2 + 1), this.camera);
+    this.ray.setFromCamera(new THREE.Vector2((p.x / W) * 2 - 1, -(p.y / H) * 2 + 1), this.rig.camera);
     // Primero, si el rayo toca una cama; si no, la cama más cercana al punto del suelo (los dedos
     // no son precisos).
     const roots = [...this.beds.values()].map((b) => b.model.root);
@@ -782,7 +1181,7 @@ function heatRect(b: BedLayout, map: ParsedMap): { x: number; y: number; w: numb
 }
 
 /** Fondo: rejilla de rombos oscura alrededor del diorama. */
-function backdrop(): THREE.Mesh {
+function backdrop(): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d')!;
@@ -794,10 +1193,10 @@ function backdrop(): THREE.Mesh {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(90, 90);
+  tex.repeat.set(126, 126);
   tex.rotation = Math.PI / 4;
   tex.magFilter = THREE.NearestFilter;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshBasicMaterial({ map: tex }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshBasicMaterial({ map: tex }));
   m.rotation.x = -Math.PI / 2;
   m.position.set(16, -0.25, 6);
   return m;

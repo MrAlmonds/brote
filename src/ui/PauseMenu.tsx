@@ -1,6 +1,7 @@
 import { useRef } from 'preact/hooks';
 import { t } from '../app/i18n';
 import { toMenu } from '../app/launch';
+import { GRAPHICS, cinematic, dayNight, graphics, type Graphics } from '../app/settings';
 import { getSession, pauseMenu } from '../app/store';
 import { useFocusTrap } from './focusTrap';
 import { Icon } from './Icon';
@@ -27,12 +28,53 @@ function close(): void {
 const CONTROLS: readonly { id: string; keys?: readonly string[] }[] = [
   { id: 'move' },
   { id: 'zoom', keys: ['+', '−'] },
+  { id: 'rotate', keys: ['Q', 'E', 'R', 'F'] },
   { id: 'center', keys: ['0'] },
   { id: 'bed' },
   { id: 'pause', keys: ['space'] },
   { id: 'speed', keys: ['1', '2', '3'] },
   { id: 'heat', keys: ['C'] },
+  { id: 'detective', keys: ['I'] },
 ];
+
+const VIEW_SWITCHES = [
+  { id: 'cinematic', value: cinematic },
+  { id: 'dayNight', value: dayNight },
+] as const;
+
+/** Preferencias de la vista 3D: se guardan en el navegador. */
+function ViewSettings() {
+  return (
+    <section class="view-settings">
+      <h3>{t('ui.viewSettings.title')}</h3>
+      {VIEW_SWITCHES.map(({ id, value }) => (
+        <label key={id} class="check">
+          <span>
+            {t(`ui.viewSettings.${id}`)}
+            <small class="muted">{t(`ui.viewSettings.${id}Hint`)}</small>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            class="switch"
+            checked={value.value}
+            onChange={(e) => (value.value = e.currentTarget.checked)}
+          />
+        </label>
+      ))}
+      <label class="check">
+        <span>{t('ui.viewSettings.graphics')}</span>
+        <select value={graphics.value} onChange={(e) => (graphics.value = e.currentTarget.value as Graphics)}>
+          {GRAPHICS.map((g) => (
+            <option key={g} value={g}>
+              {t(`ui.viewSettings.level.${g}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </section>
+  );
+}
 
 export function PauseMenu() {
   const ref = useRef<HTMLDivElement>(null);
@@ -53,6 +95,7 @@ export function PauseMenu() {
           <IconButton icon="close" label={t('ui.pause.resume')} variant="ghost" onClick={close} />
         </header>
         <LanguageSelect visibleLabel />
+        <ViewSettings />
         <h3>{t('ui.pause.controls')}</h3>
         <dl class="controls-list">
           {CONTROLS.map(({ id, keys }) => (

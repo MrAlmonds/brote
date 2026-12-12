@@ -1,7 +1,8 @@
 import { useRef } from 'preact/hooks';
 import type { Dialog } from '../engine';
 import { t } from '../app/i18n';
-import { dispatch, getSession, isPending } from '../app/store';
+import { cinematic } from '../app/settings';
+import { detective, dispatch, getSession, isPending } from '../app/store';
 import { EVENT_SPEAKERS } from '../scenarios/uci-kpc/characters';
 import { useFocusTrap } from './focusTrap';
 import { Icon } from './Icon';
@@ -20,8 +21,10 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
     const clock = getSession().clock;
     if (clock.paused) clock.togglePause();
   };
+  // Con la cámara de cine, la ventana se aparta para que se vea a quien habla en la planta.
+  const onStage = cinematic.value && !detective.value && speaker !== undefined;
   return (
-    <div class="modal-backdrop">
+    <div class={`modal-backdrop${onStage ? ' on-stage' : ''}`}>
       <div
         class="modal event"
         role="dialog"

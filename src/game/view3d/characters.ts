@@ -4,9 +4,27 @@
 
 import * as THREE from 'three';
 import type { StaffRole } from '../../engine';
-import { G, block, type Grad } from './kit';
+import { G, bake, block, type Grad } from './kit';
 
-export type ChibiPose = 'walk' | 'stand' | 'rub' | 'care';
+export type ChibiPose =
+  | 'walk'
+  | 'stand'
+  | 'rub'
+  | 'care'
+  /** Ponerse o quitarse la bata de precauciones. */
+  | 'dress'
+  /** Fregar el suelo. */
+  | 'mop'
+  /** Repasar superficies con la bayeta. */
+  | 'wipe'
+  /** Escribir en el control de enfermería. */
+  | 'write'
+  /** Agotamiento: cabeza gacha, hombros caídos y algún bostezo. */
+  | 'tired'
+  /** Empujar una camilla. */
+  | 'push'
+  /** Hablar gesticulando (quien presenta un aviso). */
+  | 'talk';
 export type HairStyle = 'bun' | 'short' | 'bob' | 'long' | 'quiff' | 'bald';
 export type Headwear = 'nurseCap' | 'scrubCap' | 'visorCap' | 'band';
 
@@ -222,13 +240,14 @@ export class Chibi {
   private readonly legL = new THREE.Group();
   private readonly legR = new THREE.Group();
   private readonly eyes: THREE.Object3D[];
-  private readonly gownParts: THREE.Object3D[] = [];
+  private readonly gown = new THREE.Group();
+  private readonly gloves: THREE.Object3D[] = [];
+  private mop: THREE.Group | null = null;
   private readonly bareHands: THREE.Object3D[] = [];
   private readonly blinkOffset: number;
   private yaw = 0;
 
-  constructor(role: StaffRole, variant: number) {
-    const look = staffLook(role, variant);
+  constructor(role: StaffRole, variant: number, look: CharacterLook = staffLook(role, variant)) {
     const pants = look.pants ?? look.top;
     const sleeves = look.coat ? G.wh : look.top;
     this.blinkOffset = variant * 1.37 + role.length * 0.71;
@@ -241,17 +260,21 @@ export class Chibi {
       this.root.add(leg);
       block(leg, 0.12, 0.15, 0.13, pants, 0, -0.075, 0, 0.035);
       block(leg, 0.13, 0.06, 0.17, look.shoes ?? G.ink, 0, -0.15, 0.015, 0.025);
+      bake(leg);
     }
     this.body.position.y = 0.18;
     this.root.add(this.body);
     block(this.body, 0.3, 0.2, 0.21, look.coat ? G.wh : look.top, 0, 0.1, 0, 0.06);
     if (look.coat) block(this.body, 0.12, 0.17, 0.02, look.top, 0, 0.1, 0.1, 0.01, NO_SHADOW);
     dressTorso(this.body, look, 0.108);
+    bake(this.body);
     // Bata amarilla de precauciones de contacto (se enseña solo al atender a un paciente con precauciones).
-    this.gownParts.push(
-      block(this.body, 0.33, 0.24, 0.06, G.yel, 0, 0.085, 0.115, 0.025, NO_SHADOW),
-      block(this.body, 0.34, 0.03, 0.24, G.wh, 0, 0.06, 0, 0.012, NO_SHADOW),
-    );
+    this.body.add(this.gown);
+    block(this.gown, 0.33, 0.25, 0.07, G.yel, 0, 0.075, 0.11, 0.025, NO_SHADOW);
+    for (const x of [-0.145, 0.145])
+      block(this.gown, 0.05, 0.24, 0.2, G.yel, x, 0.075, 0.02, 0.02, NO_SHADOW);
+    block(this.gown, 0.34, 0.03, 0.25, G.wh, 0, 0.06, 0.003, 0.012, NO_SHADOW);
+    bake(this.gown);
 
     for (const [arm, x] of [
       [this.armL, -0.185],
@@ -260,28 +283,48 @@ export class Chibi {
       arm.position.set(x, 0.17, 0);
       this.body.add(arm);
       block(arm, 0.08, 0.13, 0.09, sleeves, 0, -0.05, 0, 0.03);
+      bake(arm);
       this.bareHands.push(block(arm, 0.09, 0.075, 0.09, look.skin, 0, -0.14, 0, 0.03));
-      this.gownParts.push(block(arm, 0.095, 0.08, 0.095, G.blu, 0, -0.14, 0, 0.03));
+      const glove = new THREE.Group();
+      arm.add(glove);
+      block(glove, 0.095, 0.08, 0.095, G.blu, 0, -0.14, 0, 0.03);
+      block(glove, 0.09, 0.11, 0.1, G.yel, 0, -0.05, 0, 0.03, NO_SHADOW);
+      bake(glove);
+      this.gloves.push(glove);
     }
     if (look.mop) {
-      const mop = new THREE.Group();
-      mop.position.set(0.26, -0.18, 0.09);
-      this.body.add(mop);
-      block(mop, 0.028, 0.56, 0.028, G.brn, 0, 0.32, 0, 0.01);
-      block(mop, 0.16, 0.07, 0.13, G.sky, 0, 0.04, 0.02, 0.03);
+      this.mop = new THREE.Group();
+      this.mop.position.set(0.26, -0.18, 0.09);
+      this.body.add(this.mop);
+      block(this.mop, 0.028, 0.56, 0.028, G.brn, 0, 0.32, 0, 0.01);
+      block(this.mop, 0.16, 0.07, 0.13, G.sky, 0, 0.04, 0.02, 0.03);
+      bake(this.mop);
+    }
+    if (look.microphone) {
+      const mic = new THREE.Group();
+      this.armR.add(mic);
+      block(mic, 0.04, 0.12, 0.04, G.ink, 0, -0.14, 0.09, 0.012, { rx: 1.2 });
+      block(mic, 0.075, 0.075, 0.075, G.steel, 0, -0.17, 0.16, 0.03);
+      bake(mic);
     }
 
     const head = buildHead(look);
     this.head = head.group;
     this.eyes = head.eyes;
+    bake(this.head, new Set(head.eyes));
+    for (const e of head.eyes) bake(e as THREE.Group);
     this.head.position.y = 0.5;
     this.root.add(this.head);
-    this.setGown(false);
+    this.setGown(0);
   }
 
-  setGown(on: boolean): void {
-    for (const p of this.gownParts) p.visible = on;
-    for (const p of this.bareHands) p.visible = !on;
+  /** Cuánto lleva puesta la bata: 0 nada, 1 del todo (al ponérsela crece desde los hombros). */
+  setGown(k: number): void {
+    this.gown.visible = k > 0.02;
+    this.gown.scale.y = Math.max(0.02, k);
+    this.gown.position.y = 0.2 * (1 - k);
+    for (const p of this.gloves) p.visible = k > 0.6;
+    for (const p of this.bareHands) p.visible = k <= 0.6;
   }
 
   /** Coloca el personaje y lo anima. `targetYaw` en radianes (0 = mirando a +z). */
@@ -299,15 +342,23 @@ export class Chibi {
     this.armR.rotation.set(0, 0, 0);
     this.body.rotation.x = 0;
     this.body.position.y = 0.18;
-    this.head.rotation.x = HEAD_TILT;
-    this.head.rotation.z = 0;
-    if (pose === 'walk') {
+    this.head.rotation.set(HEAD_TILT, 0, 0);
+    this.body.rotation.z = 0;
+    this.mop?.position.set(0.26, -0.18, 0.09);
+    this.mop?.rotation.set(0, 0, 0);
+    let droop = 0;
+    if (pose === 'walk' || pose === 'push') {
       this.legL.rotation.x = swing * 0.6;
       this.legR.rotation.x = -swing * 0.6;
       this.armL.rotation.x = -swing * 0.55;
       this.armR.rotation.x = swing * 0.55;
       this.body.position.y = 0.18 + (still ? 0 : Math.abs(Math.cos(t * 12)) * 0.02);
       this.head.rotation.z = still ? 0 : swing * 0.035;
+      if (pose === 'push') {
+        this.body.rotation.x = 0.14;
+        this.armL.rotation.set(-1.15, 0, 0);
+        this.armR.rotation.set(-1.15, 0, 0);
+      }
     } else if (pose === 'rub') {
       const r = still ? 0 : Math.sin(t * 16) * 0.15;
       this.armL.rotation.set(-1.3, 0, -0.45 + r);
@@ -318,10 +369,54 @@ export class Chibi {
       this.head.rotation.x = 0.02;
       this.armL.rotation.set(-1.0 + r, 0, -0.15);
       this.armR.rotation.set(-1.0 - r, 0, 0.15);
+    } else if (pose === 'dress') {
+      const r = still ? 0 : Math.sin(t * 11) * 0.35;
+      this.armL.rotation.set(-0.5 + r, 0, -0.7);
+      this.armR.rotation.set(-0.5 - r, 0, 0.7);
+      this.head.rotation.x = 0.1;
+    } else if (pose === 'mop') {
+      const r = still ? 0 : Math.sin(t * 5.5);
+      this.body.rotation.x = 0.16;
+      this.body.rotation.z = r * 0.05;
+      this.head.rotation.x = 0.05;
+      this.armL.rotation.set(-0.95, 0, 0.35 + r * 0.2);
+      this.armR.rotation.set(-0.95, 0, -0.35 + r * 0.2);
+      this.mop?.position.set(r * 0.16, -0.2, 0.2);
+      this.mop?.rotation.set(-0.25, 0, -r * 0.3);
+    } else if (pose === 'wipe') {
+      const r = still ? 0 : t * 8;
+      this.body.rotation.x = 0.2;
+      this.head.rotation.x = 0.05;
+      this.armL.rotation.set(-0.4, 0, -0.1);
+      this.armR.rotation.set(-1.15 + Math.sin(r) * 0.22, 0, Math.cos(r) * 0.35);
+    } else if (pose === 'write') {
+      const r = still ? 0 : Math.sin(t * 9 + this.blinkOffset) * 0.07;
+      this.head.rotation.x = 0.04;
+      this.head.rotation.y = still ? 0 : Math.sin(t * 0.7 + this.blinkOffset) * 0.22;
+      this.armL.rotation.set(-0.95, 0, 0.2);
+      this.armR.rotation.set(-1.0 + r, 0, -0.2 + r);
+    } else if (pose === 'tired') {
+      const c = (t * 0.5 + this.blinkOffset) % 4;
+      const yawn = !still && c < 0.9 ? Math.sin((c / 0.9) * Math.PI) : 0;
+      droop = 0.025;
+      this.body.rotation.x = 0.14;
+      this.head.rotation.x = 0.16 - yawn * 0.5;
+      this.head.rotation.z = still ? 0.06 : 0.06 + Math.sin(t * 0.9 + this.blinkOffset) * 0.05;
+      this.armL.rotation.x = -0.12;
+      this.armR.rotation.x = -0.12 - yawn * 2.1;
+      this.armR.rotation.z = -yawn * 0.5;
+    } else if (pose === 'talk') {
+      const r = still ? 0 : Math.sin(t * 3.1);
+      const q = still ? 0 : Math.sin(t * 4.7 + 1);
+      this.head.rotation.x = -0.06 + q * 0.05;
+      this.head.rotation.y = r * 0.12;
+      this.armL.rotation.set(-0.35 - r * 0.25, 0, -0.3);
+      this.armR.rotation.set(-0.9 + q * 0.3, 0, 0.25);
     }
-    this.head.position.y = this.body.position.y + 0.32 + (still ? 0 : Math.sin(t * 2.2) * 0.006);
+    this.head.position.y = this.body.position.y + 0.32 - droop + (still ? 0 : Math.sin(t * 2.2) * 0.006);
     const blink = !still && (t + this.blinkOffset) % 3.6 < 0.12 ? 0.15 : 1;
-    for (const e of this.eyes) e.scale.y = blink;
+    const lids = pose === 'tired' ? 0.45 : 1;
+    for (const e of this.eyes) e.scale.y = Math.min(blink, lids);
   }
 }
 

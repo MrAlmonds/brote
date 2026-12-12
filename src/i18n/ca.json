@@ -46,7 +46,10 @@
       "controls": "Controls del plànol",
       "zoomIn": "Apropa",
       "zoomOut": "Allunya",
-      "center": "Centra la planta"
+      "center": "Vista general",
+      "rotateLeft": "Gira cap a l'esquerra",
+      "rotateRight": "Gira cap a la dreta",
+      "detective": "Visió d'investigador"
     },
     "bed": {
       "title": "Llit {id}",
@@ -690,7 +693,9 @@
         "bed": "Veure un pacient",
         "pause": "Pausar",
         "speed": "Velocitat",
-        "heat": "Mapa de calor"
+        "heat": "Mapa de calor",
+        "rotate": "Gira i inclina",
+        "detective": "Investiga"
       },
       "gesture": {
         "move": "Arrossega",
@@ -699,7 +704,54 @@
         "bed": "Toca el llit",
         "pause": "Botó del rellotge",
         "speed": "×1, ×2 i ×4",
-        "heat": "Botó del plànol"
+        "heat": "Botó del plànol",
+        "rotate": "Botó dret o dos dits",
+        "detective": "Botó de la lupa"
+      }
+    },
+    "detective": {
+      "title": "Investigació",
+      "positives": {
+        "one": "{count} positiu conegut ingressat",
+        "other": "{count} positius coneguts ingressats"
+      },
+      "contact": "Van compartir personal (72 h)",
+      "clone": "Mateix clon en el tipatge",
+      "route": "Llits per on ha passat",
+      "positive": "Positiu conegut",
+      "cluster": {
+        "one": "Clon {label}: {count} pacient",
+        "other": "Clon {label}: {count} pacients"
+      },
+      "noTyping": "Encara no hi ha tipatges. Demana’ls a Vigilància per saber si els casos són el mateix clon.",
+      "hint": "Toca un llit per veure només els seus vincles.",
+      "neighbours": {
+        "one": "Llit {bed}: ha compartit personal amb {count} pacient ingressat",
+        "other": "Llit {bed}: ha compartit personal amb {count} pacients ingressats"
+      },
+      "previous": {
+        "one": "{count} positiu conegut va ocupar abans el seu llit",
+        "other": "{count} positius coneguts van ocupar abans el seu llit"
+      },
+      "caveat": "Són pistes: compartir personal o llit no demostra la transmissió.",
+      "close": "Surt de la investigació",
+      "unique": {
+        "one": "{count} clon vist en un sol pacient",
+        "other": "{count} clons vists en un sol pacient cadascun"
+      }
+    },
+    "viewSettings": {
+      "title": "Vista",
+      "cinematic": "Càmera de cinema",
+      "cinematicHint": "S'acosta sola a pacients i avisos",
+      "dayNight": "Dia i nit",
+      "dayNightHint": "A ×4 la llum es queda fixa",
+      "graphics": "Qualitat gràfica",
+      "level": {
+        "auto": "Automàtica",
+        "high": "Alta",
+        "medium": "Mitjana",
+        "low": "Baixa"
       }
     }
   },

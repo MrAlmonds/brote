@@ -39,7 +39,7 @@ describe('vista 3D: kit y modelos', () => {
       const c = new Chibi(role, 0);
       c.update('stand', 0, 0, 0, true);
       c.root.updateMatrixWorld(true);
-      const bb = new THREE.Box3().setFromObject(c.root);
+      const bb = new THREE.Box3().setFromObject(c.root, true);
       const h = bb.max.y - bb.min.y;
       expect(h).toBeGreaterThan(0.68);
       expect(h).toBeLessThan(0.82);
@@ -56,14 +56,15 @@ describe('vista 3D: kit y modelos', () => {
   });
 
   it('el plano 3D cubre el mapa entero y nada queda fuera', () => {
-    const g = buildStatic(sim.map, layout);
+    const { group: g, walls } = buildStatic(sim.map, layout);
     g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g);
     expect(bb.min.x).toBeGreaterThanOrEqual(-0.5);
     expect(bb.min.z).toBeGreaterThanOrEqual(-0.5);
     expect(bb.max.x).toBeLessThanOrEqual(sim.map.width + 0.5);
     expect(bb.max.z).toBeLessThanOrEqual(sim.map.height + 0.5);
-    expect(bb.max.y).toBeLessThan(1);
+    expect(bb.max.y).toBeLessThan(1.2);
+    expect(new Set(walls.map((w) => w.side)).size).toBe(6);
   });
 });
 
@@ -140,7 +141,11 @@ describe('animación del personal', () => {
       poses.add(a.pose);
       if (a.tile.x === bed.side.x && a.tile.y === bed.side.y) atBed = true;
       if (a.gown) gownSeen = true;
+      if (a.gownAmount > 0 && a.gownAmount < 1) expect(a.pose).toBe('dress');
+      if (a.pose === 'care') expect(a.gownAmount).toBe(1);
     }
+    expect(poses).toContain('dress');
+    expect(a.gownAmount).toBe(0);
     expect(atBed).toBe(true);
     expect(poses).toContain('walk');
     expect(poses).toContain('rub');

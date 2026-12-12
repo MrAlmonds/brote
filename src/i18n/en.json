@@ -46,7 +46,10 @@
       "controls": "Floor plan controls",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "center": "Centre the ward"
+      "center": "Overview",
+      "rotateLeft": "Rotate left",
+      "rotateRight": "Rotate right",
+      "detective": "Investigator view"
     },
     "bed": {
       "title": "Bed {id}",
@@ -690,7 +693,9 @@
         "bed": "See a patient",
         "pause": "Pause",
         "speed": "Speed",
-        "heat": "Heat map"
+        "heat": "Heat map",
+        "rotate": "Rotate and tilt",
+        "detective": "Investigate"
       },
       "gesture": {
         "move": "Drag",
@@ -699,7 +704,54 @@
         "bed": "Tap their bed",
         "pause": "Clock button",
         "speed": "×1, ×2 and ×4",
-        "heat": "Plan button"
+        "heat": "Plan button",
+        "rotate": "Right button or two fingers",
+        "detective": "Magnifier button"
+      }
+    },
+    "detective": {
+      "title": "Investigation",
+      "positives": {
+        "one": "{count} known positive in the unit",
+        "other": "{count} known positives in the unit"
+      },
+      "contact": "Shared staff (72 h)",
+      "clone": "Same clone on typing",
+      "route": "Beds they have been in",
+      "positive": "Known positive",
+      "cluster": {
+        "one": "Clone {label}: {count} patient",
+        "other": "Clone {label}: {count} patients"
+      },
+      "noTyping": "No typing results yet. Request typing in Surveillance to find out whether cases are the same clone.",
+      "hint": "Tap a bed to see only its links.",
+      "neighbours": {
+        "one": "Bed {bed}: has shared staff with {count} current patient",
+        "other": "Bed {bed}: has shared staff with {count} current patients"
+      },
+      "previous": {
+        "one": "{count} known positive was in this bed before",
+        "other": "{count} known positives were in this bed before"
+      },
+      "caveat": "These are clues: sharing staff or a bed does not prove transmission.",
+      "close": "Leave the investigation",
+      "unique": {
+        "one": "{count} clone seen in a single patient",
+        "other": "{count} clones seen in a single patient each"
+      }
+    },
+    "viewSettings": {
+      "title": "View",
+      "cinematic": "Cinematic camera",
+      "cinematicHint": "Moves in on patients and events by itself",
+      "dayNight": "Day and night",
+      "dayNightHint": "Light stays fixed at ×4",
+      "graphics": "Graphics quality",
+      "level": {
+        "auto": "Automatic",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
       }
     }
   },

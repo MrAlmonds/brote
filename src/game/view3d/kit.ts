@@ -68,7 +68,8 @@ export function box(w: number, h: number, d: number, r = 0.04): THREE.BufferGeom
   return rr > 0.004 ? new RoundedBoxGeometry(w, h, d, 2, rr) : new THREE.BoxGeometry(w, h, d);
 }
 
-export const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+/** Material común: mate puro. Lambert se ve igual que un PBR sin brillo y cuesta mucho menos en móviles. */
+export const MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
 const glowCache = new Map<string, THREE.MeshStandardMaterial>();
 
 /** Material que brilla un poco (indicadores, LED, selección). */
@@ -89,6 +90,20 @@ export function glow(color: string, opacity = 1): THREE.MeshStandardMaterial {
   }
   return m;
 }
+
+/** Piezas que cambian con la luz del día (las ajusta Lighting): cristales y lámparas de cabecero. */
+export const WINDOW_MAT = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.4,
+  emissive: '#9cc6f2',
+  emissiveIntensity: 0.25,
+});
+export const LAMP_MAT = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.6,
+  emissive: '#ffcf70',
+  emissiveIntensity: 0.2,
+});
 
 export interface PartOpts {
   rx?: number;
@@ -158,21 +173,25 @@ export function disposeTree(root: THREE.Object3D): void {
 
 /**
  * Funde en dos mallas (con y sin sombra) todas las piezas de un grupo que usan el material común. El
- * mobiliario fijo son cientos de piezas: así se dibuja en un par de llamadas.
+ * mobiliario fijo son cientos de piezas: así se dibuja en un par de llamadas. Los subárboles de `keep`
+ * (lo que se mueve o se oculta por separado) no se tocan.
  */
-export function bake(root: THREE.Object3D): void {
+export function bake(root: THREE.Object3D, keep: ReadonlySet<THREE.Object3D> = new Set()): void {
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert();
   const geos: Record<'shadow' | 'flat', THREE.BufferGeometry[]> = { shadow: [], flat: [] };
   const done: THREE.Mesh[] = [];
-  root.traverse((o) => {
+  const visit = (o: THREE.Object3D): void => {
+    if (keep.has(o)) return;
+    for (const c of o.children) visit(c);
     const m = o as THREE.Mesh;
     if (!m.isMesh || m.material !== MAT) return;
     const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
     geos[m.castShadow ? 'shadow' : 'flat'].push(g);
     done.push(m);
-  });
+  };
+  visit(root);
   for (const m of done) {
     m.geometry.dispose();
     m.removeFromParent();

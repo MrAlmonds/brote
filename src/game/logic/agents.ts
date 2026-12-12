@@ -14,6 +14,8 @@ export interface Visit {
   hygieneAfter: boolean;
   /** El paciente tiene precauciones de contacto: bata y guantes al atender. */
   gown: boolean;
+  /** Qué limpieza es (solo en `kind: 'clean'`): cambia el gesto. */
+  cleaning?: 'routine' | 'terminal' | 'uv' | 'drain';
 }
 
 /** Convierte los eventos visibles de una hora en visitas por persona, en orden. */
@@ -65,25 +67,28 @@ export function visitsFromEvents(
         hygieneBefore: true,
         hygieneAfter: true,
         gown: gownByBed.get(e.bedId) ?? false,
+        cleaning: e.kind,
       });
     }
   return out;
 }
 
 export type Facing = 'down' | 'up' | 'side';
-export type Pose = 'walk' | 'stand' | 'rub' | 'care';
+export type Pose = 'walk' | 'stand' | 'rub' | 'care' | 'dress' | 'mop' | 'wipe';
 
 /** Duraciones en segundos de animación (a ×1). */
 export const TIMING = {
   speedTilesPerSecond: 6,
   rub: 0.6,
+  dress: 0.4,
   care: 0.9,
   clean: 1.8,
   idleBeforeReturn: 1.5,
   maxQueue: 2,
 };
 
-type Phase = 'rubBefore' | 'care' | 'rubAfter';
+/** Orden real: higiene, bata y guantes, atención, retirarlos y otra vez higiene. */
+type Phase = 'rubBefore' | 'dress' | 'care' | 'undress' | 'rubAfter';
 
 export interface AgentContext {
   layout: Layout;
@@ -98,6 +103,8 @@ export class StaffAgent {
   flip = false;
   pose: Pose = 'stand';
   gown = false;
+  /** Cuánto lleva puesta la bata (0–1), para animar cómo se la pone y se la quita. */
+  gownAmount = 0;
   /** Atendiendo sin higiene previa (solo se enseña con auditoría activa). */
   missedHygiene = false;
   /** Tiempo andando acumulado (para el frame de la animación). */
@@ -141,6 +148,12 @@ export class StaffAgent {
 
   get tile(): Point {
     return { x: Math.round(this.x), y: Math.round(this.y) };
+  }
+
+  /** Sin nada que hacer y en su sitio del control. */
+  get idle(): boolean {
+    const t = this.tile;
+    return !this.task && this.path.length === 0 && t.x === this.idleSpot.x && t.y === this.idleSpot.y;
   }
 
   get queued(): number {
@@ -242,7 +255,9 @@ export class StaffAgent {
       if (bed) this.face(bed);
       const phases: Phase[] = [];
       if (v.hygieneBefore) phases.push('rubBefore');
+      if (v.gown) phases.push('dress');
       phases.push('care');
+      if (v.gown) phases.push('undress');
       if (v.hygieneAfter) phases.push('rubAfter');
       this.task = { visit: v, phases, timer: 0 };
       this.startPhase();
@@ -269,14 +284,22 @@ export class StaffAgent {
     const phase = task.phases[0]!;
     task.timer = 0;
     if (phase === 'care') {
-      this.pose = 'care';
-      this.gown = task.visit.gown;
-      this.missedHygiene = !task.visit.hygieneBefore && task.visit.kind === 'care';
+      const { visit } = task;
+      this.pose =
+        visit.kind === 'care' ? 'care' : visit.cleaning && visit.cleaning !== 'routine' ? 'wipe' : 'mop';
+      this.gown = visit.gown;
+      this.gownAmount = visit.gown ? 1 : 0;
+      this.missedHygiene = !visit.hygieneBefore && visit.kind === 'care';
+    } else if (phase === 'dress' || phase === 'undress') {
+      this.pose = 'dress';
+      this.gown = true;
+      this.missedHygiene = false;
     } else {
       this.pose = 'rub';
       this.rubCount++;
       this.missedHygiene = false;
-      if (phase === 'rubAfter') this.gown = false;
+      this.gown = false;
+      this.gownAmount = 0;
     }
   }
 
@@ -284,7 +307,17 @@ export class StaffAgent {
     const task = this.task!;
     task.timer += dt;
     const phase = task.phases[0]!;
-    const dur = phase === 'care' ? (task.visit.kind === 'clean' ? TIMING.clean : TIMING.care) : TIMING.rub;
+    const dur =
+      phase === 'care'
+        ? task.visit.kind === 'clean'
+          ? TIMING.clean
+          : TIMING.care
+        : phase === 'dress' || phase === 'undress'
+          ? TIMING.dress
+          : TIMING.rub;
+    const k = Math.min(1, task.timer / dur);
+    if (phase === 'dress') this.gownAmount = k;
+    else if (phase === 'undress') this.gownAmount = 1 - k;
     if (task.timer < dur) return;
     task.phases.shift();
     if (task.phases.length > 0) {
@@ -293,6 +326,7 @@ export class StaffAgent {
     }
     this.task = null;
     this.gown = false;
+    this.gownAmount = 0;
     this.missedHygiene = false;
     this.pose = 'stand';
     this.idleTimer = 0;

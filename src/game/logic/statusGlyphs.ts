@@ -34,3 +34,11 @@ export const STATUS_GLYPHS: Record<StatusKind, StatusGlyph> = {
   empty: { d: 'M7.5 12h9', width: 3.2, color: '#8e8aa8' },
   cart: { d: 'M7 7.5h10v9H7zM7 12h10', width: 2.4, color: '#f5b941', ink: '#2e2b45' },
 };
+
+/** Colores de la visión de investigador, compartidos por la planta y su leyenda. */
+export const DETECTIVE_COLORS = {
+  contact: '#7fd4ff',
+  clone: '#ffd565',
+  route: '#f4a7f0',
+  positive: '#ff6a3c',
+} as const;

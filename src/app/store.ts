@@ -17,11 +17,14 @@ import {
 import { scenarios } from '../scenarios';
 import { GameClock, type Speed } from './clock';
 import { pushFeed } from './feed';
+import { InvestigationLog } from '../game/logic/investigation';
 
 export interface Session {
   sim: Sim;
   map: ParsedMap;
   clock: GameClock;
+  /** Contactos, estancias y tipado observados desde el principio de la partida. */
+  log: InvestigationLog;
 }
 
 export type Tab = 'surveillance' | 'actions' | 'alerts' | 'ward';
@@ -44,8 +47,10 @@ export const view = signal<SimView | null>(null);
 export const selectedBed = signal<string | null>(null);
 /** Capa de mapa de calor del estado conocido por cama. */
 export const heatLayer = signal(false);
+/** Visión de investigador: la planta se oscurece y se dibujan los vínculos conocidos. */
+export const detective = signal(false);
 /** Orden de cámara de los botones de la interfaz; `n` cambia en cada pulsación. */
-export type CameraCommand = 'in' | 'out' | 'center';
+export type CameraCommand = 'in' | 'out' | 'center' | 'left' | 'right' | 'higher' | 'lower';
 export const cameraCommand = signal<{ cmd: CameraCommand; n: number }>({ cmd: 'center', n: 0 });
 export function moveCamera(cmd: CameraCommand): void {
   cameraCommand.value = { cmd, n: cameraCommand.value.n + 1 };
@@ -81,18 +86,19 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed()): Sessi
   if (!scenario) throw new Error(`Escenario desconocido: ${scenarioId}`);
   const sim = createSim(scenario, seed);
   seenDialogs.clear();
+  const log = new InvestigationLog();
   const clock = new GameClock(
     () => {
       if (sim.state.status !== 'running') return false;
       sim.step();
-      publish(sim, clock);
+      publish(sim, clock, log);
       return sim.state.status === 'running';
     },
     () => {
       clockState.value = { paused: clock.paused, speed: clock.speed };
     },
   );
-  session = { sim, map: sim.map, clock };
+  session = { sim, map: sim.map, clock, log };
   feed.value = [];
   pendingActions.value = [];
   result.value = null;
@@ -100,16 +106,20 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed()): Sessi
   selectedBed.value = null;
   sheetOpen.value = false;
   pauseMenu.value = false;
+  heatLayer.value = false;
+  detective.value = false;
   activeTab.value = 'actions';
   screen.value = 'game';
   view.value = sim.getView();
+  log.record(view.value);
   clockState.value = { paused: clock.paused, speed: clock.speed };
   clock.start();
   return session;
 }
 
-function publish(sim: Sim, clock: GameClock): void {
+function publish(sim: Sim, clock: GameClock, log: InvestigationLog): void {
   const v = sim.getView();
+  log.record(v);
   view.value = v;
   pendingActions.value = [];
   feed.value = pushFeed(feed.value, v.events);

@@ -46,7 +46,10 @@
       "controls": "Controles del plano",
       "zoomIn": "Acercar",
       "zoomOut": "Alejar",
-      "center": "Centrar la planta"
+      "center": "Vista general",
+      "rotateLeft": "Girar a la izquierda",
+      "rotateRight": "Girar a la derecha",
+      "detective": "Visión de investigador"
     },
     "bed": {
       "title": "Cama {id}",
@@ -690,7 +693,9 @@
         "bed": "Ver un paciente",
         "pause": "Pausar",
         "speed": "Velocidad",
-        "heat": "Mapa de calor"
+        "heat": "Mapa de calor",
+        "rotate": "Girar e inclinar",
+        "detective": "Investigar"
       },
       "gesture": {
         "move": "Arrastra",
@@ -699,7 +704,54 @@
         "bed": "Toca su cama",
         "pause": "Botón del reloj",
         "speed": "×1, ×2 y ×4",
-        "heat": "Botón del plano"
+        "heat": "Botón del plano",
+        "rotate": "Botón derecho o dos dedos",
+        "detective": "Botón de la lupa"
+      }
+    },
+    "detective": {
+      "title": "Investigación",
+      "positives": {
+        "one": "{count} positivo conocido ingresado",
+        "other": "{count} positivos conocidos ingresados"
+      },
+      "contact": "Compartieron personal (72 h)",
+      "clone": "Mismo clon en el tipado",
+      "route": "Camas por las que ha pasado",
+      "positive": "Positivo conocido",
+      "cluster": {
+        "one": "Clon {label}: {count} paciente",
+        "other": "Clon {label}: {count} pacientes"
+      },
+      "noTyping": "Aún no hay tipados. Pídelos en Vigilancia para saber si los casos son el mismo clon.",
+      "hint": "Toca una cama para ver solo sus vínculos.",
+      "neighbours": {
+        "one": "Cama {bed}: ha compartido personal con {count} paciente ingresado",
+        "other": "Cama {bed}: ha compartido personal con {count} pacientes ingresados"
+      },
+      "previous": {
+        "one": "{count} positivo conocido ocupó antes su cama",
+        "other": "{count} positivos conocidos ocuparon antes su cama"
+      },
+      "caveat": "Son pistas: compartir personal o cama no demuestra la transmisión.",
+      "close": "Salir de la investigación",
+      "unique": {
+        "one": "{count} clon visto en un solo paciente",
+        "other": "{count} clones vistos en un solo paciente cada uno"
+      }
+    },
+    "viewSettings": {
+      "title": "Vista",
+      "cinematic": "Cámara de cine",
+      "cinematicHint": "Se acerca sola a pacientes y avisos",
+      "dayNight": "Día y noche",
+      "dayNightHint": "A ×4 la luz se queda fija",
+      "graphics": "Calidad gráfica",
+      "level": {
+        "auto": "Automática",
+        "high": "Alta",
+        "medium": "Media",
+        "low": "Baja"
       }
     }
   },

@@ -6,14 +6,41 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ParsedMap, TileKind } from '../../engine';
 import type { BedLayout, Layout } from '../logic/layout';
 import { STATUS_GLYPHS, type StatusKind } from '../logic/statusGlyphs';
-import { G, MAT, bake, block, box, paint, tube, type Grad } from './kit';
+import type { WallSide } from '../logic/orbit';
+import { G, LAMP_MAT, MAT, WINDOW_MAT, bake, block, box, paint, tube, type Grad } from './kit';
 
 export const WALL_H = 0.62;
+/** Muros exteriores: más altos, para que la planta se lea como un edificio y no como un tablero. */
+export const OUTER_H = 1.05;
 /** Muros recortados (los que taparían la vista desde la cámara): altura de zócalo. */
 export const LOW_H = 0.24;
 const WALL_T = 0.3;
 
 // ── Plano estático ──────────────────────────────────────────────────────────
+
+/** Tramo de muro que sube o baja según desde dónde se mire. */
+export interface Wall {
+  side: WallSide;
+  body: THREE.Mesh;
+  cap: THREE.Mesh;
+  /** Lo que cuelga del muro (ventanas, cabeceros): se esconde cuando el muro se recorta. */
+  decor: THREE.Group;
+  tall: number;
+  /** Altura actual. */
+  h: number;
+}
+
+export function setWallHeight(w: Wall, h: number): void {
+  w.h = h;
+  w.body.scale.y = h / w.tall;
+  w.cap.position.y = h;
+  w.decor.visible = h > w.tall * 0.85;
+}
+
+export interface Ward {
+  group: THREE.Group;
+  walls: Wall[];
+}
 
 type Piece = { geo: THREE.BufferGeometry; x: number; y: number; z: number };
 
@@ -53,7 +80,7 @@ function wallSide(
   return null;
 }
 
-export function buildStatic(map: ParsedMap, layout: Layout): THREE.Group {
+export function buildStatic(map: ParsedMap, layout: Layout): Ward {
   const g = new THREE.Group();
   const W = map.width;
   const H = map.height;
@@ -84,9 +111,20 @@ export function buildStatic(map: ParsedMap, layout: Layout): THREE.Group {
   // Tabiques finos: tramos horizontales y luego verticales (que se alargan medio tile hasta tocar).
   const isWall = (x: number, y: number) => at(x, y) === 'wall';
   const covered = map.tiles.map((row) => row.map(() => false));
-  const walls: Piece[] = [];
-  const caps: Piece[] = [];
+  const walls: Wall[] = [];
   const CAP: Grad = ['#e4e2f4', '#cfcce6'];
+  const addWall = (side: WallSide, w: number, d: number, x: number, z: number): void => {
+    const tall = side === 'along-x' || side === 'along-z' ? WALL_H : OUTER_H;
+    const geo = paint(box(w, tall, d, 0.03), G.lav);
+    geo.translate(0, tall / 2, 0);
+    const body = new THREE.Mesh(geo, MAT);
+    body.position.set(x, 0, z);
+    body.castShadow = body.receiveShadow = true;
+    const cap = block(g, w + 0.04, 0.05, d + 0.04, CAP, x, tall, z, 0.02);
+    const decor = new THREE.Group();
+    g.add(body, decor);
+    walls.push({ side, body, cap, decor, tall, h: tall });
+  };
   for (let y = 0; y < H; y++) {
     let x = 0;
     while (x < W) {
@@ -100,14 +138,7 @@ export function buildStatic(map: ParsedMap, layout: Layout): THREE.Group {
         for (let k = x; k <= e; k++) covered[y]![k] = true;
         const len = e - x + 1 - (x === 0 ? 0 : 0.5 - WALL_T / 2) - (e === W - 1 ? 0 : 0.5 - WALL_T / 2);
         const x0 = x === 0 ? 0 : x + 0.5 - WALL_T / 2;
-        const h = y === 0 ? WALL_H : LOW_H;
-        walls.push({ geo: paint(box(len, h, WALL_T, 0.03), G.lav), x: x0 + len / 2, y: h / 2, z: y + 0.5 });
-        caps.push({
-          geo: paint(box(len + 0.04, 0.05, WALL_T + 0.05, 0.02), CAP),
-          x: x0 + len / 2,
-          y: h,
-          z: y + 0.5,
-        });
+        addWall(y === 0 ? 'n' : y === H - 1 ? 's' : 'along-x', len, WALL_T, x0 + len / 2, y + 0.5);
       }
       x = e + 1;
     }
@@ -124,21 +155,16 @@ export function buildStatic(map: ParsedMap, layout: Layout): THREE.Group {
       // Se alarga hasta el eje del muro vecino para que no queden rendijas en las esquinas.
       const top = isWall(x, y - 1) ? y - 0.5 + WALL_T / 2 : y + 0.5 - WALL_T / 2;
       const bottom = isWall(x, e + 1) ? e + 1.5 - WALL_T / 2 : e + 0.5 + WALL_T / 2;
-      const len = bottom - top;
-      const h = x === W - 1 ? LOW_H : WALL_H;
-      walls.push({ geo: paint(box(WALL_T, h, len, 0.03), G.lav), x: x + 0.5, y: h / 2, z: top + len / 2 });
-      caps.push({
-        geo: paint(box(WALL_T + 0.05, 0.05, len + 0.04, 0.02), CAP),
-        x: x + 0.5,
-        y: h,
-        z: top + len / 2,
-      });
+      addWall(
+        x === 0 ? 'w' : x === W - 1 ? 'e' : 'along-z',
+        WALL_T,
+        bottom - top,
+        x + 0.5,
+        (top + bottom) / 2,
+      );
       y = e + 1;
     }
   }
-  g.add(merged(walls));
-  g.add(merged(caps));
-  const tall = (xx: number, yy: number) => isWall(xx, yy) && (covered[yy]![xx] ? yy === 0 : xx !== W - 1);
 
   // Mobiliario fijo por baldosa.
   const nurseRuns: { x0: number; x1: number; y: number }[] = [];
@@ -149,7 +175,7 @@ export function buildStatic(map: ParsedMap, layout: Layout): THREE.Group {
       const cz = y + 0.5;
       if (k === 'door') door(g, map, x, y);
       else if (k === 'sink') sink(g, cx, cz, wallSide(isWall, x, y));
-      else if (k === 'rub') dispenser(g, cx, cz, wallSide(tall, x, y));
+      else if (k === 'rub') dispenser(g, cx, cz);
       else if (k === 'storage') shelf(g, cx, cz, x);
       else if (k === 'entrance') lift(g, map, x, y);
       else if (k === 'nurse') {
@@ -160,8 +186,80 @@ export function buildStatic(map: ParsedMap, layout: Layout): THREE.Group {
     }
   for (const r of nurseRuns) nurseDesk(g, r.x0, r.x1, r.y);
   dress(g, map, layout);
-  bake(g);
-  return g;
+  dressWalls(walls, map, layout);
+  g.add(contactShadows(walls));
+  const keep = new Set<THREE.Object3D>(walls.flatMap((w) => [w.body, w.cap, w.decor]));
+  bake(g, keep);
+  for (const w of walls) bake(w.decor);
+  return { group: g, walls };
+}
+
+/**
+ * Ventanas y cabeceros de los muros norte y sur. Las piezas miran a +z desde z = 0,5; en el muro sur
+ * se giran media vuelta.
+ */
+function dressWalls(walls: Wall[], map: ParsedMap, layout: Layout): void {
+  const north = walls.find((w) => w.side === 'n')?.decor;
+  const south = walls.find((w) => w.side === 's')?.decor;
+  if (!north || !south) return;
+  south.position.set(map.width, 0, map.height);
+  south.rotation.y = Math.PI;
+  for (const b of layout.beds) {
+    const room = map.rooms.find((r) => r.id === b.roomId)!;
+    if (b.y === 1) headwall(north, b.x + 0.5);
+    if (b.headDown && b.y === map.height - 2) headwall(south, map.width - b.x - 0.5);
+    if (room.kind !== 'single') continue;
+    if (room.rect.y === 1) windowPane(north, room.rect.x + 1.95);
+    else windowPane(south, map.width - room.rect.x - 1.95);
+  }
+  for (const r of map.rooms) {
+    if (r.kind === 'bay') for (const dx of [2.5, 6.5, 9.5]) windowPane(north, r.rect.x + dx);
+    if (r.kind === 'support')
+      for (const dx of [2.5, 6, 9.5, 12.5]) windowPane(south, map.width - r.rect.x - dx);
+  }
+}
+
+/** Sombra suave al pie de los muros: da peso a las esquinas sin coste por fotograma. */
+function contactShadows(walls: readonly Wall[]): THREE.Mesh {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const strip = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number): void => {
+    const a = [x0, z0, 0.3] as const;
+    const b = [x1, z1, 0.3] as const;
+    const c = [x1 + nx, z1 + nz, 0] as const;
+    const d = [x0 + nx, z0 + nz, 0] as const;
+    for (const [x, z, alpha] of [a, b, c, a, c, d]) {
+      pos.push(x, 0.004, z);
+      col.push(0.12, 0.1, 0.25, alpha);
+    }
+  };
+  const R = 0.42;
+  for (const w of walls) {
+    const bb = w.body.geometry.boundingBox ?? new THREE.Box3().setFromObject(w.body);
+    const { x, z } = w.body.position;
+    const [x0, x1, z0, z1] = [x + bb.min.x, x + bb.max.x, z + bb.min.z, z + bb.max.z];
+    if (x1 - x0 > z1 - z0) {
+      if (w.side !== 'n') strip(x0, z0, x1, z0, 0, -R);
+      if (w.side !== 's') strip(x0, z1, x1, z1, 0, R);
+    } else {
+      if (w.side !== 'w') strip(x0, z0, x0, z1, -R, 0);
+      if (w.side !== 'e') strip(x1, z0, x1, z1, R, 0);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  mesh.name = 'contactShadows';
+  return mesh;
 }
 
 // ── Decoración: da vida a las salas sin tapar camas, puertas ni pasos ───────
@@ -169,14 +267,11 @@ export function buildStatic(map: ParsedMap, layout: Layout): THREE.Group {
 function dress(g: THREE.Group, map: ParsedMap, layout: Layout): void {
   for (const b of layout.beds) {
     const room = map.rooms.find((r) => r.id === b.roomId)!;
-    const backWall = b.y === 1;
-    if (backWall) headwall(g, b.x + 0.5);
     if (room.kind !== 'single') {
       // Biombo entre las camas de la sala abierta.
       curtain(g, b.x + 3.5, b.headDown ? b.y + 0.35 : b.y + 0.2, b.headDown ? G.grn : G.sky);
       continue;
     }
-    if (backWall) windowPane(g, room.rect.x + 1.95);
     chair(g, room.rect.x + 2.55, room.rect.y + 2.5, G.blu, -Math.PI / 2);
     plant(g, room.rect.x + 0.35, room.rect.y + 2.6, b.x % 3);
   }
@@ -184,7 +279,6 @@ function dress(g: THREE.Group, map: ParsedMap, layout: Layout): void {
   if (bay) {
     const { x, y, w, h } = bay.rect;
     const end = x + w;
-    for (const wx of [x + 2.5, x + 6.5, x + 9.5]) windowPane(g, wx);
     for (let i = 0; i < 3; i++) chair(g, end - 5.6 + i * 0.72, y + 0.2, i === 1 ? G.ora : G.blu, 0);
     trolley(g, end - 0.55, y + h - 0.6, G.red);
     trolley(g, end - 1.7, y + h - 0.45, G.sky);
@@ -229,24 +323,25 @@ function dress(g: THREE.Group, map: ParsedMap, layout: Layout): void {
 /** Panel técnico sobre el cabecero (tomas y luz), en el muro del fondo. */
 export function headwall(g: THREE.Group, cx: number): void {
   const z = 0.5 + WALL_T / 2 + 0.02;
-  block(g, 0.82, 0.17, 0.05, G.wh, cx, 0.46, z, 0.02);
-  block(g, 0.5, 0.035, 0.07, G.yel, cx, 0.55, z + 0.01, 0.012);
+  block(g, 0.82, 0.2, 0.05, G.wh, cx, 0.62, z, 0.02);
+  block(g, 0.56, 0.045, 0.08, G.yel, cx, 0.77, z + 0.01, 0.012, { material: LAMP_MAT, shadow: false });
   for (const [dx, c] of [
     [-0.28, G.grn],
     [-0.17, G.blu],
     [0.28, G.ora],
   ] as const)
-    block(g, 0.06, 0.06, 0.03, c, cx + dx, 0.45, z + 0.03, 0.012, { shadow: false });
+    block(g, 0.06, 0.06, 0.03, c, cx + dx, 0.61, z + 0.03, 0.012, { shadow: false });
 }
 
 export function windowPane(g: THREE.Group, cx: number): void {
   const z = 0.5 + WALL_T / 2 + 0.01;
-  block(g, 0.84, 0.36, 0.05, G.wh, cx, 0.38, z, 0.025);
+  block(g, 0.92, 0.52, 0.05, G.wh, cx, 0.6, z, 0.025);
   for (const s of [-1, 1])
-    block(g, 0.34, 0.26, 0.03, ['#e4f3ff', '#9cc6f2'], cx + s * 0.19, 0.38, z + 0.02, 0.012, {
+    block(g, 0.38, 0.42, 0.03, ['#e4f3ff', '#9cc6f2'], cx + s * 0.21, 0.6, z + 0.02, 0.012, {
       shadow: false,
+      material: WINDOW_MAT,
     });
-  block(g, 0.9, 0.04, 0.12, G.lav, cx, 0.2, z + 0.03, 0.015);
+  block(g, 0.98, 0.04, 0.12, G.lav, cx, 0.33, z + 0.03, 0.015);
 }
 
 export function plant(g: THREE.Group, cx: number, cz: number, variant: number): void {
@@ -380,23 +475,15 @@ function sink(g: THREE.Group, cx: number, cz: number, wall: { dx: number; dz: nu
   block(s, 0.04, 0.04, 0.1, G.steel, 0, 0.6, -0.07, 0.015);
 }
 
-function dispenser(g: THREE.Group, cx: number, cz: number, wall: { dx: number; dz: number } | null): void {
+/** Pie con dispensador de solución hidroalcohólica. */
+function dispenser(g: THREE.Group, cx: number, cz: number): void {
   const s = new THREE.Group();
   g.add(s);
-  if (wall) {
-    s.position.set(cx + wall.dx * 0.36, 0, cz + wall.dz * 0.36);
-    s.rotation.y = Math.atan2(-wall.dx, -wall.dz);
-    block(s, 0.14, 0.24, 0.1, G.grn, 0, 0.45, 0, 0.035);
-    block(s, 0.08, 0.1, 0.02, G.wh, 0, 0.47, 0.055, 0.008, { shadow: false });
-    block(s, 0.04, 0.04, 0.04, G.ink, 0, 0.31, 0.02, 0.012);
-  } else {
-    // Pie con dispensador: en salas abiertas, junto a las camas.
-    s.position.set(cx, 0, cz);
-    block(s, 0.24, 0.04, 0.24, G.steel, 0, 0.02, 0, 0.015);
-    block(s, 0.04, 0.42, 0.04, G.steel, 0, 0.23, 0, 0.012);
-    block(s, 0.14, 0.22, 0.1, G.grn, 0, 0.52, 0, 0.035);
-    block(s, 0.08, 0.09, 0.02, G.wh, 0, 0.54, 0.055, 0.008, { shadow: false });
-  }
+  s.position.set(cx, 0, cz);
+  block(s, 0.24, 0.04, 0.24, G.steel, 0, 0.02, 0, 0.015);
+  block(s, 0.04, 0.42, 0.04, G.steel, 0, 0.23, 0, 0.012);
+  block(s, 0.14, 0.22, 0.1, G.grn, 0, 0.52, 0, 0.035);
+  block(s, 0.08, 0.09, 0.02, G.wh, 0, 0.54, 0.055, 0.008, { shadow: false });
 }
 
 function shelf(g: THREE.Group, cx: number, cz: number, x: number): void {
@@ -496,10 +583,99 @@ export interface BedModel {
   root: THREE.Group;
   frame: THREE.Group;
   patient: THREE.Group;
+  /** Aspectos posibles del paciente: se enseña uno según quién ocupa la cama. */
+  looks: THREE.Group[];
   monitor: THREE.Group;
   vent: THREE.Group;
   cart: THREE.Group;
   sign: THREE.Group | null;
+}
+
+/** Paciente tumbado, en todos sus aspectos (solo el primero visible), sobre una cama o camilla. */
+function buildPatient(parent: THREE.Group): THREE.Group[] {
+  const looks = PATIENT_SKIN.map((skin, v) => {
+    const g = new THREE.Group();
+    const hair = PATIENT_HAIR[v]!;
+    const head = new THREE.Group();
+    head.position.set(0, 0.5, -0.29);
+    head.rotation.x = -1.3;
+    g.add(head);
+    block(head, 0.2, 0.18, 0.18, skin, 0, 0, 0, 0.045);
+    block(head, 0.21, 0.05, 0.19, hair, 0, 0.08, -0.005, 0.022);
+    block(head, 0.21, 0.17, 0.05, hair, 0, 0.005, -0.08, 0.02);
+    if (v % 2) for (const s of [-1, 1]) block(head, 0.04, 0.2, 0.12, hair, s * 0.1, -0.02, -0.03, 0.018);
+    for (const x of [-0.045, 0.045]) {
+      block(head, 0.03, 0.01, 0.006, G.ink, x, -0.005, 0.091, 0.002, { shadow: false });
+      block(head, 0.034, 0.018, 0.005, '#f08f7c', x * 1.4, -0.045, 0.09, 0.002, { shadow: false });
+    }
+    block(head, 0.04, 0.01, 0.006, '#a5483f', 0, -0.055, 0.091, 0.002, { shadow: false });
+    for (const x of [-0.18, 0.18]) {
+      block(g, 0.07, 0.06, 0.2, G.sky, x, 0.465, -0.06, 0.025);
+      block(g, 0.065, 0.05, 0.06, skin, x, 0.465, 0.07, 0.02);
+    }
+    bake(g);
+    g.visible = v === 0;
+    parent.add(g);
+    return g;
+  });
+  // Manta: va aparte porque sube y baja con la respiración.
+  const blanket = new THREE.Group();
+  blanket.name = 'blanket';
+  blanket.position.y = 0.36;
+  parent.add(blanket);
+  block(blanket, 0.57, 0.08, 0.6, G.ora, 0, 0.04, 0.13, 0.035);
+  block(blanket, 0.4, 0.06, 0.5, G.ora, 0, 0.075, 0.12, 0.03);
+  block(blanket, 0.58, 0.035, 0.12, G.wh, 0, 0.08, -0.18, 0.015);
+  bake(blanket);
+  return looks;
+}
+
+/** Camilla de traslado con su paciente (cabecera hacia −z). */
+export function buildGurney(look: number): THREE.Group {
+  const g = new THREE.Group();
+  for (const x of [-0.22, 0.22])
+    for (const z of [-0.36, 0.36]) {
+      block(g, 0.035, 0.22, 0.035, G.steel, x, 0.15, z, 0.01);
+      block(g, 0.06, 0.06, 0.06, G.ink, x, 0.03, z, 0.02);
+    }
+  block(g, 0.56, 0.07, 0.94, G.blu, 0, 0.27, 0, 0.03);
+  block(g, 0.52, 0.07, 0.9, G.wh, 0, 0.34, 0, 0.03);
+  block(g, 0.36, 0.07, 0.2, G.wh, 0, 0.41, -0.32, 0.035);
+  for (const x of [-0.28, 0.28]) block(g, 0.03, 0.03, 0.5, G.ora, x, 0.45, 0, 0.01);
+  bake(g);
+  const patient = new THREE.Group();
+  g.add(patient);
+  buildPatient(patient).forEach((p, i) => (p.visible = i === look));
+  g.add(blob(0.8, 1.15));
+  return g;
+}
+
+export const PATIENT_LOOKS = 4;
+
+let blobMat: THREE.MeshBasicMaterial | null = null;
+
+/** Mancha de sombra suave bajo un objeto (complementa la sombra del sol, sobre todo de noche). */
+export function blob(w: number, d: number): THREE.Mesh {
+  if (!blobMat) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d')!;
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(30,26,60,0.5)');
+    r.addColorStop(0.55, 'rgba(30,26,60,0.28)');
+    r.addColorStop(1, 'rgba(30,26,60,0)');
+    g.fillStyle = r;
+    g.fillRect(0, 0, 64, 64);
+    blobMat = new THREE.MeshBasicMaterial({
+      map: new THREE.CanvasTexture(c),
+      transparent: true,
+      depthWrite: false,
+    });
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), blobMat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.006;
+  return m;
 }
 
 export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: MonitorScreen): BedModel {
@@ -532,22 +708,7 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   // Paciente: cabeza sobre la almohada y manta naranja.
   const patient = new THREE.Group();
   frame.add(patient);
-  const v = b.x % 4;
-  const head = new THREE.Group();
-  head.position.set(0, 0.5, -0.29);
-  head.rotation.x = -1.3;
-  patient.add(head);
-  block(head, 0.2, 0.18, 0.18, PATIENT_SKIN[v]!, 0, 0, 0, 0.045);
-  block(head, 0.21, 0.05, 0.19, PATIENT_HAIR[v]!, 0, 0.08, -0.005, 0.022);
-  block(head, 0.21, 0.17, 0.05, PATIENT_HAIR[v]!, 0, 0.005, -0.08, 0.02);
-  for (const x of [-0.045, 0.045])
-    block(head, 0.028, 0.008, 0.006, G.ink, x, -0.005, 0.091, 0.002, { shadow: false });
-  block(patient, 0.57, 0.08, 0.6, G.ora, 0, 0.4, 0.13, 0.035);
-  block(patient, 0.58, 0.035, 0.12, G.wh, 0, 0.44, -0.18, 0.015);
-  for (const x of [-0.18, 0.18]) {
-    block(patient, 0.07, 0.06, 0.2, G.sky, x, 0.465, -0.06, 0.025);
-    block(patient, 0.065, 0.05, 0.06, PATIENT_SKIN[v]!, x, 0.465, 0.07, 0.02);
-  }
+  const looks = buildPatient(patient);
 
   // Lado libre (contrario a donde se pone el personal): monitor y respirador.
   const opposite = b.side.x > b.x ? -1 : 1;
@@ -614,7 +775,10 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
     block(sign, 0.05, 0.14, 0.06, G.wh, 0, 0, 0, 0.01, { shadow: false });
     block(sign, 0.04, 0.22, 0.04, G.lavD, 0, -0.18, 0, 0.01);
   }
-  return { layout: b, root, frame, patient, monitor, vent, cart, sign };
+  bake(frame, new Set([patient]));
+  for (const part of [monitor, vent, cart, sign]) if (part) bake(part);
+  root.add(blob(0.95, 1.25));
+  return { layout: b, root, frame, patient, looks, monitor, vent, cart, sign };
 }
 
 // ── Iconos (billboards) ─────────────────────────────────────────────────────

@@ -30,6 +30,12 @@ const GLYPHS = {
   center: {
     line: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3M12 12v.01',
   },
+  rotateLeft: { line: 'M5 12a7.5 7.5 0 1 0 2.6-5.7M8.5 2.8L7 6.8l4 1.2' },
+  rotateRight: { line: 'M19 12a7.5 7.5 0 1 1-2.6-5.7M15.5 2.8L17 6.8l-4 1.2' },
+  detective: {
+    soft: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z',
+    line: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20M7.5 10.5h6M10.5 7.5v6',
+  },
   heat: { soft: 'M4 4h7v7H4zM13 13h7v7h-7z', line: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
   budget: { soft: DISC, line: `${DISC}M15.2 8.7a4.2 4.2 0 1 0 0 6.6M7.6 11h5M7.6 13.4h5` },
   hours: { soft: DISC, line: `${DISC}M12 7.5V12l3 2` },

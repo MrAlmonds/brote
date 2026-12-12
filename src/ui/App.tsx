@@ -1,6 +1,7 @@
 import { t } from '../app/i18n';
 import { pauseMenu, screen, view } from '../app/store';
 import { Debrief } from './Debrief';
+import { DetectivePanel } from './DetectivePanel';
 import { EndScreen } from './EndScreen';
 import { EventDialog } from './EventDialog';
 import { Legend } from './Legend';
@@ -24,6 +25,7 @@ export function App() {
       <TopBar />
       <main class="main" aria-label={t('ui.game.canvasLabel')}>
         <div class="map-layer">
+          <DetectivePanel view={v} />
           <Toasts view={v} />
           <MapControls />
           <Legend compact />
