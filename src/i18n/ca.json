@@ -69,6 +69,372 @@
         "urinary": "sonda urinària",
         "mv": "ventilació mecànica"
       }
+    },
+    "meters": {
+      "budget": "Pressupost",
+      "hours": "Hores PCI",
+      "beds": "Llits operatius",
+      "trust": "Confiança de direcció",
+      "morale": "Moral de l’equip",
+      "reputation": "Reputació",
+      "budgetValue": "{value} €",
+      "hoursValue": "{value} h",
+      "bedsValue": "{value}/{total}",
+      "meterValue": "{label}: {value} de 100",
+      "budgetHint": "Arriben {monthly} € cada 28 dies. Gastar resta confiança de direcció.",
+      "hoursHint": "Hores de l’equip de PCI que queden aquesta setmana (es renoven cada dilluns).",
+      "low": "Baix!"
+    },
+    "tabs": {
+      "label": "Panells",
+      "surveillance": "Vigilància",
+      "actions": "Accions",
+      "alerts": "Alertes",
+      "ward": "Planta"
+    },
+    "panel": {
+      "close": "Tanca el panell"
+    },
+    "cost": {
+      "euros": "{value} €",
+      "hours": "{value} h",
+      "free": "Sense cost",
+      "unit": {
+        "perDay": " al dia",
+        "perWeek": " a la setmana",
+        "perSample": " per mostra",
+        "perPatientDay": " per pacient-dia",
+        "perIsolate": " per aïllat"
+      }
+    },
+    "actions": {
+      "pending": {
+        "one": "{count} ordre pendent: s’aplica la propera hora.",
+        "other": "{count} ordres pendents: s’apliquen la propera hora."
+      },
+      "on": "Actiu",
+      "off": "Inactiu",
+      "activate": "Activa",
+      "deactivate": "Desactiva",
+      "run": "Fes-ho",
+      "sections": {
+        "screening": "Cribratge",
+        "hygiene": "Higiene de mans",
+        "organisation": "Organització",
+        "environment": "Entorn",
+        "antibiotics": "Antibiòtics i dispositius",
+        "outbreak": "Investigació i comunicació"
+      },
+      "items": {
+        "admissionScreening": {
+          "label": "Cribratge a l’ingrés",
+          "hint": "Frotis rectal a cada pacient que ingressa."
+        },
+        "weeklyScreening": {
+          "label": "Cribratge setmanal",
+          "hint": "Frotis a tots els ingressats cada dilluns."
+        },
+        "pointPrevalence": {
+          "label": "Cribratge puntual de tothom",
+          "hint": "Busca portadors entre tots els pacients d’avui."
+        },
+        "campaign": {
+          "label": "Campanya d’higiene de mans",
+          "hint": "Puja el compliment al cap de pocs dies; l’efecte es dilueix i repetir-la aviat rendeix menys."
+        },
+        "audit": {
+          "label": "Auditoria d’higiene de mans",
+          "hint": "Observació directa amb retorn. Mentre duri, veuràs qui se salta la higiene."
+        },
+        "cohort": {
+          "label": "Cohort a la sala oberta",
+          "hint": "Personal dedicat als pacients positius coneguts. Cansa l’equip."
+        },
+        "admissions": {
+          "label": "Ingressos",
+          "hint": "Tancar ingressos frena l’entrada de casos, però direcció ho nota cada dia."
+        },
+        "reinforcedCleaning": {
+          "label": "Neteja reforçada",
+          "hint": "Més neteja diària de les superfícies."
+        },
+        "stewardship": {
+          "label": "Programa d’optimització d’antibiòtics (PROA)",
+          "hint": "Desescalada dels antibiòtics d’ampli espectre."
+        },
+        "bundles": {
+          "label": "Paquets de mesures",
+          "hint": "Redueixen les infeccions associades a dispositius."
+        },
+        "investigation": {
+          "label": "Investigació de brot",
+          "hint": "Revisió de casos i pràctiques; millora l’atenció mentre està oberta."
+        },
+        "typing": {
+          "label": "Tipar aïllats",
+          "hint": "Diu si els aïllats són del mateix clon (transmissió creuada)."
+        },
+        "management": {
+          "label": "Informar direcció",
+          "hint": "La transparència millora la confiança. Com a molt un cop cada 14 dies."
+        },
+        "publicHealth": {
+          "label": "Notificar a salut pública",
+          "hint": "Esmorteeix el cop si la notícia arriba a la premsa."
+        }
+      },
+      "bundle": {
+        "cvc": "Catèter venós central",
+        "urinary": "Sonda urinària",
+        "mv": "Ventilació mecànica",
+        "ssi": "Ferida quirúrgica"
+      },
+      "admissionsOpen": "Oberts",
+      "admissionsClosed": "Tancats",
+      "openAdmissions": "Obre",
+      "closeAdmissions": "Tanca",
+      "campaignLast": "Última campanya: dia {day}",
+      "investigationOpen": "Oberta des del dia {day}",
+      "lastCommunication": "Últim avís: dia {day}",
+      "typingCount": "Tipa {count} aïllats",
+      "typingNone": "No hi ha aïllats sense tipar"
+    },
+    "patient": {
+      "severity": {
+        "low": "Gravetat lleu",
+        "medium": "Gravetat moderada",
+        "high": "Gravetat alta"
+      },
+      "abx": {
+        "none": "Sense antibiòtics",
+        "narrow": "Antibiòtics ({days} d)",
+        "broad": "Antibiòtic d’ampli espectre ({days} d)"
+      },
+      "surgical": "Postoperatori",
+      "transferIn": "Traslladat d’un altre hospital",
+      "results": "Resultats de laboratori",
+      "noResults": "Encara sense resultats",
+      "result": "Dia {day} · {kind}: {value}",
+      "kind": {
+        "screening": "cribratge",
+        "clinical": "cultiu clínic"
+      },
+      "value": {
+        "positive": "positiu",
+        "negative": "negatiu"
+      },
+      "actions": "Accions",
+      "screen": "Cribra aquest pacient",
+      "contactOn": "Posa precaucions de contacte",
+      "contactOff": "Retira les precaucions de contacte",
+      "isolateOn": "Aïlla al box",
+      "isolateOff": "Treu l’aïllament",
+      "isolateHint": "Només en box individual.",
+      "moveTo": "Trasllada a",
+      "moveBed": "Llit {id} ({room})",
+      "move": "Trasllada",
+      "noFreeBeds": "No hi ha llits lliures",
+      "decolonize": "Descolonització",
+      "decolonizeHint": "Només per a positius coneguts. Èxit baix.",
+      "terminalClean": "Neteja terminal del llit",
+      "drain": "Desinfecta el desguàs",
+      "uv": "Desinfecció UV de l’habitació",
+      "uvHint": "Només amb l’habitació buida.",
+      "room": {
+        "single": "box",
+        "bay": "sala oberta"
+      }
+    },
+    "alerts": {
+      "empty": "Cap alerta de moment.",
+      "rule": "Regla: {method} sobre {metric}.",
+      "item": "Setmana {week}: senyal en {metric}",
+      "detail": "Observats {observed} · esperats {expected}",
+      "metric": {
+        "acquisition": "adquisicions",
+        "infection": "infeccions"
+      },
+      "method": {
+        "threshold": "llindar sobre la basal",
+        "cusum": "CUSUM"
+      },
+      "hint": "Una alerta pot ser falsa: mira la corba i els resultats abans d’actuar."
+    },
+    "surveillance": {
+      "soon": "Les corbes, el funnel plot i la configuració d’alertes arriben a la propera fita.",
+      "knownPositives": "Positius coneguts ingressats: {count}",
+      "screened": "Pacients amb resultat: {screened} de {total}",
+      "sir": "SIR conegut d’adquisicions: {value} (IC 95% {low}–{high})",
+      "lastWeek": "Setmana {week}: {value} adquisicions per 1.000 pacients-dia",
+      "noData": "Encara no hi ha dades de vigilància."
+    },
+    "ward": {
+      "empty": "Encara no ha passat res.",
+      "time": "D{day} {hour}:00",
+      "admission": "Ingrés al llit {bed}",
+      "discharge": "Alta del llit {bed}",
+      "death": "Mor el pacient del llit {bed}",
+      "diverted": {
+        "closed": "Ingrés derivat a un altre hospital: ingressos tancats",
+        "full": "Ingrés derivat a un altre hospital: UCI plena"
+      },
+      "positive": "KPC positiu al llit {bed} ({kind})",
+      "typing": "Resultat de tipatge: {clones} clons en {count} aïllats",
+      "alert": "Alerta: senyal en {metric}",
+      "rejected": "No s’ha pogut «{action}»: {reason}",
+      "suspended": "Se suspèn «{lever}»: {reason}",
+      "dialog": "Avís: {title}",
+      "decision": "Decisió sobre «{title}»: {option}",
+      "auto": "{option} (sense decidir a temps)",
+      "terminal": "Neteja terminal del llit {bed}"
+    },
+    "actionNames": {
+      "setAdmissionsOpen": "ingressos",
+      "setAdmissionScreening": "cribratge a l’ingrés",
+      "setWeeklyScreening": "cribratge setmanal",
+      "pointPrevalenceScreening": "cribratge puntual",
+      "screenPatient": "cribrar pacient",
+      "requestTyping": "tipatge",
+      "setAlertRule": "regla d’alertes",
+      "hygieneCampaign": "campanya d’higiene",
+      "setAudit": "auditoria",
+      "setContactPrecautions": "precaucions de contacte",
+      "setIsolation": "aïllament",
+      "movePatient": "trasllat de llit",
+      "setCohort": "cohort",
+      "setReinforcedCleaning": "neteja reforçada",
+      "terminalClean": "neteja terminal",
+      "uvDisinfection": "desinfecció UV",
+      "drainDisinfection": "desinfecció del desguàs",
+      "setStewardship": "PROA",
+      "setBundle": "paquet de mesures",
+      "startInvestigation": "investigació de brot",
+      "communicate": "comunicació",
+      "decolonize": "descolonització",
+      "resolveEvent": "decisió"
+    },
+    "levers": {
+      "audit": "auditoria",
+      "stewardship": "PROA",
+      "investigation": "investigació de brot",
+      "bundle": "paquet de mesures"
+    },
+    "reasons": {
+      "noBudget": "no hi ha pressupost",
+      "noHours": "no queden hores de PCI aquesta setmana",
+      "noChange": "ja estava així",
+      "tooSoon": "és massa aviat per repetir-ho",
+      "unknownPatient": "el pacient ja no hi és",
+      "bedUnavailable": "el llit no està lliure",
+      "notKnownPositive": "només per a positius coneguts",
+      "notSingleRoom": "només es pot en un box individual",
+      "isolated": "primer cal treure l’aïllament",
+      "noCohortArea": "no hi ha zona per a la cohort",
+      "unknownBed": "llit desconegut",
+      "unknownRoom": "habitació desconeguda",
+      "roomOccupied": "l’habitació ha d’estar buida",
+      "noSink": "l’habitació no té lavabo",
+      "alreadyOpen": "ja està oberta",
+      "noIsolates": "no hi ha aïllats per tipar",
+      "unknownIsolate": "aïllat desconegut",
+      "unknownDialog": "l’avís ja no hi és",
+      "invalidOption": "opció no vàlida",
+      "notLever": "acció desconeguda",
+      "notLabAction": "acció desconeguda",
+      "bay": "no es pot a la sala oberta",
+      "single": "no es pot en un box",
+      "leverSuspended": "suspès"
+    },
+    "dialog": {
+      "paused": "El joc està en pausa fins que decideixis.",
+      "default": "Si no decideixes en 48 h: {option}."
+    },
+    "end": {
+      "completedTitle": "Fi de l’escenari",
+      "firedTitle": "T’han cessat",
+      "cause": {
+        "trust": "La direcció ha perdut la confiança en l’equip de PCI.",
+        "reputation": "La reputació de l’hospital s’ha enfonsat."
+      },
+      "completed": "Has arribat al final del dia {day}.",
+      "score": "Puntuació: {score}",
+      "stars": {
+        "one": "{count} estrella",
+        "other": "{count} estrelles"
+      },
+      "computing": "Calculant el resultat…",
+      "debriefSoon": "L’informe final complet (realitat davant vigilància, contrafactual i decisions) arriba a H10.",
+      "newGame": "Partida nova"
+    }
+  },
+  "events": {
+    "kpcTransfer": {
+      "title": "Trasllat des d’una altra UCI",
+      "body": "Una UCI d’un altre hospital, amb un brot d’enterobacteris productors de carbapenemases, demana traslladar un pacient complex. Arribarà d’aquí a 48 h.",
+      "options": {
+        "acceptPrecautions": "Acceptar amb precaucions de contacte i cribratge",
+        "acceptStandard": "Acceptar com un ingrés normal",
+        "refuse": "Rebutjar el trasllat"
+      }
+    },
+    "externalAudit": {
+      "title": "Auditoria externa",
+      "body": "Un equip extern observarà la higiene de mans de la UCI aquesta setmana. El resultat arribarà a direcció.",
+      "options": {
+        "prepare": "Preparar l’equip (8 h de PCI)",
+        "asUsual": "Que vegin el dia a dia"
+      }
+    },
+    "prevalenceSurvey": {
+      "title": "Tall de prevalença regional",
+      "body": "La xarxa regional de vigilància proposa participar en un tall de prevalença: cribrar avui tots els ingressats.",
+      "options": {
+        "participate": "Participar (6 h de PCI)",
+        "decline": "No participar"
+      }
+    },
+    "fluWave": {
+      "title": "Onada de grip",
+      "body": "Urgències està desbordat i arribaran més ingressos durant dues setmanes.",
+      "options": {
+        "absorb": "Absorbir la pressió",
+        "divertElective": "Derivar ingressos programats"
+      }
+    },
+    "rubStockout": {
+      "title": "Sense solució hidroalcohòlica",
+      "body": "S’ha trencat l’estoc de solució hidroalcohòlica: {days} dies només amb aigua i sabó.",
+      "options": {
+        "emergencyPurchase": "Compra urgent ({euros} €)",
+        "soapAndWater": "Aguantar amb aigua i sabó"
+      }
+    },
+    "newResident": {
+      "title": "Resident nou",
+      "body": "Un resident acabat d’arribar se salta la higiene de mans i els altres comencen a imitar-lo.",
+      "options": {
+        "training": "Formació a la planta (3 h de PCI)",
+        "ignore": "Deixar-ho córrer",
+        "reportToChief": "Avisar el seu cap de servei"
+      }
+    },
+    "surgicalPressure": {
+      "title": "Pressió de cirurgia",
+      "body": "Cirurgia no vol cancel·lar quiròfans i necessita llits d’UCI per als postoperatoris.",
+      "options": {
+        "accept": "Acceptar els ingressos",
+        "refuse": "Negar-s’hi",
+        "negotiate": "Negociar (3 h de PCI)"
+      }
+    },
+    "journalist": {
+      "title": "Truca un periodista",
+      "body": "Algú ha filtrat que hi ha un brot a la UCI i un periodista demana declaracions.",
+      "options": {
+        "transparent": "Explicar-ho amb transparència",
+        "noComment": "Sense comentaris",
+        "deny": "Negar que hi hagi un brot"
+      }
     }
   }
 }

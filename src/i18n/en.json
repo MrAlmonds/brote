@@ -69,6 +69,372 @@
         "urinary": "urinary catheter",
         "mv": "mechanical ventilation"
       }
+    },
+    "meters": {
+      "budget": "Budget",
+      "hours": "IPC hours",
+      "beds": "Operating beds",
+      "trust": "Management trust",
+      "morale": "Staff morale",
+      "reputation": "Reputation",
+      "budgetValue": "€{value}",
+      "hoursValue": "{value} h",
+      "bedsValue": "{value}/{total}",
+      "meterValue": "{label}: {value} out of 100",
+      "budgetHint": "€{monthly} arrives every 28 days. Spending lowers management trust.",
+      "hoursHint": "IPC team hours left this week (renewed every Monday).",
+      "low": "Low!"
+    },
+    "tabs": {
+      "label": "Panels",
+      "surveillance": "Surveillance",
+      "actions": "Actions",
+      "alerts": "Alerts",
+      "ward": "Ward"
+    },
+    "panel": {
+      "close": "Close panel"
+    },
+    "cost": {
+      "euros": "€{value}",
+      "hours": "{value} h",
+      "free": "Free",
+      "unit": {
+        "perDay": " per day",
+        "perWeek": " per week",
+        "perSample": " per sample",
+        "perPatientDay": " per patient-day",
+        "perIsolate": " per isolate"
+      }
+    },
+    "actions": {
+      "pending": {
+        "one": "{count} pending order: applied next hour.",
+        "other": "{count} pending orders: applied next hour."
+      },
+      "on": "On",
+      "off": "Off",
+      "activate": "Turn on",
+      "deactivate": "Turn off",
+      "run": "Do it",
+      "sections": {
+        "screening": "Screening",
+        "hygiene": "Hand hygiene",
+        "organisation": "Organisation",
+        "environment": "Environment",
+        "antibiotics": "Antibiotics and devices",
+        "outbreak": "Investigation and communication"
+      },
+      "items": {
+        "admissionScreening": {
+          "label": "Admission screening",
+          "hint": "Rectal swab for every patient admitted."
+        },
+        "weeklyScreening": {
+          "label": "Weekly screening",
+          "hint": "Swab every inpatient each Monday."
+        },
+        "pointPrevalence": {
+          "label": "Screen everyone now",
+          "hint": "Look for carriers among all of today’s patients."
+        },
+        "campaign": {
+          "label": "Hand hygiene campaign",
+          "hint": "Raises compliance after a few days; the effect fades and repeating it soon yields less."
+        },
+        "audit": {
+          "label": "Hand hygiene audit",
+          "hint": "Direct observation with feedback. While it runs, you can see who skips hand hygiene."
+        },
+        "cohort": {
+          "label": "Cohort in the open bay",
+          "hint": "Dedicated staff for known positive patients. Tires the team."
+        },
+        "admissions": {
+          "label": "Admissions",
+          "hint": "Closing admissions slows new cases, but management notices every day."
+        },
+        "reinforcedCleaning": {
+          "label": "Reinforced cleaning",
+          "hint": "More daily cleaning of surfaces."
+        },
+        "stewardship": {
+          "label": "Antimicrobial stewardship programme",
+          "hint": "De-escalation of broad-spectrum antibiotics."
+        },
+        "bundles": {
+          "label": "Care bundles",
+          "hint": "Reduce device-associated infections."
+        },
+        "investigation": {
+          "label": "Outbreak investigation",
+          "hint": "Review of cases and practice; improves care while open."
+        },
+        "typing": {
+          "label": "Type isolates",
+          "hint": "Tells whether isolates are the same clone (cross-transmission)."
+        },
+        "management": {
+          "label": "Inform management",
+          "hint": "Transparency improves trust. At most once every 14 days."
+        },
+        "publicHealth": {
+          "label": "Notify public health",
+          "hint": "Softens the blow if the news reaches the press."
+        }
+      },
+      "bundle": {
+        "cvc": "Central venous catheter",
+        "urinary": "Urinary catheter",
+        "mv": "Mechanical ventilation",
+        "ssi": "Surgical wound"
+      },
+      "admissionsOpen": "Open",
+      "admissionsClosed": "Closed",
+      "openAdmissions": "Open",
+      "closeAdmissions": "Close",
+      "campaignLast": "Last campaign: day {day}",
+      "investigationOpen": "Open since day {day}",
+      "lastCommunication": "Last notice: day {day}",
+      "typingCount": "Type {count} isolates",
+      "typingNone": "No untyped isolates"
+    },
+    "patient": {
+      "severity": {
+        "low": "Mild severity",
+        "medium": "Moderate severity",
+        "high": "High severity"
+      },
+      "abx": {
+        "none": "No antibiotics",
+        "narrow": "Antibiotics ({days} d)",
+        "broad": "Broad-spectrum antibiotic ({days} d)"
+      },
+      "surgical": "Post-operative",
+      "transferIn": "Transferred from another hospital",
+      "results": "Laboratory results",
+      "noResults": "No results yet",
+      "result": "Day {day} · {kind}: {value}",
+      "kind": {
+        "screening": "screening",
+        "clinical": "clinical culture"
+      },
+      "value": {
+        "positive": "positive",
+        "negative": "negative"
+      },
+      "actions": "Actions",
+      "screen": "Screen this patient",
+      "contactOn": "Start contact precautions",
+      "contactOff": "Stop contact precautions",
+      "isolateOn": "Isolate in single room",
+      "isolateOff": "End isolation",
+      "isolateHint": "Single rooms only.",
+      "moveTo": "Move to",
+      "moveBed": "Bed {id} ({room})",
+      "move": "Move",
+      "noFreeBeds": "No free beds",
+      "decolonize": "Decolonisation",
+      "decolonizeHint": "Known positives only. Low success rate.",
+      "terminalClean": "Terminal cleaning of the bed",
+      "drain": "Disinfect the drain",
+      "uv": "UV disinfection of the room",
+      "uvHint": "Only when the room is empty.",
+      "room": {
+        "single": "single room",
+        "bay": "open bay"
+      }
+    },
+    "alerts": {
+      "empty": "No alerts so far.",
+      "rule": "Rule: {method} on {metric}.",
+      "item": "Week {week}: signal in {metric}",
+      "detail": "Observed {observed} · expected {expected}",
+      "metric": {
+        "acquisition": "acquisitions",
+        "infection": "infections"
+      },
+      "method": {
+        "threshold": "threshold over baseline",
+        "cusum": "CUSUM"
+      },
+      "hint": "An alert can be false: check the curve and the results before acting."
+    },
+    "surveillance": {
+      "soon": "Curves, the funnel plot and alert settings arrive in the next milestone.",
+      "knownPositives": "Known positive inpatients: {count}",
+      "screened": "Patients with a result: {screened} of {total}",
+      "sir": "Known acquisition SIR: {value} (95% CI {low}–{high})",
+      "lastWeek": "Week {week}: {value} acquisitions per 1,000 patient-days",
+      "noData": "No surveillance data yet."
+    },
+    "ward": {
+      "empty": "Nothing has happened yet.",
+      "time": "D{day} {hour}:00",
+      "admission": "Admission to bed {bed}",
+      "discharge": "Discharge from bed {bed}",
+      "death": "The patient in bed {bed} has died",
+      "diverted": {
+        "closed": "Admission diverted to another hospital: admissions closed",
+        "full": "Admission diverted to another hospital: ICU full"
+      },
+      "positive": "KPC positive in bed {bed} ({kind})",
+      "typing": "Typing result: {clones} clones in {count} isolates",
+      "alert": "Alert: signal in {metric}",
+      "rejected": "Could not do “{action}”: {reason}",
+      "suspended": "“{lever}” suspended: {reason}",
+      "dialog": "Notice: {title}",
+      "decision": "Decision on “{title}”: {option}",
+      "auto": "{option} (no decision in time)",
+      "terminal": "Terminal cleaning of bed {bed}"
+    },
+    "actionNames": {
+      "setAdmissionsOpen": "admissions",
+      "setAdmissionScreening": "admission screening",
+      "setWeeklyScreening": "weekly screening",
+      "pointPrevalenceScreening": "point screening",
+      "screenPatient": "screen patient",
+      "requestTyping": "typing",
+      "setAlertRule": "alert rule",
+      "hygieneCampaign": "hygiene campaign",
+      "setAudit": "audit",
+      "setContactPrecautions": "contact precautions",
+      "setIsolation": "isolation",
+      "movePatient": "bed move",
+      "setCohort": "cohort",
+      "setReinforcedCleaning": "reinforced cleaning",
+      "terminalClean": "terminal cleaning",
+      "uvDisinfection": "UV disinfection",
+      "drainDisinfection": "drain disinfection",
+      "setStewardship": "stewardship",
+      "setBundle": "care bundle",
+      "startInvestigation": "outbreak investigation",
+      "communicate": "communication",
+      "decolonize": "decolonisation",
+      "resolveEvent": "decision"
+    },
+    "levers": {
+      "audit": "audit",
+      "stewardship": "stewardship",
+      "investigation": "outbreak investigation",
+      "bundle": "care bundle"
+    },
+    "reasons": {
+      "noBudget": "not enough budget",
+      "noHours": "no IPC hours left this week",
+      "noChange": "it was already like that",
+      "tooSoon": "too soon to repeat it",
+      "unknownPatient": "the patient is no longer here",
+      "bedUnavailable": "the bed is not free",
+      "notKnownPositive": "known positives only",
+      "notSingleRoom": "single rooms only",
+      "isolated": "end isolation first",
+      "noCohortArea": "no area for the cohort",
+      "unknownBed": "unknown bed",
+      "unknownRoom": "unknown room",
+      "roomOccupied": "the room must be empty",
+      "noSink": "the room has no sink",
+      "alreadyOpen": "already open",
+      "noIsolates": "no isolates to type",
+      "unknownIsolate": "unknown isolate",
+      "unknownDialog": "the notice is gone",
+      "invalidOption": "invalid option",
+      "notLever": "unknown action",
+      "notLabAction": "unknown action",
+      "bay": "not possible in the open bay",
+      "single": "not possible in a single room",
+      "leverSuspended": "suspended"
+    },
+    "dialog": {
+      "paused": "The game is paused until you decide.",
+      "default": "If you don’t decide within 48 h: {option}."
+    },
+    "end": {
+      "completedTitle": "End of scenario",
+      "firedTitle": "You have been dismissed",
+      "cause": {
+        "trust": "Management has lost confidence in the IPC team.",
+        "reputation": "The hospital’s reputation has collapsed."
+      },
+      "completed": "You reached the end of day {day}.",
+      "score": "Score: {score}",
+      "stars": {
+        "one": "{count} star",
+        "other": "{count} stars"
+      },
+      "computing": "Calculating the result…",
+      "debriefSoon": "The full debrief (reality vs surveillance, counterfactual and decisions) arrives in H10.",
+      "newGame": "New game"
+    }
+  },
+  "events": {
+    "kpcTransfer": {
+      "title": "Transfer from another ICU",
+      "body": "An ICU in another hospital, with an outbreak of carbapenemase-producing Enterobacterales, asks to transfer a complex patient. Arrival in 48 h.",
+      "options": {
+        "acceptPrecautions": "Accept with contact precautions and screening",
+        "acceptStandard": "Accept as a normal admission",
+        "refuse": "Refuse the transfer"
+      }
+    },
+    "externalAudit": {
+      "title": "External audit",
+      "body": "An external team will observe hand hygiene in the ICU this week. The result goes to management.",
+      "options": {
+        "prepare": "Prepare the team (8 IPC hours)",
+        "asUsual": "Let them see business as usual"
+      }
+    },
+    "prevalenceSurvey": {
+      "title": "Regional point-prevalence survey",
+      "body": "The regional surveillance network invites you to a point-prevalence survey: screen every inpatient today.",
+      "options": {
+        "participate": "Take part (6 IPC hours)",
+        "decline": "Decline"
+      }
+    },
+    "fluWave": {
+      "title": "Flu wave",
+      "body": "The emergency department is overwhelmed and more admissions will arrive for two weeks.",
+      "options": {
+        "absorb": "Absorb the pressure",
+        "divertElective": "Divert elective admissions"
+      }
+    },
+    "rubStockout": {
+      "title": "Out of alcohol-based hand rub",
+      "body": "Hand rub is out of stock: {days} days with soap and water only.",
+      "options": {
+        "emergencyPurchase": "Emergency purchase (€{euros})",
+        "soapAndWater": "Make do with soap and water"
+      }
+    },
+    "newResident": {
+      "title": "New resident",
+      "body": "A newly arrived resident skips hand hygiene and others are starting to copy them.",
+      "options": {
+        "training": "On-ward training (3 IPC hours)",
+        "ignore": "Let it go",
+        "reportToChief": "Tell their head of department"
+      }
+    },
+    "surgicalPressure": {
+      "title": "Pressure from surgery",
+      "body": "Surgery does not want to cancel operations and needs ICU beds for post-operative patients.",
+      "options": {
+        "accept": "Accept the admissions",
+        "refuse": "Refuse",
+        "negotiate": "Negotiate (3 IPC hours)"
+      }
+    },
+    "journalist": {
+      "title": "A journalist calls",
+      "body": "Someone has leaked that there is an outbreak in the ICU and a journalist wants a statement.",
+      "options": {
+        "transparent": "Explain it openly",
+        "noComment": "No comment",
+        "deny": "Deny there is an outbreak"
+      }
     }
   }
 }

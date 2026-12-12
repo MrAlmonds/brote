@@ -41,7 +41,8 @@ export class GameClock {
     if (this.paused) return;
     this.acc += dt * this.speed;
     let n = 0;
-    while (this.acc >= MS_PER_TICK && n < MAX_TICKS_PER_FRAME) {
+    // onTick puede pausar el reloj (p. ej. al abrirse un aviso): se para en ese mismo tick.
+    while (!this.paused && this.acc >= MS_PER_TICK && n < MAX_TICKS_PER_FRAME) {
       this.acc -= MS_PER_TICK;
       n++;
       if (!this.onTick()) {
@@ -51,7 +52,7 @@ export class GameClock {
         return;
       }
     }
-    if (n === MAX_TICKS_PER_FRAME) this.acc = 0;
+    if (n === MAX_TICKS_PER_FRAME || this.paused) this.acc = 0;
   }
 
   togglePause(): void {

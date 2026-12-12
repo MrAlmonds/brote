@@ -327,16 +327,24 @@ export class HospitalScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const w = this.map.width * TILE;
     const h = this.map.height * TILE;
-    // Espacio libre entre la barra superior y la ayuda inferior (capa HTML encima del lienzo).
+    // Hueco libre que deja la interfaz HTML encima del lienzo: barra superior, panel lateral (escritorio)
+    // o barra de pestañas inferior (móvil).
+    const W = this.scale.width;
+    const H = this.scale.height;
     const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
-    const hint = document.querySelector('.hint')?.getBoundingClientRect();
-    const bottom = hint ? this.scale.height - hint.top : 0;
-    const availH = Math.max(this.scale.height - top - bottom, this.scale.height * 0.4);
-    const fit = Math.min(this.scale.width / w, availH / h);
+    const panel = document.querySelector('.sidepanel')?.getBoundingClientRect();
+    const side = panel && panel.left > W / 2;
+    const right = side ? panel.left : W;
+    const bottom = panel && !side ? Math.max(panel.top, top + 100) : H;
+    const availW = Math.max(right, W * 0.4);
+    const availH = Math.max(bottom - top, H * 0.3);
+    const fit = Math.min(availW / w, availH / h);
     let i = 0;
     for (let k = 0; k < ZOOMS.length; k++) if (ZOOMS[k]! <= fit) i = k;
     this.setZoom(i);
-    cam.centerOn(w / 2, h / 2 - (top - bottom) / 2 / cam.zoom);
+    const z = cam.zoom;
+    // Centro del hueco libre, en coordenadas del mundo.
+    cam.centerOn(w / 2 + (W / 2 - availW / 2) / z, h / 2 + (H / 2 - (top + availH / 2)) / z);
   }
 
   private setZoom(i: number, focus?: { x: number; y: number }): void {

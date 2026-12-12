@@ -69,6 +69,372 @@
         "urinary": "sonda urinaria",
         "mv": "ventilación mecánica"
       }
+    },
+    "meters": {
+      "budget": "Presupuesto",
+      "hours": "Horas PCI",
+      "beds": "Camas operativas",
+      "trust": "Confianza de dirección",
+      "morale": "Moral del equipo",
+      "reputation": "Reputación",
+      "budgetValue": "{value} €",
+      "hoursValue": "{value} h",
+      "bedsValue": "{value}/{total}",
+      "meterValue": "{label}: {value} de 100",
+      "budgetHint": "Llegan {monthly} € cada 28 días. Gastar resta confianza de dirección.",
+      "hoursHint": "Horas del equipo de PCI que quedan esta semana (se renuevan cada lunes).",
+      "low": "¡Bajo!"
+    },
+    "tabs": {
+      "label": "Paneles",
+      "surveillance": "Vigilancia",
+      "actions": "Acciones",
+      "alerts": "Alertas",
+      "ward": "Planta"
+    },
+    "panel": {
+      "close": "Cerrar panel"
+    },
+    "cost": {
+      "euros": "{value} €",
+      "hours": "{value} h",
+      "free": "Sin coste",
+      "unit": {
+        "perDay": " al día",
+        "perWeek": " a la semana",
+        "perSample": " por muestra",
+        "perPatientDay": " por paciente-día",
+        "perIsolate": " por aislado"
+      }
+    },
+    "actions": {
+      "pending": {
+        "one": "{count} orden pendiente: se aplica en la próxima hora.",
+        "other": "{count} órdenes pendientes: se aplican en la próxima hora."
+      },
+      "on": "Activo",
+      "off": "Inactivo",
+      "activate": "Activar",
+      "deactivate": "Desactivar",
+      "run": "Hacer",
+      "sections": {
+        "screening": "Cribado",
+        "hygiene": "Higiene de manos",
+        "organisation": "Organización",
+        "environment": "Entorno",
+        "antibiotics": "Antibióticos y dispositivos",
+        "outbreak": "Investigación y comunicación"
+      },
+      "items": {
+        "admissionScreening": {
+          "label": "Cribado al ingreso",
+          "hint": "Frotis rectal a cada paciente que ingresa."
+        },
+        "weeklyScreening": {
+          "label": "Cribado semanal",
+          "hint": "Frotis a todos los ingresados cada lunes."
+        },
+        "pointPrevalence": {
+          "label": "Cribado puntual de todos",
+          "hint": "Busca portadores entre todos los pacientes de hoy."
+        },
+        "campaign": {
+          "label": "Campaña de higiene de manos",
+          "hint": "Sube el cumplimiento a los pocos días; el efecto se diluye y repetirla pronto rinde menos."
+        },
+        "audit": {
+          "label": "Auditoría de higiene de manos",
+          "hint": "Observación directa con feedback. Mientras dure, verás quién se salta la higiene."
+        },
+        "cohort": {
+          "label": "Cohorte en la sala abierta",
+          "hint": "Personal dedicado a los pacientes positivos conocidos. Cansa al equipo."
+        },
+        "admissions": {
+          "label": "Ingresos",
+          "hint": "Cerrar ingresos frena la entrada de casos, pero dirección lo nota cada día."
+        },
+        "reinforcedCleaning": {
+          "label": "Limpieza reforzada",
+          "hint": "Más limpieza diaria de las superficies."
+        },
+        "stewardship": {
+          "label": "Programa de optimización de antibióticos (PROA)",
+          "hint": "Desescalada de los antibióticos de amplio espectro."
+        },
+        "bundles": {
+          "label": "Paquetes de medidas",
+          "hint": "Reducen las infecciones asociadas a dispositivos."
+        },
+        "investigation": {
+          "label": "Investigación de brote",
+          "hint": "Revisión de casos y prácticas; mejora la atención mientras está abierta."
+        },
+        "typing": {
+          "label": "Tipar aislados",
+          "hint": "Dice si los aislados son del mismo clon (transmisión cruzada)."
+        },
+        "management": {
+          "label": "Informar a dirección",
+          "hint": "La transparencia mejora la confianza. Como mucho una vez cada 14 días."
+        },
+        "publicHealth": {
+          "label": "Notificar a salud pública",
+          "hint": "Amortigua el golpe si la noticia llega a la prensa."
+        }
+      },
+      "bundle": {
+        "cvc": "Catéter venoso central",
+        "urinary": "Sonda urinaria",
+        "mv": "Ventilación mecánica",
+        "ssi": "Herida quirúrgica"
+      },
+      "admissionsOpen": "Abiertos",
+      "admissionsClosed": "Cerrados",
+      "openAdmissions": "Abrir",
+      "closeAdmissions": "Cerrar",
+      "campaignLast": "Última campaña: día {day}",
+      "investigationOpen": "Abierta desde el día {day}",
+      "lastCommunication": "Último aviso: día {day}",
+      "typingCount": "Tipar {count} aislados",
+      "typingNone": "No hay aislados sin tipar"
+    },
+    "patient": {
+      "severity": {
+        "low": "Gravedad leve",
+        "medium": "Gravedad moderada",
+        "high": "Gravedad alta"
+      },
+      "abx": {
+        "none": "Sin antibióticos",
+        "narrow": "Antibióticos ({days} d)",
+        "broad": "Antibiótico de amplio espectro ({days} d)"
+      },
+      "surgical": "Posoperatorio",
+      "transferIn": "Trasladado de otro hospital",
+      "results": "Resultados de laboratorio",
+      "noResults": "Sin resultados todavía",
+      "result": "Día {day} · {kind}: {value}",
+      "kind": {
+        "screening": "cribado",
+        "clinical": "cultivo clínico"
+      },
+      "value": {
+        "positive": "positivo",
+        "negative": "negativo"
+      },
+      "actions": "Acciones",
+      "screen": "Cribar a este paciente",
+      "contactOn": "Poner precauciones de contacto",
+      "contactOff": "Retirar precauciones de contacto",
+      "isolateOn": "Aislar en el box",
+      "isolateOff": "Quitar el aislamiento",
+      "isolateHint": "Solo en box individual.",
+      "moveTo": "Trasladar a",
+      "moveBed": "Cama {id} ({room})",
+      "move": "Trasladar",
+      "noFreeBeds": "No hay camas libres",
+      "decolonize": "Descolonización",
+      "decolonizeHint": "Solo para positivos conocidos. Éxito bajo.",
+      "terminalClean": "Limpieza terminal de la cama",
+      "drain": "Desinfectar el desagüe",
+      "uv": "Desinfección UV de la habitación",
+      "uvHint": "Solo con la habitación vacía.",
+      "room": {
+        "single": "box",
+        "bay": "sala abierta"
+      }
+    },
+    "alerts": {
+      "empty": "Sin alertas por ahora.",
+      "rule": "Regla: {method} sobre {metric}.",
+      "item": "Semana {week}: señal en {metric}",
+      "detail": "Observados {observed} · esperados {expected}",
+      "metric": {
+        "acquisition": "adquisiciones",
+        "infection": "infecciones"
+      },
+      "method": {
+        "threshold": "umbral sobre la basal",
+        "cusum": "CUSUM"
+      },
+      "hint": "Una alerta puede ser falsa: mira la curva y los resultados antes de actuar."
+    },
+    "surveillance": {
+      "soon": "Las curvas, el funnel plot y la configuración de alertas llegan en el próximo hito.",
+      "knownPositives": "Positivos conocidos ingresados: {count}",
+      "screened": "Pacientes con resultado: {screened} de {total}",
+      "sir": "SIR conocido de adquisiciones: {value} (IC 95% {low}–{high})",
+      "lastWeek": "Semana {week}: {value} adquisiciones por 1.000 pacientes-día",
+      "noData": "Aún no hay datos de vigilancia."
+    },
+    "ward": {
+      "empty": "Todavía no ha pasado nada.",
+      "time": "D{day} {hour}:00",
+      "admission": "Ingreso en la cama {bed}",
+      "discharge": "Alta de la cama {bed}",
+      "death": "Fallece el paciente de la cama {bed}",
+      "diverted": {
+        "closed": "Ingreso derivado a otro hospital: ingresos cerrados",
+        "full": "Ingreso derivado a otro hospital: UCI llena"
+      },
+      "positive": "KPC positivo en la cama {bed} ({kind})",
+      "typing": "Resultado de tipado: {clones} clones en {count} aislados",
+      "alert": "Alerta: señal en {metric}",
+      "rejected": "No se pudo «{action}»: {reason}",
+      "suspended": "Se suspende «{lever}»: {reason}",
+      "dialog": "Aviso: {title}",
+      "decision": "Decisión sobre «{title}»: {option}",
+      "auto": "{option} (sin decidir a tiempo)",
+      "terminal": "Limpieza terminal de la cama {bed}"
+    },
+    "actionNames": {
+      "setAdmissionsOpen": "ingresos",
+      "setAdmissionScreening": "cribado al ingreso",
+      "setWeeklyScreening": "cribado semanal",
+      "pointPrevalenceScreening": "cribado puntual",
+      "screenPatient": "cribar paciente",
+      "requestTyping": "tipado",
+      "setAlertRule": "regla de alertas",
+      "hygieneCampaign": "campaña de higiene",
+      "setAudit": "auditoría",
+      "setContactPrecautions": "precauciones de contacto",
+      "setIsolation": "aislamiento",
+      "movePatient": "traslado de cama",
+      "setCohort": "cohorte",
+      "setReinforcedCleaning": "limpieza reforzada",
+      "terminalClean": "limpieza terminal",
+      "uvDisinfection": "desinfección UV",
+      "drainDisinfection": "desinfección del desagüe",
+      "setStewardship": "PROA",
+      "setBundle": "paquete de medidas",
+      "startInvestigation": "investigación de brote",
+      "communicate": "comunicación",
+      "decolonize": "descolonización",
+      "resolveEvent": "decisión"
+    },
+    "levers": {
+      "audit": "auditoría",
+      "stewardship": "PROA",
+      "investigation": "investigación de brote",
+      "bundle": "paquete de medidas"
+    },
+    "reasons": {
+      "noBudget": "no hay presupuesto",
+      "noHours": "no quedan horas de PCI esta semana",
+      "noChange": "ya estaba así",
+      "tooSoon": "es demasiado pronto para repetirlo",
+      "unknownPatient": "el paciente ya no está",
+      "bedUnavailable": "la cama no está libre",
+      "notKnownPositive": "solo para positivos conocidos",
+      "notSingleRoom": "solo se puede en un box individual",
+      "isolated": "primero hay que quitar el aislamiento",
+      "noCohortArea": "no hay zona para la cohorte",
+      "unknownBed": "cama desconocida",
+      "unknownRoom": "habitación desconocida",
+      "roomOccupied": "la habitación tiene que estar vacía",
+      "noSink": "la habitación no tiene lavabo",
+      "alreadyOpen": "ya está abierta",
+      "noIsolates": "no hay aislados que tipar",
+      "unknownIsolate": "aislado desconocido",
+      "unknownDialog": "el aviso ya no está",
+      "invalidOption": "opción no válida",
+      "notLever": "acción desconocida",
+      "notLabAction": "acción desconocida",
+      "bay": "no se puede en la sala abierta",
+      "single": "no se puede en un box",
+      "leverSuspended": "suspendido"
+    },
+    "dialog": {
+      "paused": "El juego está en pausa hasta que decidas.",
+      "default": "Si no decides en 48 h: {option}."
+    },
+    "end": {
+      "completedTitle": "Fin del escenario",
+      "firedTitle": "Te han cesado",
+      "cause": {
+        "trust": "La dirección ha perdido la confianza en el equipo de PCI.",
+        "reputation": "La reputación del hospital se ha hundido."
+      },
+      "completed": "Has llegado al final del día {day}.",
+      "score": "Puntuación: {score}",
+      "stars": {
+        "one": "{count} estrella",
+        "other": "{count} estrellas"
+      },
+      "computing": "Calculando el resultado…",
+      "debriefSoon": "El informe final completo (realidad frente a vigilancia, contrafactual y decisiones) llega en H10.",
+      "newGame": "Nueva partida"
+    }
+  },
+  "events": {
+    "kpcTransfer": {
+      "title": "Traslado desde otra UCI",
+      "body": "Una UCI de otro hospital, con un brote de enterobacterias productoras de carbapenemasas, pide trasladar a un paciente complejo. Llegará en 48 h.",
+      "options": {
+        "acceptPrecautions": "Aceptar con precauciones de contacto y cribado",
+        "acceptStandard": "Aceptar como un ingreso normal",
+        "refuse": "Rechazar el traslado"
+      }
+    },
+    "externalAudit": {
+      "title": "Auditoría externa",
+      "body": "Un equipo externo va a observar la higiene de manos de la UCI esta semana. El resultado llegará a dirección.",
+      "options": {
+        "prepare": "Preparar al equipo (8 h de PCI)",
+        "asUsual": "Que vean el día a día"
+      }
+    },
+    "prevalenceSurvey": {
+      "title": "Corte de prevalencia regional",
+      "body": "La red regional de vigilancia propone participar en un corte de prevalencia: cribar a todos los ingresados hoy.",
+      "options": {
+        "participate": "Participar (6 h de PCI)",
+        "decline": "No participar"
+      }
+    },
+    "fluWave": {
+      "title": "Ola de gripe",
+      "body": "Urgencias está desbordada y van a llegar más ingresos durante dos semanas.",
+      "options": {
+        "absorb": "Absorber la presión",
+        "divertElective": "Derivar ingresos programados"
+      }
+    },
+    "rubStockout": {
+      "title": "Sin solución hidroalcohólica",
+      "body": "Se ha roto el stock de solución hidroalcohólica: {days} días con solo agua y jabón.",
+      "options": {
+        "emergencyPurchase": "Compra urgente ({euros} €)",
+        "soapAndWater": "Aguantar con agua y jabón"
+      }
+    },
+    "newResident": {
+      "title": "Residente nuevo",
+      "body": "Un residente recién llegado se salta la higiene de manos y los demás empiezan a imitarle.",
+      "options": {
+        "training": "Formación en la planta (3 h de PCI)",
+        "ignore": "Dejarlo pasar",
+        "reportToChief": "Avisar a su jefe de servicio"
+      }
+    },
+    "surgicalPressure": {
+      "title": "Presión de cirugía",
+      "body": "Cirugía no quiere cancelar quirófanos y necesita camas de UCI para los posoperatorios.",
+      "options": {
+        "accept": "Aceptar los ingresos",
+        "refuse": "Negarse",
+        "negotiate": "Negociar (3 h de PCI)"
+      }
+    },
+    "journalist": {
+      "title": "Un periodista llama",
+      "body": "Alguien ha filtrado que hay un brote en la UCI y un periodista pide declaraciones.",
+      "options": {
+        "transparent": "Explicarlo con transparencia",
+        "noComment": "Sin comentarios",
+        "deny": "Negar que haya un brote"
+      }
     }
   }
 }
