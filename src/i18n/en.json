@@ -258,15 +258,95 @@
         "threshold": "threshold over baseline",
         "cusum": "CUSUM"
       },
-      "hint": "An alert can be false: check the curve and the results before acting."
+      "hint": "An alert can be false: check the curve and the results before acting.",
+      "config": {
+        "title": "Alert rule",
+        "method": "Method",
+        "metric": "Indicator",
+        "alpha": "Significance: alert if p <",
+        "minCases": "Minimum cases in the week",
+        "shiftRatio": "Increase to detect (× baseline)",
+        "h": "Decision threshold (h)",
+        "apply": "Apply rule",
+        "current": "This is the active rule.",
+        "explain": {
+          "threshold": "Each week compares cases with those expected from the reference rate and alerts if seeing so many is unlikely (p below the threshold).",
+          "cusum": "Accumulates the excess week after week and alerts when it exceeds h. Catches small sustained increases sooner; a low h gives more false alarms."
+        },
+        "reset": "Changing the rule resets the CUSUM."
+      }
     },
     "surveillance": {
-      "soon": "Curves, the funnel plot and alert settings arrive in the next milestone.",
       "knownPositives": "Known positive inpatients: {count}",
       "screened": "Patients with a result: {screened} of {total}",
       "sir": "Known acquisition SIR: {value} (95% CI {low}–{high})",
       "lastWeek": "Week {week}: {value} acquisitions per 1,000 patient-days",
-      "noData": "No surveillance data yet."
+      "noData": "No surveillance data yet.",
+      "indicator": "Indicator",
+      "tiles": {
+        "positives": "Positive inpatients",
+        "screened": "With a result"
+      },
+      "weekly": {
+        "title": "Weekly incidence of {metric} per 1,000 patient-days",
+        "axisX": "Week",
+        "axisY": "per 1,000 patient-days",
+        "reference": "Reference",
+        "alert": "Alert",
+        "tipWeek": "Week {week}",
+        "tipCases": {
+          "one": "{count} case",
+          "other": "{count} cases"
+        },
+        "tipPd": "{value} patient-days",
+        "tipRate": "Rate {value} (95% CI {low}–{high})",
+        "tipPartial": "Current week: may rise as results arrive.",
+        "caveat": "Dot: rate. Bar: exact Poisson 95% CI (arrow: continues above). Hollow dot: current week.",
+        "empty": "No weeks with patient-days yet."
+      },
+      "table": {
+        "show": "Show the data as a table",
+        "week": "Week",
+        "cases": "Cases",
+        "patientDays": "Patient-days",
+        "rate": "Rate",
+        "ci": "95% CI"
+      },
+      "sirTile": {
+        "title": "{metric} SIR",
+        "ci": "95% CI {low}–{high}",
+        "obsExp": "{observed} observed / {expected} expected",
+        "above": "Above expected",
+        "below": "Below expected",
+        "compatible": "Consistent with expected",
+        "none": "No expected cases yet"
+      },
+      "funnel": {
+        "title": "{metric} funnel plot: your ICU against {count} hospitals",
+        "axisX": "Expected cases (log scale)",
+        "axisY": "SIR (observed / expected)",
+        "unit": "Your ICU",
+        "hospital": "Reference hospital {id}",
+        "limit95": "95%",
+        "limit998": "99.8%",
+        "tip": "Expected {expected} · observed {observed} · SIR {ratio}",
+        "zone": {
+          "within": "Within the limits",
+          "warning": "Above the 95% limit",
+          "alarm": "Above the 99.8% limit",
+          "low": "Below the 95% limit"
+        },
+        "caveat": "Reference hospitals are simulated. Lines: 95% (dashed) and 99.8% (solid) control limits."
+      },
+      "heat": {
+        "title": "Detected acquisitions by bed and week",
+        "cell": {
+          "one": "Bed {bed}, week {week}: {count} acquisition",
+          "other": "Bed {bed}, week {week}: {count} acquisitions"
+        },
+        "caveat": "Bed where the first positive sample was taken.",
+        "none": "No acquisitions detected."
+      }
     },
     "ward": {
       "empty": "Nothing has happened yet.",

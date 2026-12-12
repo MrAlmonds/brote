@@ -25,6 +25,6 @@ export type { SimView, BedView, PatientView, ObservableEvent, StaffView } from '
 export { parseMap, type ParsedMap, type TileKind } from './map';
 export { Rng, RngStreams, hashString } from './rng';
 export { hashState, stableStringify } from './hash';
-export type { SurveillanceView, WeekPoint, FunnelView, FunnelPoint } from './surveillance';
+export type { SurveillanceView, WeekPoint, FunnelView, FunnelPoint, DetectedCase } from './surveillance';
 export * from './time';
 export type * from './types';

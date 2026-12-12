@@ -1,6 +1,7 @@
 import type { SimView } from '../../engine';
 import { locale, t } from '../../app/i18n';
 import { formatNumber } from '../format';
+import { AlertRuleForm } from './AlertRuleForm';
 
 export function AlertsTab({ view: v }: { view: SimView }) {
   const s = v.surveillance;
@@ -34,6 +35,7 @@ export function AlertsTab({ view: v }: { view: SimView }) {
         </ul>
       )}
       <p class="hint-inline">{t('ui.alerts.hint')}</p>
+      <AlertRuleForm rule={s.alertRule} />
     </div>
   );
 }

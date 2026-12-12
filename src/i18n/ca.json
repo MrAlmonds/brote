@@ -258,15 +258,95 @@
         "threshold": "llindar sobre la basal",
         "cusum": "CUSUM"
       },
-      "hint": "Una alerta pot ser falsa: mira la corba i els resultats abans d’actuar."
+      "hint": "Una alerta pot ser falsa: mira la corba i els resultats abans d’actuar.",
+      "config": {
+        "title": "Regla d'alerta",
+        "method": "Mètode",
+        "metric": "Indicador",
+        "alpha": "Significació: alerta si p <",
+        "minCases": "Mínim de casos a la setmana",
+        "shiftRatio": "Augment a detectar (× la basal)",
+        "h": "Llindar de decisió (h)",
+        "apply": "Aplicar la regla",
+        "current": "És la regla activa.",
+        "explain": {
+          "threshold": "Cada setmana compara els casos amb els esperats per la taxa de referència i alerta si és improbable veure'n tants (p més petita que el llindar).",
+          "cusum": "Acumula l'excés setmana a setmana i alerta en superar h. Detecta abans els augments petits i sostinguts; amb h baix dona més falses alarmes."
+        },
+        "reset": "Canviar la regla reinicia el CUSUM."
+      }
     },
     "surveillance": {
-      "soon": "Les corbes, el funnel plot i la configuració d’alertes arriben a la propera fita.",
       "knownPositives": "Positius coneguts ingressats: {count}",
       "screened": "Pacients amb resultat: {screened} de {total}",
       "sir": "SIR conegut d’adquisicions: {value} (IC 95% {low}–{high})",
       "lastWeek": "Setmana {week}: {value} adquisicions per 1.000 pacients-dia",
-      "noData": "Encara no hi ha dades de vigilància."
+      "noData": "Encara no hi ha dades de vigilància.",
+      "indicator": "Indicador",
+      "tiles": {
+        "positives": "Positius ingressats",
+        "screened": "Amb resultat"
+      },
+      "weekly": {
+        "title": "Incidència setmanal de {metric} per 1.000 pacients-dia",
+        "axisX": "Setmana",
+        "axisY": "per 1.000 pacients-dia",
+        "reference": "Referència",
+        "alert": "Alerta",
+        "tipWeek": "Setmana {week}",
+        "tipCases": {
+          "one": "{count} cas",
+          "other": "{count} casos"
+        },
+        "tipPd": "{value} pacients-dia",
+        "tipRate": "Taxa {value} (IC 95% {low}–{high})",
+        "tipPartial": "Setmana en curs: pot pujar quan arribin resultats.",
+        "caveat": "Punt: taxa. Barra: IC 95% exacte de Poisson (fletxa: continua per sobre). Punt buit: setmana en curs.",
+        "empty": "Encara no hi ha setmanes amb pacients-dia."
+      },
+      "table": {
+        "show": "Veure les dades en taula",
+        "week": "Setmana",
+        "cases": "Casos",
+        "patientDays": "Pacients-dia",
+        "rate": "Taxa",
+        "ci": "IC 95%"
+      },
+      "sirTile": {
+        "title": "SIR de {metric}",
+        "ci": "IC 95% {low}–{high}",
+        "obsExp": "{observed} observats / {expected} esperats",
+        "above": "Per sobre del que s'esperava",
+        "below": "Per sota del que s'esperava",
+        "compatible": "Compatible amb el que s'esperava",
+        "none": "Encara sense esperats"
+      },
+      "funnel": {
+        "title": "Funnel plot de {metric}: la teva UCI davant de {count} hospitals",
+        "axisX": "Casos esperats (escala logarítmica)",
+        "axisY": "SIR (observats / esperats)",
+        "unit": "La teva UCI",
+        "hospital": "Hospital de referència {id}",
+        "limit95": "95%",
+        "limit998": "99,8%",
+        "tip": "Esperats {expected} · observats {observed} · SIR {ratio}",
+        "zone": {
+          "within": "Dins dels límits",
+          "warning": "Per sobre del límit del 95%",
+          "alarm": "Per sobre del límit del 99,8%",
+          "low": "Per sota del límit del 95%"
+        },
+        "caveat": "Hospitals de referència simulats. Línies: límits de control al 95% (discontínua) i al 99,8% (contínua)."
+      },
+      "heat": {
+        "title": "Adquisicions detectades per llit i setmana",
+        "cell": {
+          "one": "Llit {bed}, setmana {week}: {count} adquisició",
+          "other": "Llit {bed}, setmana {week}: {count} adquisicions"
+        },
+        "caveat": "Llit on es va prendre la primera mostra positiva.",
+        "none": "Sense adquisicions detectades."
+      }
     },
     "ward": {
       "empty": "Encara no ha passat res.",

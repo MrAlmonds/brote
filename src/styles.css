@@ -536,6 +536,283 @@ select {
   font-size: 0.8rem;
 }
 
+/* ── Vigilancia: indicador, tarjetas y gráficos ─────────────────────────── */
+
+.segmented {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.6rem;
+}
+
+.btn.seg {
+  flex: 1;
+}
+
+.btn.seg[aria-checked='true'] {
+  background: #2f6656;
+  border-color: var(--accent);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.tile {
+  display: grid;
+  gap: 0.1rem;
+  align-content: start;
+  padding: 0.5rem 0.6rem;
+  border-radius: var(--radius);
+  background: #1f2534;
+  border: 1px solid #2a3245;
+}
+
+.tile-active {
+  border-color: var(--accent);
+}
+
+.tile-label,
+.tile-sub {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.tile-value {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-reading {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.reading-above {
+  color: var(--bad);
+}
+.reading-below {
+  color: var(--accent);
+}
+
+.chart {
+  margin: 0 0 1rem;
+}
+
+.chart-title {
+  margin: 0.4rem 0 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chart-box {
+  position: relative;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart .grid {
+  stroke: #262d3e;
+  stroke-width: 1;
+}
+
+.chart .baseline {
+  stroke: #4a5570;
+  stroke-width: 1;
+}
+
+.chart .axis-label {
+  fill: var(--muted);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart .axis-title {
+  fill: var(--muted);
+  font-size: 9px;
+}
+
+.chart .reference {
+  stroke: #a9b1c2;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.chart .ref-label {
+  fill: var(--muted);
+  font-size: 9px;
+}
+
+.chart .ci {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.chart .ci-clip {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart .point {
+  fill: var(--accent);
+  stroke: var(--panel-solid);
+  stroke-width: 2;
+}
+
+.chart .point.partial {
+  fill: var(--panel-solid);
+  stroke: var(--accent);
+}
+
+.chart .alert-mark {
+  fill: var(--warn);
+}
+
+.chart .limit {
+  fill: none;
+  stroke: #7d879b;
+  stroke-width: 1.25;
+}
+
+.chart .limit-95 {
+  stroke-dasharray: 4 3;
+}
+
+.chart .ref-point {
+  fill: #7d879b;
+}
+
+.chart .unit-point {
+  fill: var(--accent);
+  stroke: var(--panel-solid);
+  stroke-width: 2;
+}
+
+.chart .unit-point.zone-warning {
+  fill: var(--warn);
+}
+.chart .unit-point.zone-alarm {
+  fill: var(--bad);
+}
+
+.chart .unit-label {
+  fill: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.chart .cell-label {
+  fill: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.chart .hit {
+  cursor: default;
+  outline: none;
+}
+
+.chart .hit:focus-visible circle:last-of-type,
+.chart .hit:focus-visible rect {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.zone-text.zone-warning {
+  color: var(--warn);
+}
+.zone-text.zone-alarm {
+  color: var(--bad);
+}
+
+.chart-caveat {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.chart-tip {
+  position: absolute;
+  z-index: 2;
+  transform: translateY(-50%);
+  max-width: 15rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  background: #0f121a;
+  border: 1px solid var(--line);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.chart-tip-head {
+  font-weight: 700;
+}
+
+.chart-table {
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+}
+
+.chart-table summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.chart-table table {
+  width: 100%;
+  margin-top: 0.3rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-table th,
+.chart-table td {
+  padding: 0.15rem 0.3rem;
+  border-bottom: 1px solid #262d3e;
+  text-align: right;
+}
+
+/* Regla de alerta */
+.rule-form {
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.rule-apply {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
 /* ── Modales ─────────────────────────────────────────────────────────────── */
 
 .modal-backdrop {

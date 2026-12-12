@@ -258,15 +258,95 @@
         "threshold": "umbral sobre la basal",
         "cusum": "CUSUM"
       },
-      "hint": "Una alerta puede ser falsa: mira la curva y los resultados antes de actuar."
+      "hint": "Una alerta puede ser falsa: mira la curva y los resultados antes de actuar.",
+      "config": {
+        "title": "Regla de alerta",
+        "method": "Método",
+        "metric": "Indicador",
+        "alpha": "Significación: alerta si p <",
+        "minCases": "Mínimo de casos en la semana",
+        "shiftRatio": "Aumento a detectar (× la basal)",
+        "h": "Umbral de decisión (h)",
+        "apply": "Aplicar la regla",
+        "current": "Es la regla activa.",
+        "explain": {
+          "threshold": "Cada semana compara los casos con los esperados por la tasa de referencia y alerta si es improbable ver tantos (p menor que el umbral).",
+          "cusum": "Acumula el exceso semana a semana y alerta al superar h. Detecta antes los aumentos pequeños y sostenidos; con h bajo da más falsas alarmas."
+        },
+        "reset": "Cambiar la regla reinicia el CUSUM."
+      }
     },
     "surveillance": {
-      "soon": "Las curvas, el funnel plot y la configuración de alertas llegan en el próximo hito.",
       "knownPositives": "Positivos conocidos ingresados: {count}",
       "screened": "Pacientes con resultado: {screened} de {total}",
       "sir": "SIR conocido de adquisiciones: {value} (IC 95% {low}–{high})",
       "lastWeek": "Semana {week}: {value} adquisiciones por 1.000 pacientes-día",
-      "noData": "Aún no hay datos de vigilancia."
+      "noData": "Aún no hay datos de vigilancia.",
+      "indicator": "Indicador",
+      "tiles": {
+        "positives": "Positivos ingresados",
+        "screened": "Con resultado"
+      },
+      "weekly": {
+        "title": "Incidencia semanal de {metric} por 1.000 pacientes-día",
+        "axisX": "Semana",
+        "axisY": "por 1.000 pacientes-día",
+        "reference": "Referencia",
+        "alert": "Alerta",
+        "tipWeek": "Semana {week}",
+        "tipCases": {
+          "one": "{count} caso",
+          "other": "{count} casos"
+        },
+        "tipPd": "{value} pacientes-día",
+        "tipRate": "Tasa {value} (IC 95% {low}–{high})",
+        "tipPartial": "Semana en curso: puede subir al llegar resultados.",
+        "caveat": "Punto: tasa. Barra: IC 95% exacto de Poisson (flecha: sigue por encima). Punto hueco: semana en curso.",
+        "empty": "Aún no hay semanas con pacientes-día."
+      },
+      "table": {
+        "show": "Ver los datos en tabla",
+        "week": "Semana",
+        "cases": "Casos",
+        "patientDays": "Pacientes-día",
+        "rate": "Tasa",
+        "ci": "IC 95%"
+      },
+      "sirTile": {
+        "title": "SIR de {metric}",
+        "ci": "IC 95% {low}–{high}",
+        "obsExp": "{observed} observados / {expected} esperados",
+        "above": "Por encima de lo esperado",
+        "below": "Por debajo de lo esperado",
+        "compatible": "Compatible con lo esperado",
+        "none": "Sin esperados todavía"
+      },
+      "funnel": {
+        "title": "Funnel plot de {metric}: tu UCI frente a {count} hospitales",
+        "axisX": "Casos esperados (escala logarítmica)",
+        "axisY": "SIR (observados / esperados)",
+        "unit": "Tu UCI",
+        "hospital": "Hospital de referencia {id}",
+        "limit95": "95%",
+        "limit998": "99,8%",
+        "tip": "Esperados {expected} · observados {observed} · SIR {ratio}",
+        "zone": {
+          "within": "Dentro de los límites",
+          "warning": "Por encima del límite del 95%",
+          "alarm": "Por encima del límite del 99,8%",
+          "low": "Por debajo del límite del 95%"
+        },
+        "caveat": "Hospitales de referencia simulados. Líneas: límites de control al 95% (discontinua) y al 99,8% (continua)."
+      },
+      "heat": {
+        "title": "Adquisiciones detectadas por cama y semana",
+        "cell": {
+          "one": "Cama {bed}, semana {week}: {count} adquisición",
+          "other": "Cama {bed}, semana {week}: {count} adquisiciones"
+        },
+        "caveat": "Cama en la que se tomó la primera muestra positiva.",
+        "none": "Sin adquisiciones detectadas."
+      }
     },
     "ward": {
       "empty": "Todavía no ha pasado nada.",

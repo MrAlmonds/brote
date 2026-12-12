@@ -7,4 +7,5 @@ export const ICON = {
   star: '★',
   starEmpty: '☆',
   back: '‹',
+  dash: '—',
 } as const;

@@ -1,45 +1,96 @@
-import type { SimView } from '../../engine';
+import { signal } from '@preact/signals';
+import type { SimView, SurveillanceMetric } from '../../engine';
 import { locale, t } from '../../app/i18n';
+import { getSession } from '../../app/store';
 import { formatNumber } from '../format';
+import { acquisitionGrid, readSir } from '../charts/data';
+import { FunnelChart } from '../charts/FunnelChart';
+import { HeatMap } from '../charts/HeatMap';
+import { WeeklyChart } from '../charts/WeeklyChart';
+import { ICON } from '../icons';
 
-/** Resumen provisional de la vigilancia. Las curvas y el funnel plot llegan en H9. */
+const METRICS: readonly SurveillanceMetric[] = ['acquisition', 'infection'];
+/** Indicador elegido: se conserva al cambiar de pestaña. */
+const metric = signal<SurveillanceMetric>('acquisition');
+
+/** Panel de vigilancia: solo lo que ha informado el laboratorio, nunca el estado real. */
 export function SurveillanceTab({ view: v }: { view: SimView }) {
   const loc = locale.value;
   const s = v.surveillance;
+  const m = metric.value;
+  const scenario = getSession().sim.scenario;
+  const totalWeeks = Math.ceil(scenario.durationDays / 7);
   const patients = v.beds.flatMap((b) => (b.patient ? [b.patient] : []));
   const screened = patients.filter((p) => Object.values(p.lastResultTick).some((x) => x !== null)).length;
   const positives = patients.filter((p) =>
     Object.values(p.known).some((k) => k === 'colonized' || k === 'infected'),
   ).length;
-  const sir = s.sir.acquisition;
-  const complete = s.weeks.filter((w) => !w.partial);
-  const last = complete.at(-1);
+  const grid = acquisitionGrid(
+    s.cases,
+    v.lab.results,
+    v.beds.map((b) => b.id),
+    totalWeeks,
+  );
+  const n = (x: number, d = 2) => formatNumber(loc, x, d);
+
   return (
     <div class="surveillance-tab">
-      <ul class="stat-list">
-        <li>{t('ui.surveillance.knownPositives', { count: positives })}</li>
-        <li>{t('ui.surveillance.screened', { screened, total: patients.length })}</li>
-        {last ? (
-          <li>
-            {t('ui.surveillance.lastWeek', {
-              week: last.week + 1,
-              value: formatNumber(loc, last.acquisition.rate, 1),
-            })}
-          </li>
-        ) : (
-          <li>{t('ui.surveillance.noData')}</li>
-        )}
-        {Number.isFinite(sir.ratio) && (
-          <li>
-            {t('ui.surveillance.sir', {
-              value: formatNumber(loc, sir.ratio, 2),
-              low: formatNumber(loc, sir.ci.lower, 2),
-              high: formatNumber(loc, sir.ci.upper, 2),
-            })}
-          </li>
-        )}
-      </ul>
-      <p class="hint-inline">{t('ui.surveillance.soon')}</p>
+      <div class="segmented" role="radiogroup" aria-label={t('ui.surveillance.indicator')}>
+        {METRICS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={m === id}
+            class="btn seg"
+            onClick={() => (metric.value = id)}
+          >
+            {t(`ui.alerts.metric.${id}`)}
+          </button>
+        ))}
+      </div>
+
+      <div class="tiles">
+        {METRICS.map((id) => {
+          const r = s.sir[id];
+          const reading = readSir(r.ratio, r.ci.lower, r.ci.upper);
+          return (
+            <div key={id} class={`tile${id === m ? ' tile-active' : ''}`}>
+              <span class="tile-label">
+                {t('ui.surveillance.sirTile.title', { metric: t(`ui.alerts.metric.${id}`) })}
+              </span>
+              <strong class="tile-value">{Number.isFinite(r.ratio) ? n(r.ratio) : ICON.dash}</strong>
+              {Number.isFinite(r.ratio) && (
+                <span class="tile-sub">
+                  {t('ui.surveillance.sirTile.ci', { low: n(r.ci.lower), high: n(r.ci.upper) })}
+                </span>
+              )}
+              <span class="tile-sub">
+                {t('ui.surveillance.sirTile.obsExp', { observed: r.observed, expected: n(r.expected, 1) })}
+              </span>
+              <span class={`tile-reading reading-${reading}`}>{t(`ui.surveillance.sirTile.${reading}`)}</span>
+            </div>
+          );
+        })}
+        <div class="tile">
+          <span class="tile-label">{t('ui.surveillance.tiles.positives')}</span>
+          <strong class="tile-value">{positives}</strong>
+        </div>
+        <div class="tile">
+          <span class="tile-label">{t('ui.surveillance.tiles.screened')}</span>
+          <strong class="tile-value">{`${screened}/${patients.length}`}</strong>
+        </div>
+      </div>
+
+      <WeeklyChart
+        weeks={s.weeks}
+        totalWeeks={totalWeeks}
+        metric={m}
+        reference={s.referenceRates[m]}
+        alerts={s.alerts}
+      />
+      <FunnelChart funnel={s.funnel[m]} />
+      <HeatMap grid={grid} />
     </div>
   );
 }
