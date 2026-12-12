@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { createSim, TICKS_PER_DAY, type BedView, type ObservableEvent } from '../src/engine';
 import { uciKpc } from '../src/scenarios';
 import * as THREE from 'three';
-import { PALETTE } from '../src/game/sprites/palette';
 import { G, box, paint } from '../src/game/view3d/kit';
 import { Chibi } from '../src/game/view3d/characters';
 import { buildStatic } from '../src/game/view3d/models';
 import { findPath, PathCache } from '../src/game/logic/pathfinding';
 import { buildLayout } from '../src/game/logic/layout';
 import { StaffAgent, TIMING, visitsFromEvents } from '../src/game/logic/agents';
+import { STATUS_GLYPHS } from '../src/game/logic/statusGlyphs';
 import { bedVisual } from '../src/game/logic/bedState';
 import { GameClock, MS_PER_TICK } from '../src/app/clock';
 
@@ -16,10 +16,10 @@ const sim = createSim(uciKpc, 11);
 const layout = buildLayout(sim.map);
 
 describe('vista 3D: kit y modelos', () => {
-  it('la paleta 2D (retratos) tiene entre 16 y 32 colores distintos', () => {
-    const colors = new Set(Object.values(PALETTE));
-    expect(colors.size).toBeGreaterThanOrEqual(16);
-    expect(colors.size).toBeLessThanOrEqual(32);
+  it('cada estado conocido tiene símbolo y color propios, los mismos en la planta y en la leyenda', () => {
+    const states = ['unknown', 'negative', 'colonized', 'infected', 'pending'] as const;
+    expect(new Set(states.map((s) => STATUS_GLYPHS[s].d)).size).toBe(states.length);
+    expect(new Set(states.map((s) => STATUS_GLYPHS[s].color)).size).toBe(states.length);
   });
 
   it('cada pieza se pinta con un degradado vertical: claro arriba, oscuro abajo', () => {

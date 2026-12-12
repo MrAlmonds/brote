@@ -1,9 +1,10 @@
 import { useRef } from 'preact/hooks';
-import { useFocusTrap } from './focusTrap';
 import type { Dialog } from '../engine';
 import { t } from '../app/i18n';
 import { dispatch, getSession, isPending } from '../app/store';
 import { EVENT_SPEAKERS } from '../scenarios/uci-kpc/characters';
+import { useFocusTrap } from './focusTrap';
+import { Icon } from './Icon';
 import { Portrait } from './Portrait';
 
 /** Aviso de un evento: modal; el juego está en pausa hasta que se decide. */
@@ -22,17 +23,16 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
   return (
     <div class="modal-backdrop">
       <div
-        class="modal"
+        class="modal event"
         role="dialog"
         aria-modal="true"
         aria-labelledby={`dlg-${dialog.id}`}
         aria-describedby={`dlg-body-${dialog.id}`}
         ref={ref}
       >
-        <h2 id={`dlg-${dialog.id}`}>{t(`events.${dialog.eventId}.title`)}</h2>
         {speaker && (
-          <div class="speaker">
-            <Portrait id={speaker} size={64} />
+          <div class="speaker speaker-lg">
+            <Portrait id={speaker} size={104} />
             <div>
               <strong>{t(`characters.${speaker}.name`)}</strong>
               <span class="muted small">{t(`characters.${speaker}.role`)}</span>
@@ -40,6 +40,7 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
             </div>
           </div>
         )}
+        <h2 id={`dlg-${dialog.id}`}>{t(`events.${dialog.eventId}.title`)}</h2>
         <p id={`dlg-body-${dialog.id}`}>{t(`events.${dialog.eventId}.body`, params)}</p>
         <div class="modal-options">
           {dialog.options.map((o) => (
@@ -48,7 +49,8 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
             </button>
           ))}
         </div>
-        <p class="muted small">
+        <p class="note">
+          <Icon name="hours" size={18} />
           {t('ui.dialog.default', {
             option: t(`events.${dialog.eventId}.options.${dialog.defaultOption}`, params),
           })}

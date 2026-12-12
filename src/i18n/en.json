@@ -23,15 +23,17 @@
       "canvasLabel": "Hospital floor plan"
     },
     "clock": {
-      "day": "Day {day} · {hour}:00",
       "pause": "Pause",
       "resume": "Resume",
       "speed": "Speed ×{speed}",
-      "ended": "Game over"
+      "ended": "Finished",
+      "label": "Clock",
+      "dayOnly": "Day {day} of {total}",
+      "hour": "{hour}:00 · week {week}",
+      "speeds": "Game speed"
     },
     "map": {
       "heat": "Heat map",
-      "hint": "Drag to move · wheel or pinch: zoom · tap a bed · Space: pause · 1, 2, 3: speed · C: heat map",
       "legend": {
         "title": "Known status",
         "unknown": "Not screened",
@@ -41,7 +43,10 @@
         "pending": "Result pending",
         "cart": "Contact precautions"
       },
-      "heatShort": "Heat"
+      "controls": "Floor plan controls",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "center": "Centre the ward"
     },
     "bed": {
       "title": "Bed {id}",
@@ -72,6 +77,11 @@
       }
     },
     "meters": {
+      "short": {
+        "trust": "Trust",
+        "morale": "Morale",
+        "reputation": "Reputation"
+      },
       "budget": "Budget",
       "hours": "IPC hours",
       "beds": "Operating beds",
@@ -84,15 +94,18 @@
       "meterValue": "{label}: {value} out of 100",
       "budgetHint": "€{monthly} arrives every 28 days. Spending lowers management trust.",
       "hoursHint": "IPC team hours left this week (renewed every Monday).",
-      "low": "Low!",
-      "bedsShort": "Beds"
+      "low": "Low!"
     },
     "tabs": {
       "label": "Panels",
       "surveillance": "Surveillance",
       "actions": "Actions",
       "alerts": "Alerts",
-      "ward": "Ward"
+      "ward": "Ward",
+      "alertCount": {
+        "one": "{count} alert",
+        "other": "{count} alerts"
+      }
     },
     "panel": {
       "close": "Close panel"
@@ -118,7 +131,6 @@
       "off": "Off",
       "activate": "Turn on",
       "deactivate": "Turn off",
-      "run": "Do it",
       "sections": {
         "screening": "Screening",
         "hygiene": "Hand hygiene",
@@ -198,8 +210,20 @@
       "campaignLast": "Last campaign: day {day}",
       "investigationOpen": "Open since day {day}",
       "lastCommunication": "Last notice: day {day}",
-      "typingCount": "Type {count} isolates",
-      "typingNone": "No untyped isolates"
+      "typingCount": {
+        "one": "{count} untyped isolate",
+        "other": "{count} untyped isolates"
+      },
+      "queued": "Queued",
+      "bundleLabel": "Care bundle: {device}",
+      "verb": {
+        "screen": "Screen",
+        "launch": "Launch",
+        "open": "Open",
+        "type": "Type",
+        "management": "Inform",
+        "publicHealth": "Notify"
+      }
     },
     "patient": {
       "severity": {
@@ -225,13 +249,12 @@
         "positive": "positive",
         "negative": "negative"
       },
-      "actions": "Actions",
+      "actions": "For this patient",
       "screen": "Screen this patient",
       "contactOn": "Start contact precautions",
       "contactOff": "Stop contact precautions",
       "isolateOn": "Isolate in single room",
       "isolateOff": "End isolation",
-      "isolateHint": "Single rooms only.",
       "moveTo": "Move to",
       "moveBed": "Bed {id} ({room})",
       "move": "Move",
@@ -245,11 +268,13 @@
       "room": {
         "single": "single room",
         "bay": "open bay"
-      }
+      },
+      "roomActions": "Bed and room",
+      "chooseBed": "Choose a bed"
     },
     "alerts": {
       "empty": "No alerts so far.",
-      "rule": "Rule: {method} on {metric}.",
+      "rule": "Active rule: {method} · {metric}",
       "item": "Week {week}: signal in {metric}",
       "detail": "Observed {observed} · expected {expected}",
       "metric": {
@@ -276,7 +301,8 @@
           "cusum": "Accumulates the excess week after week and alerts when it exceeds h. Catches small sustained increases sooner; a low h gives more false alarms."
         },
         "reset": "Changing the rule resets the CUSUM."
-      }
+      },
+      "emptyHint": "When a week exceeds the rule below, it will show up here."
     },
     "surveillance": {
       "knownPositives": "Known positive inpatients: {count}",
@@ -351,7 +377,7 @@
       }
     },
     "ward": {
-      "empty": "Nothing has happened yet.",
+      "empty": "Nothing has happened yet. Admissions, discharges and results will show up here.",
       "time": "D{day} {hour}:00",
       "admission": "Admission to bed {bed}",
       "discharge": "Discharge from bed {bed}",
@@ -460,10 +486,11 @@
       "scenarioBody": "Twelve weeks in charge of infection prevention and control in a 12-bed ICU. A transfer may bring in KPC. What you don't screen, you won't see.",
       "seed": "Seed (optional)",
       "seedHint": "With the same seed, the whole class plays the same game.",
-      "tutorial": "Guided tutorial (days 1–3)",
+      "tutorial": "Guided tutorial (days 1 to 3)",
       "play": "Start",
-      "synthetic": "All data, patients and hospitals are synthetic. Parameters marked REF_TODO are pending verification.",
-      "invalidSeed": "The seed must be a whole number between 0 and 4,294,967,295."
+      "synthetic": "All data, patients and hospitals are synthetic. Some parameters are indicative and pending verification.",
+      "invalidSeed": "The seed must be a whole number between 0 and 4,294,967,295.",
+      "cast": "Characters"
     },
     "debrief": {
       "title": "Final report",
@@ -508,8 +535,15 @@
         "deaths": "Attributable deaths",
         "spent": "Spending (€)"
       },
-      "avoided": "Compared with doing nothing, you avoided {count} acquisitions.",
-      "worse": "There were {count} more acquisitions than with no intervention (same patients, same luck).",
+      "avoided": {
+        "one": "Compared with doing nothing, you avoided {count} acquisition.",
+        "other": "Compared with doing nothing, you avoided {count} acquisitions."
+      },
+      "same": "There were as many acquisitions as with no intervention.",
+      "worse": {
+        "one": "There was {count} more acquisition than with no intervention (same patients, same luck).",
+        "other": "There were {count} more acquisitions than with no intervention (same patients, same luck)."
+      },
       "realityTitle": "Reality versus surveillance",
       "realityChart": "Carriers in the unit each day",
       "series": {
@@ -525,7 +559,7 @@
       "axisDay": "Day",
       "axisPatients": "patients",
       "axisCases": "cases",
-      "detection": "There were {real} real carriers: you detected {detected} and {never} were never detected.",
+      "detection": "Real carriers: {real}. You detected {detected}; {never} went undetected.",
       "decisionsTitle": "Your decisions",
       "decision": "Day {day}, {hour}:00: {action}",
       "rejected": "rejected: {reason}",
@@ -539,7 +573,7 @@
       "auto": "(default, no answer)",
       "alertsTitle": "Your alerts, checked against the truth",
       "noAlerts": "No alert was raised.",
-      "alertLine": "Week {week} alert ({metric}): {real} of its {cases} cases were real acquisitions in the unit.",
+      "alertLine": "Week {week} alert ({metric}): cases that were real acquisitions in the unit, {real} of {cases}.",
       "verdict": {
         "truePositive": "True positive",
         "falsePositive": "False positive"
@@ -553,14 +587,19 @@
       "lesson": {
         "falsePositive": "The week {week} alert was a false positive. {zone} With few cases, one high week can be chance: check the CI and the trend before acting.",
         "truePositive": "The week {week} alert caught real transmission. {zone}",
-        "hidden": "{never} carriers were never detected: surveillance only sees what is cultured or screened. A low rate without screening may just be blindness.",
-        "silent": "There were {real} real acquisitions and no alert. An insensitive rule or little screening delays the signal.",
+        "hidden": {
+          "one": "{count} carrier was never detected: surveillance only sees what is cultured or screened. A low rate without screening may just be blindness.",
+          "other": "{count} carriers were never detected: surveillance only sees what is cultured or screened. A low rate without screening may just be blindness."
+        },
+        "silent": {
+          "one": "There was {count} real acquisition and no alert. An insensitive rule or little screening delays the signal.",
+          "other": "There were {count} real acquisitions and no alert. An insensitive rule or little screening delays the signal."
+        },
         "smallNumbers": "With about {pd} patient-days a week, a single case moves the rate by more than {step} per 1,000 patient-days. That is why the CIs are so wide."
       },
       "evidenceTitle": "Why each measure works",
-      "evidenceNote": "An indicative summary. References are pending verification (REF_TODO).",
+      "evidenceNote": "An indicative summary: the bibliographic references are pending verification.",
       "used": "You used it",
-      "refTodo": "Reference: REF_TODO (pending verification)",
       "card": {
         "handHygiene": {
           "title": "Hand hygiene",
@@ -621,12 +660,12 @@
     },
     "tutorial": {
       "next": "Got it",
-      "skip": "Skip tutorial",
+      "skip": "Skip",
       "progress": "Step {step} of {total}",
       "steps": {
         "welcome": "Hi! I'm Remedios Gel. You'll be running infection prevention and control in this ICU for twelve weeks. I'll keep you company for the first few days.",
         "map": "This is the floor plan. Staff go from bed to bed: every contact can carry bacteria on their hands. Tap a bed to see the patient record.",
-        "unknown": "Grey striped beds are unscreened patients: you don't know whether they are carriers. The game never shows you what you haven't detected.",
+        "unknown": "Beds with a grey “?” are unscreened patients: you don't know whether they are carriers. The game never shows you what you haven't detected.",
         "resources": "You have a monthly budget and weekly IPC hours. Every action costs euros, hours or both.",
         "meters": "Keep an eye on these three meters. If management trust or reputation reaches zero, you're dismissed.",
         "actions": "These are your levers. Try switching on admission screening: every order takes effect in the next hour.",
@@ -634,6 +673,33 @@
         "lab": "It's day 2. Lab results take 48 to 72 hours. Look at the surveillance tab: rates, SIR and funnel plot.",
         "alerts": "In Alerts you choose the rule: threshold over baseline or CUSUM. An alert can be false: check it before acting.",
         "done": "It's day 3: from here on, you're on your own. At the end you'll see what really happened, including the carriers you missed. Good luck!"
+      }
+    },
+    "pause": {
+      "open": "Menu and controls",
+      "title": "Game paused",
+      "controls": "Controls",
+      "resume": "Keep playing",
+      "exit": "Exit to menu",
+      "exitHint": "The game is not saved: if you exit, you lose it.",
+      "space": "Space",
+      "control": {
+        "move": "Move the plan",
+        "zoom": "Zoom",
+        "center": "Centre",
+        "bed": "See a patient",
+        "pause": "Pause",
+        "speed": "Speed",
+        "heat": "Heat map"
+      },
+      "gesture": {
+        "move": "Drag",
+        "zoom": "Wheel or pinch",
+        "center": "Plan button",
+        "bed": "Tap their bed",
+        "pause": "Clock button",
+        "speed": "×1, ×2 and ×4",
+        "heat": "Plan button"
       }
     }
   },

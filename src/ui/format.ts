@@ -12,6 +12,9 @@ export function formatNumber(locale: string, n: number, digits = 0): string {
   }).format(Number(n.toFixed(digits)) || 0);
 }
 
+/** Primera letra en mayúscula, para términos de frase que pasan a ser opciones de un desplegable. */
+export const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** «1.500 € · 8 h a la semana», «Sin coste»... */
 export function formatCost(t: Translate, locale: string, cost: Cost, unit: CostUnit = 'once'): string {
   const parts: string[] = [];

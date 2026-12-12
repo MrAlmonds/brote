@@ -4,7 +4,15 @@
 
 import * as THREE from 'three';
 import type { ParsedMap, SimView } from '../../engine';
-import { clockState, getSession, heatLayer, selectedBed, view } from '../../app/store';
+import {
+  cameraCommand,
+  clockState,
+  getSession,
+  heatLayer,
+  moveCamera,
+  selectedBed,
+  view,
+} from '../../app/store';
 import { SPEEDS } from '../../app/clock';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
 import { buildLayout, type BedLayout, type Layout } from '../logic/layout';
@@ -17,6 +25,7 @@ import {
   MonitorScreen,
   buildBed,
   buildStatic,
+  floorLetter,
   frameRing,
   iconMaterial,
   iconSprite,
@@ -29,15 +38,22 @@ import {
 const VISUAL_SPEED: Record<number, number> = { 1: 1, 2: 1.5, 4: 2.5 };
 /** Variantes de aspecto del personal (piel, pelo, peinado). */
 const STAFF_VARIANTS = 9;
-/** Cámara: acimut desde +z hacia +x y elevación sobre el suelo. */
-const AZIMUTH = THREE.MathUtils.degToRad(24);
-const ELEVATION = THREE.MathUtils.degToRad(38);
+/**
+ * Cámara: acimut desde +z hacia +x y elevación sobre el suelo, en grados. La planta es alargada: en un
+ * hueco vertical (móvil) se mira casi desde el lateral para que su lado largo ocupe el alto.
+ */
+const LANDSCAPE = { azimuth: 24, elevation: 40 };
+const PORTRAIT = { azimuth: 79, elevation: 50 };
 /** Píxeles por unidad de mundo (1 unidad = 1 baldosa). */
 const ZOOM_MIN = 8;
 const ZOOM_MAX = 220;
+/** Zoom mínimo al enfocar una cama con la hoja inferior abierta (móvil). */
+const FOCUS_ZOOM = 44;
+/** Los personajes se dibujan algo mayores que su baldosa para que se lean con la planta entera. */
+const STAFF_SCALE = 1.22;
 
 const STATE_GRAD: Partial<Record<BedVisualState, Grad>> = {
-  unknown: G.steel,
+  unknown: ['#8d90a8', '#686c85'],
   negative: G.grn,
   colonized: G.ora,
   infected: G.red,
@@ -62,6 +78,7 @@ interface BedView3D {
   heat: THREE.Mesh;
   badge: THREE.Sprite;
   pending: THREE.Sprite;
+  letter: THREE.Mesh;
 }
 
 interface Particle {
@@ -84,6 +101,19 @@ export class HospitalView {
   private readonly beds = new Map<string, BedView3D>();
   private readonly particles: Particle[] = [];
   private readonly selection: THREE.Group;
+  private readonly hover: THREE.Group;
+  private readonly sun = new THREE.DirectionalLight('#fff4ea', 1.55);
+  private azimuth = 0;
+  /** Media extensión de la planta en los ejes de la pantalla (con la cámara actual). */
+  private extent = { r: 1, u: 1 };
+  private fitZoom = 40;
+  /** Destino de la cámara mientras se mueve sola (enfocar una cama, zoom con botones, centrar). */
+  private goal: { target: THREE.Vector3; zoom: number } | null = null;
+  /** Encuadre previo a enfocar una cama, para volver a él al cerrar la ficha. */
+  private before: { target: THREE.Vector3; zoom: number } | null = null;
+  private focused: string | null = null;
+  private focusWait = 0;
+  private lastCommand = cameraCommand.value.n;
   private readonly reduceMotion = prefersReducedMotion();
   private readonly right = new THREE.Vector3();
   private readonly up = new THREE.Vector3();
@@ -119,21 +149,11 @@ export class HospitalView {
     this.scene.add(backdrop());
     this.scene.add(buildStatic(this.map, this.layout));
     for (const b of this.layout.beds) this.createBed(b);
-    this.selection = frameRing(1.18, 1.18, 0.07, G.yel);
-    this.selection.visible = false;
-    this.scene.add(this.selection);
-
-    this.dir
-      .set(
-        Math.sin(AZIMUTH) * Math.cos(ELEVATION),
-        Math.sin(ELEVATION),
-        Math.cos(AZIMUTH) * Math.cos(ELEVATION),
-      )
-      .normalize();
-    this.right.set(Math.cos(AZIMUTH), 0, -Math.sin(AZIMUTH));
-    this.up.crossVectors(this.dir, this.right).normalize().negate();
-    if (this.up.y < 0) this.up.negate();
-    this.camera.up.copy(this.up);
+    this.selection = frameRing(1.22, 1.22, 0.1, G.yel);
+    this.hover = frameRing(1.18, 1.18, 0.06, ['#ffffff', '#e8e6f6']);
+    this.selection.visible = this.hover.visible = false;
+    this.scene.add(this.selection, this.hover);
+    this.orient(LANDSCAPE);
 
     this.setupInput();
     // Se reencuadra al cambiar el tamaño del contenedor o de la ventana (la interfaz cambia de forma al
@@ -170,20 +190,38 @@ export class HospitalView {
   // ── Escena ────────────────────────────────────────────────────────────────
 
   private setupLights(): void {
-    this.scene.add(new THREE.HemisphereLight('#f6f4ff', '#5a566f', 1.25));
-    const sun = new THREE.DirectionalLight('#fff4ea', 1.35);
-    const cx = this.map.width / 2;
-    const cz = this.map.height / 2;
-    sun.position.set(cx - 12, 18, cz + 4);
-    sun.target.position.set(cx, 0, cz);
+    this.scene.add(new THREE.HemisphereLight('#fbf9ff', '#6f6a8c', 1.5));
+    const sun = this.sun;
+    sun.target.position.set(this.map.width / 2, 0, this.map.height / 2);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     const s = Math.max(this.map.width, this.map.height) * 0.62;
     Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 60 });
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.02;
-    sun.shadow.radius = 3;
+    sun.shadow.radius = 4;
     this.scene.add(sun, sun.target);
+  }
+
+  /** Orienta la cámara y todo lo que la mira: el sol, los monitores, los carteles y las letras. */
+  private orient({ azimuth, elevation }: { azimuth: number; elevation: number }): void {
+    const az = THREE.MathUtils.degToRad(azimuth);
+    const el = THREE.MathUtils.degToRad(elevation);
+    this.azimuth = az;
+    this.dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
+    this.right.set(Math.cos(az), 0, -Math.sin(az));
+    this.up.crossVectors(this.dir, this.right).normalize();
+    this.camera.up.copy(this.up);
+    // El sol entra siempre por la izquierda de la pantalla y un poco por delante.
+    this.sun.position
+      .copy(this.sun.target.position)
+      .addScaledVector(this.right, -12)
+      .add(new THREE.Vector3(Math.sin(az) * 3, 18, Math.cos(az) * 3));
+    for (const b of this.beds.values()) {
+      b.model.monitor.rotation.y = az + 0.12;
+      if (b.model.sign) b.model.sign.rotation.y = az;
+      b.letter.rotation.y = az;
+    }
   }
 
   private createBed(b: BedLayout): void {
@@ -204,12 +242,17 @@ export class HospitalView {
     heat.visible = false;
     heat.renderOrder = 1;
     this.scene.add(heat);
+    const letter = floorLetter(b.id.replace(/^\D*0*/, ''));
+    if (b.door) letter.position.set(b.x + 1.5, 0.012, b.y + 2.1);
+    else letter.position.set(b.x + 2.45, 0.012, b.y + 0.5);
+    letter.renderOrder = 2;
+    this.scene.add(letter);
     const badge = iconSprite('unknown', 0.4);
     badge.position.set(b.x + 0.5, 1.05, b.y + 0.5);
     const pending = iconSprite('pending', 0.3);
     pending.position.set(b.x + 0.5 - 0.33, 0.98, b.y + 0.5);
     this.scene.add(badge, pending);
-    this.beds.set(b.id, { model, rings, heat, badge, pending });
+    this.beds.set(b.id, { model, rings, heat, badge, pending, letter });
   }
 
   // ── Bucle ─────────────────────────────────────────────────────────────────
@@ -227,6 +270,7 @@ export class HospitalView {
       const { paused, speed } = clockState.value;
       const dt = paused ? 0 : delta * (VISUAL_SPEED[speed] ?? 1);
       this.time0 += dt;
+      this.updateCamera(delta);
       this.updateStaff(v, dt, delta);
       this.updateOverlays(v, now);
       this.updateParticles(delta);
@@ -258,6 +302,7 @@ export class HospitalView {
       const start = handover[s.role]?.shift() ?? spot;
       const agent = new StaffAgent(s.id, s.role, variant, start, spot);
       const chibi = new Chibi(s.role, variant);
+      chibi.root.scale.setScalar(STAFF_SCALE);
       this.scene.add(chibi.root);
       const missed = iconSprite('missed', 0.3);
       missed.visible = false;
@@ -316,13 +361,13 @@ export class HospitalView {
       }
       // Higiene omitida: solo visible con auditoría activa (observación directa del cumplimiento).
       s.missed.visible = a.missedHygiene && v.levers.audit.active;
-      s.missed.position.set(a.x + 0.5, 1.02, a.y + 0.5);
+      s.missed.position.set(a.x + 0.5, 1.2, a.y + 0.5);
     }
     for (let i = this.leaving.length - 1; i >= 0; i--) {
       const l = this.leaving[i]!;
       l.t += realDt;
       const k = Math.max(0, 1 - l.t / 0.4);
-      l.chibi.root.scale.setScalar(k);
+      l.chibi.root.scale.setScalar(k * STAFF_SCALE);
       if (k <= 0) {
         this.scene.remove(l.chibi.root);
         disposeTree(l.chibi.root);
@@ -344,13 +389,14 @@ export class HospitalView {
     // Los iconos flotan un poco (salvo con movimiento reducido).
     // Tamaño mínimo en pantalla: con la planta entera a la vista siguen leyéndose.
     const bob = this.reduceMotion ? 0 : Math.sin(now / 420) * 0.03;
-    const big = THREE.MathUtils.clamp(22 / this.zoom, 0.45, 0.85);
-    const small = big * 0.75;
+    const big = THREE.MathUtils.clamp(26 / this.zoom, 0.5, 1.25);
+    const small = big * 0.78;
     for (const b of this.beds.values()) {
-      b.badge.position.y = 0.95 + big / 2 + bob;
+      const { x, y } = b.model.layout;
+      b.badge.position.set(x + 0.5, 0.85 + big / 2 + bob, y + 0.5);
       b.badge.scale.setScalar(big);
-      b.pending.position.y = 0.9 + small / 2 + bob;
-      b.pending.position.x = b.model.layout.x + 0.5 - big * 0.85;
+      // «Pendiente» va pegado a la izquierda del estado, sea cual sea la orientación de la cámara.
+      b.pending.position.copy(b.badge.position).addScaledVector(this.right, -big * 0.82);
       b.pending.scale.setScalar(small);
     }
     for (const s of this.staff.values()) s.missed.scale.setScalar(small);
@@ -391,44 +437,141 @@ export class HospitalView {
     return { W: Math.max(1, this.parent.clientWidth), H: Math.max(1, this.parent.clientHeight) };
   }
 
-  /** Encuadra la planta en el hueco que deja libre la interfaz HTML. */
-  private fit(): void {
+  /** Hueco de la pantalla que deja libre la interfaz (la hoja inferior solo cuenta si se pide). */
+  private freeArea(withSheet = false): { left: number; top: number; w: number; h: number; side: boolean } {
+    const { W, H } = this.size();
+    const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+    const panel = document.querySelector('.sidepanel')?.getBoundingClientRect();
+    const side = panel !== undefined && panel.left > W / 2;
+    const tabs = withSheet ? panel : document.querySelector('.tabbar')?.getBoundingClientRect();
+    const right = side ? panel.left : W;
+    const bottom = !side && tabs ? Math.max(tabs.top, top + 60) : H;
+    return { left: 0, top, w: Math.max(right, W * 0.4), h: Math.max(bottom - top, 60), side };
+  }
+
+  /** Encuadra la planta entera en el hueco libre, con la orientación que más la aprovecha. */
+  private fit(animate = false): void {
     const { W, H } = this.size();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(W, H, false);
     this.renderer.domElement.style.width = `${W}px`;
     this.renderer.domElement.style.height = `${H}px`;
-    const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
-    const panel = document.querySelector('.sidepanel')?.getBoundingClientRect();
-    const side = panel && panel.left > W / 2;
-    const right = side ? panel.left : W;
-    const bottom = panel && !side ? Math.max(panel.top, top + 100) : H;
-    const availW = Math.max(right, W * 0.4);
-    const availH = Math.max(bottom - top, H * 0.3);
+    const area = this.freeArea();
+    const portrait = area.h > area.w;
+    this.orient(portrait ? PORTRAIT : LANDSCAPE);
     // Extensión de la planta proyectada en los ejes de la pantalla.
     const c = new THREE.Vector3(this.map.width / 2, 0.2, this.map.height / 2);
-    let rx = 0;
-    let uy = 0;
+    let r = 0;
+    let u = 0;
     for (const x of [0, this.map.width])
       for (const z of [0, this.map.height])
         for (const y of [0, 0.7]) {
           const d = new THREE.Vector3(x, y, z).sub(c);
-          rx = Math.max(rx, Math.abs(d.dot(this.right)));
-          uy = Math.max(uy, Math.abs(d.dot(this.up)));
+          r = Math.max(r, Math.abs(d.dot(this.right)));
+          u = Math.max(u, Math.abs(d.dot(this.up)));
         }
-    this.zoom = THREE.MathUtils.clamp(
-      Math.min(availW / (2 * rx + 1.2), availH / (2 * uy + 1.2)),
+    this.extent = { r, u };
+    const margin = portrait ? 0.5 : 1.1;
+    this.fitZoom = THREE.MathUtils.clamp(
+      Math.min(area.w / (2 * r + margin), area.h / (2 * u + margin)),
       ZOOM_MIN,
       ZOOM_MAX,
     );
-    // El centro de la planta va al centro del hueco libre.
-    const cx = availW / 2;
-    const cy = top + availH / 2;
-    this.target
-      .copy(c)
-      .addScaledVector(this.right, (W / 2 - cx) / this.zoom)
-      .addScaledVector(this.up, (cy - H / 2) / this.zoom);
+    this.before = null;
+    const goal = this.framing(c, area, this.fitZoom);
+    if (animate) this.goal = goal;
+    else {
+      this.goal = null;
+      this.zoom = goal.zoom;
+      this.target.copy(goal.target);
+      this.applyCamera();
+    }
+  }
+
+  /** Encuadre que pone el punto `p` en el centro de una zona de la pantalla. */
+  private framing(
+    p: THREE.Vector3,
+    area: { left: number; top: number; w: number; h: number },
+    zoom: number,
+  ): { target: THREE.Vector3; zoom: number } {
+    const { W, H } = this.size();
+    const sx = area.left + area.w / 2;
+    const sy = area.top + area.h / 2;
+    const target = p
+      .clone()
+      .addScaledVector(this.right, (W / 2 - sx) / zoom)
+      .addScaledVector(this.up, (sy - H / 2) / zoom);
+    return { target, zoom };
+  }
+
+  /** Órdenes de la interfaz, enfoque de la cama elegida y avance suave hacia el destino. */
+  private updateCamera(dt: number): void {
+    const { cmd, n } = cameraCommand.value;
+    if (n !== this.lastCommand) {
+      this.lastCommand = n;
+      if (cmd === 'center') this.fit(true);
+      else {
+        const from = this.goal ?? { target: this.target, zoom: this.zoom };
+        const zoom = THREE.MathUtils.clamp(
+          from.zoom * (cmd === 'in' ? 1.45 : 1 / 1.45),
+          this.minZoom,
+          ZOOM_MAX,
+        );
+        // Se amplía alrededor del centro del hueco libre, no del centro de la ventana.
+        const area = this.freeArea(true);
+        const { W, H } = this.size();
+        const p = from.target
+          .clone()
+          .addScaledVector(this.right, (area.w / 2 - W / 2) / from.zoom)
+          .addScaledVector(this.up, (H / 2 - area.top - area.h / 2) / from.zoom);
+        this.goal = this.framing(p, area, zoom);
+        this.before = null;
+      }
+    }
+    const id = selectedBed.value;
+    if (id !== this.focused) {
+      this.focused = id;
+      // La ficha tarda un par de fotogramas en colocarse: se mide después.
+      this.focusWait = id ? 3 : 0;
+      if (!id && this.before) {
+        this.goal = this.before;
+        this.before = null;
+      }
+    }
+    if (this.focusWait > 0 && --this.focusWait === 0) this.focusSelected();
+    if (!this.goal) return;
+    const k = this.reduceMotion ? 1 : 1 - Math.exp(-dt * 9);
+    this.target.lerp(this.goal.target, k);
+    this.zoom += (this.goal.zoom - this.zoom) * k;
+    if (Math.abs(this.goal.zoom - this.zoom) < 0.05 && this.target.distanceTo(this.goal.target) < 0.01) {
+      this.target.copy(this.goal.target);
+      this.zoom = this.goal.zoom;
+      this.goal = null;
+    }
     this.applyCamera();
+  }
+
+  /** Si la cama elegida queda tapada por la interfaz (o muy pequeña en móvil), la cámara va a ella. */
+  private focusSelected(): void {
+    const b = selectedBed.value ? this.layout.bedById.get(selectedBed.value) : undefined;
+    if (!b) return;
+    const { W, H } = this.size();
+    const area = this.freeArea(true);
+    const p = new THREE.Vector3(b.x + 0.5, 0.4, b.y + 0.5);
+    const d = p.clone().sub(this.target);
+    const x = W / 2 + d.dot(this.right) * this.zoom;
+    const y = H / 2 - d.dot(this.up) * this.zoom;
+    const pad = 50;
+    const visible =
+      x > pad && x < area.w - pad && y > area.top + pad && y < area.top + area.h - (area.side ? pad : 20);
+    const zoom = area.side ? this.zoom : Math.max(this.zoom, FOCUS_ZOOM);
+    if (visible && zoom === this.zoom) return;
+    this.before ??= { target: this.target.clone(), zoom: this.zoom };
+    this.goal = this.framing(p, area, zoom);
+  }
+
+  private get minZoom(): number {
+    return this.fitZoom * 0.75;
   }
 
   private applyCamera(): void {
@@ -451,7 +594,9 @@ export class HospitalView {
   }
 
   private setZoom(z: number, focus?: { x: number; y: number }): void {
-    const nz = THREE.MathUtils.clamp(z, ZOOM_MIN, ZOOM_MAX);
+    const nz = THREE.MathUtils.clamp(z, this.minZoom, ZOOM_MAX);
+    this.goal = null;
+    this.before = null;
     if (focus) {
       const before = this.worldAt(focus.x, focus.y);
       const { W, H } = this.size();
@@ -469,9 +614,8 @@ export class HospitalView {
   private clampTarget(): void {
     const c = new THREE.Vector3(this.map.width / 2, 0.2, this.map.height / 2);
     const d = this.target.clone().sub(c);
-    const lim = Math.max(this.map.width, this.map.height) * 0.6;
-    const r = THREE.MathUtils.clamp(d.dot(this.right), -lim, lim);
-    const u = THREE.MathUtils.clamp(d.dot(this.up), -lim / 2, lim / 2);
+    const r = THREE.MathUtils.clamp(d.dot(this.right), -this.extent.r, this.extent.r);
+    const u = THREE.MathUtils.clamp(d.dot(this.up), -this.extent.u, this.extent.u);
     const rest = d.dot(this.dir);
     this.target
       .copy(c)
@@ -514,7 +658,10 @@ export class HospitalView {
       if (this.pointers.size === 1) this.drag = { ...p, moved: false };
     });
     listen(el, 'pointermove', (e) => {
-      if (!this.pointers.has(e.pointerId)) return;
+      if (!this.pointers.has(e.pointerId)) {
+        if (e.pointerType === 'mouse') this.hoverAt(local(e));
+        return;
+      }
       const p = local(e);
       this.pointers.set(e.pointerId, p);
       if (this.pointers.size >= 2) {
@@ -534,6 +681,8 @@ export class HospitalView {
       const dy = p.y - this.drag.y;
       if (!this.drag.moved && Math.hypot(dx, dy) < 6) return;
       this.drag.moved = true;
+      this.goal = null;
+      this.before = null;
       this.target.addScaledVector(this.right, -dx / this.zoom).addScaledVector(this.up, dy / this.zoom);
       this.clampTarget();
       this.applyCamera();
@@ -555,22 +704,39 @@ export class HospitalView {
     };
     listen(el, 'pointerup', end);
     listen(el, 'pointercancel', end);
+    listen(el, 'pointerleave', () => (this.hover.visible = false));
 
     listen(window, 'keydown', (e) => {
-      if (shortcutsBlocked(e)) return;
+      if (shortcutsBlocked(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const clock = getSession().clock;
       if (e.key === ' ') {
         e.preventDefault();
         clock.togglePause();
       } else if (e.key === '1' || e.key === '2' || e.key === '3') clock.setSpeed(SPEEDS[Number(e.key) - 1]!);
       else if (e.key === 'c' || e.key === 'C') heatLayer.value = !heatLayer.value;
+      else if (e.key === '+') moveCamera('in');
+      else if (e.key === '-') moveCamera('out');
+      else if (e.key === '0') moveCamera('center');
       else if (e.key === 'Escape') selectedBed.value = null;
     });
   }
 
   private readonly ray = new THREE.Raycaster();
 
+  private hoverAt(p: { x: number; y: number }): void {
+    const id = this.bedAt(p);
+    const b = id ? this.layout.bedById.get(id) : undefined;
+    this.hover.visible = b !== undefined && id !== selectedBed.value;
+    if (b) this.hover.position.set(b.x + 0.5, 0.028, b.y + 0.5);
+    this.renderer.domElement.style.cursor = b ? 'pointer' : 'grab';
+  }
+
   private selectAt(p: { x: number; y: number }): void {
+    this.hover.visible = false;
+    selectedBed.value = this.bedAt(p);
+  }
+
+  private bedAt(p: { x: number; y: number }): string | null {
     const { W, H } = this.size();
     this.ray.setFromCamera(new THREE.Vector2((p.x / W) * 2 - 1, -(p.y / H) * 2 + 1), this.camera);
     // Primero, si el rayo toca una cama; si no, la cama más cercana al punto del suelo (los dedos
@@ -597,7 +763,7 @@ export class HospitalView {
         if (bestD > 1.1) id = null;
       }
     }
-    selectedBed.value = id;
+    return id;
   }
 }
 

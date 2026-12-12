@@ -44,6 +44,14 @@ export const view = signal<SimView | null>(null);
 export const selectedBed = signal<string | null>(null);
 /** Capa de mapa de calor del estado conocido por cama. */
 export const heatLayer = signal(false);
+/** Orden de cámara de los botones de la interfaz; `n` cambia en cada pulsación. */
+export type CameraCommand = 'in' | 'out' | 'center';
+export const cameraCommand = signal<{ cmd: CameraCommand; n: number }>({ cmd: 'center', n: 0 });
+export function moveCamera(cmd: CameraCommand): void {
+  cameraCommand.value = { cmd, n: cameraCommand.value.n + 1 };
+}
+/** Menú de pausa (controles, idioma y salir) abierto. */
+export const pauseMenu = signal(false);
 /** Estado del reloj (copiado en signals para que la interfaz se actualice). */
 export const clockState = signal<{ paused: boolean; speed: Speed }>({ paused: false, speed: 1 });
 /** Pestaña activa del panel lateral. */
@@ -91,6 +99,7 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed()): Sessi
   debrief.value = null;
   selectedBed.value = null;
   sheetOpen.value = false;
+  pauseMenu.value = false;
   activeTab.value = 'actions';
   screen.value = 'game';
   view.value = sim.getView();

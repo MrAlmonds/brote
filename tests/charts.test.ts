@@ -33,6 +33,7 @@ describe('escalas', () => {
     expect(niceStep(0.9, 4)).toBe(0.5);
     expect(niceTicks(13, 4)).toEqual({ max: 15, ticks: [0, 5, 10, 15] });
     expect(niceTicks(0, 4).max).toBeGreaterThan(0);
+    expect(niceTicks(2, 4, 1)).toEqual({ max: 2, ticks: [0, 1, 2] }); // recuentos: sin medios pacientes
     expect(logTicks(0.25, 12)).toEqual([0.5, 1, 2, 5, 10]);
   });
 
@@ -48,9 +49,9 @@ describe('escalas', () => {
   });
 
   it('el mapa de calor va de la superficie al rojo', () => {
-    expect(heatColor(0)).toBe('#262d3e');
-    expect(heatColor(1)).toBe('#f07a75');
-    expect(heatColor(2)).toBe('#f07a75');
+    expect(heatColor(0)).toBe('#e6e3f3');
+    expect(heatColor(1)).toBe('#f0785f');
+    expect(heatColor(2)).toBe('#f0785f');
   });
 });
 

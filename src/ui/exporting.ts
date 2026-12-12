@@ -4,7 +4,7 @@
 import type { Debrief } from '../engine';
 import type { Translate } from '../i18n';
 import { formatNumber } from './format';
-import { ICON } from './icons';
+import { ICON } from './glyphs';
 
 function download(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -21,8 +21,10 @@ export function downloadJson(data: unknown, filename: string): void {
   download(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), filename);
 }
 
-const COLORS = { bg: '#161a24', text: '#eef1f6', muted: '#a9b1c2', grid: '#262d3e' };
-export const SERIES_COLORS = { you: '#338ced', none: '#e76624', expert: '#00a888' };
+/** Mismos colores que los tokens de styles.css. */
+const COLORS = { bg: '#f7f5fd', text: '#2e2b45', muted: '#57536f', grid: '#d5d1e8', accent: '#d9541e' };
+/** Series de los gráficos: distinguibles con daltonismo sobre fondo claro (ΔE ≥ 8, contraste ≥ 3:1). */
+export const SERIES_COLORS = { you: '#3b6fd1', none: '#e0601f', expert: '#12866a' };
 
 /** Tarjeta PNG (1000×600) con el resultado y la curva de adquisiciones reales acumuladas. */
 export function downloadPng(d: Debrief, t: Translate, locale: string, seed: number, filename: string): void {
@@ -36,7 +38,8 @@ export function downloadPng(d: Debrief, t: Translate, locale: string, seed: numb
   const n = (v: number) => formatNumber(locale, v);
   g.fillStyle = COLORS.bg;
   g.fillRect(0, 0, W, H);
-  g.fillStyle = '#5ec8a0';
+  g.fillStyle = COLORS.accent;
+  g.fillRect(0, 0, W, 10);
   g.font = 'bold 30px system-ui, sans-serif';
   g.fillText(t('ui.debrief.pngTitle'), 40, 56);
   g.fillStyle = COLORS.muted;
@@ -48,7 +51,7 @@ export function downloadPng(d: Debrief, t: Translate, locale: string, seed: numb
     40,
     86,
   );
-  g.fillStyle = '#f2c14e';
+  g.fillStyle = '#e09a1f';
   g.font = '40px system-ui, sans-serif';
   g.fillText(
     Array.from({ length: 3 }, (_, i) => (i < r.stars ? ICON.star : ICON.starEmpty)).join(' '),

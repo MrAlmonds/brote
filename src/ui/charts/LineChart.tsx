@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { locale } from '../../app/i18n';
 import { formatNumber } from '../format';
 import { linePath, linearScale, niceTicks, round, spreadLabels } from './scale';
@@ -9,7 +9,7 @@ export interface LineSeries {
   label: string;
   /** Etiqueta corta para el final de la línea (por defecto, la misma). */
   short?: string;
-  /** Color de la serie (validado para la superficie oscura; ver styles.css). */
+  /** Color de la serie (validado para fondo claro; ver exporting.ts). */
   color: string;
   values: readonly (number | null)[];
   dashed?: boolean;
@@ -24,17 +24,31 @@ interface Props {
   xName: (i: number) => string;
 }
 
-const W = 520;
 const H = 220;
-const M = { top: 12, right: 96, bottom: 30, left: 40 };
+/** Por debajo de este ancho no caben las etiquetas al final de las líneas: queda la leyenda. */
+const END_LABELS_W = 400;
 
-/** Gráfico de líneas con un solo eje, leyenda, etiquetas directas y cursor con burbuja por índice. */
+/** Gráfico de líneas de recuentos con un solo eje, leyenda, etiquetas directas y cursor con burbuja por índice. */
 export function LineChart({ title, series, xLabel, yLabel, xName }: Props) {
   const loc = locale.value;
   const [hover, setHover] = useState<number | null>(null);
+  // El lienzo mide lo mismo que su hueco: así los textos conservan su tamaño también en el móvil.
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(520);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setW(Math.max(240, Math.round(el.clientWidth)));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const endLabels = W >= END_LABELS_W;
+  const M = { top: 12, right: endLabels ? 108 : 10, bottom: 34, left: 38 };
   const n = Math.max(0, ...series.map((s) => s.values.length));
   const max = Math.max(1, ...series.flatMap((s) => s.values.filter((v): v is number => v !== null)));
-  const yAxis = niceTicks(max, 4);
+  const yAxis = niceTicks(max, 4, 1);
   const x = linearScale([0, Math.max(1, n - 1)], [M.left, W - M.right]);
   const y = linearScale([0, yAxis.max], [H - M.bottom, M.top]);
   const xTicks = niceTicks(n, 6).ticks.filter((v) => v >= 1 && v <= n);
@@ -42,7 +56,7 @@ export function LineChart({ title, series, xLabel, yLabel, xName }: Props) {
     const last = [...s.values].reverse().find((v) => v !== null) ?? 0;
     return y(last);
   });
-  const labelY = spreadLabels(ends, 11);
+  const labelY = spreadLabels(ends, 14);
   const fmt = (v: number) => formatNumber(loc, v, v % 1 ? 1 : 0);
 
   const onMove = (e: MouseEvent) => {
@@ -90,7 +104,7 @@ export function LineChart({ title, series, xLabel, yLabel, xName }: Props) {
           ))}
         </ul>
       )}
-      <div class="chart-box">
+      <div class="chart-box" ref={box}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           role="img"
@@ -107,7 +121,7 @@ export function LineChart({ title, series, xLabel, yLabel, xName }: Props) {
             </g>
           ))}
           {xTicks.map((v) => (
-            <text key={v} class="axis-label" x={round(x(v - 1))} y={H - M.bottom + 12} text-anchor="middle">
+            <text key={v} class="axis-label" x={round(x(v - 1))} y={H - M.bottom + 14} text-anchor="middle">
               {v}
             </text>
           ))}
@@ -131,16 +145,17 @@ export function LineChart({ title, series, xLabel, yLabel, xName }: Props) {
               d={linePath(s.values.map((v, i) => [x(i), v === null ? NaN : y(v)] as const))}
               fill="none"
               stroke={s.color}
-              stroke-width="2"
+              stroke-width="2.5"
               stroke-linejoin="round"
               stroke-dasharray={s.dashed ? '5 4' : undefined}
             />
           ))}
-          {series.map((s, i) => (
-            <text key={s.id} class="end-label" x={W - M.right + 6} y={round(labelY[i]!) + 3}>
-              {s.short ?? s.label}
-            </text>
-          ))}
+          {endLabels &&
+            series.map((s, i) => (
+              <text key={s.id} class="end-label" x={W - M.right + 6} y={round(labelY[i]!) + 3}>
+                {s.short ?? s.label}
+              </text>
+            ))}
         </svg>
         <Tip tip={tip} width={W} height={H} />
       </div>

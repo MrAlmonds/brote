@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Pares [arriba, abajo] del degradado de cada color. */
 export type Grad = readonly [string, string];
@@ -24,6 +25,7 @@ export const G = {
   skinL: ['#fde3c6', '#f3c997'],
   skinD: ['#af6041', '#835442'],
   brn: ['#ef966b', '#b16142'],
+  choc: ['#8d5a48', '#5a3730'],
   ink: ['#474751', '#343438'],
   slate: ['#545767', '#3b3d49'],
   steel: ['#858aa0', '#626277'],
@@ -152,4 +154,35 @@ export function disposeTree(root: THREE.Object3D): void {
     const s = o as THREE.Sprite;
     if (s.isSprite) s.material.map?.dispose();
   });
+}
+
+/**
+ * Funde en dos mallas (con y sin sombra) todas las piezas de un grupo que usan el material común. El
+ * mobiliario fijo son cientos de piezas: así se dibuja en un par de llamadas.
+ */
+export function bake(root: THREE.Object3D): void {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert();
+  const geos: Record<'shadow' | 'flat', THREE.BufferGeometry[]> = { shadow: [], flat: [] };
+  const done: THREE.Mesh[] = [];
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || m.material !== MAT) return;
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    geos[m.castShadow ? 'shadow' : 'flat'].push(g);
+    done.push(m);
+  });
+  for (const m of done) {
+    m.geometry.dispose();
+    m.removeFromParent();
+  }
+  for (const kind of ['shadow', 'flat'] as const) {
+    if (geos[kind].length === 0) continue;
+    const mesh = new THREE.Mesh(mergeGeometries(geos[kind], false), MAT);
+    mesh.castShadow = kind === 'shadow';
+    mesh.receiveShadow = true;
+    root.add(mesh);
+    for (const g of geos[kind]) g.dispose();
+  }
 }

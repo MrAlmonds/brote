@@ -3,8 +3,8 @@ import { buildDebrief, createSim, TICKS_PER_DAY, type Action } from '../src/engi
 import { uciKpc } from '../src/scenarios';
 import { CHARACTER_IDS, EVENT_SPEAKERS } from '../src/scenarios/uci-kpc/characters';
 import { EVENT_SPECS } from '../src/engine';
-import { PORTRAIT_LOOKS, portraitSprite } from '../src/game/sprites/portraits';
-import { validateSprite } from '../src/game/sprites/raster';
+import * as THREE from 'three';
+import { PORTRAIT_LOOKS, buildBust } from '../src/game/view3d/portraits';
 import { CARD_IDS, exportSummary, pickLessons, usedCards } from '../src/ui/debriefData';
 import { parseSeed } from '../src/ui/seed';
 import { stepDue, TUTORIAL_STEPS } from '../src/ui/tutorialSteps';
@@ -16,7 +16,10 @@ describe('personajes', () => {
     for (const id of CHARACTER_IDS) {
       const look = PORTRAIT_LOOKS[id];
       expect(look, id).toBeDefined();
-      expect(() => validateSprite(id, portraitSprite(look!))).not.toThrow();
+      // El busto cabe en el encuadre del retrato: cabeza centrada y hombros por debajo.
+      const bb = new THREE.Box3().setFromObject(buildBust(look!));
+      expect(bb.max.y, id).toBeLessThan(0.36);
+      expect(bb.min.y, id).toBeLessThan(-0.4);
       for (const dict of Object.values(dictionaries)) {
         const c = (dict as { characters: Record<string, { name: string; role: string }> }).characters[id];
         expect(c?.name, id).toBeTruthy();

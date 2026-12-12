@@ -6,7 +6,8 @@ import { LineChart } from './charts/LineChart';
 import { CARD_IDS, EXPORT_VERSION, exportSummary, pickLessons, usedCards, type Lesson } from './debriefData';
 import { downloadJson, downloadPng, SERIES_COLORS } from './exporting';
 import { formatNumber, leverLabel } from './format';
-import { ICON } from './icons';
+import { ICON } from './glyphs';
+import { Icon, Logo, Stars, StatusBadge } from './Icon';
 import { Portrait } from './Portrait';
 
 const MAX_DECISIONS = 40;
@@ -17,9 +18,9 @@ function lessonText(l: Lesson): string {
     case 'truePositive':
       return t(`ui.debrief.lesson.${l.key}`, { week: l.week, zone: t(`ui.debrief.zone.${l.zone}`) });
     case 'hidden':
-      return t('ui.debrief.lesson.hidden', { never: l.never });
+      return t('ui.debrief.lesson.hidden', { count: l.never });
     case 'silent':
-      return t('ui.debrief.lesson.silent', { real: l.real });
+      return t('ui.debrief.lesson.silent', { count: l.real });
     case 'smallNumbers':
       return t('ui.debrief.lesson.smallNumbers', { pd: l.pd, step: l.step });
   }
@@ -44,7 +45,7 @@ function Compare({ d }: { d: DebriefData }) {
   return (
     <section class="db-section">
       <h2>{t('ui.debrief.compareTitle')}</h2>
-      <table class="db-table">
+      <table class="db-table db-compare">
         <thead>
           <tr>
             <th scope="col">{t('ui.debrief.col.measure')}</th>
@@ -57,22 +58,27 @@ function Compare({ d }: { d: DebriefData }) {
           {rows.map(([id, you, none, expert]) => (
             <tr key={id}>
               <th scope="row">{t(`ui.debrief.row.${id}`)}</th>
-              <td>{n(you)}</td>
+              <td class="you">{n(you)}</td>
               <td>{n(none)}</td>
               <td>{expert === null ? ICON.dash : n(expert)}</td>
             </tr>
           ))}
           <tr>
             <th scope="row">{t('ui.debrief.row.spent')}</th>
-            <td>{n(spent)}</td>
+            <td class="you">{n(spent)}</td>
             <td>{n(0)}</td>
             <td>{d.expert ? n(d.expert.spent) : ICON.dash}</td>
           </tr>
         </tbody>
       </table>
-      <p>
+      <p class={`note ${diff > 0 ? 'note-green' : diff < 0 ? 'note-yellow' : ''}`}>
+        <Icon name={diff > 0 ? 'decolonize' : diff < 0 ? 'warning' : 'surveillance'} size={20} />
         <strong>
-          {diff >= 0 ? t('ui.debrief.avoided', { count: diff }) : t('ui.debrief.worse', { count: -diff })}
+          {diff > 0
+            ? t('ui.debrief.avoided', { count: diff })
+            : diff < 0
+              ? t('ui.debrief.worse', { count: -diff })
+              : t('ui.debrief.same')}
         </strong>
       </p>
       <p class="muted small">{t('ui.debrief.compareNote')}</p>
@@ -92,59 +98,61 @@ function Reality({ d }: { d: DebriefData }) {
           never: d.detection.neverDetected,
         })}
       </p>
-      <LineChart
-        title={t('ui.debrief.realityChart')}
-        xLabel={t('ui.debrief.axisDay')}
-        yLabel={t('ui.debrief.axisPatients')}
-        xName={day}
-        series={[
-          {
-            id: 'real',
-            label: t('ui.debrief.series.real'),
-            short: t('ui.debrief.series.realShort'),
-            color: SERIES_COLORS.none,
-            values: d.timeline.map((x) => x.real.colonized + x.real.infected),
-          },
-          {
-            id: 'known',
-            label: t('ui.debrief.series.known'),
-            short: t('ui.debrief.series.knownShort'),
-            color: SERIES_COLORS.you,
-            values: d.timeline.map((x) => x.knownPositive),
-          },
-        ]}
-      />
-      <LineChart
-        title={t('ui.debrief.cumChart')}
-        xLabel={t('ui.debrief.axisDay')}
-        yLabel={t('ui.debrief.axisCases')}
-        xName={day}
-        series={[
-          {
-            id: 'you',
-            label: t('ui.debrief.series.you'),
-            color: SERIES_COLORS.you,
-            values: d.timeline.map((x) => x.real.cumAcquired),
-          },
-          {
-            id: 'none',
-            label: t('ui.debrief.series.none'),
-            color: SERIES_COLORS.none,
-            dashed: true,
-            values: d.timeline.map((x) => x.counterfactual?.cumAcquired ?? null),
-          },
-          ...(d.expert
-            ? [
-                {
-                  id: 'expert',
-                  label: t('ui.debrief.series.expert'),
-                  color: SERIES_COLORS.expert,
-                  values: d.timeline.map((x) => x.expert?.cumAcquired ?? null),
-                },
-              ]
-            : []),
-        ]}
-      />
+      <div class="chart-pair">
+        <LineChart
+          title={t('ui.debrief.realityChart')}
+          xLabel={t('ui.debrief.axisDay')}
+          yLabel={t('ui.debrief.axisPatients')}
+          xName={day}
+          series={[
+            {
+              id: 'real',
+              label: t('ui.debrief.series.real'),
+              short: t('ui.debrief.series.realShort'),
+              color: SERIES_COLORS.none,
+              values: d.timeline.map((x) => x.real.colonized + x.real.infected),
+            },
+            {
+              id: 'known',
+              label: t('ui.debrief.series.known'),
+              short: t('ui.debrief.series.knownShort'),
+              color: SERIES_COLORS.you,
+              values: d.timeline.map((x) => x.knownPositive),
+            },
+          ]}
+        />
+        <LineChart
+          title={t('ui.debrief.cumChart')}
+          xLabel={t('ui.debrief.axisDay')}
+          yLabel={t('ui.debrief.axisCases')}
+          xName={day}
+          series={[
+            {
+              id: 'you',
+              label: t('ui.debrief.series.you'),
+              color: SERIES_COLORS.you,
+              values: d.timeline.map((x) => x.real.cumAcquired),
+            },
+            {
+              id: 'none',
+              label: t('ui.debrief.series.none'),
+              color: SERIES_COLORS.none,
+              dashed: true,
+              values: d.timeline.map((x) => x.counterfactual?.cumAcquired ?? null),
+            },
+            ...(d.expert
+              ? [
+                  {
+                    id: 'expert',
+                    label: t('ui.debrief.series.expert'),
+                    color: SERIES_COLORS.expert,
+                    values: d.timeline.map((x) => x.expert?.cumAcquired ?? null),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </div>
     </section>
   );
 }
@@ -233,7 +241,10 @@ export function Debrief() {
   if (!d || !hasSession()) {
     return (
       <main class="debrief">
-        <p>{t('ui.debrief.computing')}</p>
+        <p class="db-computing" role="status">
+          <Icon name="wait" />
+          {t('ui.debrief.computing')}
+        </p>
       </main>
     );
   }
@@ -250,6 +261,9 @@ export function Debrief() {
   return (
     <main class="debrief">
       <div class="db-inner">
+        <div class="db-brand">
+          <Logo />
+        </div>
         <header class="db-header">
           <div>
             <h1>{t('ui.debrief.title')}</h1>
@@ -260,35 +274,35 @@ export function Debrief() {
             </p>
           </div>
           <div class="db-score">
-            <span class="stars" aria-label={t('ui.end.stars', { count: r.stars })}>
-              {Array.from({ length: 3 }, (_, i) => (i < r.stars ? ICON.star : ICON.starEmpty)).join('')}
-            </span>
+            <Stars count={r.stars} label={t('ui.end.stars', { count: r.stars })} size={56} />
             <strong>{t('ui.end.score', { score: n(r.score) })}</strong>
           </div>
         </header>
 
-        <section class="db-section db-two">
-          <div>
+        <div class="db-two">
+          <section class="db-section">
             <h2>{t('ui.debrief.objectives')}</h2>
-            <ul class="db-list">
+            <ul class="objectives">
               {r.objectives.map((o) => (
                 <li key={o.id}>
-                  <strong class={o.met ? 'good' : 'warn'}>
-                    {o.met ? t('ui.debrief.met') : t('ui.debrief.unmet')}
-                  </strong>
-                  {'. '}
-                  {o.id === 'earlyDetection' && o.value === null
-                    ? t('ui.debrief.objective.earlyDetectionNone', { target: o.target ?? 0 })
-                    : t(`ui.debrief.objective.${o.id}`, {
-                        value: formatNumber(loc, o.value ?? 0, o.id === 'noClosure' ? 1 : 0),
-                        target: o.target ?? 0,
-                      })}
+                  <StatusBadge kind={o.met ? 'negative' : 'missed'} size={32} />
+                  <span>
+                    <strong class={o.met ? 'good' : 'error'}>
+                      {o.met ? t('ui.debrief.met') : t('ui.debrief.unmet')}
+                    </strong>
+                    {o.id === 'earlyDetection' && o.value === null
+                      ? t('ui.debrief.objective.earlyDetectionNone', { target: o.target ?? 0 })
+                      : t(`ui.debrief.objective.${o.id}`, {
+                          value: formatNumber(loc, o.value ?? 0, o.id === 'noClosure' ? 1 : 0),
+                          target: o.target ?? 0,
+                        })}
+                  </span>
                 </li>
               ))}
             </ul>
             <p class="muted small">{t('ui.debrief.starsRule')}</p>
-          </div>
-          <div>
+          </section>
+          <section class="db-section">
             <h2>{t('ui.debrief.scoreTitle')}</h2>
             <table class="db-table">
               <tbody>
@@ -304,8 +318,8 @@ export function Debrief() {
                 ))}
               </tbody>
             </table>
-          </div>
-        </section>
+          </section>
+        </div>
 
         <Compare d={d} />
         <Reality d={d} />
@@ -314,7 +328,7 @@ export function Debrief() {
         <section class="db-section">
           <h2>{t('ui.debrief.lessonsTitle')}</h2>
           <div class="speaker">
-            <Portrait id="microbiologist" size={56} />
+            <Portrait id="microbiologist" size={88} />
             <ul class="db-list">
               {lessons.map((l, i) => (
                 <li key={i}>{lessonText(l)}</li>
@@ -332,9 +346,13 @@ export function Debrief() {
             {CARD_IDS.map((id) => (
               <article key={id} class={`card${used.has(id) ? ' card-used' : ''}`}>
                 <h3>{t(`ui.debrief.card.${id}.title`)}</h3>
-                {used.has(id) && <span class="chip">{t('ui.debrief.used')}</span>}
+                {used.has(id) && (
+                  <span class="chip chip-green">
+                    <Icon name="check" size={16} />
+                    {t('ui.debrief.used')}
+                  </span>
+                )}
                 <p>{t(`ui.debrief.card.${id}.body`)}</p>
-                <p class="muted small">{t('ui.debrief.refTodo')}</p>
               </article>
             ))}
           </div>
@@ -353,19 +371,26 @@ export function Debrief() {
                 )
               }
             >
+              <Icon name="download" />
               {t('ui.debrief.exportJson')}
             </button>
             <button type="button" class="btn" onClick={() => downloadPng(d, t, loc, seed, `${fileBase}.png`)}>
+              <Icon name="download" />
               {t('ui.debrief.exportPng')}
             </button>
           </div>
         </section>
 
         <footer class="db-actions">
-          <button type="button" class="btn btn-primary" onClick={() => newGame({ seed, tutorial: false })}>
+          <button
+            type="button"
+            class="btn btn-primary btn-lg"
+            onClick={() => newGame({ seed, tutorial: false })}
+          >
+            <Icon name="repeat" />
             {t('ui.debrief.again')}
           </button>
-          <button type="button" class="btn" onClick={toMenu}>
+          <button type="button" class="btn btn-lg" onClick={toMenu}>
             {t('ui.debrief.menu')}
           </button>
         </footer>

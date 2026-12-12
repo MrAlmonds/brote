@@ -4,7 +4,9 @@
  */
 export function shortcutsBlocked(e: KeyboardEvent | undefined): boolean {
   const el = (e?.target ?? document.activeElement) as HTMLElement | null;
-  if (el && el.closest?.('input, select, textarea, button, a, [contenteditable="true"]')) return true;
+  if (el?.closest?.('input, select, textarea, [contenteditable="true"]')) return true;
+  // Con un botón enfocado solo se reservan las teclas que lo pulsan: tras un clic siguen yendo 1–3, C…
+  if ((!e || e.key === ' ' || e.key === 'Enter') && el?.closest?.('button, a, summary')) return true;
   return document.querySelector('[aria-modal="true"], .tutorial-balloon') !== null;
 }
 

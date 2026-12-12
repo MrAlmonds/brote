@@ -1,50 +1,57 @@
+import { useRef } from 'preact/hooks';
 import type { GameOutcome } from '../engine';
 import { locale, t } from '../app/i18n';
 import { showDebrief, toMenu } from '../app/launch';
 import { result } from '../app/store';
-import { formatNumber } from './format';
-import { ICON } from './icons';
-import { Portrait } from './Portrait';
-import { useRef } from 'preact/hooks';
 import { useFocusTrap } from './focusTrap';
+import { formatNumber } from './format';
+import { Icon, Stars } from './Icon';
+import { Portrait } from './Portrait';
 
 /** Fin de partida: cese (con humor) o escenario completado. Desde aquí se abre el informe final. */
 export function EndScreen({ ending }: { ending: GameOutcome }) {
   const r = result.value;
   const fired = ending.reason === 'fired';
   const ref = useRef<HTMLDivElement>(null);
-  useFocusTrap(ref, ending.tick);
+  useFocusTrap(ref, r ? ending.tick : 'wait');
   const speaker = !fired ? 'mentor' : ending.cause === 'reputation' ? 'journalist' : 'director';
   return (
     <div class="modal-backdrop">
-      <div class="modal end" role="dialog" aria-modal="true" aria-labelledby="end-title" ref={ref}>
+      <div
+        class={`modal end${fired ? ' end-fired' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="end-title"
+        ref={ref}
+      >
+        {r ? (
+          <Stars count={r.stars} label={t('ui.end.stars', { count: r.stars })} size={76} />
+        ) : (
+          <span class="stars-wait">
+            <Icon name="wait" size={44} />
+          </span>
+        )}
         <h2 id="end-title">{fired ? t('ui.end.firedTitle') : t('ui.end.completedTitle')}</h2>
+        <p class="end-score" role="status">
+          {r ? t('ui.end.score', { score: formatNumber(locale.value, r.score) }) : t('ui.end.computing')}
+        </p>
         <p>
           {fired && ending.cause
             ? t(`ui.end.cause.${ending.cause}`)
             : t('ui.end.completed', { day: Math.floor(ending.tick / 24) })}
         </p>
         <div class="speaker">
-          <Portrait id={speaker} size={64} />
+          <Portrait id={speaker} size={72} />
           <p class="quote">
             {fired && ending.cause ? t(`ui.end.firedQuote.${ending.cause}`) : t('ui.end.completedQuote')}
           </p>
         </div>
-        {r ? (
-          <>
-            <p class="stars" aria-label={t('ui.end.stars', { count: r.stars })}>
-              {Array.from({ length: 3 }, (_, i) => (i < r.stars ? ICON.star : ICON.starEmpty)).join('')}
-            </p>
-            <p>{t('ui.end.score', { score: formatNumber(locale.value, r.score) })}</p>
-          </>
-        ) : (
-          <p class="muted">{t('ui.end.computing')}</p>
-        )}
         <div class="modal-options">
-          <button type="button" class="btn btn-primary" disabled={!r} onClick={showDebrief}>
+          <button type="button" class="btn btn-primary btn-lg" disabled={!r} onClick={showDebrief}>
+            <Icon name="surveillance" />
             {t('ui.end.debrief')}
           </button>
-          <button type="button" class="btn option" onClick={toMenu}>
+          <button type="button" class="btn btn-lg" onClick={toMenu}>
             {t('ui.end.menu')}
           </button>
         </div>

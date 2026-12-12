@@ -1,6 +1,7 @@
 import type { SimView } from '../../engine';
 import { locale, t } from '../../app/i18n';
 import { formatNumber } from '../format';
+import { Icon } from '../Icon';
 import { AlertRuleForm } from './AlertRuleForm';
 
 export function AlertsTab({ view: v }: { view: SimView }) {
@@ -16,11 +17,16 @@ export function AlertsTab({ view: v }: { view: SimView }) {
         })}
       </p>
       {alerts.length === 0 ? (
-        <p>{t('ui.alerts.empty')}</p>
+        <div class="empty">
+          <Icon name="alerts" size={40} />
+          <p>{t('ui.alerts.empty')}</p>
+          <p class="muted small">{t('ui.alerts.emptyHint')}</p>
+        </div>
       ) : (
         <ul class="alert-list">
           {alerts.map((a) => (
             <li key={a.id} class="alert-item">
+              <Icon name="alerts" />
               <strong>
                 {t('ui.alerts.item', { week: a.week + 1, metric: t(`ui.alerts.metric.${a.metric}`) })}
               </strong>
@@ -34,7 +40,12 @@ export function AlertsTab({ view: v }: { view: SimView }) {
           ))}
         </ul>
       )}
-      <p class="hint-inline">{t('ui.alerts.hint')}</p>
+      {alerts.length > 0 && (
+        <p class="note">
+          <Icon name="info" size={18} />
+          {t('ui.alerts.hint')}
+        </p>
+      )}
       <AlertRuleForm rule={s.alertRule} />
     </div>
   );

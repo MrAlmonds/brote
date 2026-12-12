@@ -3,7 +3,7 @@ import type { Action, BundleId, Cost, SimView } from '../../engine';
 import { locale, t } from '../../app/i18n';
 import { dispatch, getSession, isPending, pendingActions } from '../../app/store';
 import { formatCost, type CostUnit } from '../format';
-import { ICON } from '../icons';
+import { Icon } from '../Icon';
 
 const BUNDLE_IDS: readonly BundleId[] = ['cvc', 'urinary', 'mv', 'ssi'];
 
@@ -13,17 +13,19 @@ interface RowProps {
   cost?: Cost;
   unit?: CostUnit;
   status?: string;
+  /** La medida está activa: la fila se resalta. */
+  on?: boolean;
   children: ComponentChildren;
 }
 
-function Row({ label, hint, cost, unit, status, children }: RowProps) {
+function Row({ label, hint, cost, unit, status, on = false, children }: RowProps) {
   return (
-    <li class="action-row">
+    <li class={`action-row${on ? ' action-on' : ''}`}>
       <div class="action-text">
         <span class="action-label">{label}</span>
         <span class="action-hint">{hint}</span>
         <span class="action-meta">
-          {cost && <span class="action-cost">{formatCost(t, locale.value, cost, unit)}</span>}
+          {cost && <span class="cost">{formatCost(t, locale.value, cost, unit)}</span>}
           {status && <span class="action-status">{status}</span>}
         </span>
       </div>
@@ -39,38 +41,63 @@ function Toggle({ on, action, label }: { on: boolean; action: (enabled: boolean)
   return (
     <button
       type="button"
-      class={`btn toggle${on ? ' toggle-on' : ''}`}
+      class={`switch${pending ? ' switch-pending' : ''}`}
       role="switch"
       aria-checked={on}
       aria-label={label}
       aria-busy={pending}
       disabled={pending}
+      title={pending ? t('ui.actions.queued') : on ? t('ui.actions.on') : t('ui.actions.off')}
       onClick={() => dispatch(target)}
-    >
-      {pending ? ICON.busy : on ? t('ui.actions.on') : t('ui.actions.off')}
-    </button>
+    />
   );
 }
 
-function Run({ action, label, disabled = false }: { action: Action; label?: string; disabled?: boolean }) {
+function Run({
+  action,
+  label,
+  name,
+  disabled = false,
+}: {
+  action: Action;
+  label: string;
+  /** Qué se hace, para lectores de pantalla (la etiqueta visible es solo el verbo). */
+  name: string;
+  disabled?: boolean;
+}) {
   const pending = isPending((a) => JSON.stringify(a) === JSON.stringify(action));
   return (
     <button
       type="button"
-      class="btn"
+      class="btn btn-sm"
       disabled={disabled || pending}
       aria-busy={pending}
+      aria-label={`${label}: ${name}`}
       onClick={() => dispatch(action)}
     >
-      {pending ? ICON.busy : (label ?? t('ui.actions.run'))}
+      {pending ? t('ui.actions.queued') : label}
     </button>
   );
 }
 
-function Section({ id, children }: { id: string; children: ComponentChildren }) {
+const SECTION_ICON = {
+  screening: 'screening',
+  hygiene: 'hygiene',
+  organisation: 'organisation',
+  environment: 'environment',
+  antibiotics: 'antibiotics',
+  outbreak: 'outbreak',
+} as const;
+
+function Section({ id, children }: { id: keyof typeof SECTION_ICON; children: ComponentChildren }) {
   return (
     <section class="action-section" aria-labelledby={`sec-${id}`}>
-      <h3 id={`sec-${id}`}>{t(`ui.actions.sections.${id}`)}</h3>
+      <h3 id={`sec-${id}`}>
+        <span class={`section-icon section-${id}`}>
+          <Icon name={SECTION_ICON[id]} size={20} />
+        </span>
+        {t(`ui.actions.sections.${id}`)}
+      </h3>
       <ul>{children}</ul>
     </section>
   );
@@ -120,19 +147,25 @@ export function ActionsTab({ view: v }: { view: SimView }) {
   return (
     <div class="actions-tab">
       {pending > 0 && (
-        <p class="pending-note" role="status">
+        <p class="note note-yellow" role="status">
+          <Icon name="wait" size={18} />
           {t('ui.actions.pending', { count: pending })}
         </p>
       )}
       <Section id="screening">
-        <Row {...I.admissionScreening} cost={c.screeningSample} unit="perSample">
+        <Row
+          {...I.admissionScreening}
+          on={v.lab.screening.onAdmission}
+          cost={c.screeningSample}
+          unit="perSample"
+        >
           <Toggle
             on={v.lab.screening.onAdmission}
             label={I.admissionScreening.label}
             action={(enabled) => ({ type: 'setAdmissionScreening', enabled })}
           />
         </Row>
-        <Row {...I.weeklyScreening} cost={c.screeningSample} unit="perSample">
+        <Row {...I.weeklyScreening} on={v.lab.screening.weekly} cost={c.screeningSample} unit="perSample">
           <Toggle
             on={v.lab.screening.weekly}
             label={I.weeklyScreening.label}
@@ -140,7 +173,11 @@ export function ActionsTab({ view: v }: { view: SimView }) {
           />
         </Row>
         <Row {...I.pointPrevalence} cost={c.pointPrevalence}>
-          <Run action={{ type: 'pointPrevalenceScreening' }} />
+          <Run
+            action={{ type: 'pointPrevalenceScreening' }}
+            label={t('ui.actions.verb.screen')}
+            name={I.pointPrevalence.label}
+          />
         </Row>
       </Section>
 
@@ -150,9 +187,13 @@ export function ActionsTab({ view: v }: { view: SimView }) {
           cost={c.hygieneCampaign}
           status={lastCampaign ? t('ui.actions.campaignLast', { day: day(lastCampaign.tick) }) : undefined}
         >
-          <Run action={{ type: 'hygieneCampaign' }} />
+          <Run
+            action={{ type: 'hygieneCampaign' }}
+            label={t('ui.actions.verb.launch')}
+            name={I.campaign.label}
+          />
         </Row>
-        <Row {...I.audit} cost={c.auditPerWeek} unit="perWeek">
+        <Row {...I.audit} on={L.audit.active} cost={c.auditPerWeek} unit="perWeek">
           <Toggle
             on={L.audit.active}
             label={I.audit.label}
@@ -169,9 +210,10 @@ export function ActionsTab({ view: v }: { view: SimView }) {
           <Run
             action={{ type: 'setAdmissionsOpen', open: !v.admissionsOpen }}
             label={v.admissionsOpen ? t('ui.actions.closeAdmissions') : t('ui.actions.openAdmissions')}
+            name={I.admissions.label}
           />
         </Row>
-        <Row {...I.cohort} cost={c.cohortPerDay} unit="perDay">
+        <Row {...I.cohort} on={L.cohort} cost={c.cohortPerDay} unit="perDay">
           <Toggle
             on={L.cohort}
             label={I.cohort.label}
@@ -181,7 +223,12 @@ export function ActionsTab({ view: v }: { view: SimView }) {
       </Section>
 
       <Section id="environment">
-        <Row {...I.reinforcedCleaning} cost={c.reinforcedCleaningPerDay} unit="perDay">
+        <Row
+          {...I.reinforcedCleaning}
+          on={L.reinforcedCleaning}
+          cost={c.reinforcedCleaningPerDay}
+          unit="perDay"
+        >
           <Toggle
             on={L.reinforcedCleaning}
             label={I.reinforcedCleaning.label}
@@ -191,7 +238,7 @@ export function ActionsTab({ view: v }: { view: SimView }) {
       </Section>
 
       <Section id="antibiotics">
-        <Row {...I.stewardship} cost={c.stewardshipPerWeek} unit="perWeek">
+        <Row {...I.stewardship} on={L.stewardship.active} cost={c.stewardshipPerWeek} unit="perWeek">
           <Toggle
             on={L.stewardship.active}
             label={I.stewardship.label}
@@ -201,10 +248,11 @@ export function ActionsTab({ view: v }: { view: SimView }) {
         {BUNDLE_IDS.map((b) => (
           <Row
             key={b}
-            label={`${I.bundles.label}: ${t(`ui.actions.bundle.${b}`)}`}
+            label={t('ui.actions.bundleLabel', { device: t(`ui.actions.bundle.${b}`) })}
             hint={I.bundles.hint}
             cost={c.bundlePerWeek}
             unit="perWeek"
+            on={L.bundles[b].active}
           >
             <Toggle
               on={L.bundles[b].active}
@@ -225,16 +273,23 @@ export function ActionsTab({ view: v }: { view: SimView }) {
               : undefined
           }
         >
-          <Run action={{ type: 'startInvestigation' }} disabled={L.investigationTick !== null} />
+          <Run
+            action={{ type: 'startInvestigation' }}
+            label={t('ui.actions.verb.open')}
+            name={I.investigation.label}
+            disabled={L.investigationTick !== null}
+          />
         </Row>
-        <Row {...I.typing} cost={c.typingPerIsolate} unit="perIsolate">
+        <Row
+          {...I.typing}
+          cost={c.typingPerIsolate}
+          unit="perIsolate"
+          status={t('ui.actions.typingCount', { count: untyped.length })}
+        >
           <Run
             action={{ type: 'requestTyping', isolateIds: untyped.map((i) => i.id) }}
-            label={
-              untyped.length > 0
-                ? t('ui.actions.typingCount', { count: untyped.length })
-                : t('ui.actions.typingNone')
-            }
+            label={t('ui.actions.verb.type')}
+            name={I.typing.label}
             disabled={untyped.length < 2}
           />
         </Row>
@@ -247,7 +302,11 @@ export function ActionsTab({ view: v }: { view: SimView }) {
               cost={c.communication}
               status={last !== null ? t('ui.actions.lastCommunication', { day: day(last) }) : undefined}
             >
-              <Run action={{ type: 'communicate', to }} />
+              <Run
+                action={{ type: 'communicate', to }}
+                label={t(`ui.actions.verb.${to}`)}
+                name={I[to].label}
+              />
             </Row>
           );
         })}

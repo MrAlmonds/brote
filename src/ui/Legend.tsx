@@ -1,26 +1,18 @@
 import { t } from '../app/i18n';
+import { StatusBadge } from './Icon';
 
-/** Leyenda del estado conocido: cada estado lleva icono además de color (accesibilidad). */
-const ITEMS = [
-  { key: 'unknown', icon: '?', cls: 'lg-unknown' },
-  { key: 'negative', icon: '✓', cls: 'lg-negative' },
-  { key: 'colonized', icon: 'C', cls: 'lg-colonized' },
-  { key: 'infected', icon: '+', cls: 'lg-infected' },
-  { key: 'pending', icon: '⧗', cls: 'lg-pending' },
-  { key: 'cart', icon: '▤', cls: 'lg-cart' },
-] as const;
+/** Leyenda del estado conocido: las mismas chapas que flotan sobre las camas (símbolo + color). */
+const ITEMS = ['unknown', 'negative', 'colonized', 'infected', 'pending', 'cart'] as const;
 
-export function Legend() {
+export function Legend({ compact = false }: { compact?: boolean }) {
   return (
-    <section class="legend" aria-label={t('ui.map.legend.title')}>
-      <h2>{t('ui.map.legend.title')}</h2>
+    <section class={compact ? 'legend legend-strip' : 'legend'} aria-label={t('ui.map.legend.title')}>
+      {!compact && <h3>{t('ui.map.legend.title')}</h3>}
       <ul>
-        {ITEMS.map((i) => (
-          <li key={i.key}>
-            <span class={`lg-icon ${i.cls}`} aria-hidden="true">
-              {i.icon}
-            </span>
-            {t(`ui.map.legend.${i.key}`)}
+        {(compact ? ITEMS.slice(0, 5) : ITEMS).map((key) => (
+          <li key={key}>
+            <StatusBadge kind={key} size={compact ? 20 : 26} />
+            {t(`ui.map.legend.${key}`)}
           </li>
         ))}
       </ul>

@@ -3,8 +3,7 @@ import type { AlertRule, SurveillanceMetric } from '../../engine';
 import { toDraft, toRule, type Draft } from '../alertRule';
 import { locale, t } from '../../app/i18n';
 import { dispatch, isPending } from '../../app/store';
-import { formatNumber } from '../format';
-import { ICON } from '../icons';
+import { capitalize, formatNumber } from '../format';
 
 const METHODS: readonly AlertRule['method'][] = ['threshold', 'cusum'];
 const METRICS: readonly SurveillanceMetric[] = ['acquisition', 'infection'];
@@ -67,14 +66,14 @@ export function AlertRuleForm({ rule }: { rule: AlertRule }) {
           label={t('ui.alerts.config.method')}
           value={draft.method}
           options={METHODS}
-          format={(m) => t(`ui.alerts.method.${m}`)}
+          format={(m) => capitalize(t(`ui.alerts.method.${m}`))}
           onChange={(method) => set({ method })}
         />
         <Select
           label={t('ui.alerts.config.metric')}
           value={draft.metric}
           options={METRICS}
-          format={(m) => t(`ui.alerts.metric.${m}`)}
+          format={(m) => capitalize(t(`ui.alerts.metric.${m}`))}
           onChange={(metric) => set({ metric })}
         />
         {draft.method === 'threshold' ? (
@@ -122,7 +121,7 @@ export function AlertRuleForm({ rule }: { rule: AlertRule }) {
           aria-busy={pending}
           onClick={() => dispatch({ type: 'setAlertRule', rule: next })}
         >
-          {pending ? ICON.busy : t('ui.alerts.config.apply')}
+          {pending ? t('ui.actions.queued') : t('ui.alerts.config.apply')}
         </button>
         <span class="action-hint">{same ? t('ui.alerts.config.current') : t('ui.alerts.config.reset')}</span>
       </div>

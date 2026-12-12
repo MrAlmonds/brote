@@ -36,9 +36,9 @@ export function niceStep(max: number, count = 4): number {
   return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
 }
 
-/** Máximo redondeado hacia arriba al paso bonito, y las marcas desde 0. */
-export function niceTicks(max: number, count = 4): { max: number; ticks: number[] } {
-  const step = niceStep(max, count);
+/** Máximo redondeado hacia arriba al paso bonito, y las marcas desde 0. Los recuentos piden `minStep` 1. */
+export function niceTicks(max: number, count = 4, minStep = 0): { max: number; ticks: number[] } {
+  const step = Math.max(minStep, niceStep(max, count));
   const top = Math.max(step, Math.ceil(max / step - 1e-9) * step);
   const ticks: number[] = [];
   for (let v = 0; v <= top + step / 2; v += step) ticks.push(Number(v.toPrecision(12)));
@@ -76,8 +76,8 @@ export const round = (v: number): number => Math.round(v * 10) / 10;
 /** Color de una celda del mapa de calor: un solo tono, de la superficie al rojo, por fracción [0, 1]. */
 export function heatColor(fraction: number): string {
   const f = Math.max(0, Math.min(1, fraction));
-  const from = [0x26, 0x2d, 0x3e];
-  const to = [0xf0, 0x7a, 0x75];
+  const from = [0xe6, 0xe3, 0xf3];
+  const to = [0xf0, 0x78, 0x5f];
   const c = from.map((a, i) => Math.round(a + (to[i]! - a) * f));
   return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }

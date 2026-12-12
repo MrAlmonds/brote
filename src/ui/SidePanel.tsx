@@ -1,12 +1,13 @@
 import type { SimView } from '../engine';
 import { t } from '../app/i18n';
 import { activeTab, selectedBed, sheetOpen, type Tab } from '../app/store';
+import { Icon } from './Icon';
+import { IconButton } from './IconButton';
 import { PatientSheet } from './PatientSheet';
 import { ActionsTab } from './tabs/ActionsTab';
 import { AlertsTab } from './tabs/AlertsTab';
 import { SurveillanceTab } from './tabs/SurveillanceTab';
 import { WardTab } from './tabs/WardTab';
-import { ICON } from './icons';
 
 const TABS: readonly Tab[] = ['surveillance', 'actions', 'alerts', 'ward'];
 
@@ -17,7 +18,7 @@ const TABS: readonly Tab[] = ['surveillance', 'actions', 'alerts', 'ward'];
 export function SidePanel({ view: v }: { view: SimView }) {
   const tab = activeTab.value;
   const bed = selectedBed.value;
-  const unseenAlerts = v.surveillance.alerts.length;
+  const alerts = v.surveillance.alerts.length;
   const select = (id: Tab) => {
     if (activeTab.value === id && sheetOpen.value && !selectedBed.value) sheetOpen.value = false;
     else {
@@ -41,29 +42,35 @@ export function SidePanel({ view: v }: { view: SimView }) {
             class="tab"
             onClick={() => select(id)}
           >
-            {t(`ui.tabs.${id}`)}
-            {id === 'alerts' && unseenAlerts > 0 && <span class="badge">{unseenAlerts}</span>}
+            <Icon name={id} />
+            <span>{t(`ui.tabs.${id}`)}</span>
+            {id === 'alerts' && alerts > 0 && (
+              <span class="badge" aria-label={t('ui.tabs.alertCount', { count: alerts })}>
+                {alerts}
+              </span>
+            )}
           </button>
         ))}
       </div>
+      {/* La clave reinicia el desplazamiento al cambiar de pestaña o de cama. */}
       <div
         class="panel-body"
         id="panel-body"
         role="tabpanel"
-        aria-labelledby={bed ? undefined : `tab-${tab}`}
+        key={bed ?? tab}
+        aria-labelledby={bed ? 'sheet-title' : `tab-${tab}`}
       >
-        <button
-          type="button"
-          class="btn sheet-close"
-          aria-label={t('ui.panel.close')}
-          title={t('ui.panel.close')}
-          onClick={() => {
-            sheetOpen.value = false;
-            selectedBed.value = null;
-          }}
-        >
-          {ICON.close}
-        </button>
+        {!bed && (
+          <header class="panel-head">
+            <h2>{t(`ui.tabs.${tab}`)}</h2>
+            <IconButton
+              icon="close"
+              label={t('ui.panel.close')}
+              variant="ghost"
+              onClick={() => (sheetOpen.value = false)}
+            />
+          </header>
+        )}
         {bed ? (
           <PatientSheet bedId={bed} view={v} />
         ) : tab === 'actions' ? (

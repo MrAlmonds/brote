@@ -6,6 +6,9 @@ import { Portrait } from './Portrait';
 import { useFocusTrap } from './focusTrap';
 import { stepDue, TUTORIAL_STEPS } from './tutorialSteps';
 
+/** Ancho máximo del globo (igual que en styles.css). */
+const BALLOON_W = 384;
+
 interface Box {
   top: number;
   left: number;
@@ -47,8 +50,20 @@ export function Tutorial() {
       return;
     }
     const el = document.querySelector(step.target);
-    const r = el?.getBoundingClientRect();
-    setBox(r ? { top: r.top, left: r.left, width: r.width, height: r.height } : null);
+    const measure = () => {
+      const r = el?.getBoundingClientRect();
+      setBox(r && r.width > 0 ? { top: r.top, left: r.left, width: r.width, height: r.height } : null);
+    };
+    measure();
+    // La hoja inferior y el giro del móvil mueven el elemento: se vuelve a medir.
+    el?.addEventListener('transitionend', measure);
+    window.addEventListener('resize', measure);
+    const later = setTimeout(measure, 350);
+    return () => {
+      clearTimeout(later);
+      el?.removeEventListener('transitionend', measure);
+      window.removeEventListener('resize', measure);
+    };
   }, [tut.showing, tut.step]);
 
   if (!tut.active || !tut.showing || !step) return null;
@@ -66,17 +81,17 @@ export function Tutorial() {
     if (resume.current && clock.paused) clock.togglePause();
   };
 
-  // Globo debajo del elemento si cabe; si no, encima. Sin elemento: centrado.
+  // Globo debajo del elemento si cabe; si no, encima. Sin elemento, la hoja de estilos lo deja abajo.
   const vh = window.innerHeight;
-  const below = box ? box.top + box.height + 12 : 0;
+  const below = box ? box.top + box.height + 14 : 0;
   const style = box
     ? below + 220 < vh
-      ? { top: `${below}px`, left: `${Math.max(8, Math.min(box.left, window.innerWidth - 360))}px` }
+      ? { top: `${below}px`, left: `${Math.max(8, Math.min(box.left, window.innerWidth - BALLOON_W - 8))}px` }
       : {
-          bottom: `${vh - box.top + 12}px`,
-          left: `${Math.max(8, Math.min(box.left, window.innerWidth - 360))}px`,
+          bottom: `${Math.min(vh - 250, vh - box.top + 14)}px`,
+          left: `${Math.max(8, Math.min(box.left, window.innerWidth - BALLOON_W - 8))}px`,
         }
-    : { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' };
+    : undefined;
 
   return (
     <div class="tutorial-layer">
@@ -94,17 +109,23 @@ export function Tutorial() {
       )}
       <div class="tutorial-balloon" role="dialog" aria-labelledby="tut-text" style={style} ref={balloon}>
         <div class="speaker">
-          <Portrait id="mentor" size={48} />
+          <Portrait id="mentor" size={72} />
           <div>
             <strong>{t('characters.mentor.name')}</strong>
             <p id="tut-text">{t(`ui.tutorial.steps.${step.id}`)}</p>
           </div>
         </div>
         <div class="tutorial-actions">
-          <span class="muted small">
-            {t('ui.tutorial.progress', { step: tut.step + 1, total: TUTORIAL_STEPS.length })}
+          <span
+            class="tutorial-dots"
+            role="img"
+            aria-label={t('ui.tutorial.progress', { step: tut.step + 1, total: TUTORIAL_STEPS.length })}
+          >
+            {TUTORIAL_STEPS.map((s, i) => (
+              <span key={s.id} class={i <= tut.step ? 'on' : ''} />
+            ))}
           </span>
-          <button type="button" class="btn linklike-btn" onClick={finish}>
+          <button type="button" class="btn btn-ghost" onClick={finish}>
             {t('ui.tutorial.skip')}
           </button>
           <button type="button" class="btn btn-primary" onClick={next} data-autofocus>

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ParsedMap, TileKind } from '../../engine';
 import type { BedLayout, Layout } from '../logic/layout';
-import { G, MAT, block, box, paint, tube, type Grad } from './kit';
+import { STATUS_GLYPHS, type StatusKind } from '../logic/statusGlyphs';
+import { G, MAT, bake, block, box, paint, tube, type Grad } from './kit';
 
 export const WALL_H = 0.62;
 /** Muros recortados (los que taparían la vista desde la cámara): altura de zócalo. */
@@ -29,10 +30,10 @@ function merged(pieces: Piece[], material: THREE.Material = MAT): THREE.Mesh {
 }
 
 const FLOOR: Record<string, readonly [string, string]> = {
-  single: ['#c9c6e0', '#bfbcd7'],
-  bay: ['#c9c6e0', '#bfbcd7'],
-  corridor: ['#d8d6ea', '#cfcde3'],
-  support: ['#c3cae6', '#b9c0de'],
+  single: ['#c9cdea', '#bec3e2'],
+  bay: ['#cbdfe6', '#c0d5de'],
+  corridor: ['#e6e4f2', '#dbd9eb'],
+  support: ['#e6dbd8', '#dccfcd'],
   none: ['#b8b5d0', '#b8b5d0'],
 };
 
@@ -158,7 +159,193 @@ export function buildStatic(map: ParsedMap, layout: Layout): THREE.Group {
       }
     }
   for (const r of nurseRuns) nurseDesk(g, r.x0, r.x1, r.y);
+  dress(g, map, layout);
+  bake(g);
   return g;
+}
+
+// ── Decoración: da vida a las salas sin tapar camas, puertas ni pasos ───────
+
+function dress(g: THREE.Group, map: ParsedMap, layout: Layout): void {
+  for (const b of layout.beds) {
+    const room = map.rooms.find((r) => r.id === b.roomId)!;
+    const backWall = b.y === 1;
+    if (backWall) headwall(g, b.x + 0.5);
+    if (room.kind !== 'single') {
+      // Biombo entre las camas de la sala abierta.
+      curtain(g, b.x + 3.5, b.headDown ? b.y + 0.35 : b.y + 0.2, b.headDown ? G.grn : G.sky);
+      continue;
+    }
+    if (backWall) windowPane(g, room.rect.x + 1.95);
+    chair(g, room.rect.x + 2.55, room.rect.y + 2.5, G.blu, -Math.PI / 2);
+    plant(g, room.rect.x + 0.35, room.rect.y + 2.6, b.x % 3);
+  }
+  const bay = map.rooms.find((r) => r.kind === 'bay');
+  if (bay) {
+    const { x, y, w, h } = bay.rect;
+    const end = x + w;
+    for (const wx of [x + 2.5, x + 6.5, x + 9.5]) windowPane(g, wx);
+    for (let i = 0; i < 3; i++) chair(g, end - 5.6 + i * 0.72, y + 0.2, i === 1 ? G.ora : G.blu, 0);
+    trolley(g, end - 0.55, y + h - 0.6, G.red);
+    trolley(g, end - 1.7, y + h - 0.45, G.sky);
+    dripStand(g, end - 2.9, y + h - 0.4);
+    dripStand(g, end - 3.4, y + h - 0.35);
+    plant(g, end - 0.35, y + 0.15, 1);
+  }
+  const corridor = map.rooms.find((r) => r.kind === 'corridor');
+  if (corridor) {
+    const { x, y, w, h } = corridor.rect;
+    const end = x + w;
+    // Líneas guía del suelo, del ascensor al control.
+    for (const [dz, c] of [
+      [0, G.blu],
+      [0.14, G.ora],
+    ] as const)
+      block(g, w - 11, 0.012, 0.07, c, end - 0.5 - (w - 11) / 2, 0.005, y + h - 0.55 + dz, 0, {
+        shadow: false,
+      });
+    for (let i = 0; i < 4; i++) chair(g, x + 21.4 + i * 0.72, y - 0.08, i % 2 ? G.ora : G.blu, 0);
+    plant(g, x + 20.6, y - 0.08, 0);
+    plant(g, x + 24.6, y - 0.08, 2);
+    cooler(g, x + 27.5, y - 0.05);
+    stretcher(g, x + 24.5, y + h + 0.06);
+  }
+  const store = map.rooms.find((r) => r.kind === 'support');
+  if (store) {
+    const { x, y, h, w } = store.rect;
+    const bottom = y + h;
+    boxes(g, x + 4.4, y + 0.1);
+    boxes(g, x + 5.6, y + 0.05);
+    for (let i = 0; i < 3; i++) cylinder(g, x + 7.3 + i * 0.32, y - 0.02, i === 1 ? G.grn : G.sky);
+    trolley(g, x + 12.6, y + 0.15, G.yel);
+    trolley(g, x + 0.5, bottom - 0.35, G.sky);
+    boxes(g, x + 1.8, bottom - 0.2);
+    desk(g, x + w - 3.4, bottom - 0.25);
+    chair(g, x + w - 3.4, bottom - 0.95, G.ora, 0);
+    plant(g, x + w - 0.3, bottom - 0.2, 2);
+  }
+}
+
+/** Panel técnico sobre el cabecero (tomas y luz), en el muro del fondo. */
+export function headwall(g: THREE.Group, cx: number): void {
+  const z = 0.5 + WALL_T / 2 + 0.02;
+  block(g, 0.82, 0.17, 0.05, G.wh, cx, 0.46, z, 0.02);
+  block(g, 0.5, 0.035, 0.07, G.yel, cx, 0.55, z + 0.01, 0.012);
+  for (const [dx, c] of [
+    [-0.28, G.grn],
+    [-0.17, G.blu],
+    [0.28, G.ora],
+  ] as const)
+    block(g, 0.06, 0.06, 0.03, c, cx + dx, 0.45, z + 0.03, 0.012, { shadow: false });
+}
+
+export function windowPane(g: THREE.Group, cx: number): void {
+  const z = 0.5 + WALL_T / 2 + 0.01;
+  block(g, 0.84, 0.36, 0.05, G.wh, cx, 0.38, z, 0.025);
+  for (const s of [-1, 1])
+    block(g, 0.34, 0.26, 0.03, ['#e4f3ff', '#9cc6f2'], cx + s * 0.19, 0.38, z + 0.02, 0.012, {
+      shadow: false,
+    });
+  block(g, 0.9, 0.04, 0.12, G.lav, cx, 0.2, z + 0.03, 0.015);
+}
+
+export function plant(g: THREE.Group, cx: number, cz: number, variant: number): void {
+  const pot = ([G.ora, G.wh, G.blu] as const)[variant % 3]!;
+  block(g, 0.2, 0.16, 0.2, pot, cx, 0.08, cz, 0.04);
+  block(g, 0.15, 0.02, 0.15, G.brn, cx, 0.165, cz, 0.005, { shadow: false });
+  for (const [dx, dy, dz, s, r] of [
+    [0, 0.34, 0, 0.17, 0.3],
+    [-0.09, 0.26, 0.05, 0.13, 0.8],
+    [0.1, 0.27, 0.02, 0.14, -0.4],
+    [0.02, 0.25, -0.08, 0.13, 0.5],
+  ] as const)
+    block(g, s, s * 1.15, s, G.grn, cx + dx, dy, cz + dz, 0.045, { ry: r, rz: r * 0.35 });
+}
+
+function chair(g: THREE.Group, cx: number, cz: number, c: Grad, ry: number): void {
+  const s = new THREE.Group();
+  s.position.set(cx, 0, cz);
+  s.rotation.y = ry;
+  g.add(s);
+  for (const [x, z] of [
+    [-0.15, -0.12],
+    [0.15, -0.12],
+    [-0.15, 0.14],
+    [0.15, 0.14],
+  ] as const)
+    block(s, 0.035, 0.17, 0.035, G.steel, x, 0.085, z, 0.01);
+  block(s, 0.42, 0.08, 0.38, c, 0, 0.21, 0.01, 0.035);
+  block(s, 0.42, 0.3, 0.08, c, 0, 0.37, -0.17, 0.035);
+}
+
+function trolley(g: THREE.Group, cx: number, cz: number, c: Grad): void {
+  block(g, 0.46, 0.38, 0.32, c, cx, 0.26, cz, 0.045);
+  for (const y of [0.17, 0.28]) {
+    block(g, 0.4, 0.016, 0.01, G.wh, cx, y + 0.045, cz + 0.162, 0.003, { shadow: false });
+    block(g, 0.1, 0.022, 0.02, G.wh, cx, y, cz + 0.165, 0.006, { shadow: false });
+  }
+  block(g, 0.5, 0.04, 0.36, G.wh, cx, 0.46, cz, 0.018);
+  block(g, 0.14, 0.09, 0.14, G.peri, cx - 0.12, 0.52, cz, 0.025);
+  block(g, 0.07, 0.13, 0.07, G.ora, cx + 0.13, 0.54, cz, 0.025);
+  for (const x of [-0.17, 0.17])
+    for (const z of [-0.1, 0.1]) block(g, 0.06, 0.06, 0.05, G.ink, cx + x, 0.03, cz + z, 0.02);
+}
+
+export function dripStand(g: THREE.Group, cx: number, cz: number): void {
+  block(g, 0.2, 0.03, 0.2, G.steel, cx, 0.02, cz, 0.012);
+  block(g, 0.026, 0.72, 0.026, G.steel, cx, 0.38, cz, 0.008);
+  block(g, 0.2, 0.024, 0.024, G.steel, cx, 0.74, cz, 0.008);
+  block(g, 0.085, 0.14, 0.04, G.sky, cx - 0.075, 0.64, cz, 0.02);
+}
+
+function curtain(g: THREE.Group, cx: number, cz: number, c: Grad): void {
+  block(g, 0.04, 0.03, 0.9, G.steel, cx, 0.6, cz + 0.1, 0.01);
+  for (const z of [-0.33, 0.53]) block(g, 0.035, 0.6, 0.035, G.steel, cx, 0.3, cz + z, 0.01);
+  for (let i = 0; i < 6; i++)
+    block(g, i % 2 ? 0.05 : 0.075, 0.47, 0.14, c, cx, 0.35, cz - 0.24 + i * 0.137, 0.03);
+}
+
+function cooler(g: THREE.Group, cx: number, cz: number): void {
+  block(g, 0.26, 0.38, 0.26, G.wh, cx, 0.19, cz, 0.035);
+  block(g, 0.14, 0.07, 0.02, G.slate, cx, 0.27, cz + 0.13, 0.01, { shadow: false });
+  block(g, 0.19, 0.24, 0.19, G.sky, cx, 0.5, cz, 0.06);
+}
+
+function stretcher(g: THREE.Group, cx: number, cz: number): void {
+  for (const x of [-0.42, 0.42])
+    for (const z of [-0.13, 0.13]) {
+      block(g, 0.035, 0.22, 0.035, G.steel, cx + x, 0.15, cz + z, 0.01);
+      block(g, 0.06, 0.05, 0.06, G.ink, cx + x, 0.025, cz + z, 0.02);
+    }
+  block(g, 1.06, 0.05, 0.38, G.steel, cx, 0.27, cz, 0.018);
+  block(g, 1.02, 0.08, 0.35, G.blu, cx, 0.33, cz, 0.035);
+  block(g, 0.2, 0.06, 0.28, G.wh, cx - 0.38, 0.39, cz, 0.028);
+}
+
+function boxes(g: THREE.Group, cx: number, cz: number): void {
+  const card: Grad = ['#e9bd8f', '#c48e62'];
+  for (const [dx, dy, dz, s, r] of [
+    [-0.2, 0.17, 0, 0.34, 0],
+    [0.2, 0.15, 0.03, 0.3, 0.2],
+    [-0.12, 0.46, 0, 0.26, -0.15],
+  ] as const) {
+    block(g, s, s, s, card, cx + dx, dy, cz + dz, 0.02, { ry: r });
+    block(g, s * 0.22, 0.012, s + 0.006, G.wh, cx + dx, dy + s / 2, cz + dz, 0.002, { ry: r, shadow: false });
+  }
+}
+
+function cylinder(g: THREE.Group, cx: number, cz: number, c: Grad): void {
+  block(g, 0.2, 0.52, 0.2, c, cx, 0.26, cz, 0.08);
+  block(g, 0.08, 0.1, 0.08, G.steel, cx, 0.56, cz, 0.02);
+  block(g, 0.205, 0.05, 0.205, G.wh, cx, 0.4, cz, 0.02, { shadow: false });
+}
+
+function desk(g: THREE.Group, cx: number, cz: number): void {
+  for (const x of [-0.5, 0.5]) block(g, 0.08, 0.34, 0.4, G.lavD, cx + x, 0.17, cz, 0.02);
+  block(g, 1.2, 0.06, 0.5, G.wh, cx, 0.36, cz, 0.025);
+  block(g, 0.07, 0.1, 0.07, G.ink, cx, 0.43, cz + 0.08, 0.02);
+  block(g, 0.4, 0.26, 0.05, G.slate, cx, 0.58, cz + 0.08, 0.03);
+  block(g, 0.22, 0.05, 0.16, G.ora, cx - 0.38, 0.41, cz, 0.018);
 }
 
 function door(g: THREE.Group, map: ParsedMap, x: number, y: number): void {
@@ -315,7 +502,7 @@ export interface BedModel {
   sign: THREE.Group | null;
 }
 
-export function buildBed(b: BedLayout, map: ParsedMap, screen: MonitorScreen): BedModel {
+export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: MonitorScreen): BedModel {
   const root = new THREE.Group();
   root.position.set(b.x + 0.5, 0, b.y + 0.5);
   root.userData.bedId = b.id;
@@ -376,9 +563,6 @@ export function buildBed(b: BedLayout, map: ParsedMap, screen: MonitorScreen): B
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.155), screen.material);
   scr.position.set(0, 0.62, 0.042);
   monitor.add(scr);
-  monitor.lookAt(root.position.x + 2.5, 0, root.position.z + 4);
-  monitor.rotation.x = 0;
-  monitor.rotation.z = 0;
 
   const vent = new THREE.Group();
   vent.position.set(sideX * 0.95, 0, (b.headDown ? -1 : 1) * (sideZ + (free ? 0.3 : 0)) + (free ? 0 : 0.28));
@@ -435,90 +619,41 @@ export function buildBed(b: BedLayout, map: ParsedMap, screen: MonitorScreen): B
 
 // ── Iconos (billboards) ─────────────────────────────────────────────────────
 
-export type IconKind = 'unknown' | 'negative' | 'colonized' | 'infected' | 'pending' | 'missed' | 'closed';
+export type IconKind = Extract<
+  StatusKind,
+  'unknown' | 'negative' | 'colonized' | 'infected' | 'pending' | 'missed' | 'closed'
+>;
 
-const ICON_BG: Record<IconKind, string> = {
-  unknown: '#868ba1',
-  negative: '#3da679',
-  colonized: '#ff7e44',
-  infected: '#cf534f',
-  pending: '#6794d9',
-  missed: '#cf534f',
-  closed: '#cf534f',
-};
-
-/** Dibuja un icono redondo con símbolo blanco. El símbolo, no solo el color, distingue el estado. */
+/** Chapa redonda con borde blanco. El símbolo, no solo el color, distingue el estado. */
 function drawIcon(kind: IconKind): HTMLCanvasElement {
+  const glyph = STATUS_GLYPHS[kind];
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  c.width = c.height = 160;
   const g = c.getContext('2d')!;
-  g.fillStyle = 'rgba(30,28,44,0.35)';
+  const disc = (y: number, r: number, color: string) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(80, y, r, 0, Math.PI * 2);
+    g.fill();
+  };
+  disc(88, 70, 'rgba(38,35,58,0.45)');
+  disc(82, 70, '#c9c5e0');
+  disc(76, 70, '#ffffff');
+  disc(76, 59, glyph.color);
+  g.save();
   g.beginPath();
-  g.arc(64, 70, 54, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = ICON_BG[kind];
-  g.beginPath();
-  g.arc(64, 62, 54, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = 'rgba(255,255,255,0.22)';
-  g.beginPath();
-  g.arc(64, 62, 54, Math.PI * 1.05, Math.PI * 1.95);
-  g.fill();
-  g.strokeStyle = '#ffffff';
-  g.fillStyle = '#ffffff';
-  g.lineWidth = 13;
+  g.arc(80, 76, 59, 0, Math.PI * 2);
+  g.clip();
+  g.fillStyle = 'rgba(255,255,255,0.16)';
+  g.fillRect(0, 0, 160, 66);
+  g.restore();
+  g.translate(80 - 12 * 4.5, 76 - 12 * 4.5);
+  g.scale(4.5, 4.5);
+  g.strokeStyle = glyph.ink ?? '#ffffff';
+  g.lineWidth = glyph.width;
   g.lineCap = 'round';
   g.lineJoin = 'round';
-  g.beginPath();
-  if (kind === 'unknown') {
-    g.arc(64, 48, 18, Math.PI * 1.1, Math.PI * 2.35);
-    g.lineTo(64, 76);
-    g.stroke();
-    g.beginPath();
-    g.arc(64, 96, 7, 0, Math.PI * 2);
-    g.fill();
-  } else if (kind === 'negative') {
-    g.moveTo(38, 64);
-    g.lineTo(56, 82);
-    g.lineTo(90, 44);
-    g.stroke();
-  } else if (kind === 'colonized') {
-    for (const [x, y] of [
-      [48, 50],
-      [80, 54],
-      [60, 80],
-    ] as const) {
-      g.beginPath();
-      g.arc(x, y, 11, 0, Math.PI * 2);
-      g.fill();
-    }
-  } else if (kind === 'infected') {
-    g.moveTo(64, 34);
-    g.lineTo(64, 70);
-    g.stroke();
-    g.beginPath();
-    g.arc(64, 92, 8, 0, Math.PI * 2);
-    g.fill();
-  } else if (kind === 'pending') {
-    // Tubo de muestra.
-    g.lineWidth = 10;
-    g.moveTo(52, 34);
-    g.lineTo(52, 84);
-    g.arc(64, 84, 12, Math.PI, 0, true);
-    g.lineTo(76, 34);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(46, 34);
-    g.lineTo(82, 34);
-    g.stroke();
-    g.fillRect(56, 66, 16, 20);
-  } else {
-    g.moveTo(42, 40);
-    g.lineTo(86, 84);
-    g.moveTo(86, 40);
-    g.lineTo(42, 84);
-    g.stroke();
-  }
+  g.stroke(new Path2D(glyph.d));
   return c;
 }
 
@@ -542,7 +677,28 @@ export function iconSprite(kind: IconKind, size = 0.36): THREE.Sprite {
   return s;
 }
 
-// ── Capas en el suelo: halo de estado, mapa de calor y selección ────────────
+// ── Capas en el suelo: número de la cama, halo de estado, mapa de calor y selección ──
+
+/** Número de la cama pintado en el suelo: el mismo que usan la ficha y los avisos (B01 → 1). */
+export function floorLetter(text: string): THREE.Mesh {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.font = text.length > 1 ? '900 84px system-ui, sans-serif' : '900 104px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff';
+  g.fillText(text, 64, 70);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.95),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.85, depthWrite: false }),
+  );
+  m.geometry.rotateX(-Math.PI / 2);
+  return m;
+}
 
 /** Rayado diagonal: «sin cribar» se distingue por el patrón, no solo por el color. */
 function hatchTexture(): THREE.CanvasTexture {

@@ -7,7 +7,7 @@ const CELL = 22;
 const LEFT = 34;
 const TOP = 4;
 
-/** Adquisiciones detectadas por cama (filas) y semana (columnas). Un solo tono: más oscuro = 0. */
+/** Adquisiciones detectadas por cama (filas) y semana (columnas). Un solo tono: más claro = 0. */
 export function HeatMap({ grid }: { grid: HeatGrid }) {
   const { tip, bind } = useTip();
   const W = LEFT + grid.weeks * CELL + 4;
@@ -34,7 +34,7 @@ export function HeatMap({ grid }: { grid: HeatGrid }) {
                       y={y + 1}
                       width={CELL - 2}
                       height={CELL - 2}
-                      rx={2}
+                      rx={4}
                       fill={heatColor(grid.max > 0 ? count / grid.max : 0)}
                     />
                     {count > 0 && (

@@ -7,7 +7,7 @@ import { acquisitionGrid, readSir } from '../charts/data';
 import { FunnelChart } from '../charts/FunnelChart';
 import { HeatMap } from '../charts/HeatMap';
 import { WeeklyChart } from '../charts/WeeklyChart';
-import { ICON } from '../icons';
+import { ICON } from '../glyphs';
 
 const METRICS: readonly SurveillanceMetric[] = ['acquisition', 'infection'];
 /** Indicador elegido: se conserva al cambiar de pestaña. */
@@ -42,7 +42,7 @@ export function SurveillanceTab({ view: v }: { view: SimView }) {
             type="button"
             role="radio"
             aria-checked={m === id}
-            class="btn seg"
+            class="seg"
             onClick={() => (metric.value = id)}
           >
             {t(`ui.alerts.metric.${id}`)}

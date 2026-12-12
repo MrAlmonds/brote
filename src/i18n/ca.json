@@ -23,15 +23,17 @@
       "canvasLabel": "Plànol de l'hospital"
     },
     "clock": {
-      "day": "Dia {day} · {hour}:00",
       "pause": "Pausa",
       "resume": "Reprèn",
       "speed": "Velocitat ×{speed}",
-      "ended": "Partida acabada"
+      "ended": "Acabada",
+      "label": "Rellotge",
+      "dayOnly": "Dia {day} de {total}",
+      "hour": "{hour}:00 · setmana {week}",
+      "speeds": "Velocitat del joc"
     },
     "map": {
       "heat": "Mapa de calor",
-      "hint": "Arrossega per moure’t · roda o pessic: zoom · toca un llit · Espai: pausa · 1, 2, 3: velocitat · C: mapa de calor",
       "legend": {
         "title": "Estat conegut",
         "unknown": "Sense cribratge",
@@ -41,7 +43,10 @@
         "pending": "Resultat pendent",
         "cart": "Precaucions de contacte"
       },
-      "heatShort": "Calor"
+      "controls": "Controls del plànol",
+      "zoomIn": "Apropa",
+      "zoomOut": "Allunya",
+      "center": "Centra la planta"
     },
     "bed": {
       "title": "Llit {id}",
@@ -72,6 +77,11 @@
       }
     },
     "meters": {
+      "short": {
+        "trust": "Confiança",
+        "morale": "Moral",
+        "reputation": "Reputació"
+      },
       "budget": "Pressupost",
       "hours": "Hores PCI",
       "beds": "Llits operatius",
@@ -84,15 +94,18 @@
       "meterValue": "{label}: {value} de 100",
       "budgetHint": "Arriben {monthly} € cada 28 dies. Gastar resta confiança de direcció.",
       "hoursHint": "Hores de l’equip de PCI que queden aquesta setmana (es renoven cada dilluns).",
-      "low": "Baix!",
-      "bedsShort": "Llits"
+      "low": "Baix!"
     },
     "tabs": {
       "label": "Panells",
       "surveillance": "Vigilància",
       "actions": "Accions",
       "alerts": "Alertes",
-      "ward": "Planta"
+      "ward": "Planta",
+      "alertCount": {
+        "one": "{count} alerta",
+        "other": "{count} alertes"
+      }
     },
     "panel": {
       "close": "Tanca el panell"
@@ -118,7 +131,6 @@
       "off": "Inactiu",
       "activate": "Activa",
       "deactivate": "Desactiva",
-      "run": "Fes-ho",
       "sections": {
         "screening": "Cribratge",
         "hygiene": "Higiene de mans",
@@ -198,8 +210,20 @@
       "campaignLast": "Última campanya: dia {day}",
       "investigationOpen": "Oberta des del dia {day}",
       "lastCommunication": "Últim avís: dia {day}",
-      "typingCount": "Tipa {count} aïllats",
-      "typingNone": "No hi ha aïllats sense tipar"
+      "typingCount": {
+        "one": "{count} aïllat sense tipar",
+        "other": "{count} aïllats sense tipar"
+      },
+      "queued": "A la cua",
+      "bundleLabel": "Paquet de mesures: {device}",
+      "verb": {
+        "screen": "Cribra",
+        "launch": "Llança",
+        "open": "Obre",
+        "type": "Tipa",
+        "management": "Informa",
+        "publicHealth": "Notifica"
+      }
     },
     "patient": {
       "severity": {
@@ -225,13 +249,12 @@
         "positive": "positiu",
         "negative": "negatiu"
       },
-      "actions": "Accions",
+      "actions": "Sobre el pacient",
       "screen": "Cribra aquest pacient",
       "contactOn": "Posa precaucions de contacte",
       "contactOff": "Retira les precaucions de contacte",
       "isolateOn": "Aïlla al box",
       "isolateOff": "Treu l’aïllament",
-      "isolateHint": "Només en box individual.",
       "moveTo": "Trasllada a",
       "moveBed": "Llit {id} ({room})",
       "move": "Trasllada",
@@ -245,11 +268,13 @@
       "room": {
         "single": "box",
         "bay": "sala oberta"
-      }
+      },
+      "roomActions": "Llit i habitació",
+      "chooseBed": "Tria un llit"
     },
     "alerts": {
       "empty": "Cap alerta de moment.",
-      "rule": "Regla: {method} sobre {metric}.",
+      "rule": "Regla activa: {method} · {metric}",
       "item": "Setmana {week}: senyal en {metric}",
       "detail": "Observats {observed} · esperats {expected}",
       "metric": {
@@ -276,7 +301,8 @@
           "cusum": "Acumula l'excés setmana a setmana i alerta en superar h. Detecta abans els augments petits i sostinguts; amb h baix dona més falses alarmes."
         },
         "reset": "Canviar la regla reinicia el CUSUM."
-      }
+      },
+      "emptyHint": "Quan una setmana superi la regla d’aquí sota, la veuràs aquí."
     },
     "surveillance": {
       "knownPositives": "Positius coneguts ingressats: {count}",
@@ -351,7 +377,7 @@
       }
     },
     "ward": {
-      "empty": "Encara no ha passat res.",
+      "empty": "Encara no ha passat res. Aquí veuràs ingressos, altes i resultats.",
       "time": "D{day} {hour}:00",
       "admission": "Ingrés al llit {bed}",
       "discharge": "Alta del llit {bed}",
@@ -460,10 +486,11 @@
       "scenarioBody": "Dotze setmanes al capdavant de la prevenció i el control d'infeccions d'una UCI de 12 llits. Un trasllat pot portar una KPC. El que no cribris, no ho veuràs.",
       "seed": "Llavor (opcional)",
       "seedHint": "Amb la mateixa llavor, tota la classe juga la mateixa partida.",
-      "tutorial": "Amb tutorial guiat (dies 1–3)",
+      "tutorial": "Amb tutorial guiat (dies 1 a 3)",
       "play": "Començar",
-      "synthetic": "Totes les dades, pacients i hospitals són sintètics. Els paràmetres marcats com a REF_TODO estan pendents de verificar.",
-      "invalidSeed": "La llavor ha de ser un nombre enter entre 0 i 4.294.967.295."
+      "synthetic": "Totes les dades, pacients i hospitals són sintètics. Alguns paràmetres són orientatius i estan pendents de verificar.",
+      "invalidSeed": "La llavor ha de ser un nombre enter entre 0 i 4.294.967.295.",
+      "cast": "Personatges"
     },
     "debrief": {
       "title": "Informe final",
@@ -490,7 +517,7 @@
         "attributableDeaths": "Morts atribuïbles: {value}",
         "cost": "Despesa: {value} €",
         "lostBedDays": "Dies-llit perduts: {value}",
-        "trust": "Confiança de la Direcció final: {value}",
+        "trust": "Confiança de direcció final: {value}",
         "morale": "Moral final: {value}"
       },
       "points": "{points} pts",
@@ -508,8 +535,15 @@
         "deaths": "Morts atribuïbles",
         "spent": "Despesa (€)"
       },
-      "avoided": "Respecte a no fer res vas evitar {count} adquisicions.",
-      "worse": "Hi va haver {count} adquisicions més que sense intervenció (mateixos pacients, mateix atzar).",
+      "avoided": {
+        "one": "Respecte a no fer res vas evitar {count} adquisició.",
+        "other": "Respecte a no fer res vas evitar {count} adquisicions."
+      },
+      "same": "Hi va haver les mateixes adquisicions que sense intervenció.",
+      "worse": {
+        "one": "Hi va haver {count} adquisició més que sense intervenció (mateixos pacients, mateix atzar).",
+        "other": "Hi va haver {count} adquisicions més que sense intervenció (mateixos pacients, mateix atzar)."
+      },
       "realityTitle": "Realitat davant de vigilància",
       "realityChart": "Portadors a la unitat cada dia",
       "series": {
@@ -525,7 +559,7 @@
       "axisDay": "Dia",
       "axisPatients": "pacients",
       "axisCases": "casos",
-      "detection": "Hi va haver {real} portadors reals: en vas detectar {detected} i {never} no es van detectar mai.",
+      "detection": "Portadors reals: {real}. En vas detectar {detected}; sense detectar en van quedar {never}.",
       "decisionsTitle": "Les teves decisions",
       "decision": "Dia {day}, {hour} h: {action}",
       "rejected": "rebutjada: {reason}",
@@ -539,7 +573,7 @@
       "auto": "(per defecte, sense resposta)",
       "alertsTitle": "Les teves alertes, revisades amb la veritat",
       "noAlerts": "No va saltar cap alerta.",
-      "alertLine": "Alerta de la setmana {week} ({metric}): {real} dels seus {cases} casos eren adquisicions reals a la unitat.",
+      "alertLine": "Alerta de la setmana {week} ({metric}): casos que eren adquisicions reals a la unitat, {real} de {cases}.",
       "verdict": {
         "truePositive": "Veritable positiu",
         "falsePositive": "Fals positiu"
@@ -553,14 +587,19 @@
       "lesson": {
         "falsePositive": "L'alerta de la setmana {week} era un fals positiu. {zone} Amb pocs casos, una sola setmana alta pot ser atzar: mira l'IC i la tendència abans d'actuar.",
         "truePositive": "L'alerta de la setmana {week} va detectar transmissió real. {zone}",
-        "hidden": "{never} portadors no es van detectar mai: la vigilància només veu el que es cultiva o es cribra. Una taxa baixa sense cribratge pot ser només ceguesa.",
-        "silent": "Hi va haver {real} adquisicions reals i cap alerta. Una regla poc sensible o poc cribratge endarrereixen el senyal.",
+        "hidden": {
+          "one": "{count} portador no es va detectar mai: la vigilància només veu el que es cultiva o es cribra. Una taxa baixa sense cribratge pot ser només ceguesa.",
+          "other": "{count} portadors no es van detectar mai: la vigilància només veu el que es cultiva o es cribra. Una taxa baixa sense cribratge pot ser només ceguesa."
+        },
+        "silent": {
+          "one": "Hi va haver {count} adquisició real i cap alerta. Una regla poc sensible o poc cribratge endarrereixen el senyal.",
+          "other": "Hi va haver {count} adquisicions reals i cap alerta. Una regla poc sensible o poc cribratge endarrereixen el senyal."
+        },
         "smallNumbers": "Amb uns {pd} pacients-dia a la setmana, un sol cas mou la taxa més de {step} per 1.000 pacients-dia. Per això els IC són tan amples."
       },
       "evidenceTitle": "Per què funciona cada mesura",
-      "evidenceNote": "Resum orientatiu. Les referències estan pendents de verificar (REF_TODO).",
+      "evidenceNote": "Resum orientatiu: les referències bibliogràfiques estan pendents de verificar.",
       "used": "La vas fer servir",
-      "refTodo": "Referència: REF_TODO (pendent de verificar)",
       "card": {
         "handHygiene": {
           "title": "Higiene de mans",
@@ -596,7 +635,7 @@
         },
         "admissions": {
           "title": "Tancar ingressos",
-          "body": "Tancar la unitat talla l'arribada de pacients susceptibles i de nous portadors. És molt eficaç i molt car: la Direcció ho nota cada dia."
+          "body": "Tancar la unitat talla l'arribada de pacients susceptibles i de nous portadors. És molt eficaç i molt car: direcció ho nota cada dia."
         },
         "investigation": {
           "title": "Investigació del brot i tipatge",
@@ -608,7 +647,7 @@
         },
         "communication": {
           "title": "Comunicar a temps",
-          "body": "Informar la Direcció i Salut Pública quan hi ha un senyal sòlid protegeix la confiança i la reputació. Fer-ho massa aviat o massa tard té costos."
+          "body": "Informar direcció i salut pública quan hi ha un senyal sòlid protegeix la confiança i la reputació. Fer-ho massa aviat o massa tard té costos."
         }
       },
       "exportTitle": "Exportar per a classe",
@@ -621,19 +660,46 @@
     },
     "tutorial": {
       "next": "Entesos",
-      "skip": "Saltar el tutorial",
+      "skip": "Saltar",
       "progress": "Pas {step} de {total}",
       "steps": {
         "welcome": "Hola! Soc la Remedios Gel. Portaràs la prevenció i el control d'infeccions d'aquesta UCI durant dotze setmanes. T'acompanyo els primers dies.",
         "map": "Aquest és el plànol. El personal va de llit en llit: cada contacte pot portar bacteris a les mans. Toca un llit per veure la fitxa del pacient.",
-        "unknown": "Els llits grisos ratllats són pacients sense cribrar: no saps si són portadors. El joc mai no t'ensenya el que no has detectat.",
+        "unknown": "Els llits amb un «?» gris són pacients sense cribrar: no saps si són portadors. El joc mai no t'ensenya el que no has detectat.",
         "resources": "Tens un pressupost mensual i unes hores de PCI setmanals. Cada acció costa euros, hores o totes dues coses.",
-        "meters": "Vigila aquests tres indicadors. Si la confiança de la Direcció o la reputació arriben a zero, et cessen.",
+        "meters": "Vigila aquests tres indicadors. Si la confiança de direcció o la reputació arriben a zero, et cessen.",
         "actions": "Aquí tens les teves palanques. Prova d'activar el cribratge a l'ingrés: cada ordre s'aplica a l'hora següent.",
         "clock": "Pots pausar amb la barra espaiadora i canviar la velocitat amb 1, 2 i 3. Els avisos importants pausen el joc sols.",
         "lab": "Ja és el dia 2. Els resultats de laboratori triguen entre 48 i 72 hores. Mira la pestanya de vigilància: taxes, SIR i funnel plot.",
         "alerts": "A Alertes pots triar la regla: llindar sobre la basal o CUSUM. Una alerta pot ser falsa: comprova-la abans d'actuar.",
         "done": "És el dia 3: a partir d'ara, continues tu. Al final veuràs què va passar de veritat, inclosos els portadors que no vas detectar. Sort!"
+      }
+    },
+    "pause": {
+      "open": "Menú i controls",
+      "title": "Partida en pausa",
+      "controls": "Controls",
+      "resume": "Continua jugant",
+      "exit": "Surt al menú",
+      "exitHint": "La partida no es desa: si surts, es perd.",
+      "space": "Espai",
+      "control": {
+        "move": "Moure el plànol",
+        "zoom": "Zoom",
+        "center": "Centrar",
+        "bed": "Veure un pacient",
+        "pause": "Pausar",
+        "speed": "Velocitat",
+        "heat": "Mapa de calor"
+      },
+      "gesture": {
+        "move": "Arrossega",
+        "zoom": "Roda o pessic",
+        "center": "Botó del plànol",
+        "bed": "Toca el llit",
+        "pause": "Botó del rellotge",
+        "speed": "×1, ×2 i ×4",
+        "heat": "Botó del plànol"
       }
     }
   },

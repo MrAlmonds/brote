@@ -1,10 +1,14 @@
 import { t } from '../app/i18n';
-import { screen, view } from '../app/store';
+import { pauseMenu, screen, view } from '../app/store';
 import { Debrief } from './Debrief';
 import { EndScreen } from './EndScreen';
 import { EventDialog } from './EventDialog';
+import { Legend } from './Legend';
+import { MapControls } from './MapControls';
 import { Menu } from './Menu';
+import { PauseMenu } from './PauseMenu';
 import { SidePanel } from './SidePanel';
+import { Toasts } from './Toasts';
 import { TopBar } from './TopBar';
 import { Tutorial } from './Tutorial';
 
@@ -18,11 +22,21 @@ export function App() {
   return (
     <div class="overlay">
       <TopBar />
-      <div class="main">
+      <main class="main" aria-label={t('ui.game.canvasLabel')}>
+        <div class="map-layer">
+          <Toasts view={v} />
+          <MapControls />
+          <Legend compact />
+        </div>
         <SidePanel view={v} />
-        <p class="hint">{t('ui.map.hint')}</p>
-        {v.ending ? <EndScreen ending={v.ending} /> : dialog && <EventDialog dialog={dialog} />}
-      </div>
+      </main>
+      {pauseMenu.value ? (
+        <PauseMenu />
+      ) : v.ending ? (
+        <EndScreen ending={v.ending} />
+      ) : (
+        dialog && <EventDialog dialog={dialog} />
+      )}
       <Tutorial />
     </div>
   );

@@ -23,15 +23,17 @@
       "canvasLabel": "Plano del hospital"
     },
     "clock": {
-      "day": "Día {day} · {hour}:00",
       "pause": "Pausar",
       "resume": "Reanudar",
       "speed": "Velocidad ×{speed}",
-      "ended": "Partida terminada"
+      "ended": "Terminada",
+      "label": "Reloj",
+      "dayOnly": "Día {day} de {total}",
+      "hour": "{hour}:00 · semana {week}",
+      "speeds": "Velocidad del juego"
     },
     "map": {
       "heat": "Mapa de calor",
-      "hint": "Arrastra para moverte · rueda o pellizco: zoom · toca una cama · Espacio: pausa · 1, 2, 3: velocidad · C: mapa de calor",
       "legend": {
         "title": "Estado conocido",
         "unknown": "Sin cribar",
@@ -41,7 +43,10 @@
         "pending": "Resultado pendiente",
         "cart": "Precauciones de contacto"
       },
-      "heatShort": "Calor"
+      "controls": "Controles del plano",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "center": "Centrar la planta"
     },
     "bed": {
       "title": "Cama {id}",
@@ -72,6 +77,11 @@
       }
     },
     "meters": {
+      "short": {
+        "trust": "Confianza",
+        "morale": "Moral",
+        "reputation": "Reputación"
+      },
       "budget": "Presupuesto",
       "hours": "Horas PCI",
       "beds": "Camas operativas",
@@ -84,15 +94,18 @@
       "meterValue": "{label}: {value} de 100",
       "budgetHint": "Llegan {monthly} € cada 28 días. Gastar resta confianza de dirección.",
       "hoursHint": "Horas del equipo de PCI que quedan esta semana (se renuevan cada lunes).",
-      "low": "¡Bajo!",
-      "bedsShort": "Camas"
+      "low": "¡Bajo!"
     },
     "tabs": {
       "label": "Paneles",
       "surveillance": "Vigilancia",
       "actions": "Acciones",
       "alerts": "Alertas",
-      "ward": "Planta"
+      "ward": "Planta",
+      "alertCount": {
+        "one": "{count} alerta",
+        "other": "{count} alertas"
+      }
     },
     "panel": {
       "close": "Cerrar panel"
@@ -118,7 +131,6 @@
       "off": "Inactivo",
       "activate": "Activar",
       "deactivate": "Desactivar",
-      "run": "Hacer",
       "sections": {
         "screening": "Cribado",
         "hygiene": "Higiene de manos",
@@ -198,8 +210,20 @@
       "campaignLast": "Última campaña: día {day}",
       "investigationOpen": "Abierta desde el día {day}",
       "lastCommunication": "Último aviso: día {day}",
-      "typingCount": "Tipar {count} aislados",
-      "typingNone": "No hay aislados sin tipar"
+      "typingCount": {
+        "one": "{count} aislado sin tipar",
+        "other": "{count} aislados sin tipar"
+      },
+      "queued": "En cola",
+      "bundleLabel": "Paquete de medidas: {device}",
+      "verb": {
+        "screen": "Cribar",
+        "launch": "Lanzar",
+        "open": "Abrir",
+        "type": "Tipar",
+        "management": "Informar",
+        "publicHealth": "Notificar"
+      }
     },
     "patient": {
       "severity": {
@@ -225,13 +249,12 @@
         "positive": "positivo",
         "negative": "negativo"
       },
-      "actions": "Acciones",
+      "actions": "Sobre el paciente",
       "screen": "Cribar a este paciente",
       "contactOn": "Poner precauciones de contacto",
       "contactOff": "Retirar precauciones de contacto",
       "isolateOn": "Aislar en el box",
       "isolateOff": "Quitar el aislamiento",
-      "isolateHint": "Solo en box individual.",
       "moveTo": "Trasladar a",
       "moveBed": "Cama {id} ({room})",
       "move": "Trasladar",
@@ -245,11 +268,13 @@
       "room": {
         "single": "box",
         "bay": "sala abierta"
-      }
+      },
+      "roomActions": "Cama y habitación",
+      "chooseBed": "Elige una cama"
     },
     "alerts": {
       "empty": "Sin alertas por ahora.",
-      "rule": "Regla: {method} sobre {metric}.",
+      "rule": "Regla activa: {method} · {metric}",
       "item": "Semana {week}: señal en {metric}",
       "detail": "Observados {observed} · esperados {expected}",
       "metric": {
@@ -276,7 +301,8 @@
           "cusum": "Acumula el exceso semana a semana y alerta al superar h. Detecta antes los aumentos pequeños y sostenidos; con h bajo da más falsas alarmas."
         },
         "reset": "Cambiar la regla reinicia el CUSUM."
-      }
+      },
+      "emptyHint": "Cuando una semana supere la regla de aquí abajo, la verás aquí."
     },
     "surveillance": {
       "knownPositives": "Positivos conocidos ingresados: {count}",
@@ -351,7 +377,7 @@
       }
     },
     "ward": {
-      "empty": "Todavía no ha pasado nada.",
+      "empty": "Todavía no ha pasado nada. Aquí verás ingresos, altas y resultados.",
       "time": "D{day} {hour}:00",
       "admission": "Ingreso en la cama {bed}",
       "discharge": "Alta de la cama {bed}",
@@ -460,10 +486,11 @@
       "scenarioBody": "Doce semanas al frente de la prevención y el control de infecciones de una UCI de 12 camas. Un traslado puede traer una KPC. Lo que no cribes, no lo verás.",
       "seed": "Semilla (opcional)",
       "seedHint": "Con la misma semilla, toda la clase juega la misma partida.",
-      "tutorial": "Con tutorial guiado (días 1–3)",
+      "tutorial": "Con tutorial guiado (días 1 a 3)",
       "play": "Empezar",
-      "synthetic": "Todos los datos, pacientes y hospitales son sintéticos. Los parámetros marcados como REF_TODO están pendientes de verificar.",
-      "invalidSeed": "La semilla debe ser un número entero entre 0 y 4.294.967.295."
+      "synthetic": "Todos los datos, pacientes y hospitales son sintéticos. Algunos parámetros son orientativos y están pendientes de verificar.",
+      "invalidSeed": "La semilla debe ser un número entero entre 0 y 4.294.967.295.",
+      "cast": "Personajes"
     },
     "debrief": {
       "title": "Informe final",
@@ -490,7 +517,7 @@
         "attributableDeaths": "Muertes atribuibles: {value}",
         "cost": "Gasto: {value} €",
         "lostBedDays": "Días-cama perdidos: {value}",
-        "trust": "Confianza de Dirección final: {value}",
+        "trust": "Confianza de dirección final: {value}",
         "morale": "Moral final: {value}"
       },
       "points": "{points} pts",
@@ -508,8 +535,15 @@
         "deaths": "Muertes atribuibles",
         "spent": "Gasto (€)"
       },
-      "avoided": "Frente a no hacer nada evitaste {count} adquisiciones.",
-      "worse": "Hubo {count} adquisiciones más que sin intervención (mismos pacientes, mismo azar).",
+      "avoided": {
+        "one": "Frente a no hacer nada evitaste {count} adquisición.",
+        "other": "Frente a no hacer nada evitaste {count} adquisiciones."
+      },
+      "same": "Hubo las mismas adquisiciones que sin intervención.",
+      "worse": {
+        "one": "Hubo {count} adquisición más que sin intervención (mismos pacientes, mismo azar).",
+        "other": "Hubo {count} adquisiciones más que sin intervención (mismos pacientes, mismo azar)."
+      },
       "realityTitle": "Realidad frente a vigilancia",
       "realityChart": "Portadores en la unidad cada día",
       "series": {
@@ -525,7 +559,7 @@
       "axisDay": "Día",
       "axisPatients": "pacientes",
       "axisCases": "casos",
-      "detection": "Hubo {real} portadores reales: detectaste {detected} y {never} nunca se detectaron.",
+      "detection": "Portadores reales: {real}. Detectaste {detected}; sin detectar quedaron {never}.",
       "decisionsTitle": "Tus decisiones",
       "decision": "Día {day}, {hour} h: {action}",
       "rejected": "rechazada: {reason}",
@@ -539,7 +573,7 @@
       "auto": "(por defecto, sin respuesta)",
       "alertsTitle": "Tus alertas, revisadas con la verdad",
       "noAlerts": "No saltó ninguna alerta.",
-      "alertLine": "Alerta de la semana {week} ({metric}): {real} de sus {cases} casos eran adquisiciones reales en la unidad.",
+      "alertLine": "Alerta de la semana {week} ({metric}): casos que eran adquisiciones reales en la unidad, {real} de {cases}.",
       "verdict": {
         "truePositive": "Verdadero positivo",
         "falsePositive": "Falso positivo"
@@ -553,14 +587,19 @@
       "lesson": {
         "falsePositive": "La alerta de la semana {week} era un falso positivo. {zone} Con pocos casos, una sola semana alta puede ser azar: mira el IC y la tendencia antes de actuar.",
         "truePositive": "La alerta de la semana {week} detectó transmisión real. {zone}",
-        "hidden": "{never} portadores nunca se detectaron: la vigilancia solo ve lo que se cultiva o se criba. Una tasa baja sin cribado puede ser solo ceguera.",
-        "silent": "Hubo {real} adquisiciones reales y ninguna alerta. Una regla poco sensible o poco cribado retrasan la señal.",
+        "hidden": {
+          "one": "{count} portador nunca se detectó: la vigilancia solo ve lo que se cultiva o se criba. Una tasa baja sin cribado puede ser solo ceguera.",
+          "other": "{count} portadores nunca se detectaron: la vigilancia solo ve lo que se cultiva o se criba. Una tasa baja sin cribado puede ser solo ceguera."
+        },
+        "silent": {
+          "one": "Hubo {count} adquisición real y ninguna alerta. Una regla poco sensible o poco cribado retrasan la señal.",
+          "other": "Hubo {count} adquisiciones reales y ninguna alerta. Una regla poco sensible o poco cribado retrasan la señal."
+        },
         "smallNumbers": "Con unos {pd} pacientes-día a la semana, un solo caso mueve la tasa en más de {step} por 1.000 pacientes-día. Por eso los IC son tan anchos."
       },
       "evidenceTitle": "Por qué funciona cada medida",
-      "evidenceNote": "Resumen orientativo. Las referencias están pendientes de verificar (REF_TODO).",
+      "evidenceNote": "Resumen orientativo: las referencias bibliográficas están pendientes de verificar.",
       "used": "La usaste",
-      "refTodo": "Referencia: REF_TODO (pendiente de verificar)",
       "card": {
         "handHygiene": {
           "title": "Higiene de manos",
@@ -596,7 +635,7 @@
         },
         "admissions": {
           "title": "Cerrar ingresos",
-          "body": "Cerrar la unidad corta la llegada de pacientes susceptibles y de nuevos portadores. Es muy eficaz y muy caro: Dirección lo nota cada día."
+          "body": "Cerrar la unidad corta la llegada de pacientes susceptibles y de nuevos portadores. Es muy eficaz y muy caro: dirección lo nota cada día."
         },
         "investigation": {
           "title": "Investigación del brote y tipado",
@@ -608,7 +647,7 @@
         },
         "communication": {
           "title": "Comunicar a tiempo",
-          "body": "Informar a Dirección y a Salud Pública cuando hay una señal sólida protege la confianza y la reputación. Hacerlo demasiado pronto o demasiado tarde tiene costes."
+          "body": "Informar a dirección y a salud pública cuando hay una señal sólida protege la confianza y la reputación. Hacerlo demasiado pronto o demasiado tarde tiene costes."
         }
       },
       "exportTitle": "Exportar para clase",
@@ -621,19 +660,46 @@
     },
     "tutorial": {
       "next": "Entendido",
-      "skip": "Saltar el tutorial",
+      "skip": "Saltar",
       "progress": "Paso {step} de {total}",
       "steps": {
         "welcome": "¡Hola! Soy Remedios Gel. Vas a llevar la prevención y el control de infecciones de esta UCI durante doce semanas. Te acompaño los primeros días.",
         "map": "Este es el plano. El personal va de cama en cama: cada contacto puede llevar bacterias en las manos. Toca una cama para ver la ficha del paciente.",
-        "unknown": "Las camas grises rayadas son pacientes sin cribar: no sabes si son portadores. El juego nunca te enseña lo que no has detectado.",
+        "unknown": "Las camas con un «?» gris son pacientes sin cribar: no sabes si son portadores. El juego nunca te enseña lo que no has detectado.",
         "resources": "Tienes un presupuesto mensual y unas horas de PCI semanales. Cada acción cuesta euros, horas o ambas cosas.",
-        "meters": "Vigila estos tres medidores. Si la confianza de Dirección o la reputación llegan a cero, te cesan.",
+        "meters": "Vigila estos tres medidores. Si la confianza de dirección o la reputación llegan a cero, te cesan.",
         "actions": "Aquí están tus palancas. Prueba a activar el cribado al ingreso: cada orden se aplica en la hora siguiente.",
         "clock": "Puedes pausar con la barra espaciadora y cambiar la velocidad con 1, 2 y 3. Los avisos importantes pausan el juego solos.",
         "lab": "Ya es el día 2. Los resultados de laboratorio tardan entre 48 y 72 horas. Mira la pestaña de vigilancia: tasas, SIR y funnel plot.",
         "alerts": "En Alertas puedes elegir la regla: umbral sobre la basal o CUSUM. Una alerta puede ser falsa: compruébala antes de actuar.",
         "done": "Es el día 3: a partir de aquí, sigues tú. Al final verás qué pasó de verdad, incluidos los portadores que no detectaste. ¡Suerte!"
+      }
+    },
+    "pause": {
+      "open": "Menú y controles",
+      "title": "Partida en pausa",
+      "controls": "Controles",
+      "resume": "Seguir jugando",
+      "exit": "Salir al menú",
+      "exitHint": "La partida no se guarda: si sales, se pierde.",
+      "space": "Espacio",
+      "control": {
+        "move": "Mover el plano",
+        "zoom": "Zoom",
+        "center": "Centrar",
+        "bed": "Ver un paciente",
+        "pause": "Pausar",
+        "speed": "Velocidad",
+        "heat": "Mapa de calor"
+      },
+      "gesture": {
+        "move": "Arrastra",
+        "zoom": "Rueda o pellizco",
+        "center": "Botón del plano",
+        "bed": "Toca su cama",
+        "pause": "Botón del reloj",
+        "speed": "×1, ×2 y ×4",
+        "heat": "Botón del plano"
       }
     }
   },
