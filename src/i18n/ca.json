@@ -40,7 +40,8 @@
         "infected": "Infectat",
         "pending": "Resultat pendent",
         "cart": "Precaucions de contacte"
-      }
+      },
+      "heatShort": "Calor"
     },
     "bed": {
       "title": "Llit {id}",
@@ -83,7 +84,8 @@
       "meterValue": "{label}: {value} de 100",
       "budgetHint": "Arriben {monthly} € cada 28 dies. Gastar resta confiança de direcció.",
       "hoursHint": "Hores de l’equip de PCI que queden aquesta setmana (es renoven cada dilluns).",
-      "low": "Baix!"
+      "low": "Baix!",
+      "bedsShort": "Llits"
     },
     "tabs": {
       "label": "Panells",

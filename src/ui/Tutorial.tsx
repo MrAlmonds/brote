@@ -3,6 +3,7 @@ import { t } from '../app/i18n';
 import { markTutorialSeen } from '../app/launch';
 import { activeTab, getSession, selectedBed, sheetOpen, tutorial, view } from '../app/store';
 import { Portrait } from './Portrait';
+import { useFocusTrap } from './focusTrap';
 import { stepDue, TUTORIAL_STEPS } from './tutorialSteps';
 
 interface Box {
@@ -19,6 +20,9 @@ export function Tutorial() {
   const [box, setBox] = useState<Box | null>(null);
   const resume = useRef(false);
   const step = TUTORIAL_STEPS[tut.step];
+  const balloon = useRef<HTMLDivElement>(null);
+  // El globo no es modal: enfoca «Entendido» pero deja tabular hacia la interfaz que señala.
+  useFocusTrap(balloon, tut.active && tut.showing ? tut.step : -1, false);
   const dialogOpen = (v?.dialogs.open.length ?? 0) > 0;
 
   // Mostrar el paso cuando llega su hora: pausa el juego y abre la pestaña que hace falta.
@@ -88,7 +92,7 @@ export function Tutorial() {
           aria-hidden="true"
         />
       )}
-      <div class="tutorial-balloon" role="dialog" aria-labelledby="tut-text" style={style}>
+      <div class="tutorial-balloon" role="dialog" aria-labelledby="tut-text" style={style} ref={balloon}>
         <div class="speaker">
           <Portrait id="mentor" size={48} />
           <div>
@@ -103,7 +107,7 @@ export function Tutorial() {
           <button type="button" class="btn linklike-btn" onClick={finish}>
             {t('ui.tutorial.skip')}
           </button>
-          <button type="button" class="btn btn-primary" onClick={next} ref={(b) => b?.focus()}>
+          <button type="button" class="btn btn-primary" onClick={next} data-autofocus>
             {t('ui.tutorial.next')}
           </button>
         </div>

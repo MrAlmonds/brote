@@ -78,9 +78,11 @@ export function TopBar() {
           type="button"
           class="btn"
           aria-pressed={heatLayer.value}
+          aria-label={t('ui.map.heat')}
           onClick={() => (heatLayer.value = !heatLayer.value)}
         >
-          {t('ui.map.heat')}
+          <span class="lbl-long">{t('ui.map.heat')}</span>
+          <span class="lbl-short">{t('ui.map.heatShort')}</span>
         </button>
       </div>
       <div class="resources">
@@ -90,17 +92,20 @@ export function TopBar() {
             monthly: formatNumber(loc, scenario.economy.monthlyBudget),
           })}
         >
-          <span class="res-label">{t('ui.meters.budget')}</span>
+          <span class="res-label lbl-long">{t('ui.meters.budget')}</span>
+          <span class="sr-only-mobile">{t('ui.meters.budget')}</span>
           <strong>{t('ui.meters.budgetValue', { value: formatNumber(loc, m.budget) })}</strong>
         </div>
         <div class={`res${m.pciHours <= 2 ? ' res-low' : ''}`} title={t('ui.meters.hoursHint')}>
-          <span class="res-label">{t('ui.meters.hours')}</span>
+          <span class="res-label lbl-long">{t('ui.meters.hours')}</span>
+          <span class="sr-only-mobile">{t('ui.meters.hours')}</span>
           <strong>
             {t('ui.meters.hoursValue', { value: formatNumber(loc, m.pciHours, m.pciHours % 1 ? 1 : 0) })}
           </strong>
         </div>
         <div class="res">
-          <span class="res-label">{t('ui.meters.beds')}</span>
+          <span class="res-label lbl-long">{t('ui.meters.beds')}</span>
+          <span class="res-label lbl-short">{t('ui.meters.bedsShort')}</span>
           <strong>{t('ui.meters.bedsValue', { value: m.operativeBeds, total: v.beds.length })}</strong>
         </div>
       </div>

@@ -37,7 +37,7 @@ export const uciKpc: ScenarioDef = {
       transferInProb: 0.1, // REF_TODO: valor orientativo, verificar
     },
   ],
-  pathogens: [kpc],
+  pathogens: [kpc], // diseño de juego (estructura del escenario)
   staffing: uciStaffing,
   surveillance: uciSurveillance,
   economy: uciEconomy,
@@ -47,6 +47,7 @@ export const uciKpc: ScenarioDef = {
   scoring: uciScoring,
   objectives: uciObjectives,
   // Diseño del escenario: el traslado es un paciente complejo de estancia larga (SPEC §8: brote lento).
+  // El paciente del traslado guionizado: diseño de juego (un caso grave que dispara el brote).
   transferPatient: {
     severity: 3,
     devices: { cvc: true, urinary: true, mv: true },

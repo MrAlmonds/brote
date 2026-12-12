@@ -5,15 +5,19 @@ import { result } from '../app/store';
 import { formatNumber } from './format';
 import { ICON } from './icons';
 import { Portrait } from './Portrait';
+import { useRef } from 'preact/hooks';
+import { useFocusTrap } from './focusTrap';
 
 /** Fin de partida: cese (con humor) o escenario completado. Desde aquí se abre el informe final. */
 export function EndScreen({ ending }: { ending: GameOutcome }) {
   const r = result.value;
   const fired = ending.reason === 'fired';
+  const ref = useRef<HTMLDivElement>(null);
+  useFocusTrap(ref, ending.tick);
   const speaker = !fired ? 'mentor' : ending.cause === 'reputation' ? 'journalist' : 'director';
   return (
     <div class="modal-backdrop">
-      <div class="modal end" role="dialog" aria-modal="true" aria-labelledby="end-title">
+      <div class="modal end" role="dialog" aria-modal="true" aria-labelledby="end-title" ref={ref}>
         <h2 id="end-title">{fired ? t('ui.end.firedTitle') : t('ui.end.completedTitle')}</h2>
         <p>
           {fired && ending.cause

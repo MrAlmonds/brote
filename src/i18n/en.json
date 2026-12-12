@@ -40,7 +40,8 @@
         "infected": "Infected",
         "pending": "Result pending",
         "cart": "Contact precautions"
-      }
+      },
+      "heatShort": "Heat"
     },
     "bed": {
       "title": "Bed {id}",
@@ -83,7 +84,8 @@
       "meterValue": "{label}: {value} out of 100",
       "budgetHint": "€{monthly} arrives every 28 days. Spending lowers management trust.",
       "hoursHint": "IPC team hours left this week (renewed every Monday).",
-      "low": "Low!"
+      "low": "Low!",
+      "bedsShort": "Beds"
     },
     "tabs": {
       "label": "Panels",

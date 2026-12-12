@@ -17,7 +17,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "balance": "tsx tools/balance.ts"
+    "balance": "tsx tools/balance.ts",
+    "parameters": "tsx tools/parameters.ts"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",

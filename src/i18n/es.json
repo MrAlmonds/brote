@@ -40,7 +40,8 @@
         "infected": "Infectado",
         "pending": "Resultado pendiente",
         "cart": "Precauciones de contacto"
-      }
+      },
+      "heatShort": "Calor"
     },
     "bed": {
       "title": "Cama {id}",
@@ -83,7 +84,8 @@
       "meterValue": "{label}: {value} de 100",
       "budgetHint": "Llegan {monthly} € cada 28 días. Gastar resta confianza de dirección.",
       "hoursHint": "Horas del equipo de PCI que quedan esta semana (se renuevan cada lunes).",
-      "low": "¡Bajo!"
+      "low": "¡Bajo!",
+      "bedsShort": "Camas"
     },
     "tabs": {
       "label": "Paneles",

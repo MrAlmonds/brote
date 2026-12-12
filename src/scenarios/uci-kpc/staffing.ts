@@ -15,9 +15,9 @@ export const uciStaffing: StaffingDef = {
     aux: 0.6, // REF_TODO: valor orientativo, verificar
     doctor: 0.25, // REF_TODO: valor orientativo, verificar
   },
-  nightHours: [0, 6],
+  nightHours: [0, 6], // diseño de juego (franja nocturna)
   nightFactor: 0.6, // REF_TODO: valor orientativo, verificar
-  doctorRoundHours: [9, 13],
+  doctorRoundHours: [9, 13], // diseño de juego (pase de visita de mañana)
   doctorRoundFactor: 3, // REF_TODO: valor orientativo, verificar (concentración de contactos médicos en el pase de visita)
   severityFactor: [0.8, 1, 1.3], // REF_TODO: valor orientativo, verificar
   mechanicalVentilationFactor: 1.3, // REF_TODO: valor orientativo, verificar
@@ -27,9 +27,9 @@ export const uciStaffing: StaffingDef = {
     after: { nurse: 0.65, aux: 0.6, doctor: 0.55 }, // REF_TODO: valor orientativo, verificar
   },
   ppeCompliance: 0.7, // REF_TODO: valor orientativo, verificar
-  workloadReference: 2,
+  workloadReference: 2, // diseño de juego (pacientes por enfermera sin penalización)
   workloadPenalty: 0.1, // REF_TODO: valor orientativo, verificar
   fatiguePenalty: 0.35, // REF_TODO: valor orientativo, verificar
-  routineCleaningHour: 10,
+  routineCleaningHour: 10, // diseño de juego
   terminalCleaningCompliance: 0.8, // REF_TODO: valor orientativo, verificar
 };

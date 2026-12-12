@@ -11,6 +11,7 @@ npm run lint         # ESLint (incluye las reglas de arquitectura y de i18n)
 npm run typecheck    # tsc --noEmit
 npm run build        # typecheck + build estático en dist/
 npm run format       # Prettier
+npm run parameters   # regenera PARAMETERS.md (un test falla si está desfasado)
 ```
 
 Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github/workflows/deploy.yml`). `base` relativo (`./`), así que `dist/` funciona en cualquier hosting estático.

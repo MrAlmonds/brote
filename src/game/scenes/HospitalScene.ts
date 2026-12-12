@@ -9,9 +9,10 @@ import { bedVisual } from '../logic/bedState';
 import { STAFF_VARIANTS, TILE, staffKey } from '../sprites/defs';
 import { paletteNumber } from '../sprites/palette';
 import { ProceduralSprites, type SpriteSource } from '../sprites/source';
+import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 
 /** Pasos de zoom de la cámara (×3 y ×4 son los de referencia del SPEC; menos para pantallas pequeñas). */
-const ZOOMS = [0.75, 1, 1.5, 2, 3, 4, 5, 6];
+const ZOOMS = [0.625, 0.75, 1, 1.5, 2, 3, 4, 5, 6];
 /** La animación va algo más rápida a ×2 y ×4, pero no al mismo ritmo que la simulación. */
 const VISUAL_SPEED: Record<number, number> = { 1: 1, 2: 1.5, 4: 2.5 };
 const D = { map: 0, heat: 900, halo: 950, badge: 960, select: 970, fx: 980 };
@@ -45,6 +46,7 @@ export class HospitalScene extends Phaser.Scene {
   private selection!: Phaser.GameObjects.Graphics;
   private lastTick = -1;
   private zoomIndex = 3;
+  private readonly reduceMotion = prefersReducedMotion();
   private drag: { x: number; y: number; moved: boolean } | null = null;
   private pinch: { dist: number; zoom: number } | null = null;
   private time0 = 0;
@@ -65,7 +67,9 @@ export class HospitalScene extends Phaser.Scene {
     this.selection = this.add.graphics().setDepth(D.select);
     this.setupCamera();
     this.setupInput();
-    this.scale.on('resize', () => this.fitCamera());
+    // Se reencuadra en el fotograma siguiente: así la interfaz HTML ya ha recolocado la barra y el
+    // panel (cambian de forma al pasar de escritorio a móvil) y el hueco libre se mide bien.
+    this.scale.on('resize', () => requestAnimationFrame(() => this.fitCamera()));
   }
 
   // ── Texturas generadas por código ─────────────────────────────────────────
@@ -307,7 +311,7 @@ export class HospitalScene extends Phaser.Scene {
         }
       }
       if (selectedBed.value === bv.id) {
-        const pulse = 0.6 + 0.4 * Math.sin(time / 180);
+        const pulse = this.reduceMotion ? 1 : 0.6 + 0.4 * Math.sin(time / 180);
         this.selection.lineStyle(1, paletteNumber('yellow'), pulse);
         this.selection.strokeRect(X - 3.5, Y - 3.5, TILE + 7, TILE + 7);
       }
@@ -404,12 +408,14 @@ export class HospitalScene extends Phaser.Scene {
     });
     const kb = this.input.keyboard;
     if (kb) {
-      kb.on('keydown-SPACE', () => getSession().clock.togglePause());
-      SPEEDS.forEach((s, i) =>
-        kb.on(`keydown-${['ONE', 'TWO', 'THREE'][i]}`, () => getSession().clock.setSpeed(s)),
-      );
-      kb.on('keydown-C', () => (heatLayer.value = !heatLayer.value));
-      kb.on('keydown-ESC', () => (selectedBed.value = null));
+      const on = (key: string, fn: () => void) =>
+        kb.on(`keydown-${key}`, (e: KeyboardEvent) => {
+          if (!shortcutsBlocked(e)) fn();
+        });
+      on('SPACE', () => getSession().clock.togglePause());
+      SPEEDS.forEach((s, i) => on(['ONE', 'TWO', 'THREE'][i]!, () => getSession().clock.setSpeed(s)));
+      on('C', () => (heatLayer.value = !heatLayer.value));
+      on('ESC', () => (selectedBed.value = null));
     }
   }
 

@@ -69,8 +69,8 @@ export const uciInterventions: InterventionsDef = {
   stockoutCompliancePenalty: 0.25, // REF_TODO: valor orientativo, verificar
 };
 
+// Todo diseño de juego.
 export const uciMeters: MetersDef = {
-  // Todo diseño de juego.
   initial: { trust: 60, morale: 70, reputation: 70 },
   morale: {
     baseline: 70,
@@ -106,8 +106,8 @@ export const uciEvents: readonly ScenarioEventDef[] = [
   { id: 'journalist', trigger: { kind: 'conditional', fromDay: 7, toDay: 84, maxTimes: 2 } },
 ];
 
+// Diseño de juego.
 export const uciScoring: ScoringDef = {
-  // Diseño de juego.
   base: 500,
   perAvoidedAcquisition: 40,
   perAvoidedInfection: 60,

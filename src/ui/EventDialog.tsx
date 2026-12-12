@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useRef } from 'preact/hooks';
+import { useFocusTrap } from './focusTrap';
 import type { Dialog } from '../engine';
 import { t } from '../app/i18n';
 import { dispatch, getSession, isPending } from '../app/store';
@@ -9,9 +10,7 @@ import { Portrait } from './Portrait';
 export function EventDialog({ dialog }: { dialog: Dialog }) {
   const ref = useRef<HTMLDivElement>(null);
   const answered = isPending((a) => a.type === 'resolveEvent' && a.dialogId === dialog.id);
-  useEffect(() => {
-    ref.current?.querySelector<HTMLButtonElement>('button')?.focus();
-  }, [dialog.id]);
+  useFocusTrap(ref, dialog.id);
   if (answered) return null;
   const params = dialog.data;
   const speaker = EVENT_SPEAKERS[dialog.eventId];
