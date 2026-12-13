@@ -7,7 +7,7 @@ Todo es sintético. **REF_TODO** = valor orientativo pendiente de una referencia
 **diseño** = parámetro de diseño de juego (economía, medidores, puntuación), sin pretensión de
 realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anotar** = valor estructural
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO).
-Resumen: 360 parámetros, 224 pendientes de referencia (REF_TODO).
+Resumen: 469 parámetros, 294 pendientes de referencia (REF_TODO).
 
 
 ## UCI–KPC: escenario y pacientes
@@ -151,6 +151,7 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciEconomy.costs.drainDisinfection` | `{ euros: 250, hours: 0.5 }` | diseño |  |
 | `uciEconomy.costs.stewardshipPerWeek` | `{ euros: 0, hours: 4 }` | diseño |  |
 | `uciEconomy.costs.soapWaterPerWeek` | `{ euros: 50, hours: 1 }` | diseño |  |
+| `uciEconomy.costs.followUpPerWeek` | `{ euros: 150, hours: 2 }` | diseño | diseño de juego (solo se usa con vigilancia tras el alta) |
 | `uciEconomy.costs.bundlePerWeek` | `{ euros: 100, hours: 2 }` | diseño |  |
 | `uciEconomy.costs.typingPerIsolate` | `{ euros: 120, hours: 0.5 }` | diseño |  |
 | `uciEconomy.costs.investigation` | `{ euros: 0, hours: 10 }` | diseño |  |
@@ -474,3 +475,146 @@ Fichero: `src/scenarios/geriatria-cdiff/rules.ts`
 | `geriatriaEconomy.costs.terminalCleaning` | `{ euros: 90, hours: 0.5 }` | diseño |  |
 | `geriatriaEconomy.costs.soapWaterPerWeek` | `{ euros: 40, hours: 1 }` | diseño |  |
 | `geriatriaMeters.trust` | `{ ...uciMeters.trust, perThousandEuros: 0.3, blockedBedPerDay: 0.15 }` | diseño | diseño de juego |
+
+## Cirugía–ISQ: escenario y pacientes
+
+Fichero: `src/scenarios/cirugia-isq/index.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `cirugiaIsq.durationDays` | `84` | fuente | 12 semanas |
+| `cirugiaIsq.initialOccupancy` | `0.85` | REF_TODO |  |
+| `cirugiaIsq.services.admissionsPerDay` | `3.4` | REF_TODO |  |
+| `cirugiaIsq.services.los` | `{ medianDays: 5, sigma: 0.7 }` | REF_TODO |  |
+| `cirugiaIsq.services.baselineMortality` | `0.02` | REF_TODO |  |
+| `cirugiaIsq.services.severityWeights` | `[0.55, 0.35, 0.1]` | REF_TODO |  |
+| `cirugiaIsq.services.deviceProb.cvc` | `0.08` | REF_TODO |  |
+| `cirugiaIsq.services.deviceProb.urinary` | `0.4` | REF_TODO |  |
+| `cirugiaIsq.services.deviceProb.mv` | `0` | fuente | diseño del escenario |
+| `cirugiaIsq.services.deviceRemovalPerDay.cvc` | `0.12` | REF_TODO |  |
+| `cirugiaIsq.services.deviceRemovalPerDay.urinary` | `0.25` | REF_TODO |  |
+| `cirugiaIsq.services.deviceRemovalPerDay.mv` | `0.15` | fuente | diseño del escenario (sin uso) |
+| `cirugiaIsq.services.abxProb` | `0.7` | REF_TODO | profilaxis y tratamientos |
+| `cirugiaIsq.services.broadAbxProb` | `0.15` | REF_TODO |  |
+| `cirugiaIsq.services.surgicalProb` | `0.8` | REF_TODO |  |
+| `cirugiaIsq.services.transferInProb` | `0.03` | REF_TODO |  |
+| `cirugiaIsq.pathogens` | `[staph]` | diseño | diseño de juego (estructura del escenario) |
+| `cirugiaIsq.postDischarge.windowDays` | `21` | REF_TODO | ventana de vigilancia tras la cirugía |
+| `cirugiaIsq.postDischarge.hazardFactor` | `0.8` | REF_TODO |  |
+| `cirugiaIsq.postDischarge.passive` | `{ prob: 0.3, delayDays: { min: 7, max: 25 } }` | diseño | diseño de juego |
+| `cirugiaIsq.postDischarge.followUp` | `{ prob: 0.85, delayDays: { min: 2, max: 8 } }` | diseño | diseño de juego |
+| `cirugiaIsq.transferPatient.severity` | `2` | diseño |  |
+| `cirugiaIsq.transferPatient.devices` | `{ cvc: false, urinary: true, mv: false }` | diseño |  |
+| `cirugiaIsq.transferPatient.minStayDays` | `7` | diseño |  |
+| `cirugiaIsq.transferPatient.refusedReturnProb` | `0` | diseño |  |
+| `cirugiaIsq.transferPatient.refusedReturnDays` | `{ min: 6, max: 16 }` | diseño |  |
+
+## Cirugía–ISQ: patógeno (S. aureus) y laboratorio
+
+Fichero: `src/scenarios/cirugia-isq/pathogen-staph.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `staph.importPrevalence` | `0.1` | REF_TODO | portadores nasales de S. aureus al ingreso |
+| `staph.transferMultiplier` | `1` | fuente | diseño del escenario (sin traslados guionizados) |
+| `staph.transmission.patientToHands` | `0.05` | REF_TODO | por contacto con paciente colonizado |
+| `staph.transmission.infectedMultiplier` | `1.6` | REF_TODO |  |
+| `staph.transmission.handsToPatient` | `0.02` | REF_TODO | por contacto con manos contaminadas |
+| `staph.transmission.environmentToHands` | `0.08` | REF_TODO | × nivel de contaminación |
+| `staph.transmission.environmentToPatientPerDay` | `0.1` | REF_TODO | × nivel de contaminación |
+| `staph.transmission.sheddingPerDay` | `0.4` | REF_TODO |  |
+| `staph.transmission.surfaceHalfLifeDays` | `6` | REF_TODO | persistencia en superficies |
+| `staph.transmission.sinkSeedingPerDay` | `0` | fuente | diseño del escenario: el SARM no forma reservorio en los desagües |
+| `staph.transmission.sinkToPatientPerDay` | `0` | fuente | diseño del escenario |
+| `staph.transmission.sinkHalfLifeDays` | `1` | fuente | diseño del escenario (no se usa) |
+| `staph.transmission.broadAbxSusceptibility` | `1.3` | REF_TODO | presión selectiva |
+| `staph.handHygieneEfficacy.alcoholRub` | `0.95` | REF_TODO |  |
+| `staph.handHygieneEfficacy.soapAndWater` | `0.9` | REF_TODO |  |
+| `staph.ppeEfficacy` | `0.7` | REF_TODO | guantes + bata |
+| `staph.cleaningEfficacy.routine` | `0.5` | REF_TODO |  |
+| `staph.cleaningEfficacy.reinforced` | `0.8` | REF_TODO |  |
+| `staph.cleaningEfficacy.terminal` | `0.9` | REF_TODO |  |
+| `staph.cleaningEfficacy.uv` | `0.98` | REF_TODO |  |
+| `staph.progression.infectionPerDay` | `0.012` | REF_TODO | colonizado → infección clínica |
+| `staph.progression.relativeRisk.cvc` | `3` | REF_TODO |  |
+| `staph.progression.relativeRisk.mv` | `1` | fuente | diseño del escenario (en planta no hay ventilación mecánica) |
+| `staph.progression.relativeRisk.urinary` | `1.5` | REF_TODO |  |
+| `staph.progression.relativeRisk.broadAbx` | `1.3` | REF_TODO |  |
+| `staph.progression.relativeRisk.surgical` | `5` | REF_TODO | herida quirúrgica |
+| `staph.progression.relativeRisk.severity` | `[0.8, 1, 1.4]` | REF_TODO |  |
+| `staph.progression.maxRelativeRisk` | `8` | REF_TODO | tope conjunto de los factores de riesgo |
+| `staph.progression.attributableMortality` | `0.04` | REF_TODO | mortalidad atribuible de la ISQ |
+| `staph.progression.extraLos` | `{ medianDays: 6, sigma: 0.6 }` | REF_TODO | prolongación de estancia |
+| `staph.progression.clearancePerDay` | `0.005` | REF_TODO | pérdida espontánea de la colonización |
+| `staph.decolonization.successProb` | `0.7` | REF_TODO | mupirocina nasal y clorhexidina antes de la cirugía |
+| `staph.decolonization.delayDays` | `2` | REF_TODO |  |
+| `staph.lab.clinical.requestProbOnInfection` | `0.85` | REF_TODO |  |
+| `staph.lab.clinical.collectionDelay` | `{ min: 0, max: 12 }` | REF_TODO | horas. |
+| `staph.lab.clinical.turnaround` | `{ min: 36, max: 60 }` | REF_TODO | horas. |
+| `staph.lab.clinical.sensitivity` | `0.9` | REF_TODO |  |
+| `staph.lab.clinical.backgroundPerPatientDay` | `0.05` | REF_TODO | cultivos por otros motivos |
+| `staph.lab.clinical.backgroundSensitivityColonized` | `0.2` | REF_TODO |  |
+| `staph.lab.screening.turnaround` | `{ min: 12, max: 36 }` | REF_TODO | horas. (cultivo cromogénico o PCR) |
+| `staph.lab.screening.sensitivity.colonized` | `0.85` | REF_TODO |  |
+| `staph.lab.screening.sensitivity.infected` | `0.9` | REF_TODO |  |
+| `staph.lab.screening.specificity` | `0.98` | REF_TODO |  |
+| `staph.lab.typing.turnaround` | `{ min: 4 * 24, max: 8 * 24 }` | REF_TODO | horas. |
+
+## Cirugía–ISQ: plantilla y conducta asistencial
+
+Fichero: `src/scenarios/cirugia-isq/staffing.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `cirugiaStaffing.contactsPerPatientHour.nurse` | `0.9` | REF_TODO |  |
+| `cirugiaStaffing.contactsPerPatientHour.aux` | `0.5` | REF_TODO |  |
+| `cirugiaStaffing.contactsPerPatientHour.doctor` | `0.2` | REF_TODO |  |
+| `cirugiaStaffing.nightHours` | `[0, 6]` | diseño | diseño de juego (franja nocturna) |
+| `cirugiaStaffing.nightFactor` | `0.5` | REF_TODO |  |
+| `cirugiaStaffing.doctorRoundHours` | `[9, 13]` | diseño | diseño de juego (pase de visita de mañana) |
+| `cirugiaStaffing.doctorRoundFactor` | `3` | REF_TODO |  |
+| `cirugiaStaffing.severityFactor` | `[0.8, 1, 1.3]` | REF_TODO |  |
+| `cirugiaStaffing.mechanicalVentilationFactor` | `1` | fuente | diseño del escenario (en planta no hay ventilación mecánica) |
+| `cirugiaStaffing.compliance.before` | `{ nurse: 0.4, aux: 0.35, doctor: 0.3 }` | REF_TODO |  |
+| `cirugiaStaffing.compliance.after` | `{ nurse: 0.55, aux: 0.5, doctor: 0.45 }` | REF_TODO |  |
+| `cirugiaStaffing.ppeCompliance` | `0.6` | REF_TODO |  |
+| `cirugiaStaffing.workloadReference` | `5` | diseño | diseño de juego (pacientes por enfermera sin penalización) |
+| `cirugiaStaffing.workloadPenalty` | `0.06` | REF_TODO |  |
+| `cirugiaStaffing.fatiguePenalty` | `0.35` | REF_TODO |  |
+| `cirugiaStaffing.routineCleaningHour` | `10` | diseño | diseño de juego |
+| `cirugiaStaffing.terminalCleaningCompliance` | `0.75` | REF_TODO |  |
+
+## Cirugía–ISQ: vigilancia y referencia
+
+Fichero: `src/scenarios/cirugia-isq/surveillance.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `cirugiaSurveillance.acquiredAfterHours` | `48` | fuente | criterio de caso adquirido en la unidad (> 48 h tras el ingreso) |
+| `cirugiaSurveillance.negativeValidDays` | `7` | diseño | diseño de juego |
+| `cirugiaSurveillance.referenceRates.acquisition` | `4` | REF_TODO | portadores nasales adquiridos por 1.000 pacientes-día |
+| `cirugiaSurveillance.referenceRates.infection` | `1.2` | REF_TODO | infecciones de sitio quirúrgico adquiridas por 1.000 pacientes-día |
+| `cirugiaSurveillance.referenceHospitals.count` | `40` | diseño | diseño de juego (hospitales simulados en el funnel plot) |
+| `cirugiaSurveillance.referenceHospitals.patientDays` | `{ min: 1500, max: 6000 }` | REF_TODO | plantas de 20 a 70 camas en el periodo. |
+| `cirugiaSurveillance.referenceHospitals.overdispersionShape` | `8` | REF_TODO |  |
+| `cirugiaSurveillance.defaultAlertRule` | `{ method: 'threshold', metric: 'infection', alpha: 0.05, minCases: 2 }` | diseño |  |
+
+## Cirugía–ISQ: economía, medidores y puntuación
+
+Fichero: `src/scenarios/cirugia-isq/rules.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `cirugiaEconomy.monthlyBudget` | `34_000` | diseño | diseño de juego |
+| `cirugiaEconomy.weeklyPciHours` | `34` | diseño | diseño de juego |
+| `cirugiaEconomy.costs.contactPrecautionsPerPatientDay` | `{ euros: 8, hours: 0 }` | diseño |  |
+| `cirugiaEconomy.costs.isolationPerPatientDay` | `{ euros: 8, hours: 0 }` | diseño |  |
+| `cirugiaEconomy.costs.screeningSample` | `{ euros: 12, hours: 0 }` | diseño |  |
+| `cirugiaEconomy.costs.cohortPerDay` | `{ euros: 140, hours: 0 }` | diseño |  |
+| `cirugiaEconomy.costs.reinforcedCleaningPerDay` | `{ euros: 110, hours: 0 }` | diseño |  |
+| `cirugiaEconomy.costs.terminalCleaning` | `{ euros: 80, hours: 0.5 }` | diseño |  |
+| `cirugiaEconomy.costs.followUpPerWeek` | `{ euros: 120, hours: 2 }` | diseño |  |
+| `cirugiaMeters.trust` | `{ ...uciMeters.trust, perThousandEuros: 0.15, blockedBedPerDay: 0.06 }` | diseño | diseño de juego |
+| `cirugiaScoring.perLostBedDay` | `0.5` | diseño | diseño de juego |
+| `cirugiaScoring.perThousandEuros` | `3` | diseño | diseño de juego |
+| `cirugiaScoring.perAvoidedInfection` | `80` | diseño | diseño de juego |

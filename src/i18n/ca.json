@@ -28,6 +28,14 @@
       "pathogen": "C. difficile",
       "site": "rectal",
       "briefing": "Et dono la benvinguda a l’equip. A geriatria hi ha vint-i-quatre llits, molt d’antibiòtic i diarrea que ningú no compta. Et demano tres coses, i que no em disparis el pressupost."
+    },
+    "cirugia-isq": {
+      "title": "Cirurgia: infecció de lloc quirúrgic",
+      "body": "Dotze setmanes al capdavant de la prevenció i el control d'infeccions d'una planta de cirurgia de 26 llits. Moltes infeccions surten de la flora del propi pacient i apareixen a casa setmanes després de l'alta: el que no busques, no ho veus.",
+      "unit": "planta de cirurgia",
+      "pathogen": "S. aureus",
+      "site": "nasal",
+      "briefing": "Et dono la benvinguda a l’equip. A cirurgia hi ha vint-i-sis llits, cirurgians amb pressa i ferides que s’infecten quan el pacient ja és a casa. Et demano tres coses, i que no em disparis el pressupost."
     }
   },
   "ui": {
@@ -182,6 +190,10 @@
         "pointPrevalence": {
           "label": "Cribratge puntual de tothom",
           "hint": "Busca portadors entre tots els pacients d’avui."
+        },
+        "followUp": {
+          "label": "Seguiment després de l'alta",
+          "hint": "Trucades i revisions als operats durant tres setmanes. Les infeccions que apareixen a casa es detecten abans i deixen de passar inadvertides."
         },
         "campaign": {
           "label": "Campanya d’higiene de mans",
@@ -486,7 +498,8 @@
       "communicate": "comunicació",
       "decolonize": "descolonització",
       "resolveEvent": "decisió",
-      "setSoapWater": "aigua i sabó"
+      "setSoapWater": "aigua i sabó",
+      "setFollowUp": "seguiment després de l'alta"
     },
     "levers": {
       "audit": "auditoria",

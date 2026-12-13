@@ -22,6 +22,11 @@ const FILES = [
   ['src/scenarios/geriatria-cdiff/staffing.ts', 'Geriatría–C. difficile: plantilla y conducta asistencial'],
   ['src/scenarios/geriatria-cdiff/surveillance.ts', 'Geriatría–C. difficile: vigilancia y referencia'],
   ['src/scenarios/geriatria-cdiff/rules.ts', 'Geriatría–C. difficile: economía, medidores y puntuación'],
+  ['src/scenarios/cirugia-isq/index.ts', 'Cirugía–ISQ: escenario y pacientes'],
+  ['src/scenarios/cirugia-isq/pathogen-staph.ts', 'Cirugía–ISQ: patógeno (S. aureus) y laboratorio'],
+  ['src/scenarios/cirugia-isq/staffing.ts', 'Cirugía–ISQ: plantilla y conducta asistencial'],
+  ['src/scenarios/cirugia-isq/surveillance.ts', 'Cirugía–ISQ: vigilancia y referencia'],
+  ['src/scenarios/cirugia-isq/rules.ts', 'Cirugía–ISQ: economía, medidores y puntuación'],
 ] as const;
 
 export interface ParamRow {

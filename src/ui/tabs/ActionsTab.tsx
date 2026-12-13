@@ -108,6 +108,7 @@ const ITEM_IDS = [
   'admissionScreening',
   'weeklyScreening',
   'pointPrevalence',
+  'followUp',
   'campaign',
   'audit',
   'soapWater',
@@ -189,6 +190,15 @@ export function ActionsTab({ view: v }: { view: SimView }) {
             name={I.pointPrevalence.label}
           />
         </Row>
+        {scenario.postDischarge && (
+          <Row {...I.followUp} on={L.followUp} cost={c.followUpPerWeek} unit="perWeek">
+            <Toggle
+              on={L.followUp}
+              label={I.followUp.label}
+              action={(enabled) => ({ type: 'setFollowUp', enabled })}
+            />
+          </Row>
+        )}
       </Section>
 
       <Section id="hygiene">

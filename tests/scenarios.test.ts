@@ -64,6 +64,36 @@ describe('escenarios de la campaña', () => {
     expect(sim.state.meters.pciHours).toBe(34 - 1);
   });
 
+  it('cirugía: 26 camas y una cohorte de 8', () => {
+    const sc = scenarios['cirugia-isq']!;
+    expect(parseMap(sc.map).beds).toHaveLength(26);
+    expect(createSim(sc, 1).state.beds.filter((b) => b.cohortArea)).toHaveLength(8);
+  });
+
+  it('tras el alta aparecen infecciones que solo se conocen si se hace seguimiento', () => {
+    const sc = scenarios['cirugia-isq']!;
+    const run = (followUp: boolean) => {
+      const sim = createSim(sc, 5);
+      if (followUp) sim.dispatch({ type: 'setFollowUp', enabled: true });
+      sim.run(84 * 24);
+      const known = sim.state.lab.results.filter(
+        (r) => r.positive && r.reason === 'infection' && r.site === 'surgicalSite',
+      ).length;
+      return { late: sim.state.stats.lateInfections, known };
+    };
+    const without = run(false);
+    const withIt = run(true);
+    expect(without.late).toBeGreaterThan(0);
+    expect(withIt.known).toBeGreaterThan(without.known);
+  });
+
+  it('el seguimiento tras el alta solo existe donde hay infecciones en casa', () => {
+    const sim = createSim(scenarios['uci-kpc']!, 3);
+    sim.dispatch({ type: 'setFollowUp', enabled: true });
+    sim.step();
+    expect(sim.state.levers.followUp).toBe(false);
+  });
+
   it('medicina: misma semilla y mismas acciones dan la misma partida, y se puede rehacer', () => {
     const sc = scenarios['medicina-sarm']!;
     const a = playStrategy(sc, 5, 'reasonable', 30 * 24);

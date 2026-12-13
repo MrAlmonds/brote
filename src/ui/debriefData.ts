@@ -22,6 +22,7 @@ const CARD_OF: Partial<Record<Action['type'], CardId>> = {
   hygieneCampaign: 'handHygiene',
   setAudit: 'audit',
   setSoapWater: 'handHygiene',
+  setFollowUp: 'screening',
   setContactPrecautions: 'contactPrecautions',
   setIsolation: 'isolation',
   setCohort: 'isolation',

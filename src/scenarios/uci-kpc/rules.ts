@@ -32,6 +32,7 @@ export const uciEconomy: EconomyDef = {
     drainDisinfection: { euros: 250, hours: 0.5 },
     stewardshipPerWeek: { euros: 0, hours: 4 },
     soapWaterPerWeek: { euros: 50, hours: 1 },
+    followUpPerWeek: { euros: 150, hours: 2 }, // diseño de juego (solo se usa con vigilancia tras el alta)
     bundlePerWeek: { euros: 100, hours: 2 },
     typingPerIsolate: { euros: 120, hours: 0.5 },
     investigation: { euros: 0, hours: 10 },

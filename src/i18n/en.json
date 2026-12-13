@@ -28,6 +28,14 @@
       "pathogen": "C. difficile",
       "site": "rectal",
       "briefing": "Welcome to the team. Geriatrics has twenty-four beds, a lot of antibiotics and diarrhoea nobody counts. I am asking you for three things, and please don’t blow my budget."
+    },
+    "cirugia-isq": {
+      "title": "Surgery: surgical site infection",
+      "body": "Twelve weeks in charge of infection prevention and control in a 26-bed surgical ward. Many infections come from the patient's own flora and appear at home weeks after discharge: what you do not look for, you do not see.",
+      "unit": "surgical ward",
+      "pathogen": "S. aureus",
+      "site": "nasal",
+      "briefing": "Welcome to the team. Surgery has twenty-six beds, surgeons in a hurry and wounds that get infected once the patient is already home. I am asking you for three things, and please don’t blow my budget."
     }
   },
   "ui": {
@@ -182,6 +190,10 @@
         "pointPrevalence": {
           "label": "Screen everyone now",
           "hint": "Look for carriers among all of today’s patients."
+        },
+        "followUp": {
+          "label": "Post-discharge follow-up",
+          "hint": "Calls and check-ups for operated patients for three weeks. Infections that appear at home are found sooner and stop going unnoticed."
         },
         "campaign": {
           "label": "Hand hygiene campaign",
@@ -486,7 +498,8 @@
       "communicate": "communication",
       "decolonize": "decolonisation",
       "resolveEvent": "decision",
-      "setSoapWater": "soap and water"
+      "setSoapWater": "soap and water",
+      "setFollowUp": "post-discharge follow-up"
     },
     "levers": {
       "audit": "audit",

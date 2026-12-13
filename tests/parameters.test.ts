@@ -11,6 +11,7 @@ describe('PARAMETERS.md', () => {
     const files = [
       ...['pathogen-kpc', 'staffing', 'surveillance', 'index', 'rules'].map((f) => `uci-kpc/${f}`),
       ...['pathogen-mrsa', 'staffing', 'surveillance', 'index', 'rules'].map((f) => `medicina-sarm/${f}`),
+      ...['pathogen-staph', 'staffing', 'surveillance', 'index', 'rules'].map((f) => `cirugia-isq/${f}`),
       ...['pathogen-cdiff', 'staffing', 'surveillance', 'index', 'rules'].map((f) => `geriatria-cdiff/${f}`),
     ];
     for (const f of files) {

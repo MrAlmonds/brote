@@ -60,6 +60,7 @@ import {
   recordDay,
   weeklyTrust,
 } from './meters';
+import { lateHour, scheduleLate } from './postdischarge';
 import { dailyClinicalUpdate, progressionHour } from './progression';
 import { RngStreams, type RngState } from './rng';
 import { applySurveillanceAction, createSurveillanceState, evaluateAlerts } from './surveillance';
@@ -120,6 +121,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
     })),
     patients: {},
     departed: [],
+    lateCases: [],
     staff: createRoster(scenario),
     activeShift: -1,
     environment: {
@@ -145,6 +147,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       audit: { active: false, since: null, stopped: null },
       reinforcedCleaning: false,
       soapWater: false,
+      followUp: false,
       cohort: false,
       stewardship: { ...off },
       bundles: { cvc: { ...off }, urinary: { ...off }, mv: { ...off }, ssi: { ...off } },
@@ -193,6 +196,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       lostBedTicks: 0,
       closedTicks: 0,
       decolonized: 0,
+      lateInfections: 0,
     },
   };
 }
@@ -397,6 +401,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     for (const id of Object.keys(state.patients).sort()) {
       const p = state.patients[id]!;
       if (p.plannedLeaveTick > tick) continue;
+      if (p.outcome !== 'death') scheduleLate(state, scenario, streams, p, tick);
       release(state, p, tick);
       if (p.outcome === 'death') {
         state.stats.died++;
@@ -456,6 +461,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
       (s) => s.takenTick === tick && s.kind === 'screening' && s.reason !== 'survey',
     );
     chargeScreeningSamples(state, scenario, toPay.length);
+    lateHour(state, scenario, streams, tick);
     deliverResults(state, scenario, tick, events);
     deliverTyping(state, tick, events);
     expireNegatives(state, scenario, tick);

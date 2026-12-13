@@ -169,6 +169,7 @@ const max: Strategy = {
         { type: 'setReinforcedCleaning', enabled: true },
         { type: 'setStewardship', enabled: true },
         ...('soap' in mem.flags ? [{ type: 'setSoapWater', enabled: true } as const] : []),
+        ...('followUp' in mem.flags ? [{ type: 'setFollowUp', enabled: true } as const] : []),
         { type: 'startInvestigation' },
         ...(['cvc', 'urinary', 'mv', 'ssi'] as BundleId[]).map((bundle): Action => ({
           type: 'setBundle',
@@ -200,6 +201,12 @@ const reasonable: Strategy = {
         { type: 'setAdmissionScreening', enabled: true },
         { type: 'setBundle', bundle: 'cvc', enabled: true },
         { type: 'setBundle', bundle: 'mv', enabled: true },
+        ...('followUp' in mem.flags
+          ? [
+              { type: 'setBundle', bundle: 'ssi', enabled: true } as const,
+              { type: 'setFollowUp', enabled: true } as const,
+            ]
+          : []),
       );
     }
     out.push(...targetedControl(v, mem, { cohortAt: 3 }));
@@ -231,6 +238,7 @@ const blind: Strategy = {
         { type: 'setBundle', bundle: 'mv', enabled: true },
         { type: 'setStewardship', enabled: true },
         ...('soap' in mem.flags ? [{ type: 'setSoapWater', enabled: true } as const] : []),
+        ...('followUp' in mem.flags ? [{ type: 'setFollowUp', enabled: true } as const] : []),
       );
     }
     if (every(mem, 'campaign', v.tick, day(28))) out.push({ type: 'hygieneCampaign' });
@@ -270,6 +278,12 @@ const expert: Strategy = {
         { type: 'setBundle', bundle: 'mv', enabled: true },
         { type: 'setStewardship', enabled: true },
         { type: 'hygieneCampaign' },
+        ...('followUp' in mem.flags
+          ? [
+              { type: 'setBundle', bundle: 'ssi', enabled: true } as const,
+              { type: 'setFollowUp', enabled: true } as const,
+            ]
+          : []),
       );
     }
     out.push(...targetedControl(v, mem, { cohortAt: 2 }));
@@ -296,6 +310,8 @@ export function newMemory(scenario?: ScenarioDef): StrategyMemory {
   if (p && p.decolonization.successProb >= 0.3) flags.decolonize = 0;
   // El agua y jabón solo, si la solución hidroalcohólica falla frente al microorganismo (esporas).
   if (p && p.handHygieneEfficacy.soapAndWater - p.handHygieneEfficacy.alcoholRub > 0.2) flags.soap = 0;
+  // El seguimiento tras el alta solo existe en los escenarios con infecciones que aparecen en casa.
+  if (scenario?.postDischarge) flags.followUp = 0;
   return { flags, positiveRooms: {} };
 }
 

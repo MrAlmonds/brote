@@ -28,6 +28,14 @@
       "pathogen": "C. difficile",
       "site": "rectal",
       "briefing": "Te doy la bienvenida al equipo. En geriatría hay veinticuatro camas, mucho antibiótico y diarrea que nadie cuenta. Te pido tres cosas, y que no me dispares el presupuesto."
+    },
+    "cirugia-isq": {
+      "title": "Cirugía: infección de sitio quirúrgico",
+      "body": "Doce semanas al frente de la prevención y el control de infecciones de una planta de cirugía de 26 camas. Muchas infecciones salen de la flora del propio paciente y aparecen en casa semanas después del alta: lo que no buscas, no lo ves.",
+      "unit": "planta de cirugía",
+      "pathogen": "S. aureus",
+      "site": "nasal",
+      "briefing": "Te doy la bienvenida al equipo. En cirugía hay veintiséis camas, cirujanos con prisa y heridas que se infectan cuando el paciente ya está en casa. Te pido tres cosas, y que no me dispares el presupuesto."
     }
   },
   "ui": {
@@ -182,6 +190,10 @@
         "pointPrevalence": {
           "label": "Cribado puntual de todos",
           "hint": "Busca portadores entre todos los pacientes de hoy."
+        },
+        "followUp": {
+          "label": "Seguimiento tras el alta",
+          "hint": "Llamadas y revisiones a los operados durante tres semanas. Las infecciones que aparecen en casa se detectan antes y dejan de pasar inadvertidas."
         },
         "campaign": {
           "label": "Campaña de higiene de manos",
@@ -486,7 +498,8 @@
       "communicate": "comunicación",
       "decolonize": "descolonización",
       "resolveEvent": "decisión",
-      "setSoapWater": "agua y jabón"
+      "setSoapWater": "agua y jabón",
+      "setFollowUp": "seguimiento tras el alta"
     },
     "levers": {
       "audit": "auditoría",

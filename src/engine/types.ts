@@ -251,6 +251,7 @@ export interface EconomyDef {
     drainDisinfection: Cost;
     stewardshipPerWeek: Cost;
     soapWaterPerWeek: Cost;
+    followUpPerWeek: Cost;
     bundlePerWeek: Cost;
     typingPerIsolate: Cost;
     investigation: Cost;
@@ -392,6 +393,32 @@ export interface ScenarioDef {
   };
   /** Fracción de camas ocupadas al empezar. */
   initialOccupancy: number;
+  /** Infecciones que aparecen después del alta (p. ej. de sitio quirúrgico). Opcional. */
+  postDischarge?: PostDischargeDef;
+}
+
+/** Infecciones tras el alta: se producen fuera de la unidad y solo se conocen si alguien las detecta. */
+export interface PostDischargeDef {
+  /** Días tras el alta durante los que puede aparecer la infección. */
+  windowDays: number;
+  /** Multiplica el riesgo diario de infección del paciente colonizado una vez en casa. */
+  hazardFactor: number;
+  /** Detección espontánea (reingreso, consulta): probabilidad y retraso desde el inicio. */
+  passive: { prob: number; delayDays: { min: number; max: number } };
+  /** Con seguimiento activo tras el alta (llamadas y revisiones). */
+  followUp: { prob: number; delayDays: { min: number; max: number } };
+}
+
+/** Infección posterior al alta pendiente de aparecer o de detectarse. */
+export interface LateCase {
+  patientId: PatientId;
+  bedId: BedId;
+  pathogen: PathogenId;
+  strainId: string | null;
+  onsetTick: number;
+  /** Null hasta que aparece; después, el tick en que se conocerá (o null si pasará inadvertida). */
+  detectTick: number | null;
+  onset: boolean;
 }
 
 // ─── Estado de la simulación ──────────────────────────────────────────────────
@@ -516,6 +543,8 @@ export interface LeverState {
   audit: { active: boolean; since: number | null; stopped: number | null };
   reinforcedCleaning: boolean;
   soapWater: boolean;
+  /** Seguimiento activo de los pacientes tras el alta. */
+  followUp: boolean;
   cohort: boolean;
   stewardship: { active: boolean; since: number | null };
   bundles: Record<BundleId, { active: boolean; since: number | null }>;
@@ -728,6 +757,7 @@ export type Action =
   | { type: 'setStewardship'; enabled: boolean }
   /** Agua y jabón (no solución hidroalcohólica) en las habitaciones con precauciones de contacto. */
   | { type: 'setSoapWater'; enabled: boolean }
+  | { type: 'setFollowUp'; enabled: boolean }
   | { type: 'setBundle'; bundle: BundleId; enabled: boolean }
   | { type: 'startInvestigation' }
   | { type: 'communicate'; to: 'management' | 'publicHealth' }
@@ -843,6 +873,8 @@ export interface SimStats {
   lostBedTicks: number;
   closedTicks: number;
   decolonized: number;
+  /** Infecciones que han aparecido después del alta (incluidas en `infections`). */
+  lateInfections: number;
 }
 
 export interface SimState {
@@ -857,6 +889,7 @@ export interface SimState {
   beds: Bed[];
   patients: Record<PatientId, Patient>;
   departed: DepartedPatient[];
+  lateCases: LateCase[];
   staff: Staff[];
   activeShift: number;
   environment: EnvironmentState;
