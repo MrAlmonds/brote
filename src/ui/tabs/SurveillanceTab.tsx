@@ -7,6 +7,7 @@ import { acquisitionGrid, readSir } from '../charts/data';
 import { FunnelChart } from '../charts/FunnelChart';
 import { HeatMap } from '../charts/HeatMap';
 import { WeeklyChart } from '../charts/WeeklyChart';
+import { EpiCurve } from '../charts/EpiCurve';
 import { ICON } from '../glyphs';
 
 const METRICS: readonly SurveillanceMetric[] = ['acquisition', 'infection'];
@@ -60,8 +61,9 @@ export function SurveillanceTab({ view: v }: { view: SimView }) {
       <div class="tiles">
         {METRICS.map((id) => {
           const r = s.sir[id];
-          // Con menos de un caso esperado no hay nada que juzgar todavía, salga lo que salga.
-          const reading = r.expected < 1 ? TOO_FEW : readSir(r.ratio, r.ci.lower, r.ci.upper);
+          // Con menos de un caso esperado, un intervalo que incluye el 1 no dice nada todavía; un exceso claro sí.
+          const sir = readSir(r.ratio, r.ci.lower, r.ci.upper);
+          const reading = r.expected < 1 && sir !== 'above' ? TOO_FEW : sir;
           return (
             <div key={id} class={`tile${id === m ? ' tile-active' : ''}`}>
               <span class="tile-label">
@@ -90,6 +92,13 @@ export function SurveillanceTab({ view: v }: { view: SimView }) {
         </div>
       </div>
 
+      <EpiCurve
+        cases={s.cases}
+        weeks={s.weeks}
+        totalWeeks={totalWeeks}
+        metric={m}
+        reference={s.referenceRates[m]}
+      />
       <WeeklyChart
         weeks={s.weeks}
         totalWeeks={totalWeeks}

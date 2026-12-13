@@ -373,7 +373,7 @@
           "alarm": "Per sobre del límit del 99,8%",
           "low": "Per sota del límit del 95%"
         },
-        "caveat": "Hospitals de referència simulats. Línies: límits de control al 95% (discontínua) i al 99,8% (contínua)."
+        "caveat": "Hospitals de referència simulats. Línies: límits de control al 95% (discontínua) i al 99,8% (contínua). Els hospitals varien més del que preveu l’atzar de Poisson (sobredispersió): més d’1 de cada 20 queda fora del 95% sense tenir cap problema."
       },
       "heat": {
         "title": "Adquisicions detectades per llit i setmana",
@@ -383,6 +383,22 @@
         },
         "caveat": "Llit on es va prendre la primera mostra positiva.",
         "none": "Sense adquisicions detectades."
+      },
+      "epi": {
+        "title": "Corba epidèmica: casos de {metric} coneguts per setmana",
+        "acquired": "Adquirits a la unitat",
+        "imported": "Ja venien de fora",
+        "expected": "Adquirits esperats",
+        "tipAcquired": {
+          "one": "{count} adquirit",
+          "other": "{count} adquirits"
+        },
+        "tipImported": {
+          "one": "{count} importat",
+          "other": "{count} importats"
+        },
+        "tipExpected": "Esperats: {value}",
+        "caveat": "Setmana en què es va prendre la mostra. Importat: positiu en les primeres 48 h d’ingrés. Amb pocs casos esperats, una setmana alta pot ser atzar; mira també quant s’ha cribrat."
       }
     },
     "ward": {
@@ -403,7 +419,16 @@
       "dialog": "Avís: {title}",
       "decision": "Decisió sobre «{title}»: {option}",
       "auto": "{option} (sense decidir a temps)",
-      "terminal": "Neteja terminal del llit {bed}"
+      "terminal": "Neteja terminal del llit {bed}",
+      "beds": {
+        "title": "Llits",
+        "bed": "Llit",
+        "screen": "Últim resultat",
+        "measures": "Precaucions",
+        "days": "Dies",
+        "day": "Dia {day}"
+      },
+      "logTitle": "Registre"
     },
     "actionNames": {
       "setAdmissionsOpen": "ingressos",
@@ -464,7 +489,10 @@
     },
     "dialog": {
       "paused": "El joc està en pausa fins que decideixis.",
-      "default": "Si no decideixes en 48 h: {option}."
+      "default": "Si no decideixes en 48 h: {option}.",
+      "later": "Decidir més tard",
+      "deferredLabel": "Avisos per decidir",
+      "pending": "{title} · es decideix sol en {hours} h"
     },
     "end": {
       "completedTitle": "Fi de l’escenari",

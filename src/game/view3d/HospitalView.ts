@@ -11,7 +11,7 @@ import {
   getSession,
   heatLayer,
   moveCamera,
-  pendingActions,
+  nextDialog,
   screen,
   selectedBed,
   view,
@@ -694,10 +694,8 @@ export class HospitalView {
 
   /** Aviso abierto que aún no se ha contestado. */
   private openDialog(v: SimView): Dialog | null {
-    const d = v.dialogs.open[0];
-    if (!d || v.ending) return null;
-    const answered = pendingActions.value.some((a) => a.type === 'resolveEvent' && a.dialogId === d.id);
-    return answered ? null : d;
+    // Solo el aviso que está en pantalla: los dejados para luego no traen a nadie a hablar.
+    return v.ending ? null : (nextDialog(v) ?? null);
   }
 
   /** Quien presenta el aviso aparece junto al control y habla a cámara. */

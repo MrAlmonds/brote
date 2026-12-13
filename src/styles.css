@@ -866,6 +866,16 @@ input[aria-invalid='true'] {
   font-size: var(--fs-xs);
 }
 
+.deferred {
+  position: absolute;
+  left: 12px;
+  bottom: 76px;
+  z-index: 2;
+  display: grid;
+  gap: var(--s2);
+  max-width: min(22rem, calc(100% - 24px));
+}
+
 /* Los avisos breves no tapan el cuaderno */
 .clues ~ .toasts {
   left: calc(50% + 9.4rem);
@@ -1391,6 +1401,34 @@ button.toast {
   font-weight: 600;
 }
 
+/* Tabla de camas */
+.panel-body h3.first {
+  margin-top: 0;
+}
+.bed-table {
+  font-size: var(--fs-sm);
+}
+.bed-table th,
+.bed-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.bed-table thead th {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+.bed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-weight: 700;
+}
+.bed-warn {
+  background: var(--warn-bg);
+}
+
 /* ── Vigilancia ──────────────────────────────────────────────────────────── */
 
 .surveillance-tab > .segmented {
@@ -1581,6 +1619,12 @@ button.toast {
 }
 .zone-text.zone-alarm {
   color: var(--bad);
+}
+
+.chart .epi-expected {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
 }
 
 .chart .crosshair {

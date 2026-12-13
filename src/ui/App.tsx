@@ -1,11 +1,12 @@
 import { t } from '../app/i18n';
-import { isPending, pauseMenu, screen, view } from '../app/store';
+import { nextDialog, pauseMenu, screen, view } from '../app/store';
 import { Debrief } from './Debrief';
 import { DetectivePanel } from './DetectivePanel';
 import { EndScreen } from './EndScreen';
 import { EventDialog } from './EventDialog';
 import { Legend } from './Legend';
 import { MapControls } from './MapControls';
+import { DeferredDialogs } from './DeferredDialogs';
 import { Menu } from './Menu';
 import { PauseMenu } from './PauseMenu';
 import { SidePanel } from './SidePanel';
@@ -19,9 +20,7 @@ export function App() {
   if (s === 'debrief') return <Debrief />;
   const v = view.value;
   if (!v) return null;
-  const dialog = v.dialogs.open.find(
-    (d) => !isPending((a) => a.type === 'resolveEvent' && a.dialogId === d.id),
-  );
+  const dialog = nextDialog(v);
   return (
     <div class="overlay">
       <TopBar />
@@ -29,6 +28,7 @@ export function App() {
         <div class="map-layer">
           <DetectivePanel view={v} />
           <Toasts view={v} />
+          <DeferredDialogs view={v} />
           <MapControls />
           <Legend compact />
         </div>

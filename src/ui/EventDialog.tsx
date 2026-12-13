@@ -3,13 +3,20 @@ import { canAfford, dialogOptionCost, type Dialog } from '../engine';
 import { locale, t } from '../app/i18n';
 import { formatCost } from './format';
 import { cinematic } from '../app/settings';
-import { detective, dispatch, getSession, isPending, view } from '../app/store';
+import { deferred, detective, dispatch, getSession, isPending, nextDialog, view } from '../app/store';
 import { EVENT_SPEAKERS } from '../scenarios/uci-kpc/characters';
 import { useFocusTrap } from './focusTrap';
 import { Icon } from './Icon';
 import { Portrait } from './Portrait';
 
-/** Aviso de un evento: modal; el juego está en pausa hasta que se decide. */
+/** Si no queda otro aviso esperando, el reloj sigue. */
+function resume(): void {
+  const clock = getSession().clock;
+  const v = view.value;
+  if (clock.paused && !(v && nextDialog(v))) clock.togglePause();
+}
+
+/** Aviso de un evento: modal; el juego está en pausa hasta que se decide o se deja para luego. */
 export function EventDialog({ dialog }: { dialog: Dialog }) {
   const ref = useRef<HTMLDivElement>(null);
   const answered = isPending((a) => a.type === 'resolveEvent' && a.dialogId === dialog.id);
@@ -19,12 +26,11 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
   const speaker = EVENT_SPEAKERS[dialog.eventId];
   const choose = (option: string) => {
     dispatch({ type: 'resolveEvent', dialogId: dialog.id, option });
-    const clock = getSession().clock;
-    // Si hay otro aviso esperando, el reloj sigue parado hasta que se responda a todos.
-    const waiting = view.value?.dialogs.open.some(
-      (d) => !isPending((a) => a.type === 'resolveEvent' && a.dialogId === d.id),
-    );
-    if (clock.paused && !waiting) clock.togglePause();
+    resume();
+  };
+  const later = () => {
+    deferred.value = [...deferred.value, dialog.id];
+    resume();
   };
   // Con la cámara de cine, la ventana se aparta para que se vea a quien habla en la planta.
   const onStage = cinematic.value && !detective.value && speaker !== undefined;
@@ -71,6 +77,10 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
             );
           })}
         </div>
+        <button type="button" class="btn btn-ghost btn-sm" onClick={later}>
+          <Icon name="wait" size={18} />
+          {t('ui.dialog.later')}
+        </button>
         <p class="note">
           <Icon name="hours" size={18} />
           {t('ui.dialog.default', {

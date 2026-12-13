@@ -373,7 +373,7 @@
           "alarm": "Por encima del límite del 99,8%",
           "low": "Por debajo del límite del 95%"
         },
-        "caveat": "Hospitales de referencia simulados. Líneas: límites de control al 95% (discontinua) y al 99,8% (continua)."
+        "caveat": "Hospitales de referencia simulados. Líneas: límites de control al 95% (discontinua) y al 99,8% (continua). Los hospitales varían más de lo que prevé el azar de Poisson (sobredispersión): más de 1 de cada 20 cae fuera del 95% sin tener un problema."
       },
       "heat": {
         "title": "Adquisiciones detectadas por cama y semana",
@@ -383,6 +383,22 @@
         },
         "caveat": "Cama en la que se tomó la primera muestra positiva.",
         "none": "Sin adquisiciones detectadas."
+      },
+      "epi": {
+        "title": "Curva epidémica: casos de {metric} conocidos por semana",
+        "acquired": "Adquiridos en la unidad",
+        "imported": "Ya venían de fuera",
+        "expected": "Adquiridos esperados",
+        "tipAcquired": {
+          "one": "{count} adquirido",
+          "other": "{count} adquiridos"
+        },
+        "tipImported": {
+          "one": "{count} importado",
+          "other": "{count} importados"
+        },
+        "tipExpected": "Esperados: {value}",
+        "caveat": "Semana en que se tomó la muestra. Importado: positivo en las primeras 48 h de ingreso. Con pocos casos esperados, una semana alta puede ser azar; mira también cuánto se cribó."
       }
     },
     "ward": {
@@ -403,7 +419,16 @@
       "dialog": "Aviso: {title}",
       "decision": "Decisión sobre «{title}»: {option}",
       "auto": "{option} (sin decidir a tiempo)",
-      "terminal": "Limpieza terminal de la cama {bed}"
+      "terminal": "Limpieza terminal de la cama {bed}",
+      "beds": {
+        "title": "Camas",
+        "bed": "Cama",
+        "screen": "Último resultado",
+        "measures": "Precauciones",
+        "days": "Días",
+        "day": "Día {day}"
+      },
+      "logTitle": "Registro"
     },
     "actionNames": {
       "setAdmissionsOpen": "ingresos",
@@ -464,7 +489,10 @@
     },
     "dialog": {
       "paused": "El juego está en pausa hasta que decidas.",
-      "default": "Si no decides en 48 h: {option}."
+      "default": "Si no decides en 48 h: {option}.",
+      "later": "Decidir luego",
+      "deferredLabel": "Avisos por decidir",
+      "pending": "{title} · se decide solo en {hours} h"
     },
     "end": {
       "completedTitle": "Fin del escenario",

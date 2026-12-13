@@ -75,6 +75,8 @@ export const sheetOpen = signal(false);
 export const feed = signal<ObservableEvent[]>([]);
 /** Órdenes enviadas que el motor aplicará en la próxima hora. */
 export const pendingActions = signal<Action[]>([]);
+/** Avisos que el jugador ha dejado para luego: no se abren solos, siguen esperando con su plazo. */
+export const deferred = signal<string[]>([]);
 /** Alertas que el jugador ya ha visto en su pestaña (el globo cuenta solo las nuevas). */
 export const seenAlerts = signal(0);
 /** Resultado final (se calcula una vez terminada la partida). */
@@ -181,9 +183,12 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restor
   if (!scenario) throw new Error(`Escenario desconocido: ${scenarioId}`);
   const sim = restored?.sim ?? createSim(scenario, seed);
   seenDialogs.clear();
+  // Los avisos que ya estaban abiertos en una partida recuperada no vuelven a parar el reloj.
+  for (const d of sim.getView().dialogs.open) seenDialogs.add(d.id);
   knownPositives.clear();
   for (const r of sim.getView().lab.results) if (r.positive) knownPositives.add(r.patientId);
   seenAlerts.value = restored?.seenAlerts ?? 0;
+  deferred.value = [];
   const log = restored?.log ?? new InvestigationLog();
   const clock = new GameClock(
     () => {
@@ -320,6 +325,14 @@ export function getSession(): Session {
 export function dispatch(action: Action): void {
   getSession().sim.dispatch(action);
   pendingActions.value = [...pendingActions.value, action];
+}
+
+/** El aviso que toca mostrar: abierto, sin respuesta enviada y no dejado para luego. */
+export function nextDialog(v: SimView): SimView['dialogs']['open'][number] | undefined {
+  return v.dialogs.open.find(
+    (d) =>
+      !deferred.value.includes(d.id) && !isPending((a) => a.type === 'resolveEvent' && a.dialogId === d.id),
+  );
 }
 
 /** ¿Hay ya una orden pendiente de este tipo (y para este objetivo)? Evita dobles clics. */

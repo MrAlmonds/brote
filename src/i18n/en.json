@@ -373,7 +373,7 @@
           "alarm": "Above the 99.8% limit",
           "low": "Below the 95% limit"
         },
-        "caveat": "Reference hospitals are simulated. Lines: 95% (dashed) and 99.8% (solid) control limits."
+        "caveat": "Reference hospitals are simulated. Lines: 95% (dashed) and 99.8% (solid) control limits. Hospitals vary more than Poisson chance predicts (overdispersion): more than 1 in 20 falls outside the 95% limit without having a problem."
       },
       "heat": {
         "title": "Detected acquisitions by bed and week",
@@ -383,6 +383,22 @@
         },
         "caveat": "Bed where the first positive sample was taken.",
         "none": "No acquisitions detected."
+      },
+      "epi": {
+        "title": "Epidemic curve: known {metric} cases per week",
+        "acquired": "Acquired in the unit",
+        "imported": "Arrived already positive",
+        "expected": "Expected acquisitions",
+        "tipAcquired": {
+          "one": "{count} acquired",
+          "other": "{count} acquired"
+        },
+        "tipImported": {
+          "one": "{count} imported",
+          "other": "{count} imported"
+        },
+        "tipExpected": "Expected: {value}",
+        "caveat": "Week the sample was taken. Imported: positive within 48 h of admission. With few expected cases, one high week can be chance; also check how much screening was done."
       }
     },
     "ward": {
@@ -403,7 +419,16 @@
       "dialog": "Notice: {title}",
       "decision": "Decision on “{title}”: {option}",
       "auto": "{option} (no decision in time)",
-      "terminal": "Terminal cleaning of bed {bed}"
+      "terminal": "Terminal cleaning of bed {bed}",
+      "beds": {
+        "title": "Beds",
+        "bed": "Bed",
+        "screen": "Last result",
+        "measures": "Precautions",
+        "days": "Days",
+        "day": "Day {day}"
+      },
+      "logTitle": "Log"
     },
     "actionNames": {
       "setAdmissionsOpen": "admissions",
@@ -464,7 +489,10 @@
     },
     "dialog": {
       "paused": "The game is paused until you decide.",
-      "default": "If you don’t decide within 48 h: {option}."
+      "default": "If you don’t decide within 48 h: {option}.",
+      "later": "Decide later",
+      "deferredLabel": "Notices to decide",
+      "pending": "{title} · decides itself in {hours} h"
     },
     "end": {
       "completedTitle": "End of scenario",
