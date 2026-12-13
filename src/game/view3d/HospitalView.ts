@@ -49,6 +49,7 @@ import { Post } from './Post';
 import { Transport } from './Transport';
 import {
   LOW_H,
+  MONITOR_LEVELS,
   MonitorScreen,
   PATIENT_LOOKS,
   buildGurney,
@@ -75,6 +76,10 @@ const WARM_ROLES = ['nurse', 'doctor', 'aux'] as const;
  * Vista general: acimut desde +z hacia +x y elevación sobre el suelo. La planta es alargada: en un hueco
  * vertical (móvil) se mira casi desde el lateral para que su lado largo ocupe el alto.
  */
+/** Distancia mínima (casillas) entre dos personas del personal en la vista. */
+const STAFF_GAP = 0.55;
+/** Segundos reales que la cama queda cubierta tras un fallecimiento. */
+const MOURNING_S = 8;
 const LANDSCAPE = { az: rad(24), el: rad(42) };
 const PORTRAIT = { az: rad(79), el: rad(52) };
 /** El investigador mira desde más arriba: los vínculos se leen como un mapa. */
@@ -113,6 +118,9 @@ interface StaffModel {
   chibi: Chibi;
   missed: THREE.Sprite;
   rubSeen: number;
+  /** Desplazamiento visual para no pisar a un compañero (objetivo y valor suavizado). */
+  push: { x: number; z: number };
+  sep: { x: number; z: number };
 }
 
 interface BedView3D {
@@ -152,7 +160,9 @@ export class HospitalView {
   private readonly map: ParsedMap;
   private readonly layout: Layout;
   private readonly ctx: AgentContext;
-  private readonly screen = new MonitorScreen();
+  private readonly screens = Array.from({ length: MONITOR_LEVELS }, (_, l) => new MonitorScreen(l));
+  /** Camas con un fallecimiento reciente y los segundos reales que queda cubierta. */
+  private readonly mourning = new Map<BedId, number>();
   private readonly staff = new Map<string, StaffModel>();
   private readonly leaving: { chibi: Chibi; t: number }[] = [];
   private readonly parked = new Map<string, Chibi[]>();
@@ -273,7 +283,7 @@ export class HospitalView {
     disposeTree(this.scene);
     for (const list of this.parked.values()) for (const c of list) disposeTree(c.root);
     for (const g of this.gurneys) disposeTree(g.group);
-    this.screen.texture.dispose();
+    for (const sc of this.screens) sc.texture.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
@@ -333,7 +343,7 @@ export class HospitalView {
   }
 
   private createBed(b: BedLayout): void {
-    const model = buildBed(b, this.map, this.screen);
+    const model = buildBed(b, this.map, this.screens[0]!);
     this.scene.add(model.root);
     const rings = new Map<BedVisualState, THREE.Group>();
     for (const [state, grad] of Object.entries(STATE_GRAD) as [BedVisualState, Grad][]) {
@@ -399,9 +409,10 @@ export class HospitalView {
       this.updateOverlays(v, now);
       this.updateParticles(delta);
       this.updateWorld(v, delta);
+      this.updateMourning(v, delta);
       this.screenTimer -= dt;
       if (this.screenTimer <= 0) {
-        this.screen.draw(this.reduceMotion ? 0 : this.time0);
+        for (const sc of this.screens) sc.draw(this.reduceMotion ? 0 : this.time0);
         this.screenTimer = 1 / 20;
       }
       const at = this.filming ? this.cuePoint() : null;
@@ -505,7 +516,7 @@ export class HospitalView {
       missed.layers.set(1);
       missed.visible = false;
       this.scene.add(missed);
-      this.staff.set(s.id, { agent, chibi, missed, rubSeen: 0 });
+      this.staff.set(s.id, { agent, chibi, missed, rubSeen: 0, push: { x: 0, z: 0 }, sep: { x: 0, z: 0 } });
     });
     for (const [id, visits] of visitsFromEvents(v.events, v.beds, v.staff))
       this.staff.get(id)?.agent.enqueue(visits);
@@ -517,6 +528,7 @@ export class HospitalView {
         if (b && e.kind === 'uv') this.ultraviolet(b);
         else if (b && e.kind !== 'routine') this.sparkle(b.x + 0.5, 0.6, b.y + 0.5, 9, 0.9);
       }
+    for (const e of v.events) if (e.type === 'death') this.mourning.set(e.bedId, MOURNING_S);
     this.refreshBeds(v);
   }
 
@@ -566,12 +578,17 @@ export class HospitalView {
       const p = bv.patient;
       b.occupied = p !== null;
       if (p) m.looks.forEach((g, i) => (g.visible = i === hashId(p.id) % PATIENT_LOOKS));
-      m.monitor.visible = p !== null;
+      const mourning = !p && this.mourning.has(bv.id);
+      m.shroud.visible = mourning;
+      m.monitor.visible = p !== null || mourning;
+      const level = mourning ? 4 : !p ? 0 : vis.state === 'infected' ? 3 : p.severity - 1;
+      const scr = m.monitor.getObjectByName('screen') as THREE.Mesh | undefined;
+      if (scr) scr.material = this.screens[level]!.material;
       m.vent.visible = p?.devices.mv ?? false;
       m.cart.visible = p?.precautions.contact ?? false;
       if (m.sign) m.sign.visible = p?.precautions.isolation ?? false;
       m.frame.scale.y = bv.open ? 1 : 0.92;
-      m.frame.visible = bv.open || p !== null;
+      m.frame.visible = bv.open || p !== null || mourning;
       for (const [state, r] of b.rings) r.visible = state === vis.state;
       const icon: IconKind | null = vis.state === 'empty' ? null : vis.state;
       b.badge.visible = icon !== null;
@@ -615,7 +632,55 @@ export class HospitalView {
       s.missed.visible = a.missedHygiene && v.levers.audit.active;
       s.missed.position.set(a.x + 0.5, 1.2, a.y + 0.5);
     }
+    this.separateStaff(realDt);
     this.shrinkLeaving(realDt);
+  }
+
+  /**
+   * Dos personas en la misma casilla se pisaban: se apartan un poco (solo en la vista; el motor no se
+   * entera), con un desplazamiento suave para que no den saltos.
+   */
+  private separateStaff(realDt: number): void {
+    const list = [...this.staff.values()];
+    for (const s of list) s.push = { x: 0, z: 0 };
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i]!;
+        const b = list[j]!;
+        const dx = a.agent.x - b.agent.x;
+        const dz = a.agent.y - b.agent.y;
+        const d = Math.hypot(dx, dz);
+        if (d >= STAFF_GAP) continue;
+        // Si coinciden del todo, cada pareja se separa en un ángulo fijo (no aleatorio).
+        const ang = (i * 7 + j * 3) * 0.9;
+        const [ux, uz] = d < 1e-3 ? [Math.cos(ang), Math.sin(ang)] : [dx / d, dz / d];
+        const k = (STAFF_GAP - d) / 2;
+        a.push.x += ux * k;
+        a.push.z += uz * k;
+        b.push.x -= ux * k;
+        b.push.z -= uz * k;
+      }
+    const f = Math.min(1, realDt * 6);
+    for (const s of list) {
+      s.sep.x += (s.push.x - s.sep.x) * f;
+      s.sep.z += (s.push.z - s.sep.z) * f;
+      s.chibi.root.position.x += s.sep.x;
+      s.chibi.root.position.z += s.sep.z;
+    }
+  }
+
+  /** Los segundos de duelo se cuentan en tiempo real; al acabar, la cama se queda vacía. */
+  private updateMourning(v: SimView, realDt: number): void {
+    if (this.mourning.size === 0) return;
+    let done = false;
+    for (const [id, left] of this.mourning) {
+      if (left - realDt > 0) this.mourning.set(id, left - realDt);
+      else {
+        this.mourning.delete(id);
+        done = true;
+      }
+    }
+    if (done) this.refreshBeds(v);
   }
 
   private blocksStage(x: number, z: number): boolean {

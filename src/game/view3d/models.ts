@@ -529,12 +529,27 @@ function nurseDesk(g: THREE.Group, x0: number, x1: number, y: number): void {
 
 const ECG = [0, 0, 0, 1, 1, 0, 0, 0, -1, 7, -3, 0, 0, 0, 1, 2, 2, 1, 0, 0, 0, 0, 0, 0];
 
+/**
+ * Pantalla del monitor según lo que se sabe del paciente: 0–2 gravedad baja, media y alta; 3 infección
+ * conocida; 4 línea plana (fallecimiento, solo unos segundos).
+ */
+const MONITOR = [
+  { speed: 22, line: '#61cb8b', bar: 26 },
+  { speed: 28, line: '#61cb8b', bar: 20 },
+  { speed: 36, line: '#ffc044', bar: 12 },
+  { speed: 46, line: '#f0644a', bar: 6 },
+  { speed: 0, line: '#7d8296', bar: 0 },
+] as const;
+export const MONITOR_LEVELS = MONITOR.length;
+
 export class MonitorScreen {
   readonly texture: THREE.CanvasTexture;
   readonly material: THREE.MeshBasicMaterial;
   private readonly ctx: CanvasRenderingContext2D;
+  private readonly cfg: (typeof MONITOR)[number];
 
-  constructor() {
+  constructor(level = 0) {
+    this.cfg = MONITOR[level] ?? MONITOR[0];
     const c = document.createElement('canvas');
     c.width = 128;
     c.height = 90;
@@ -548,27 +563,32 @@ export class MonitorScreen {
     const g = this.ctx;
     g.fillStyle = '#22293a';
     g.fillRect(0, 0, 128, 90);
-    g.strokeStyle = '#61cb8b';
+    const { speed, line, bar } = this.cfg;
+    g.strokeStyle = line;
     g.lineWidth = 5;
     g.lineJoin = 'round';
     g.beginPath();
-    const off = t * 25;
+    const off = t * speed;
     for (let x = 4; x <= 86; x += 2) {
       const p = (x / 3.6 + off) % 24;
       const i = Math.floor(p);
       const f = p - i;
-      const v = ECG[i]! * (1 - f) + ECG[(i + 1) % 24]! * f;
+      const v = speed === 0 ? 0 : ECG[i]! * (1 - f) + ECG[(i + 1) % 24]! * f;
       const y = 56 - v * 5;
       if (x === 4) g.moveTo(x, y);
       else g.lineTo(x, y);
     }
     g.stroke();
-    g.fillStyle = '#61cb8b';
+    if (speed === 0) {
+      this.texture.needsUpdate = true;
+      return;
+    }
+    g.fillStyle = line;
     g.fillRect(94, 18, 26, 16);
     g.fillStyle = '#6794d9';
     g.fillRect(94, 44, 26, 12);
     g.fillStyle = '#ffc044';
-    g.fillRect(94, 64, 18, 8);
+    g.fillRect(94, 64, bar, 8);
     this.texture.needsUpdate = true;
   }
 }
@@ -589,6 +609,8 @@ export interface BedModel {
   vent: THREE.Group;
   cart: THREE.Group;
   sign: THREE.Group | null;
+  /** Sábana lisa que cubre la cama unos segundos tras un fallecimiento. */
+  shroud: THREE.Group;
 }
 
 /** Paciente tumbado, en todos sus aspectos (solo el primero visible), sobre una cama o camilla. */
@@ -724,6 +746,7 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   block(monitor, 0.26, 0.2, 0.08, G.slate, 0, 0.62, 0, 0.03);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.155), screen.material);
   scr.position.set(0, 0.62, 0.042);
+  scr.name = 'screen';
   monitor.add(scr);
 
   const vent = new THREE.Group();
@@ -784,7 +807,13 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   bake(frame, new Set([patient]));
   for (const part of [monitor, vent, cart, sign]) if (part) bake(part);
   root.add(blob(0.95, 1.25));
-  return { layout: b, root, frame, patient, looks, monitor, vent, cart, sign };
+  const shroud = new THREE.Group();
+  shroud.visible = false;
+  frame.add(shroud);
+  block(shroud, 0.58, 0.07, L - 0.06, G.wh, 0, 0.41, 0, 0.03);
+  block(shroud, 0.3, 0.06, 0.22, G.wh, 0, 0.46, -0.3, 0.03);
+  bake(shroud);
+  return { layout: b, root, frame, patient, looks, monitor, vent, cart, sign, shroud };
 }
 
 // ── Iconos (billboards) ─────────────────────────────────────────────────────
