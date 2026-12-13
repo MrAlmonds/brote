@@ -20,7 +20,9 @@
       }
     },
     "game": {
-      "canvasLabel": "Hospital floor plan"
+      "canvasLabel": "Hospital floor plan",
+      "noWebGL": "This browser cannot draw the ward in 3D (WebGL is not available). You can still play with the panels: the bed table is in the Ward tab.",
+      "noWebGLAction": "Show the bed table"
     },
     "clock": {
       "pause": "Pause",

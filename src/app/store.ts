@@ -75,6 +75,8 @@ export const sheetOpen = signal(false);
 export const feed = signal<ObservableEvent[]>([]);
 /** Órdenes enviadas que el motor aplicará en la próxima hora. */
 export const pendingActions = signal<Action[]>([]);
+/** El navegador no ha podido dibujar la planta en 3D: se juega con los paneles. */
+export const noWebGL = signal(false);
 /** Avisos que el jugador ha dejado para luego: no se abren solos, siguen esperando con su plazo. */
 export const deferred = signal<string[]>([]);
 /** Alertas que el jugador ya ha visto en su pestaña (el globo cuenta solo las nuevas). */

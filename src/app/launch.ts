@@ -3,10 +3,21 @@
 
 import { startGame } from '../game/startGame';
 import { loadJSON, saveJSON } from './storage';
-import { endSession, restoreSession, savedGame, screen, startSession, tutorial } from './store';
+import { endSession, noWebGL, restoreSession, savedGame, screen, startSession, tutorial } from './store';
 
 let container: HTMLElement | null = null;
 let game: { destroy(): void } | null = null;
+
+/** Sin WebGL la partida sigue: la planta se sustituye por un aviso y se juega con la tabla de camas. */
+function tryStartGame(el: HTMLElement): { destroy(): void } | null {
+  try {
+    noWebGL.value = false;
+    return startGame(el);
+  } catch {
+    noWebGL.value = true;
+    return null;
+  }
+}
 
 export function initLaunch(gameEl: HTMLElement): void {
   container = gameEl;
@@ -22,7 +33,7 @@ export function newGame(opts: NewGameOptions): void {
   game?.destroy();
   startSession('uci-kpc', opts.seed);
   tutorial.value = { active: opts.tutorial, step: 0, showing: false };
-  game = startGame(container);
+  game = tryStartGame(container);
 }
 
 /** Continúa la partida guardada. Si ya no se puede rehacer (otra versión del juego), devuelve false. */
@@ -34,7 +45,7 @@ export function continueGame(): boolean {
   game = null;
   if (!restoreSession(save)) return false;
   tutorial.value = { active: false, step: 0, showing: false };
-  game = startGame(container);
+  game = tryStartGame(container);
   return true;
 }
 

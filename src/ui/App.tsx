@@ -1,11 +1,12 @@
 import { t } from '../app/i18n';
-import { nextDialog, pauseMenu, screen, view } from '../app/store';
+import { activeTab, nextDialog, noWebGL, pauseMenu, screen, sheetOpen, view } from '../app/store';
 import { Debrief } from './Debrief';
 import { DetectivePanel } from './DetectivePanel';
 import { EndScreen } from './EndScreen';
 import { EventDialog } from './EventDialog';
 import { Legend } from './Legend';
 import { MapControls } from './MapControls';
+import { Icon } from './Icon';
 import { DeferredDialogs } from './DeferredDialogs';
 import { Menu } from './Menu';
 import { PauseMenu } from './PauseMenu';
@@ -28,8 +29,26 @@ export function App() {
         <div class="map-layer">
           <DetectivePanel view={v} />
           <Toasts view={v} />
+          {noWebGL.value && (
+            <div class="no-webgl note note-yellow" role="alert">
+              <Icon name="warning" size={20} />
+              <div>
+                <p>{t('ui.game.noWebGL')}</p>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  onClick={() => {
+                    activeTab.value = 'ward';
+                    sheetOpen.value = true;
+                  }}
+                >
+                  {t('ui.game.noWebGLAction')}
+                </button>
+              </div>
+            </div>
+          )}
           <DeferredDialogs view={v} />
-          <MapControls />
+          {!noWebGL.value && <MapControls />}
           <Legend compact />
         </div>
         <SidePanel view={v} />

@@ -20,7 +20,9 @@
       }
     },
     "game": {
-      "canvasLabel": "Plano del hospital"
+      "canvasLabel": "Plano del hospital",
+      "noWebGL": "Este navegador no puede dibujar la planta en 3D (WebGL no está disponible). Puedes jugar igual con los paneles: la tabla de camas está en la pestaña Planta.",
+      "noWebGLAction": "Ver la tabla de camas"
     },
     "clock": {
       "pause": "Pausar",

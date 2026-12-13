@@ -20,7 +20,9 @@
       }
     },
     "game": {
-      "canvasLabel": "Plànol de l'hospital"
+      "canvasLabel": "Plànol de l'hospital",
+      "noWebGL": "Aquest navegador no pot dibuixar la planta en 3D (WebGL no està disponible). Pots jugar igualment amb els panells: la taula de llits és a la pestanya Planta.",
+      "noWebGLAction": "Veure la taula de llits"
     },
     "clock": {
       "pause": "Pausa",

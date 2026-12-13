@@ -16,7 +16,7 @@ import {
   selectedBed,
   view,
 } from '../../app/store';
-import { cinematic, dayNight, graphics } from '../../app/settings';
+import { autoLevel, cinematic, dayNight, graphics } from '../../app/settings';
 import { SPEEDS } from '../../app/clock';
 import { EVENT_SPEAKERS } from '../../scenarios/uci-kpc/characters';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
@@ -186,7 +186,7 @@ export class HospitalView {
   private cluesKey = '';
   private found: Findings | null = null;
   private readonly reduceMotion = prefersReducedMotion();
-  private autoLevel: 0 | 1 | 2 = matchMedia('(pointer: coarse)').matches ? 1 : 2;
+  private autoLevel: 0 | 1 | 2 = autoLevel.value ?? (matchMedia('(pointer: coarse)').matches ? 1 : 2);
   private level: 0 | 1 | 2 = 2;
   private pace = { sum: 0, n: 0 };
   private lastTick = -1;
@@ -456,8 +456,10 @@ export class HospitalView {
     if (chosen === 'auto' && !document.hidden && ms < 400) {
       this.pace.sum += ms;
       if (++this.pace.n >= 120) {
-        if (this.pace.sum / this.pace.n > 40 && this.autoLevel > 0)
+        if (this.pace.sum / this.pace.n > 40 && this.autoLevel > 0) {
           this.autoLevel = this.autoLevel === 2 ? 1 : 0;
+          autoLevel.value = this.autoLevel;
+        }
         this.pace = { sum: 0, n: 0 };
       }
     }

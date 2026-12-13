@@ -876,6 +876,19 @@ input[aria-invalid='true'] {
   max-width: min(22rem, calc(100% - 24px));
 }
 
+.no-webgl {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: min(24rem, calc(100% - 24px));
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+.no-webgl .btn {
+  margin-top: var(--s2);
+}
+
 /* Los avisos breves no tapan el cuaderno */
 .clues ~ .toasts {
   left: calc(50% + 9.4rem);
