@@ -1,8 +1,8 @@
 import { useRef } from 'preact/hooks';
 import { t } from '../app/i18n';
 import { toMenu } from '../app/launch';
-import { GRAPHICS, cinematic, dayNight, graphics, type Graphics } from '../app/settings';
-import { getSession, pauseMenu } from '../app/store';
+import { GRAPHICS, autoPause, cinematic, dayNight, graphics, type Graphics } from '../app/settings';
+import { getSession, pauseMenu, saveGame } from '../app/store';
 import { useFocusTrap } from './focusTrap';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
@@ -15,6 +15,7 @@ export function openPauseMenu(): void {
   const clock = getSession().clock;
   resumeOnClose = !clock.paused;
   if (!clock.paused) clock.togglePause();
+  saveGame();
   pauseMenu.value = true;
 }
 
@@ -40,6 +41,7 @@ const CONTROLS: readonly { id: string; keys?: readonly string[] }[] = [
 const VIEW_SWITCHES = [
   { id: 'cinematic', value: cinematic },
   { id: 'dayNight', value: dayNight },
+  { id: 'autoPause', value: autoPause },
 ] as const;
 
 /** Preferencias de la vista 3D: se guardan en el navegador. */

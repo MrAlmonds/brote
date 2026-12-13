@@ -119,6 +119,24 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
               )}
             </ul>
           )}
+          {knownPositive && !p.precautions.contact && !p.precautions.isolation && (
+            <div class="note note-yellow no-precautions" role="status">
+              <Icon name="warning" size={20} />
+              <div>
+                <strong>{t('ui.patient.noPrecautions.title')}</strong>
+                <p>{t('ui.patient.noPrecautions.body')}</p>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  disabled={isPending((a) => a.type === 'setContactPrecautions' && a.patientId === p.id)}
+                  onClick={() => dispatch({ type: 'setContactPrecautions', patientId: p.id, enabled: true })}
+                >
+                  <Icon name="contact" size={18} />
+                  {t('ui.patient.noPrecautions.action')}
+                </button>
+              </div>
+            </div>
+          )}
           <ul class="facts">
             <Fact icon="calendar">{t('ui.bed.days', { count: p.daysInUnit })}</Fact>
             <Fact icon="severity">{t(`ui.patient.severity.${SEVERITY[p.severity - 1]}`)}</Fact>

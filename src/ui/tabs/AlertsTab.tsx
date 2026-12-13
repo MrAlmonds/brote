@@ -1,5 +1,7 @@
 import type { SimView } from '../../engine';
 import { locale, t } from '../../app/i18n';
+import { useEffect } from 'preact/hooks';
+import { seenAlerts } from '../../app/store';
 import { formatNumber } from '../format';
 import { Icon } from '../Icon';
 import { AlertRuleForm } from './AlertRuleForm';
@@ -8,6 +10,10 @@ export function AlertsTab({ view: v }: { view: SimView }) {
   const s = v.surveillance;
   const alerts = [...s.alerts].reverse();
   const loc = locale.value;
+  // Lo que se ve en esta pestaña deja de contar como nuevo.
+  useEffect(() => {
+    seenAlerts.value = s.alerts.length;
+  }, [s.alerts.length]);
   return (
     <div class="alerts-tab">
       <p class="muted">

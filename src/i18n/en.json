@@ -106,8 +106,8 @@
       "alerts": "Alerts",
       "ward": "Ward",
       "alertCount": {
-        "one": "{count} alert",
-        "other": "{count} alerts"
+        "one": "{count} new alert",
+        "other": "{count} new alerts"
       }
     },
     "panel": {
@@ -189,11 +189,11 @@
         },
         "typing": {
           "label": "Type isolates",
-          "hint": "Tells whether isolates are the same clone (cross-transmission)."
+          "hint": "Tells whether isolates are the same clone: it supports cross-transmission but does not prove it."
         },
         "management": {
           "label": "Inform management",
-          "hint": "Transparency improves trust. At most once every 14 days."
+          "hint": "With a solid signal it builds trust; without one it costs trust. At most once every 14 days."
         },
         "publicHealth": {
           "label": "Notify public health",
@@ -273,7 +273,12 @@
         "bay": "open bay"
       },
       "roomActions": "Bed and room",
-      "chooseBed": "Choose a bed"
+      "chooseBed": "Choose a bed",
+      "noPrecautions": {
+        "title": "No contact precautions",
+        "body": "This patient has known KPC and no precautions: staff can carry the bacterium on their hands.",
+        "action": "Start contact precautions"
+      }
     },
     "alerts": {
       "empty": "No alerts so far.",
@@ -493,7 +498,11 @@
       "play": "Start",
       "synthetic": "All data, patients and hospitals are synthetic. Some parameters are indicative and pending verification. The outbreak runs faster than in real life so that it fits in twelve weeks.",
       "invalidSeed": "The seed must be a whole number between 0 and 4,294,967,295.",
-      "cast": "Characters"
+      "cast": "Characters",
+      "continue": "Continue game · day {day}",
+      "continueHint": "It saves itself in this browser. Starting another one replaces it.",
+      "restoreFailed": "The saved game could not be restored: it is from another version of the game.",
+      "newGame": "Start another game"
     },
     "debrief": {
       "title": "Final report",
@@ -643,7 +652,7 @@
         },
         "investigation": {
           "title": "Outbreak investigation and typing",
-          "body": "A case definition, an epidemic curve and molecular typing tell a clonal outbreak from unrelated cases. That is how you know whether there is transmission in the unit."
+          "body": "A case definition, an epidemic curve and molecular typing tell a clonal outbreak from unrelated cases. That is how you judge whether transmission in the unit is likely."
         },
         "decolonization": {
           "title": "Decolonisation",
@@ -674,7 +683,7 @@
         "meters": "Keep an eye on these three meters. If management trust or reputation reaches zero, you're dismissed.",
         "actions": "These are your levers. Try switching on admission screening: every order takes effect in the next hour.",
         "clock": "Pause with the space bar and change speed with 1, 2 and 3. Important events pause the game on their own.",
-        "lab": "It's day 2. Lab results take 48 to 72 hours. Look at the surveillance tab: rates, SIR and funnel plot.",
+        "lab": "It’s day 2. Screening swabs take 24 to 48 hours; clinical cultures, 48 to 72. Look at the surveillance tab: rates, SIR and funnel plot.",
         "alerts": "In Alerts you choose the rule: threshold over baseline or CUSUM. An alert can be false: check it before acting.",
         "done": "It's day 3: from here on, you're on your own. At the end you'll see what really happened, including the carriers you missed. Good luck!"
       }
@@ -685,7 +694,7 @@
       "controls": "Controls",
       "resume": "Keep playing",
       "exit": "Exit to menu",
-      "exitHint": "The game is not saved: if you exit, you lose it.",
+      "exitHint": "The game is saved in this browser: you can continue it from the menu.",
       "space": "Space",
       "control": {
         "move": "Move the plan",
@@ -753,7 +762,9 @@
         "high": "High",
         "medium": "Medium",
         "low": "Low"
-      }
+      },
+      "autoPause": "Pause on what matters",
+      "autoPauseHint": "The game stops at a patient’s first positive result, an alert or a death."
     }
   },
   "events": {

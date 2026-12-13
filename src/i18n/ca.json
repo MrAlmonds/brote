@@ -106,8 +106,8 @@
       "alerts": "Alertes",
       "ward": "Planta",
       "alertCount": {
-        "one": "{count} alerta",
-        "other": "{count} alertes"
+        "one": "{count} alerta nova",
+        "other": "{count} alertes noves"
       }
     },
     "panel": {
@@ -189,11 +189,11 @@
         },
         "typing": {
           "label": "Tipar aïllats",
-          "hint": "Diu si els aïllats són del mateix clon (transmissió creuada)."
+          "hint": "Diu si els aïllats són del mateix clon: dona suport a la transmissió creuada, però no la demostra."
         },
         "management": {
           "label": "Informar direcció",
-          "hint": "La transparència millora la confiança. Com a molt un cop cada 14 dies."
+          "hint": "Amb un senyal sòlid, millora la confiança; sense, la resta. Com a molt un cop cada 14 dies."
         },
         "publicHealth": {
           "label": "Notificar a salut pública",
@@ -273,7 +273,12 @@
         "bay": "sala oberta"
       },
       "roomActions": "Llit i habitació",
-      "chooseBed": "Tria un llit"
+      "chooseBed": "Tria un llit",
+      "noPrecautions": {
+        "title": "Sense precaucions de contacte",
+        "body": "Aquest pacient té KPC conegut i no porta precaucions: el personal pot endur-se el bacteri a les mans.",
+        "action": "Posar precaucions de contacte"
+      }
     },
     "alerts": {
       "empty": "Cap alerta de moment.",
@@ -353,7 +358,7 @@
         "none": "Encara sense esperats"
       },
       "funnel": {
-        "title": "Funnel plot de {metric}: la teva UCI davant de {count} hospitals",
+        "title": "Funnel plot de {metric}: la teva UCI comparada amb {count} hospitals",
         "axisX": "Casos esperats (escala logarítmica)",
         "axisY": "SIR (observats / esperats)",
         "unit": "La teva UCI",
@@ -384,7 +389,7 @@
       "time": "D{day} {hour}:00",
       "admission": "Ingrés al llit {bed}",
       "discharge": "Alta del llit {bed}",
-      "death": "Mor el pacient del llit {bed}",
+      "death": "Ha mort el pacient del llit {bed}",
       "diverted": {
         "closed": "Ingrés derivat a un altre hospital: ingressos tancats",
         "full": "Ingrés derivat a un altre hospital: UCI plena"
@@ -462,7 +467,7 @@
     },
     "end": {
       "completedTitle": "Fi de l’escenari",
-      "firedTitle": "T’han cessat",
+      "firedTitle": "T’han destituït",
       "cause": {
         "trust": "La direcció ha perdut la confiança en l’equip de PCI.",
         "reputation": "La reputació de l’hospital s’ha enfonsat."
@@ -493,7 +498,11 @@
       "play": "Començar",
       "synthetic": "Totes les dades, pacients i hospitals són sintètics. Alguns paràmetres són orientatius i estan pendents de verificar. El ritme del brot està accelerat perquè càpiga en dotze setmanes.",
       "invalidSeed": "La llavor ha de ser un nombre enter entre 0 i 4.294.967.295.",
-      "cast": "Personatges"
+      "cast": "Personatges",
+      "continue": "Continuar la partida · dia {day}",
+      "continueHint": "Es desa sola en aquest navegador. Si en comences una altra, se substitueix.",
+      "restoreFailed": "No s’ha pogut recuperar la partida desada: és d’una altra versió del joc.",
+      "newGame": "Començar una altra partida"
     },
     "debrief": {
       "title": "Informe final",
@@ -548,7 +557,7 @@
         "one": "Hi va haver {count} adquisició més que sense intervenció (mateixos pacients, mateix atzar).",
         "other": "Hi va haver {count} adquisicions més que sense intervenció (mateixos pacients, mateix atzar)."
       },
-      "realityTitle": "Realitat davant de vigilància",
+      "realityTitle": "Realitat i vigilància",
       "realityChart": "Portadors a la unitat cada dia",
       "series": {
         "real": "Reals (inclosos els no detectats)",
@@ -610,7 +619,7 @@
           "body": "Les mans del personal porten els microorganismes d'un pacient a un altre. La fricció amb solució hidroalcohòlica en els cinc moments talla aquesta via. Les campanyes pugen el compliment, però l'efecte es dilueix si no es manté."
         },
         "audit": {
-          "title": "Auditoria amb retroacció",
+          "title": "Auditoria amb retorn",
           "body": "Observar i retornar les dades a l'equip manté el compliment més temps que una campanya aïllada. Consumeix hores i, si es percep com a vigilància punitiva, desgasta la moral."
         },
         "contactPrecautions": {
@@ -643,7 +652,7 @@
         },
         "investigation": {
           "title": "Investigació del brot i tipatge",
-          "body": "La definició de cas, la corba epidèmica i el tipatge molecular distingeixen un brot clonal de casos independents. Així saps si hi ha transmissió a la unitat."
+          "body": "La definició de cas, la corba epidèmica i el tipatge molecular distingeixen un brot clonal de casos independents. Així valores si és probable que hi hagi transmissió a la unitat."
         },
         "decolonization": {
           "title": "Descolonització",
@@ -671,10 +680,10 @@
         "map": "Aquest és el plànol. El personal va de llit en llit: cada contacte pot portar bacteris a les mans. Toca un llit per veure la fitxa del pacient.",
         "unknown": "Els llits amb un «?» gris són pacients sense cribrar: no saps si són portadors. El joc mai no t'ensenya el que no has detectat.",
         "resources": "Tens un pressupost mensual i unes hores de PCI setmanals. Cada acció costa euros, hores o totes dues coses.",
-        "meters": "Vigila aquests tres indicadors. Si la confiança de direcció o la reputació arriben a zero, et cessen.",
+        "meters": "Vigila aquests tres indicadors. Si la confiança de direcció o la reputació arriben a zero, et destitueixen.",
         "actions": "Aquí tens les teves palanques. Prova d'activar el cribratge a l'ingrés: cada ordre s'aplica a l'hora següent.",
         "clock": "Pots pausar amb la barra espaiadora i canviar la velocitat amb 1, 2 i 3. Els avisos importants pausen el joc sols.",
-        "lab": "Ja és el dia 2. Els resultats de laboratori triguen entre 48 i 72 hores. Mira la pestanya de vigilància: taxes, SIR i funnel plot.",
+        "lab": "Ja és el dia 2. Els cribratges triguen entre 24 i 48 hores; els cultius clínics, entre 48 i 72. Mira la pestanya de vigilància: taxes, SIR i funnel plot.",
         "alerts": "A Alertes pots triar la regla: llindar sobre la basal o CUSUM. Una alerta pot ser falsa: comprova-la abans d'actuar.",
         "done": "És el dia 3: a partir d'ara, continues tu. Al final veuràs què va passar de veritat, inclosos els portadors que no vas detectar. Sort!"
       }
@@ -685,7 +694,7 @@
       "controls": "Controls",
       "resume": "Continua jugant",
       "exit": "Surt al menú",
-      "exitHint": "La partida no es desa: si surts, es perd.",
+      "exitHint": "La partida es desa en aquest navegador: podràs continuar-la des del menú.",
       "space": "Espai",
       "control": {
         "move": "Moure el plànol",
@@ -753,7 +762,9 @@
         "high": "Alta",
         "medium": "Mitjana",
         "low": "Baixa"
-      }
+      },
+      "autoPause": "Pausar davant del que és important",
+      "autoPauseHint": "El joc s’atura amb el primer positiu d’un pacient, una alerta o una mort."
     }
   },
   "events": {
@@ -796,7 +807,7 @@
     },
     "rubStockout": {
       "title": "Sense solució hidroalcohòlica",
-      "body": "S’ha trencat l’estoc de solució hidroalcohòlica: {days} dies només amb aigua i sabó.",
+      "body": "S’ha esgotat la solució hidroalcohòlica: {days} dies només amb aigua i sabó.",
       "options": {
         "emergencyPurchase": "Compra urgent ({euros} €)",
         "soapAndWater": "Aguantar amb aigua i sabó"

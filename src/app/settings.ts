@@ -12,6 +12,8 @@ interface ViewSettings {
   /** Ciclo de día y noche. */
   dayNight: boolean;
   graphics: Graphics;
+  /** El reloj se para solo con el primer positivo de un paciente, una alerta o una muerte. */
+  autoPause: boolean;
 }
 
 const KEY = 'view';
@@ -21,6 +23,7 @@ const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-mo
 
 export const cinematic = signal(typeof saved.cinematic === 'boolean' ? saved.cinematic : !calm);
 export const dayNight = signal(typeof saved.dayNight === 'boolean' ? saved.dayNight : !calm);
+export const autoPause = signal(typeof saved.autoPause === 'boolean' ? saved.autoPause : true);
 export const graphics = signal<Graphics>(
   GRAPHICS.includes(saved.graphics as Graphics) ? (saved.graphics as Graphics) : 'auto',
 );
@@ -30,5 +33,6 @@ effect(() => {
     cinematic: cinematic.value,
     dayNight: dayNight.value,
     graphics: graphics.value,
+    autoPause: autoPause.value,
   } satisfies ViewSettings);
 });

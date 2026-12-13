@@ -1,6 +1,7 @@
 import type { SimView } from '../engine';
 import { t } from '../app/i18n';
-import { activeTab, selectedBed, sheetOpen, type Tab } from '../app/store';
+import { useEffect, useRef } from 'preact/hooks';
+import { activeTab, seenAlerts, selectedBed, sheetOpen, type Tab } from '../app/store';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { PatientSheet } from './PatientSheet';
@@ -18,7 +19,13 @@ const TABS: readonly Tab[] = ['surveillance', 'actions', 'alerts', 'ward'];
 export function SidePanel({ view: v }: { view: SimView }) {
   const tab = activeTab.value;
   const bed = selectedBed.value;
-  const alerts = v.surveillance.alerts.length;
+  const alerts = Math.max(0, v.surveillance.alerts.length - seenAlerts.value);
+  const body = useRef<HTMLDivElement>(null);
+  // Al cambiar de pestaña o de cama el contenido se rehace: si el foco se ha quedado sin dueño, va al panel.
+  useEffect(() => {
+    const a = document.activeElement;
+    if (!a || a === document.body) body.current?.focus({ preventScroll: true });
+  }, [bed, tab]);
   const select = (id: Tab) => {
     if (activeTab.value === id && sheetOpen.value && !selectedBed.value) sheetOpen.value = false;
     else {
@@ -58,6 +65,8 @@ export function SidePanel({ view: v }: { view: SimView }) {
         id="panel-body"
         role="tabpanel"
         key={bed ?? tab}
+        ref={body}
+        tabIndex={-1}
         aria-labelledby={bed ? 'sheet-title' : `tab-${tab}`}
       >
         {!bed && (

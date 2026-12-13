@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../app/i18n';
-import { newGame, tutorialSeen } from '../app/launch';
+import { continueGame, newGame, tutorialSeen } from '../app/launch';
+import { clearSave, savedGame } from '../app/store';
 import { MenuScene } from '../game/view3d/MenuScene';
 import { CHARACTER_IDS } from '../scenarios/uci-kpc/characters';
 import { Icon, Logo } from './Icon';
@@ -38,6 +39,14 @@ export function Menu() {
   const [withTutorial, setWithTutorial] = useState(() => !tutorialSeen());
   const parsed = parseSeed(seed);
   const invalid = parsed === 'invalid';
+  const [save, setSave] = useState(savedGame);
+  const [failed, setFailed] = useState(false);
+  const resume = () => {
+    if (continueGame()) return;
+    clearSave();
+    setSave(null);
+    setFailed(true);
+  };
   return (
     <main class="menu">
       <div class="menu-inner">
@@ -63,6 +72,21 @@ export function Menu() {
               </li>
             ))}
           </ul>
+          {save && (
+            <div class="menu-continue">
+              <button type="button" class="btn btn-primary btn-lg" onClick={resume}>
+                <Icon name="play" />
+                {t('ui.menu.continue', { day: Math.floor(save.tick / 24) + 1 })}
+              </button>
+              <p class="muted small">{t('ui.menu.continueHint')}</p>
+            </div>
+          )}
+          {failed && (
+            <p class="note note-yellow" role="alert">
+              <Icon name="warning" size={18} />
+              {t('ui.menu.restoreFailed')}
+            </p>
+          )}
           <form
             class="menu-form"
             onSubmit={(e) => {
@@ -81,9 +105,9 @@ export function Menu() {
                 onChange={(e) => setWithTutorial((e.currentTarget as HTMLInputElement).checked)}
               />
             </label>
-            <button type="submit" class="btn btn-primary btn-lg" disabled={invalid}>
-              <Icon name="play" />
-              {t('ui.menu.play')}
+            <button type="submit" class={`btn btn-lg${save ? '' : ' btn-primary'}`} disabled={invalid}>
+              <Icon name={save ? 'repeat' : 'play'} />
+              {t(save ? 'ui.menu.newGame' : 'ui.menu.play')}
             </button>
             <details class="seed" open={seed !== ''}>
               <summary>{t('ui.menu.seed')}</summary>

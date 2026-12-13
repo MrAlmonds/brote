@@ -106,8 +106,8 @@
       "alerts": "Alertas",
       "ward": "Planta",
       "alertCount": {
-        "one": "{count} alerta",
-        "other": "{count} alertas"
+        "one": "{count} alerta nueva",
+        "other": "{count} alertas nuevas"
       }
     },
     "panel": {
@@ -161,7 +161,7 @@
         },
         "audit": {
           "label": "Auditoría de higiene de manos",
-          "hint": "Observación directa con feedback. Mientras dure, verás quién se salta la higiene."
+          "hint": "Observación directa con retroalimentación. Mientras dure, verás quién se salta la higiene."
         },
         "cohort": {
           "label": "Cohorte en la sala abierta",
@@ -189,11 +189,11 @@
         },
         "typing": {
           "label": "Tipar aislados",
-          "hint": "Dice si los aislados son del mismo clon (transmisión cruzada)."
+          "hint": "Dice si los aislados son del mismo clon: apoya la transmisión cruzada, pero no la demuestra."
         },
         "management": {
           "label": "Informar a dirección",
-          "hint": "La transparencia mejora la confianza. Como mucho una vez cada 14 días."
+          "hint": "Con una señal sólida, mejora la confianza; sin ella, la resta. Como mucho una vez cada 14 días."
         },
         "publicHealth": {
           "label": "Notificar a salud pública",
@@ -273,7 +273,12 @@
         "bay": "sala abierta"
       },
       "roomActions": "Cama y habitación",
-      "chooseBed": "Elige una cama"
+      "chooseBed": "Elige una cama",
+      "noPrecautions": {
+        "title": "Sin precauciones de contacto",
+        "body": "Este paciente tiene KPC conocido y no lleva precauciones: el personal puede llevarse la bacteria en las manos.",
+        "action": "Poner precauciones de contacto"
+      }
     },
     "alerts": {
       "empty": "Sin alertas por ahora.",
@@ -384,7 +389,7 @@
       "time": "D{day} {hour}:00",
       "admission": "Ingreso en la cama {bed}",
       "discharge": "Alta de la cama {bed}",
-      "death": "Fallece el paciente de la cama {bed}",
+      "death": "Ha fallecido el paciente de la cama {bed}",
       "diverted": {
         "closed": "Ingreso derivado a otro hospital: ingresos cerrados",
         "full": "Ingreso derivado a otro hospital: UCI llena"
@@ -493,7 +498,11 @@
       "play": "Empezar",
       "synthetic": "Todos los datos, pacientes y hospitales son sintéticos. Algunos parámetros son orientativos y están pendientes de verificar. El ritmo del brote está acelerado para que quepa en doce semanas.",
       "invalidSeed": "La semilla debe ser un número entero entre 0 y 4.294.967.295.",
-      "cast": "Personajes"
+      "cast": "Personajes",
+      "continue": "Continuar partida · día {day}",
+      "continueHint": "Se guarda sola en este navegador. Si empiezas otra, se sustituye.",
+      "restoreFailed": "No se ha podido recuperar la partida guardada: es de otra versión del juego.",
+      "newGame": "Empezar otra partida"
     },
     "debrief": {
       "title": "Informe final",
@@ -643,7 +652,7 @@
         },
         "investigation": {
           "title": "Investigación del brote y tipado",
-          "body": "La definición de caso, la curva epidémica y el tipado molecular distinguen un brote clonal de casos independientes. Así sabes si hay transmisión en la unidad."
+          "body": "La definición de caso, la curva epidémica y el tipado molecular distinguen un brote clonal de casos independientes. Así valoras si es probable que haya transmisión en la unidad."
         },
         "decolonization": {
           "title": "Descolonización",
@@ -674,7 +683,7 @@
         "meters": "Vigila estos tres medidores. Si la confianza de dirección o la reputación llegan a cero, te cesan.",
         "actions": "Aquí están tus palancas. Prueba a activar el cribado al ingreso: cada orden se aplica en la hora siguiente.",
         "clock": "Puedes pausar con la barra espaciadora y cambiar la velocidad con 1, 2 y 3. Los avisos importantes pausan el juego solos.",
-        "lab": "Ya es el día 2. Los resultados de laboratorio tardan entre 48 y 72 horas. Mira la pestaña de vigilancia: tasas, SIR y funnel plot.",
+        "lab": "Ya es el día 2. Los cribados tardan entre 24 y 48 horas; los cultivos clínicos, entre 48 y 72. Mira la pestaña de vigilancia: tasas, SIR y funnel plot.",
         "alerts": "En Alertas puedes elegir la regla: umbral sobre la basal o CUSUM. Una alerta puede ser falsa: compruébala antes de actuar.",
         "done": "Es el día 3: a partir de aquí, sigues tú. Al final verás qué pasó de verdad, incluidos los portadores que no detectaste. ¡Suerte!"
       }
@@ -685,7 +694,7 @@
       "controls": "Controles",
       "resume": "Seguir jugando",
       "exit": "Salir al menú",
-      "exitHint": "La partida no se guarda: si sales, se pierde.",
+      "exitHint": "La partida se guarda en este navegador: podrás continuarla desde el menú.",
       "space": "Espacio",
       "control": {
         "move": "Mover el plano",
@@ -753,7 +762,9 @@
         "high": "Alta",
         "medium": "Media",
         "low": "Baja"
-      }
+      },
+      "autoPause": "Pausar ante lo importante",
+      "autoPauseHint": "El juego se para con el primer positivo de un paciente, una alerta o una muerte."
     }
   },
   "events": {
@@ -796,7 +807,7 @@
     },
     "rubStockout": {
       "title": "Sin solución hidroalcohólica",
-      "body": "Se ha roto el stock de solución hidroalcohólica: {days} días con solo agua y jabón.",
+      "body": "Se ha agotado la solución hidroalcohólica: {days} días solo con agua y jabón.",
       "options": {
         "emergencyPurchase": "Compra urgente ({euros} €)",
         "soapAndWater": "Aguantar con agua y jabón"

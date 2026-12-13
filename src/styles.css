@@ -485,6 +485,12 @@ input[aria-invalid='true'] {
   background: var(--warn-bg);
   color: var(--warn);
 }
+.no-precautions .btn {
+  margin-top: var(--s2);
+}
+.panel-body:focus {
+  outline: none;
+}
 .note-green {
   background: var(--good-bg);
   color: var(--good);
@@ -2074,6 +2080,13 @@ kbd {
   transform: translateY(-5px) scale(1.08);
 }
 
+.menu-continue {
+  display: grid;
+  gap: var(--s1);
+}
+.menu-continue .btn {
+  width: 100%;
+}
 .menu-form {
   display: grid;
   gap: var(--s2);

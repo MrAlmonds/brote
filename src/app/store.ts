@@ -9,6 +9,7 @@ import {
   type Action,
   type Debrief,
   type GameResult,
+  type LoggedAction,
   type ObservableEvent,
   type ParsedMap,
   type Sim,
@@ -18,6 +19,8 @@ import { scenarios } from '../scenarios';
 import { GameClock, type Speed } from './clock';
 import { pushFeed } from './feed';
 import { InvestigationLog } from '../game/logic/investigation';
+import { autoPause } from './settings';
+import { loadJSON, saveJSON } from './storage';
 
 export interface Session {
   sim: Sim;
@@ -67,11 +70,15 @@ export const sheetOpen = signal(false);
 export const feed = signal<ObservableEvent[]>([]);
 /** Órdenes enviadas que el motor aplicará en la próxima hora. */
 export const pendingActions = signal<Action[]>([]);
+/** Alertas que el jugador ya ha visto en su pestaña (el globo cuenta solo las nuevas). */
+export const seenAlerts = signal(0);
 /** Resultado final (se calcula una vez terminada la partida). */
 export const result = signal<GameResult | null>(null);
 
 let session: Session | null = null;
 const seenDialogs = new Set<string>();
+/** Pacientes con algún positivo ya comunicado: la pausa automática salta solo con el primero. */
+const knownPositives = new Set<string>();
 let debriefFor: Sim | null = null;
 
 function randomSeed(): number {
@@ -80,13 +87,99 @@ function randomSeed(): number {
   return a[0]!;
 }
 
-export function startSession(scenarioId = 'uci-kpc', seed = randomSeed()): Session {
+// ── Partida guardada ────────────────────────────────────────────────────────
+// Se guarda la semilla y el registro de acciones: con el motor determinista basta para rehacer la partida
+// exacta. La huella del estado comprueba al cargar que el motor no ha cambiado entre versiones.
+
+const SAVE_KEY = 'save';
+const SAVE_VERSION = 1;
+
+export interface SaveData {
+  v: number;
+  scenarioId: string;
+  seed: number;
+  tick: number;
+  log: LoggedAction[];
+  hash: string;
+  seenAlerts: number;
+}
+
+/** Partida guardada en este navegador, si la hay y parece válida. */
+export function savedGame(): SaveData | null {
+  const s = loadJSON<Partial<SaveData> | null>(SAVE_KEY, null);
+  if (!s || s.v !== SAVE_VERSION || typeof s.seed !== 'number' || typeof s.tick !== 'number') return null;
+  if (!Array.isArray(s.log) || typeof s.scenarioId !== 'string' || !scenarios[s.scenarioId]) return null;
+  return s as SaveData;
+}
+
+export function clearSave(): void {
+  saveJSON(SAVE_KEY, null);
+}
+
+/** Guarda la partida en curso (si sigue en marcha). */
+export function saveGame(): void {
+  const sim = session?.sim;
+  if (!sim || sim.state.status !== 'running') return;
+  saveJSON(SAVE_KEY, {
+    v: SAVE_VERSION,
+    scenarioId: sim.scenario.id,
+    seed: sim.state.seed,
+    tick: sim.state.tick,
+    log: sim.state.actionLog,
+    hash: sim.hash(),
+    seenAlerts: seenAlerts.value,
+  } satisfies SaveData);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', saveGame);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveGame();
+  });
+}
+
+/**
+ * Rehace una partida guardada hora a hora (así el cuaderno del investigador y el registro quedan como
+ * estaban) y la deja en pausa. Devuelve false si el motor ya no da el mismo resultado.
+ */
+export function restoreSession(save: SaveData): boolean {
+  const scenario = scenarios[save.scenarioId]!;
+  const sim = createSim(scenario, save.seed);
+  const log = new InvestigationLog();
+  log.record(sim.getView());
+  let events: ObservableEvent[] = [];
+  let i = 0;
+  while (sim.state.status === 'running' && sim.state.tick < save.tick) {
+    while (i < save.log.length && save.log[i]!.tick === sim.state.tick) sim.dispatch(save.log[i++]!.action);
+    sim.step();
+    const v = sim.getView();
+    log.record(v);
+    events = pushFeed(events, v.events);
+  }
+  if (sim.hash() !== save.hash) return false;
+  startSession(save.scenarioId, save.seed, { sim, log, feed: events, seenAlerts: save.seenAlerts });
+  const clock = getSession().clock;
+  if (!clock.paused) clock.togglePause();
+  return true;
+}
+
+interface Restored {
+  sim: Sim;
+  log: InvestigationLog;
+  feed: ObservableEvent[];
+  seenAlerts: number;
+}
+
+export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restored?: Restored): Session {
   session?.clock.stop();
   const scenario = scenarios[scenarioId];
   if (!scenario) throw new Error(`Escenario desconocido: ${scenarioId}`);
-  const sim = createSim(scenario, seed);
+  const sim = restored?.sim ?? createSim(scenario, seed);
   seenDialogs.clear();
-  const log = new InvestigationLog();
+  knownPositives.clear();
+  for (const r of sim.getView().lab.results) if (r.positive) knownPositives.add(r.patientId);
+  seenAlerts.value = restored?.seenAlerts ?? 0;
+  const log = restored?.log ?? new InvestigationLog();
   const clock = new GameClock(
     () => {
       if (sim.state.status !== 'running') return false;
@@ -99,7 +192,7 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed()): Sessi
     },
   );
   session = { sim, map: sim.map, clock, log };
-  feed.value = [];
+  feed.value = restored?.feed ?? [];
   pendingActions.value = [];
   result.value = null;
   debrief.value = null;
@@ -111,7 +204,7 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed()): Sessi
   activeTab.value = 'actions';
   screen.value = 'game';
   view.value = sim.getView();
-  log.record(view.value);
+  if (!restored) log.record(view.value);
   clockState.value = { paused: clock.paused, speed: clock.speed };
   clock.start();
   return session;
@@ -123,12 +216,24 @@ function publish(sim: Sim, clock: GameClock, log: InvestigationLog): void {
   view.value = v;
   pendingActions.value = [];
   feed.value = pushFeed(feed.value, v.events);
+  // Lo importante para el reloj si el jugador lo ha pedido: primer positivo, alerta o muerte.
+  let important = false;
+  for (const e of v.events) {
+    if (e.type === 'alert' || e.type === 'death') important = true;
+    else if (e.type === 'labResult' && e.result.positive && !knownPositives.has(e.result.patientId)) {
+      knownPositives.add(e.result.patientId);
+      important = true;
+    }
+  }
+  if (important && autoPause.value && !clock.paused) clock.togglePause();
   // Un aviso nuevo pausa el juego: las decisiones importantes no se toman a ×4.
   for (const d of v.dialogs.open)
     if (!seenDialogs.has(d.id)) {
       seenDialogs.add(d.id);
       if (!clock.paused) clock.togglePause();
     }
+  if (v.ending) clearSave();
+  else if (v.tick % 24 === 0) saveGame();
   if (v.ending && debriefFor !== sim) {
     debriefFor = sim;
     // El contrafactual y la estrategia experta son dos partidas completas más (unos cientos de ms):
@@ -144,6 +249,7 @@ function publish(sim: Sim, clock: GameClock, log: InvestigationLog): void {
 
 /** Detiene la partida en curso (al volver al menú). */
 export function endSession(): void {
+  saveGame();
   session?.clock.stop();
   session = null;
   view.value = null;

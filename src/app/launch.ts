@@ -3,7 +3,7 @@
 
 import { startGame } from '../game/startGame';
 import { loadJSON, saveJSON } from './storage';
-import { endSession, screen, startSession, tutorial } from './store';
+import { endSession, restoreSession, savedGame, screen, startSession, tutorial } from './store';
 
 let container: HTMLElement | null = null;
 let game: { destroy(): void } | null = null;
@@ -23,6 +23,19 @@ export function newGame(opts: NewGameOptions): void {
   startSession('uci-kpc', opts.seed);
   tutorial.value = { active: opts.tutorial, step: 0, showing: false };
   game = startGame(container);
+}
+
+/** Continúa la partida guardada. Si ya no se puede rehacer (otra versión del juego), devuelve false. */
+export function continueGame(): boolean {
+  if (!container) throw new Error('initLaunch() no se ha llamado');
+  const save = savedGame();
+  if (!save) return false;
+  game?.destroy();
+  game = null;
+  if (!restoreSession(save)) return false;
+  tutorial.value = { active: false, step: 0, showing: false };
+  game = startGame(container);
+  return true;
 }
 
 export function toMenu(): void {

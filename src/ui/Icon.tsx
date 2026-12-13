@@ -34,7 +34,7 @@ const GLYPHS = {
   rotateRight: { line: 'M19 12a7.5 7.5 0 1 1-2.6-5.7M15.5 2.8L17 6.8l-4 1.2' },
   detective: {
     soft: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z',
-    line: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20M7.5 10.5h6M10.5 7.5v6',
+    line: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20M7.8 12.6l2.2-4.2 3 3',
   },
   heat: { soft: 'M4 4h7v7H4zM13 13h7v7h-7z', line: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
   budget: { soft: DISC, line: `${DISC}M15.2 8.7a4.2 4.2 0 1 0 0 6.6M7.6 11h5M7.6 13.4h5` },
