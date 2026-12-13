@@ -333,8 +333,9 @@ export function applyLeverAction(
         patientId: p.id,
         pathogen: target.id,
         dueTick: tick + target.decolonization.delayDays * TICKS_PER_DAY,
-        treatment: L.decolonizations.length,
+        treatment: L.decolonizationCount[p.id] ?? 0,
       });
+      L.decolonizationCount[p.id] = (L.decolonizationCount[p.id] ?? 0) + 1;
       return null;
     }
 

@@ -70,6 +70,8 @@ export function registerKnown(
     admittedTick,
     status: Object.fromEntries(scenario.pathogens.map((p) => [p.id, 'unknown' as KnownCarriage])),
     lastResultTick: Object.fromEntries(scenario.pathogens.map((p) => [p.id, null])),
+    negativeTakenTick: Object.fromEntries(scenario.pathogens.map((p) => [p.id, null])),
+    negativesSincePositive: Object.fromEntries(scenario.pathogens.map((p) => [p.id, 0])),
   };
 }
 
@@ -203,10 +205,32 @@ function updateKnown(state: SimState, scenario: ScenarioDef, r: LabResult): void
   if (r.positive) {
     const next: KnownCarriage = r.kind === 'clinical' && r.reason === 'infection' ? 'infected' : 'colonized';
     k.status[r.pathogen] = prev === 'infected' ? 'infected' : next;
-  } else if (prev === 'unknown') {
-    k.status[r.pathogen] = 'negative';
+    k.negativeTakenTick[r.pathogen] = null;
+    k.negativesSincePositive[r.pathogen] = 0;
+  } else if (r.kind === 'screening') {
+    // Solo un frotis descarta (por un tiempo) la colonización: un hemocultivo o un urocultivo
+    // negativos no dicen nada del intestino. A un portador conocido no se le retira la etiqueta.
+    if (prev === 'unknown' || prev === 'negative') {
+      k.status[r.pathogen] = 'negative';
+      k.negativeTakenTick[r.pathogen] = Math.max(r.takenTick, k.negativeTakenTick[r.pathogen] ?? 0);
+    } else k.negativesSincePositive[r.pathogen] = (k.negativesSincePositive[r.pathogen] ?? 0) + 1;
   }
   k.lastResultTick[r.pathogen] = r.resultTick;
+}
+
+/** Un frotis negativo caduca: pasado su plazo, el paciente vuelve a «sin cribar». */
+export function expireNegatives(state: SimState, scenario: ScenarioDef, tick: number): void {
+  const ttl = scenario.surveillance.negativeValidDays * TICKS_PER_DAY;
+  for (const id of Object.keys(state.patients)) {
+    const k = state.lab.known[id];
+    if (!k) continue;
+    for (const p of scenario.pathogens) {
+      const taken = k.negativeTakenTick[p.id] ?? null;
+      if (k.status[p.id] !== 'negative' || taken === null || tick - taken <= ttl) continue;
+      k.status[p.id] = 'unknown';
+      k.negativeTakenTick[p.id] = null;
+    }
+  }
 }
 
 /** Entrega los resultados cuya hora ha llegado. */

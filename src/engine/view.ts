@@ -43,6 +43,10 @@ export interface PatientView {
   /** Estado conocido por microorganismo (lo que dice el laboratorio). */
   known: Record<PathogenId, KnownCarriage>;
   lastResultTick: Record<PathogenId, number | null>;
+  /** Toma del frotis negativo vigente (null si no hay ninguno o ha caducado). */
+  negativeTakenTick: Record<PathogenId, number | null>;
+  /** Frotis negativos desde el último positivo (portador conocido). */
+  negativesSincePositive: Record<PathogenId, number>;
   /** Muestras tomadas cuyo resultado aún no ha llegado. */
   pendingSamples: number;
 }
@@ -185,6 +189,8 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
             precautions: { ...p.precautions },
             known: { ...(known?.status ?? {}) },
             lastResultTick: { ...(known?.lastResultTick ?? {}) },
+            negativeTakenTick: { ...(known?.negativeTakenTick ?? {}) },
+            negativesSincePositive: { ...(known?.negativesSincePositive ?? {}) },
             pendingSamples: pendingByPatient.get(p.id) ?? 0,
           }
         : null,
@@ -197,7 +203,8 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     .map((s) => ({ id: s.id, role: s.role, assignedBeds: [...s.assignedBeds] }));
 
   const lab: LabView = {
-    results: structuredClone(state.lab.results),
+    // Los historiales solo crecen y sus entradas no cambian: basta con copiar la lista.
+    results: state.lab.results.slice(),
     // Sin la cepa: solo el tipado revela si dos aislados son del mismo clon.
     isolates: Object.values(state.lab.isolates).map(({ id, pathogen, patientId, takenTick }) => ({
       id,
@@ -205,7 +212,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
       patientId,
       takenTick,
     })),
-    typingResults: structuredClone(state.lab.typingResults),
+    typingResults: state.lab.typingResults.slice(),
     typingPending: state.lab.typingPending.map(({ id, isolateIds, requestedTick }) => ({
       id,
       isolateIds: [...isolateIds],
@@ -235,12 +242,12 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     surveillance: buildSurveillanceView(state, scenario),
     meters: { ...state.meters },
     levers: structuredClone(state.levers),
-    dialogs: { open: structuredClone(state.dialogs.open), resolved: structuredClone(state.dialogs.resolved) },
+    dialogs: { open: structuredClone(state.dialogs.open), resolved: state.dialogs.resolved.slice() },
     activeEffects: state.dialogs.effects
       .filter((e) => e.untilTick > state.tick)
       .map(({ source, kind, untilTick }) => ({ source, kind, untilTick })),
     ledger: structuredClone(state.ledger),
-    history: structuredClone(state.history),
+    history: state.history.slice(),
     ending: state.outcome ? { ...state.outcome } : null,
     events,
   };

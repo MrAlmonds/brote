@@ -232,7 +232,7 @@ describe('progresión a infección', () => {
       base,
     );
     expect(h0).toBeCloseTo(base.progression.infectionPerDay, 10);
-    expect(h1).toBeGreaterThan(h0 * 10);
+    expect(h1).toBeCloseTo(h0 * base.progression.maxRelativeRisk, 10);
   });
 });
 

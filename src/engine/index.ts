@@ -7,6 +7,12 @@ export {
   buildDebrief,
   runCounterfactual,
   runExpert,
+  runFuture,
+  runUsual,
+  summarizeFutures,
+  type ChanceRange,
+  type CounterfactualRun,
+  type ExpertRun,
   type DebriefOptions,
   type Debrief,
   type AlertReview,
@@ -15,12 +21,14 @@ export {
 export {
   computeResult,
   truthSummary,
+  type TruthSummary,
   type GameResult,
   type ScoreItem,
   type ObjectiveResult,
 } from './scoring';
-export { EVENT_SPECS } from './events';
-export { BUNDLES } from './levers';
+export { dialogOptionCost, EVENT_SPECS } from './events';
+export { screeningCoverage } from './meters';
+export { BUNDLES, canAfford } from './levers';
 export type { SimView, BedView, PatientView, ObservableEvent, StaffView } from './view';
 export { parseMap, type ParsedMap, type TileKind } from './map';
 export { Rng, RngStreams, hashString } from './rng';

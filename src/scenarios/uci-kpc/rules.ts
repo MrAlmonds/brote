@@ -26,7 +26,7 @@ export const uciEconomy: EconomyDef = {
     cohortPerDay: { euros: 300, hours: 0 },
     screeningSample: { euros: 30, hours: 0 },
     pointPrevalence: { euros: 0, hours: 3 },
-    reinforcedCleaningPerDay: { euros: 200, hours: 0 },
+    reinforcedCleaningPerDay: { euros: 150, hours: 0 },
     terminalCleaning: { euros: 150, hours: 0.5 },
     uvDisinfection: { euros: 600, hours: 1 },
     drainDisinfection: { euros: 250, hours: 0.5 },
@@ -49,7 +49,7 @@ export const uciInterventions: InterventionsDef = {
     repeatFactor: 0.5, // diseño de juego
   },
   audit: {
-    boost: 0.1, // REF_TODO: valor orientativo, verificar (observación directa con feedback)
+    boost: 0.08, // REF_TODO: valor orientativo, verificar (observación directa con feedback)
     rampDays: 5, // REF_TODO: valor orientativo, verificar
     halfLifeAfterStopDays: 10, // REF_TODO: valor orientativo, verificar
   },
@@ -65,7 +65,7 @@ export const uciInterventions: InterventionsDef = {
     mv: { delayDays: 5, riskReduction: 0.4, removalMultiplier: 1.3 }, // REF_TODO: valor orientativo, verificar
     ssi: { delayDays: 7, riskReduction: 0.4, removalMultiplier: 1 }, // REF_TODO: valor orientativo, verificar
   },
-  drainDisinfectionEfficacy: 0.7, // REF_TODO: valor orientativo, verificar (la biopelícula del desagüe se regenera)
+  drainDisinfectionEfficacy: 0.5, // REF_TODO: valor orientativo, verificar (la biopelícula del desagüe se regenera)
   stockoutCompliancePenalty: 0.25, // REF_TODO: valor orientativo, verificar
 };
 
@@ -88,7 +88,11 @@ export const uciMeters: MetersDef = {
     blockedBedPerDay: 0.3,
     negativeBudgetPerDay: 3,
     quietWeek: 1.5,
-    alertWeek: -1,
+    quietCoverage: 0.5,
+    alertHandled: 3,
+    alertIgnored: -4,
+    perKnownInfection: 1.5,
+    perKnownInfectedDeath: 3,
   },
   leak: { perRecentInfection: 0.01, perRecentDeath: 0.04, windowDays: 28 },
 };
@@ -120,6 +124,6 @@ export const uciScoring: ScoringDef = {
 
 export const uciObjectives: readonly ObjectiveDef[] = [
   { id: 'controlTransmission', maxRatio: 0.5, minAbsolute: 2 },
-  { id: 'earlyDetection', byDay: 15 },
+  { id: 'earlyDetection', withinDays: 5 },
   { id: 'noClosure' },
 ];

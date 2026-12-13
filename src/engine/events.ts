@@ -12,7 +12,7 @@ import { orderScreening } from './lab';
 import type { RngStreams } from './rng';
 import { dayOf, hourOf, TICKS_PER_DAY } from './time';
 import { handHygieneCompliance } from './transmission';
-import type { Dialog, EventId, ScenarioDef, SimEvent, SimState, TempEffect } from './types';
+import type { Cost, Dialog, EventId, ScenarioDef, SimEvent, SimState, TempEffect } from './types';
 
 export const EVENT_CHECK_HOUR = 9;
 export const LEAK_CHECK_HOUR = 12;
@@ -31,6 +31,8 @@ interface Ctx {
 interface EventSpec {
   options: readonly string[];
   defaultOption: string;
+  /** Lo que cuesta elegir una opción. Sin recursos no se puede elegir (el aviso sigue abierto). */
+  costs?: Partial<Record<string, Cost>>;
   /** Se ejecuta al abrir el diálogo (p. ej. la rotura de stock ya está pasando). Devuelve datos para el texto. */
   onOpen?(ctx: Ctx): Record<string, number | string>;
   resolve(ctx: Ctx, option: string, dialog: Dialog): void;
@@ -40,15 +42,6 @@ const days = (n: number) => n * TICKS_PER_DAY;
 
 function addEffect(ctx: Ctx, e: Omit<TempEffect, 'source'>, source: EventId): void {
   ctx.state.dialogs.effects.push({ ...e, source });
-}
-
-/** Paga horas si las hay; si no, devuelve false (la opción se queda en la alternativa barata). */
-function tryHours(ctx: Ctx, hours: number, item: string): boolean {
-  if (canAfford(ctx.state, { euros: 0, hours })) {
-    charge(ctx.state, ctx.scenario, { euros: 0, hours }, item);
-    return true;
-  }
-  return false;
 }
 
 /** Colonizaciones adquiridas reales en los últimos `d` días (verdad; para consecuencias "del mundo"). */
@@ -69,6 +62,15 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
       if (option === 'refuse') {
         adjustMeter(ctx.state, 'trust', -10, 'kpcTransfer', ctx.tick, ctx.events);
         adjustMeter(ctx.state, 'reputation', -3, 'kpcTransfer', ctx.tick, ctx.events);
+        // Rechazarlo no borra la cepa de la comarca: puede llegar después, sin aviso ni precauciones.
+        if (d.refusedReturnDay !== null)
+          d.pendingTransfers.push({
+            arrivalIndex: TRANSFER_INDEX_BASE + (d.count.kpcTransfer ?? 1),
+            precautions: false,
+            sinceTick: ctx.tick,
+            notBeforeTick: dialog.openedTick + days(d.refusedReturnDay),
+            unannounced: true,
+          });
         return;
       }
       d.pendingTransfers.push({
@@ -85,12 +87,13 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
   externalAudit: {
     options: ['prepare', 'asUsual'],
     defaultOption: 'asUsual',
+    costs: { prepare: { euros: 0, hours: 8 } },
     resolve(ctx, option, dialog) {
       let measured = 0;
       for (const role of ['nurse', 'aux', 'doctor'] as const)
         for (const m of ['before', 'after'] as const)
           measured += handHygieneCompliance(ctx.state, ctx.scenario, role, m) / 6;
-      if (option === 'prepare' && tryHours(ctx, 8, 'externalAudit')) {
+      if (option === 'prepare') {
         measured += 0.05;
         addEffect(ctx, { kind: 'hygiene', amount: 0.05, untilTick: ctx.tick + days(7) }, 'externalAudit');
       }
@@ -105,10 +108,11 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
   prevalenceSurvey: {
     options: ['participate', 'decline'],
     defaultOption: 'decline',
+    costs: { participate: { euros: 0, hours: 6 } },
     resolve(ctx, option) {
-      if (option === 'participate' && tryHours(ctx, 6, 'prevalenceSurvey')) {
+      if (option === 'participate') {
         for (const id of Object.keys(ctx.state.patients).sort())
-          orderScreening(ctx.state, ctx.scenario, ctx.state.patients[id]!, 'point', ctx.tick);
+          orderScreening(ctx.state, ctx.scenario, ctx.state.patients[id]!, 'survey', ctx.tick);
         adjustMeter(ctx.state, 'reputation', 2, 'prevalenceSurvey', ctx.tick, ctx.events);
       } else {
         adjustMeter(ctx.state, 'trust', -2, 'prevalenceSurvey', ctx.tick, ctx.events);
@@ -137,14 +141,13 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
   rubStockout: {
     options: ['emergencyPurchase', 'soapAndWater'],
     defaultOption: 'soapAndWater',
+    costs: { emergencyPurchase: { euros: 2000, hours: 0 } },
     onOpen(ctx) {
       addEffect(ctx, { kind: 'stockout', amount: 1, untilTick: ctx.tick + days(5) }, 'rubStockout');
       return { days: 5, euros: 2000 };
     },
     resolve(ctx, option) {
-      const cost = { euros: 2000, hours: 0 };
-      if (option === 'emergencyPurchase' && canAfford(ctx.state, cost) === null) {
-        charge(ctx.state, ctx.scenario, cost, 'rubStockout');
+      if (option === 'emergencyPurchase') {
         for (const e of ctx.state.dialogs.effects)
           if (e.source === 'rubStockout' && e.kind === 'stockout')
             e.untilTick = Math.min(e.untilTick, ctx.tick + 12);
@@ -156,6 +159,7 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
   newResident: {
     options: ['training', 'ignore', 'reportToChief'],
     defaultOption: 'ignore',
+    costs: { training: { euros: 0, hours: 3 } },
     onOpen(ctx) {
       addEffect(
         ctx,
@@ -169,7 +173,7 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
         (e) => e.source === 'newResident' && e.kind === 'roleHygiene',
       );
       if (!eff) return;
-      if (option === 'training' && tryHours(ctx, 3, 'newResident')) eff.untilTick = ctx.tick + days(1);
+      if (option === 'training') eff.untilTick = ctx.tick + days(1);
       else if (option === 'reportToChief') {
         eff.amount = -0.08;
         adjustMeter(ctx.state, 'morale', -3, 'newResident', ctx.tick, ctx.events);
@@ -181,12 +185,13 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
   surgicalPressure: {
     options: ['accept', 'refuse', 'negotiate'],
     defaultOption: 'accept',
+    costs: { negotiate: { euros: 0, hours: 3 } },
     resolve(ctx, option, dialog) {
       const until = dialog.openedTick + days(5);
       if (option === 'accept') {
         ctx.state.admissionsOpen = true;
         addEffect(ctx, { kind: 'extraArrivals', amount: 1, untilTick: until }, 'surgicalPressure');
-      } else if (option === 'negotiate' && tryHours(ctx, 3, 'surgicalPressure')) {
+      } else if (option === 'negotiate') {
         adjustMeter(ctx.state, 'trust', -3, 'surgicalPressure', ctx.tick, ctx.events);
         addEffect(ctx, { kind: 'extraArrivals', amount: 0.5, untilTick: until }, 'surgicalPressure');
       } else {
@@ -228,6 +233,12 @@ export function initDialogs(state: SimState, scenario: ScenarioDef, streams: Rng
     const { fromDay, toDay } = ev.trigger;
     state.dialogs.scriptedDay[ev.id] = fromDay + r.int(toDay - fromDay + 1);
   }
+  const tp = scenario.transferPatient;
+  const back = streams.derive('refusedReturn');
+  const returns = back.bernoulli(tp.refusedReturnProb);
+  const { min, max } = tp.refusedReturnDays;
+  const day = min + back.int(max - min + 1);
+  state.dialogs.refusedReturnDay = returns ? day : null;
 }
 
 export function openDialog(ctx: Ctx, id: EventId): Dialog {
@@ -252,6 +263,8 @@ export function openDialog(ctx: Ctx, id: EventId): Dialog {
 function resolve(ctx: Ctx, dialog: Dialog, option: string, auto: boolean): void {
   const d = ctx.state.dialogs;
   d.open = d.open.filter((x) => x.id !== dialog.id);
+  const cost = EVENT_SPECS[dialog.eventId].costs?.[option];
+  if (cost) charge(ctx.state, ctx.scenario, cost, dialog.eventId);
   EVENT_SPECS[dialog.eventId].resolve(ctx, option, dialog);
   d.resolved.push({ ...dialog, option, resolvedTick: ctx.tick, auto });
   ctx.events.push({
@@ -264,10 +277,18 @@ function resolve(ctx: Ctx, dialog: Dialog, option: string, auto: boolean): void 
   });
 }
 
+/** Coste de una opción (null = gratis): la interfaz lo muestra y la desactiva si no alcanza. */
+export function dialogOptionCost(id: EventId, option: string): Cost | null {
+  return EVENT_SPECS[id].costs?.[option] ?? null;
+}
+
 export function resolveDialogAction(ctx: Ctx, dialogId: string, option: string): string | null {
   const dialog = ctx.state.dialogs.open.find((x) => x.id === dialogId);
   if (!dialog) return 'unknownDialog';
   if (!dialog.options.includes(option)) return 'invalidOption';
+  const cost = dialogOptionCost(dialog.eventId, option);
+  const why = cost && canAfford(ctx.state, cost);
+  if (why) return why;
   resolve(ctx, dialog, option, false);
   return null;
 }

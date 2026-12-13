@@ -31,6 +31,9 @@ const isCarrier = (p: Patient, pathogen: string): boolean => {
   const s = p.carriage[pathogen]?.status;
   return s === 'C' || s === 'I';
 };
+/** Con antibiótico de amplio espectro, la flora protectora cae y es más fácil colonizarse. */
+const susceptibility = (p: Patient, d: PathogenDef): number =>
+  p.abx.active && p.abx.broad ? d.transmission.broadAbxSusceptibility : 1;
 const isSusceptible = (p: Patient, pathogen: string): boolean => {
   const s = p.carriage[pathogen]?.status;
   return s === 'S' || s === 'D';
@@ -76,8 +79,10 @@ export function colonize(
   ps.colonizedTick = tick;
   ps.acquiredBy = route;
   state.stats.acquisitions[route]++;
-  if (route !== 'import')
+  if (route !== 'import') {
     state.stats.transmittedStrains[strainId] = (state.stats.transmittedStrains[strainId] ?? 0) + 1;
+    state.stats.outbreakStartTick ??= tick;
+  }
   events.push({ type: 'acquisition', tick, patientId: patient.id, pathogen, route, strainId });
 }
 
@@ -132,7 +137,7 @@ export function processContacts(
     if (!staff || !bed || !patient || staff.role === 'cleaner') return;
     const k = perBed.get(bed.id) ?? 0;
     perBed.set(bed.id, k + 1);
-    const rng = streams.derive(`tx:${tick}:${bed.id}:${k}`);
+    const rng = streams.deriveChance(`tx:${tick}:${bed.id}:${k}`);
     // Sorteos fijos: antes, eficacia antes (×np), EPI, 3 por microorganismo, después, eficacia después (×np).
     const uBefore = rng.next();
     const uBeforeEff = Array.from({ length: np }, () => rng.next());
@@ -166,7 +171,11 @@ export function processContacts(
       const carried = staff.hands[p.id] ?? null;
 
       // 3. Manos → paciente.
-      if (carried && isSusceptible(patient, p.id) && uHP < tr.handsToPatient * barrier) {
+      if (
+        carried &&
+        isSusceptible(patient, p.id) &&
+        uHP < tr.handsToPatient * barrier * susceptibility(patient, p)
+      ) {
         colonize(state, patient, p.id, carried, 'hands', tick, events);
       }
       // 4. Paciente → manos.
@@ -229,7 +238,7 @@ export function environmentHour(
       if (!patient) continue;
       const ps = patient.carriage[p.id]!;
       // Números comunes: tres sorteos fijos por (hora, cama, microorganismo).
-      const rng = streams.derive(`env:${tick}:${bed.id}:${p.id}`);
+      const rng = streams.deriveChance(`env:${tick}:${bed.id}:${p.id}`);
       const [uSeed, uEnv, uSink] = [rng.next(), rng.next(), rng.next()];
 
       if (isCarrier(patient, p.id)) {
@@ -246,13 +255,19 @@ export function environmentHour(
       } else if (isSusceptible(patient, p.id)) {
         // Entorno de la cama → paciente.
         if (surface.strainId && surface.level > 0) {
-          const pr = perDayToPerTick(tr.environmentToPatientPerDay * surface.level, TICKS_PER_DAY);
+          const pr = perDayToPerTick(
+            Math.min(0.99, tr.environmentToPatientPerDay * surface.level * susceptibility(patient, p)),
+            TICKS_PER_DAY,
+          );
           if (uEnv < pr) colonize(state, patient, p.id, surface.strainId, 'environment', tick, events);
         }
         // Desagüe → paciente (salpicaduras al usar el lavabo).
         const sink = env.sinks[bed.roomId]?.[p.id];
         if (patient.carriage[p.id]!.status !== 'C' && sink?.strainId && sink.level > 0) {
-          const pr = perDayToPerTick(tr.sinkToPatientPerDay * sink.level, TICKS_PER_DAY);
+          const pr = perDayToPerTick(
+            Math.min(0.99, tr.sinkToPatientPerDay * sink.level * susceptibility(patient, p)),
+            TICKS_PER_DAY,
+          );
           if (uSink < pr) colonize(state, patient, p.id, sink.strainId, 'sink', tick, events);
         }
       }

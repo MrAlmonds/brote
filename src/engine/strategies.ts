@@ -8,8 +8,16 @@ import { createSim, type Sim } from './sim';
 import { TICKS_PER_DAY } from './time';
 import type { Action, BundleId, EventId, ScenarioDef } from './types';
 
-export type StrategyId = 'nothing' | 'max' | 'reasonable' | 'late' | 'blind' | 'expert';
-export const STRATEGIES: readonly StrategyId[] = ['nothing', 'max', 'reasonable', 'late', 'blind', 'expert'];
+export type StrategyId = 'nothing' | 'max' | 'reasonable' | 'late' | 'blind' | 'usual' | 'expert';
+export const STRATEGIES: readonly StrategyId[] = [
+  'nothing',
+  'max',
+  'reasonable',
+  'late',
+  'blind',
+  'usual',
+  'expert',
+];
 
 /** Memoria de una estrategia durante una partida. */
 export interface StrategyMemory {
@@ -219,6 +227,22 @@ const blind: Strategy = {
   },
 };
 
+/**
+ * Atención habitual: sin buscar casos. Reacciona a los cultivos clínicos con precauciones de contacto
+ * y responde a los avisos como lo haría un equipo sin programa de PCI reforzado.
+ */
+const usual: Strategy = {
+  id: 'usual',
+  decide(v) {
+    const out: Action[] = [];
+    for (const b of knownPositives(v))
+      if (!b.patient.precautions.contact)
+        out.push({ type: 'setContactPrecautions', patientId: b.patient.id, enabled: true });
+    out.push(...answerDialogs(v, (id) => (id === 'kpcTransfer' ? 'acceptStandard' : null)));
+    return out;
+  },
+};
+
 /** Referencia experta: cribado al ingreso y semanal desde el principio, control dirigido y cohorte pronta. */
 const expert: Strategy = {
   id: 'expert',
@@ -241,7 +265,15 @@ const expert: Strategy = {
   },
 };
 
-export const STRATEGY_BY_ID: Record<StrategyId, Strategy> = { nothing, max, reasonable, late, blind, expert };
+export const STRATEGY_BY_ID: Record<StrategyId, Strategy> = {
+  nothing,
+  max,
+  reasonable,
+  late,
+  blind,
+  usual,
+  expert,
+};
 
 export const newMemory = (): StrategyMemory => ({ flags: {}, positiveRooms: {} });
 

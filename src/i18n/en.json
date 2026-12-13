@@ -491,7 +491,7 @@
       "seedHint": "With the same seed, the whole class plays the same game.",
       "tutorial": "Guided tutorial (days 1 to 3)",
       "play": "Start",
-      "synthetic": "All data, patients and hospitals are synthetic. Some parameters are indicative and pending verification.",
+      "synthetic": "All data, patients and hospitals are synthetic. Some parameters are indicative and pending verification. The outbreak runs faster than in real life so that it fits in twelve weeks.",
       "invalidSeed": "The seed must be a whole number between 0 and 4,294,967,295.",
       "cast": "Characters"
     },
@@ -506,8 +506,9 @@
       "objectives": "Objectives",
       "objective": {
         "controlTransmission": "Control transmission: {value} real acquisitions (maximum {target})",
-        "earlyDetection": "Detect the outbreak before day {target}: day {value}",
-        "earlyDetectionNone": "Detect the outbreak before day {target}: no outbreak, or it was not detected",
+        "earlyDetection": "Detect the outbreak within {target} days of its arrival: {value}",
+        "earlyDetectionNone": "Detect the outbreak within {target} days of its arrival: not detected",
+        "earlyDetectionNoOutbreak": "Detect the outbreak within {target} days of its arrival: there was no outbreak",
         "noClosure": "Keep admissions open: {value} days closed"
       },
       "met": "Met",
@@ -723,7 +724,7 @@
         "one": "Clone {label}: {count} patient",
         "other": "Clone {label}: {count} patients"
       },
-      "noTyping": "No typing results yet. Request typing in Surveillance to find out whether cases are the same clone.",
+      "noTyping": "No typing results yet. Request typing in Actions to see whether the cases are the same clone.",
       "hint": "Tap a bed to see only its links.",
       "neighbours": {
         "one": "Bed {bed}: has shared staff with {count} current patient",

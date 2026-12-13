@@ -491,7 +491,7 @@
       "seedHint": "Con la misma semilla, toda la clase juega la misma partida.",
       "tutorial": "Con tutorial guiado (días 1 a 3)",
       "play": "Empezar",
-      "synthetic": "Todos los datos, pacientes y hospitales son sintéticos. Algunos parámetros son orientativos y están pendientes de verificar.",
+      "synthetic": "Todos los datos, pacientes y hospitales son sintéticos. Algunos parámetros son orientativos y están pendientes de verificar. El ritmo del brote está acelerado para que quepa en doce semanas.",
       "invalidSeed": "La semilla debe ser un número entero entre 0 y 4.294.967.295.",
       "cast": "Personajes"
     },
@@ -506,8 +506,9 @@
       "objectives": "Objetivos",
       "objective": {
         "controlTransmission": "Controlar la transmisión: {value} adquisiciones reales (máximo {target})",
-        "earlyDetection": "Detectar el brote antes del día {target}: día {value}",
-        "earlyDetectionNone": "Detectar el brote antes del día {target}: no hubo brote o no se detectó",
+        "earlyDetection": "Detectar el brote como mucho {target} días después de que entre: {value}",
+        "earlyDetectionNone": "Detectar el brote como mucho {target} días después de que entre: no se detectó",
+        "earlyDetectionNoOutbreak": "Detectar el brote como mucho {target} días después de que entre: no hubo brote",
         "noClosure": "No cerrar ingresos: {value} días cerrados"
       },
       "met": "Cumplido",
@@ -723,7 +724,7 @@
         "one": "Clon {label}: {count} paciente",
         "other": "Clon {label}: {count} pacientes"
       },
-      "noTyping": "Aún no hay tipados. Pídelos en Vigilancia para saber si los casos son el mismo clon.",
+      "noTyping": "Aún no hay tipados. Pídelos en Acciones para saber si los casos son del mismo clon.",
       "hint": "Toca una cama para ver solo sus vínculos.",
       "neighbours": {
         "one": "Cama {bed}: ha compartido personal con {count} paciente ingresado",

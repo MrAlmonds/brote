@@ -291,7 +291,9 @@ export function Debrief() {
                       {o.met ? t('ui.debrief.met') : t('ui.debrief.unmet')}
                     </strong>
                     {o.id === 'earlyDetection' && o.value === null
-                      ? t('ui.debrief.objective.earlyDetectionNone', { target: o.target ?? 0 })
+                      ? t(`ui.debrief.objective.earlyDetection${o.outbreak ? 'None' : 'NoOutbreak'}`, {
+                          target: o.target ?? 0,
+                        })
                       : t(`ui.debrief.objective.${o.id}`, {
                           value: formatNumber(loc, o.value ?? 0, o.id === 'noClosure' ? 1 : 0),
                           target: o.target ?? 0,

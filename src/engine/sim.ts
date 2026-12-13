@@ -32,6 +32,7 @@ import {
   createLabState,
   deliverResults,
   deliverTyping,
+  expireNegatives,
   orderScreening,
   registerKnown,
   scheduleOrders,
@@ -84,6 +85,8 @@ export interface Sim {
 export interface SimOptions {
   /** El contrafactual sigue hasta el final aunque los medidores lleguen a 0. */
   ignoreGameOver?: boolean;
+  /** Repite la partida con los mismos pacientes y otro azar dentro de la unidad (para el informe final). */
+  chance?: number;
 }
 
 function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimState {
@@ -144,6 +147,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       investigationTick: null,
       communications: { management: null, publicHealth: null },
       decolonizations: [],
+      decolonizationCount: {},
       everClosed: false,
     },
     dialogs: {
@@ -153,6 +157,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       scriptedDay: {},
       effects: [],
       pendingTransfers: [],
+      refusedReturnDay: null,
       extraArrivalCount: 0,
       nextId: 1,
       deferredReputation: [],
@@ -175,6 +180,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       patientTicks: 0,
       acquisitions: { import: 0, hands: 0, environment: 0, sink: 0, scripted: 0 },
       transmittedStrains: {},
+      outbreakStartTick: null,
       infections: 0,
       contacts: 0,
       hygieneOpportunities: 0,
@@ -231,7 +237,7 @@ function countImports(state: SimState, patient: Patient): void {
 export function createSim(scenario: ScenarioDef, seed: number, options: SimOptions = {}): Sim {
   const map = parseMap(scenario.map);
   const state = initialState(scenario, map, seed);
-  const streams = new RngStreams(state.seed, state.rng);
+  const streams = new RngStreams(state.seed, state.rng, options.chance);
   const firstService = scenario.services[0];
   if (!firstService) throw new Error(`El escenario ${scenario.id} no define servicios`);
   const service: ServiceDef = firstService;
@@ -307,7 +313,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
         bedId,
         tick,
       );
-      patient.transferIn = true;
+      patient.transferIn = !t.unannounced;
       const tp = scenario.transferPatient;
       patient.severity = tp.severity;
       patient.devices = { ...tp.devices };
@@ -327,6 +333,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
       state.stats.arrivals++;
       state.stats.acquisitions.scripted++;
       state.stats.transmittedStrains[strainId] = (state.stats.transmittedStrains[strainId] ?? 0) + 1;
+      state.stats.outbreakStartTick ??= tick;
       events.push({
         type: 'acquisition',
         tick,
@@ -427,11 +434,15 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     // 8. Laboratorio: peticiones, tomas (el cribado se paga al tomar la muestra), resultados y tipado.
     const labRng = streams.stream('lab');
     scheduleOrders(state, scenario, labRng, tick, hour, events);
-    const screenedBefore = state.stats.samples.screening;
     collectSamples(state, scenario, labRng, tick, events);
-    chargeScreeningSamples(state, scenario, state.stats.samples.screening - screenedBefore);
+    // Las muestras del corte de prevalencia las paga la red regional.
+    const toPay = state.lab.samples.filter(
+      (s) => s.takenTick === tick && s.kind === 'screening' && s.reason !== 'survey',
+    );
+    chargeScreeningSamples(state, scenario, toPay.length);
     deliverResults(state, scenario, tick, events);
     deliverTyping(state, tick, events);
+    expireNegatives(state, scenario, tick);
 
     // 9. Contadores, vigilancia y medidores.
     const census = Object.keys(state.patients).length;

@@ -5,6 +5,7 @@ import type { SurveillanceDef } from '../../engine/types';
 export const uciSurveillance: SurveillanceDef = {
   // Criterio habitual de infección relacionada con la asistencia: > 48 h tras el ingreso.
   acquiredAfterHours: 48, // criterio de caso adquirido en la unidad (> 48 h tras el ingreso)
+  negativeValidDays: 7, // diseño de juego (un frotis negativo se da por bueno una semana)
   referenceRates: {
     acquisition: 2, // REF_TODO: valor orientativo, verificar (casos adquiridos de EPC detectados por 1.000 pacientes-día)
     infection: 0.5, // REF_TODO: valor orientativo, verificar (infecciones por EPC adquiridas por 1.000 pacientes-día)

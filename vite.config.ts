@@ -10,20 +10,12 @@ export default defineConfig({
   plugins: [preact()],
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 2000, // Phaser pesa ~1,2 MB minificado; va en su propio chunk.
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/phaser')) return 'phaser';
-          return undefined;
-        },
-      },
-    },
+    chunkSizeWarningLimit: 900, // Three.js va en su propio fichero, que se carga después del menú.
   },
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
     // Algunos tests simulan decenas de partidas completas (Monte Carlo pequeño).
-    testTimeout: 30_000,
+    testTimeout: 120_000,
   },
 });

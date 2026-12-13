@@ -24,15 +24,39 @@ export function runCounterfactual(scenario: ScenarioDef, seed: number, untilTick
   return { summary: truthSummary(sim.state), truthHistory: structuredClone(sim.state.truthHistory) };
 }
 
+/** Adquisiciones sin intervenir si se repite con los mismos pacientes y otro azar (n.º `chance` ≥ 1). */
+export function runFuture(scenario: ScenarioDef, seed: number, untilTick: number, chance: number): number {
+  const sim = createSim(scenario, seed, { ignoreGameOver: true, chance });
+  while (sim.state.status === 'running' && sim.state.tick < untilTick) sim.step();
+  return truthSummary(sim.state).acquired;
+}
+
+export interface ChanceRange {
+  n: number;
+  low: number;
+  median: number;
+  high: number;
+}
+
+/** Mediana e intervalo central del 90 % de los futuros sin intervención. */
+export function summarizeFutures(acquired: readonly number[]): ChanceRange | null {
+  const n = acquired.length;
+  if (n === 0) return null;
+  const s = [...acquired].sort((a, b) => a - b);
+  const q = (p: number) => s[Math.min(n - 1, Math.max(0, Math.round(p * (n - 1))))]!;
+  return { n, low: q(0.05), median: q(0.5), high: q(0.95) };
+}
+
+/** Atención habitual con la misma semilla: precauciones tras un cultivo clínico, sin buscar casos. */
+export function runUsual(scenario: ScenarioDef, seed: number, untilTick: number): TruthSummary {
+  return truthSummary(playStrategy(scenario, seed, 'usual', untilTick).state);
+}
+
 /**
  * Referencia experta (SPEC §3.10): la misma semilla jugada por la estrategia experta, que solo ve
  * lo mismo que el jugador. Sirve para comparar "lo que se podía conseguir" con la misma suerte.
  */
-export function runExpert(
-  scenario: ScenarioDef,
-  seed: number,
-  untilTick: number,
-): CounterfactualRun & { spent: number } {
+export function runExpert(scenario: ScenarioDef, seed: number, untilTick: number): ExpertRun {
   const sim = playStrategy(scenario, seed, 'expert', untilTick);
   return {
     summary: truthSummary(sim.state),
@@ -58,6 +82,9 @@ export interface AlertReview {
   /** De los casos que dispararon la alerta, cuántos eran de verdad adquiridos en la unidad. */
   casesInAlert: number;
   realCasesInAlert: number;
+  /** El resto: portadores que ya venían de fuera y positivos que no eran portadores. */
+  importedCasesInAlert: number;
+  falseCasesInAlert: number;
   /**
    * Verdadera si al menos la mitad de sus casos eran adquisiciones reales en la unidad. Falsa si eran
    * sobre todo portadores importados detectados tarde o falsos positivos del cribado.
@@ -77,12 +104,26 @@ export interface Debrief {
   events: ResolvedDialog[];
   /** Resultado de la estrategia experta con la misma semilla (si se pidió). */
   expert: (TruthSummary & { spent: number }) | null;
+  /** La cepa de un traslado rechazado llegó igualmente, sin aviso (día), o null. */
+  refusedReturnDay: number | null;
 }
 
 export interface DebriefOptions {
   counterfactual?: CounterfactualRun;
   /** Incluir la referencia experta (cuesta una partida más). */
   withExpert?: boolean;
+  /** Referencia experta ya calculada (p. ej. en otro hilo). */
+  expert?: ExpertRun;
+}
+
+export type ExpertRun = CounterfactualRun & { spent: number };
+
+function refusedReturn(sim: Sim): number | null {
+  const { resolved } = sim.state.dialogs;
+  if (!resolved.some((x) => x.eventId === 'kpcTransfer' && x.option === 'refuse')) return null;
+  const all = [...Object.values(sim.state.patients), ...sim.state.departed];
+  const p = all.find((x) => Object.values(x.carriage).some((c) => c.acquiredBy === 'scripted'));
+  return p ? dayOf(p.admittedTick) : null;
 }
 
 function cumAt(history: readonly TruthDailyRecord[], day: number): number {
@@ -95,7 +136,7 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
   const state = sim.state;
   const scenario = sim.scenario;
   const counterfactual = opts.counterfactual ?? runCounterfactual(scenario, state.seed, state.tick);
-  const expertRun = opts.withExpert ? runExpert(scenario, state.seed, state.tick) : null;
+  const expertRun = opts.expert ?? (opts.withExpert ? runExpert(scenario, state.seed, state.tick) : null);
   const result = computeResult(state, scenario, counterfactual.summary);
 
   const timeline: TimelineDay[] = state.truthHistory.map((real, i) => ({
@@ -149,7 +190,15 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     const inAlert = cases.filter(
       (c) => countsFor(c, alert.metric) && c.resultTick >= from && c.resultTick < from + TICKS_PER_WEEK,
     );
-    const realCasesInAlert = inAlert.filter((c) => reallyAcquired(c.patientId, c.pathogen)).length;
+    const realCasesInAlert = inAlert.filter(
+      (c) =>
+        reallyAcquired(c.patientId, c.pathogen) &&
+        (truthOf.get(c.patientId)?.[c.pathogen]?.colonizedTick ?? Infinity) <= c.takenTick,
+    ).length;
+    const falseCasesInAlert = inAlert.filter((c) => {
+      const ps = truthOf.get(c.patientId)?.[c.pathogen];
+      return !ps || ps.colonizedTick === null || ps.colonizedTick > c.takenTick;
+    }).length;
     const funnelZone =
       expected <= 0 || ratio <= funnelLimit(expected, 0.975)
         ? 'within95'
@@ -161,6 +210,8 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
       realAcquisitionsBefore,
       casesInAlert: inAlert.length,
       realCasesInAlert,
+      importedCasesInAlert: inAlert.length - realCasesInAlert - falseCasesInAlert,
+      falseCasesInAlert,
       verdict:
         realCasesInAlert * 2 >= inAlert.length && realCasesInAlert > 0 ? 'truePositive' : 'falsePositive',
       funnelZone,
@@ -179,5 +230,6 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     alerts,
     events: structuredClone(state.dialogs.resolved),
     expert: expertRun ? { ...expertRun.summary, spent: expertRun.spent } : null,
+    refusedReturnDay: refusedReturn(sim),
   };
 }

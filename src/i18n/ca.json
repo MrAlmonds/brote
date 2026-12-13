@@ -491,7 +491,7 @@
       "seedHint": "Amb la mateixa llavor, tota la classe juga la mateixa partida.",
       "tutorial": "Amb tutorial guiat (dies 1 a 3)",
       "play": "Començar",
-      "synthetic": "Totes les dades, pacients i hospitals són sintètics. Alguns paràmetres són orientatius i estan pendents de verificar.",
+      "synthetic": "Totes les dades, pacients i hospitals són sintètics. Alguns paràmetres són orientatius i estan pendents de verificar. El ritme del brot està accelerat perquè càpiga en dotze setmanes.",
       "invalidSeed": "La llavor ha de ser un nombre enter entre 0 i 4.294.967.295.",
       "cast": "Personatges"
     },
@@ -506,8 +506,9 @@
       "objectives": "Objectius",
       "objective": {
         "controlTransmission": "Controlar la transmissió: {value} adquisicions reals (màxim {target})",
-        "earlyDetection": "Detectar el brot abans del dia {target}: dia {value}",
-        "earlyDetectionNone": "Detectar el brot abans del dia {target}: no hi va haver brot o no es va detectar",
+        "earlyDetection": "Detectar el brot com a màxim {target} dies després que entri: {value}",
+        "earlyDetectionNone": "Detectar el brot com a màxim {target} dies després que entri: no es va detectar",
+        "earlyDetectionNoOutbreak": "Detectar el brot com a màxim {target} dies després que entri: no hi va haver brot",
         "noClosure": "No tancar ingressos: {value} dies tancats"
       },
       "met": "Assolit",
@@ -723,7 +724,7 @@
         "one": "Clon {label}: {count} pacient",
         "other": "Clon {label}: {count} pacients"
       },
-      "noTyping": "Encara no hi ha tipatges. Demana’ls a Vigilància per saber si els casos són el mateix clon.",
+      "noTyping": "Encara no hi ha tipatges. Demana'ls a Accions per saber si els casos són del mateix clon.",
       "hint": "Toca un llit per veure només els seus vincles.",
       "neighbours": {
         "one": "Llit {bed}: ha compartit personal amb {count} pacient ingressat",

@@ -7,7 +7,7 @@ Todo es sintético. **REF_TODO** = valor orientativo pendiente de una referencia
 **diseño** = parámetro de diseño de juego (economía, medidores, puntuación), sin pretensión de
 realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anotar** = valor estructural
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO).
-Resumen: 149 parámetros, 89 pendientes de referencia (REF_TODO).
+Resumen: 158 parámetros, 91 pendientes de referencia (REF_TODO).
 
 
 ## Escenario y pacientes
@@ -36,6 +36,8 @@ Fichero: `src/scenarios/uci-kpc/index.ts`
 | `uciKpc.transferPatient.severity` | `3` | diseño |  |
 | `uciKpc.transferPatient.devices` | `{ cvc: true, urinary: true, mv: true }` | diseño |  |
 | `uciKpc.transferPatient.minStayDays` | `14` | diseño |  |
+| `uciKpc.transferPatient.refusedReturnProb` | `0.6` | diseño | diseño de juego (rechazar no es gratis: la cepa circula en la comarca) |
+| `uciKpc.transferPatient.refusedReturnDays` | `{ min: 6, max: 16 }` | diseño | diseño de juego |
 
 ## Patógeno (EPC tipo KPC) y laboratorio
 
@@ -45,16 +47,17 @@ Fichero: `src/scenarios/uci-kpc/pathogen-kpc.ts`
 |---|---|---|---|
 | `kpc.importPrevalence` | `0.01` | REF_TODO | colonización por EPC al ingreso en UCI |
 | `kpc.transferMultiplier` | `5` | REF_TODO | riesgo relativo en traslados interhospitalarios |
-| `kpc.transmission.patientToHands` | `0.1` | REF_TODO | por contacto con paciente colonizado |
+| `kpc.transmission.patientToHands` | `0.07` | REF_TODO | por contacto con paciente colonizado |
 | `kpc.transmission.infectedMultiplier` | `1.5` | REF_TODO |  |
-| `kpc.transmission.handsToPatient` | `0.08` | REF_TODO | por contacto con manos contaminadas |
-| `kpc.transmission.environmentToHands` | `0.05` | REF_TODO | × nivel de contaminación |
-| `kpc.transmission.environmentToPatientPerDay` | `0.1` | REF_TODO | × nivel de contaminación |
-| `kpc.transmission.sheddingPerDay` | `0.25` | REF_TODO |  |
+| `kpc.transmission.handsToPatient` | `0.045` | REF_TODO | por contacto con manos contaminadas |
+| `kpc.transmission.environmentToHands` | `0.15` | REF_TODO | × nivel de contaminación |
+| `kpc.transmission.environmentToPatientPerDay` | `0.5` | REF_TODO | × nivel de contaminación |
+| `kpc.transmission.sheddingPerDay` | `0.6` | REF_TODO |  |
 | `kpc.transmission.surfaceHalfLifeDays` | `4` | REF_TODO | persistencia en superficies secas |
 | `kpc.transmission.sinkSeedingPerDay` | `0.08` | REF_TODO | colonización del desagüe por paciente colonizado |
-| `kpc.transmission.sinkToPatientPerDay` | `0.06` | REF_TODO | × nivel del desagüe |
+| `kpc.transmission.sinkToPatientPerDay` | `0.04` | REF_TODO | × nivel del desagüe |
 | `kpc.transmission.sinkHalfLifeDays` | `120` | REF_TODO | biopelícula persistente en desagües |
+| `kpc.transmission.broadAbxSusceptibility` | `1.5` | REF_TODO | presión selectiva del amplio espectro |
 | `kpc.handHygieneEfficacy.alcoholRub` | `0.95` | REF_TODO |  |
 | `kpc.handHygieneEfficacy.soapAndWater` | `0.9` | REF_TODO |  |
 | `kpc.ppeEfficacy` | `0.7` | REF_TODO | guantes + bata |
@@ -69,6 +72,7 @@ Fichero: `src/scenarios/uci-kpc/pathogen-kpc.ts`
 | `kpc.progression.relativeRisk.broadAbx` | `2` | REF_TODO |  |
 | `kpc.progression.relativeRisk.surgical` | `1.5` | REF_TODO |  |
 | `kpc.progression.relativeRisk.severity` | `[0.7, 1, 1.5]` | REF_TODO |  |
+| `kpc.progression.maxRelativeRisk` | `6` | REF_TODO | tope conjunto de los factores de riesgo |
 | `kpc.progression.attributableMortality` | `0.25` | REF_TODO | mortalidad atribuible de la infección por EPC |
 | `kpc.progression.extraLos` | `{ medianDays: 7, sigma: 0.6 }` | REF_TODO | prolongación de estancia |
 | `kpc.progression.clearancePerDay` | `0.003` | REF_TODO | pérdida espontánea de la colonización |
@@ -117,6 +121,7 @@ Fichero: `src/scenarios/uci-kpc/surveillance.ts`
 | Parámetro | Valor | Tipo | Nota |
 |---|---|---|---|
 | `uciSurveillance.acquiredAfterHours` | `48` | fuente | criterio de caso adquirido en la unidad (> 48 h tras el ingreso) |
+| `uciSurveillance.negativeValidDays` | `7` | diseño | diseño de juego (un frotis negativo se da por bueno una semana) |
 | `uciSurveillance.referenceRates.acquisition` | `2` | REF_TODO | casos adquiridos de EPC detectados por 1.000 pacientes-día |
 | `uciSurveillance.referenceRates.infection` | `0.5` | REF_TODO | infecciones por EPC adquiridas por 1.000 pacientes-día |
 | `uciSurveillance.referenceHospitals.count` | `40` | diseño | diseño de juego (hospitales simulados en el funnel plot) |
@@ -140,7 +145,7 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciEconomy.costs.cohortPerDay` | `{ euros: 300, hours: 0 }` | diseño |  |
 | `uciEconomy.costs.screeningSample` | `{ euros: 30, hours: 0 }` | diseño |  |
 | `uciEconomy.costs.pointPrevalence` | `{ euros: 0, hours: 3 }` | diseño |  |
-| `uciEconomy.costs.reinforcedCleaningPerDay` | `{ euros: 200, hours: 0 }` | diseño |  |
+| `uciEconomy.costs.reinforcedCleaningPerDay` | `{ euros: 150, hours: 0 }` | diseño |  |
 | `uciEconomy.costs.terminalCleaning` | `{ euros: 150, hours: 0.5 }` | diseño |  |
 | `uciEconomy.costs.uvDisinfection` | `{ euros: 600, hours: 1 }` | diseño |  |
 | `uciEconomy.costs.drainDisinfection` | `{ euros: 250, hours: 0.5 }` | diseño |  |
@@ -156,7 +161,7 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciInterventions.campaign.halfLifeDays` | `14` | REF_TODO | pérdida del efecto con el tiempo |
 | `uciInterventions.campaign.repeatWindowDays` | `28` | diseño | diseño de juego |
 | `uciInterventions.campaign.repeatFactor` | `0.5` | diseño | diseño de juego |
-| `uciInterventions.audit.boost` | `0.1` | REF_TODO | observación directa con feedback |
+| `uciInterventions.audit.boost` | `0.08` | REF_TODO | observación directa con feedback |
 | `uciInterventions.audit.rampDays` | `5` | REF_TODO |  |
 | `uciInterventions.audit.halfLifeAfterStopDays` | `10` | REF_TODO |  |
 | `uciInterventions.isolationHygieneBoost` | `0.1` | REF_TODO |  |
@@ -167,7 +172,7 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciInterventions.bundles.urinary` | `{ delayDays: 5, riskReduction: 0.4, removalMultiplier: 1.5 }` | REF_TODO |  |
 | `uciInterventions.bundles.mv` | `{ delayDays: 5, riskReduction: 0.4, removalMultiplier: 1.3 }` | REF_TODO |  |
 | `uciInterventions.bundles.ssi` | `{ delayDays: 7, riskReduction: 0.4, removalMultiplier: 1 }` | REF_TODO |  |
-| `uciInterventions.drainDisinfectionEfficacy` | `0.7` | REF_TODO | la biopelícula del desagüe se regenera |
+| `uciInterventions.drainDisinfectionEfficacy` | `0.5` | REF_TODO | la biopelícula del desagüe se regenera |
 | `uciInterventions.stockoutCompliancePenalty` | `0.25` | REF_TODO |  |
 | `uciMeters.initial` | `{ trust: 60, morale: 70, reputation: 70 }` | diseño |  |
 | `uciMeters.morale.baseline` | `70` | diseño |  |
@@ -183,7 +188,11 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciMeters.trust.blockedBedPerDay` | `0.3` | diseño |  |
 | `uciMeters.trust.negativeBudgetPerDay` | `3` | diseño |  |
 | `uciMeters.trust.quietWeek` | `1.5` | diseño |  |
-| `uciMeters.trust.alertWeek` | `-1` | diseño |  |
+| `uciMeters.trust.quietCoverage` | `0.5` | diseño |  |
+| `uciMeters.trust.alertHandled` | `3` | diseño |  |
+| `uciMeters.trust.alertIgnored` | `-4` | diseño |  |
+| `uciMeters.trust.perKnownInfection` | `1.5` | diseño |  |
+| `uciMeters.trust.perKnownInfectedDeath` | `3` | diseño |  |
 | `uciMeters.leak` | `{ perRecentInfection: 0.01, perRecentDeath: 0.04, windowDays: 28 }` | diseño |  |
 | `uciScoring.base` | `500` | diseño |  |
 | `uciScoring.perAvoidedAcquisition` | `40` | diseño |  |

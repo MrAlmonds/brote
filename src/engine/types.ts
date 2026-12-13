@@ -85,6 +85,8 @@ export interface PathogenDef {
     /** Probabilidad diaria de colonización desde el desagüe, multiplicada por su nivel (0–1). */
     sinkToPatientPerDay: number;
     sinkHalfLifeDays: number;
+    /** Multiplicador de la susceptibilidad con antibiótico de amplio espectro (presión selectiva). */
+    broadAbxSusceptibility: number;
   };
   /** Fracción de microorganismos eliminada de las manos. */
   handHygieneEfficacy: { alcoholRub: number; soapAndWater: number };
@@ -105,6 +107,8 @@ export interface PathogenDef {
     };
     attributableMortality: number;
     extraLos: LosDef;
+    /** Tope del producto de riesgos relativos: los factores no se multiplican sin límite. */
+    maxRelativeRisk: number;
     /** Probabilidad diaria de perder la colonización espontáneamente. */
     clearancePerDay: number;
   };
@@ -205,6 +209,8 @@ export type AlertRule =
 export interface SurveillanceDef {
   /** Horas desde el ingreso a partir de las cuales un caso se considera adquirido en la unidad. */
   acquiredAfterHours: number;
+  /** Días que un frotis negativo se da por bueno; después el paciente vuelve a «sin cribar». */
+  negativeValidDays: number;
   /** Tasas de referencia por 1.000 pacientes-día (esperados del SIR y basal de las alertas). */
   referenceRates: Record<SurveillanceMetric, number>;
   referenceHospitals: {
@@ -299,9 +305,16 @@ export interface MetersDef {
     closedAdmissionsPerDay: number;
     blockedBedPerDay: number;
     negativeBudgetPerDay: number;
-    /** Ganancia semanal si la semana cierra sin alerta. */
+    /** Ganancia semanal si la semana cierra sin alerta y con cribado suficiente para creérselo. */
     quietWeek: number;
-    alertWeek: number;
+    /** Fracción mínima de ingresados con un frotis vigente para que una semana tranquila cuente. */
+    quietCoverage: number;
+    /** Una alerta estudiada en la semana siguiente suma; una ignorada resta. */
+    alertHandled: number;
+    alertIgnored: number;
+    /** Por cada infección adquirida conocida y por cada muerte de un paciente con infección conocida. */
+    perKnownInfection: number;
+    perKnownInfectedDeath: number;
   };
   /** Probabilidad diaria de filtración a la prensa por infección real reciente y por muerte atribuible reciente. */
   leak: { perRecentInfection: number; perRecentDeath: number; windowDays: number };
@@ -344,8 +357,8 @@ export interface ScoringDef {
 export type ObjectiveDef =
   /** Colonizaciones adquiridas reales ≤ maxRatio × las del contrafactual (o ≤ minAbsolute). */
   | { id: 'controlTransmission'; maxRatio: number; minAbsolute: number }
-  /** Primer caso del brote (la cepa del traslado o un adquirido) detectado antes de este día. */
-  | { id: 'earlyDetection'; byDay: number }
+  /** Primer caso del brote detectado en los días siguientes a la entrada de la cepa en la unidad. */
+  | { id: 'earlyDetection'; withinDays: number }
   /** Sin cerrar ingresos en toda la partida. */
   | { id: 'noClosure' };
 
@@ -369,6 +382,9 @@ export interface ScenarioDef {
     devices: { cvc: boolean; urinary: boolean; mv: boolean };
     broadAbx: boolean;
     minStayDays: number;
+    /** Si se rechaza: probabilidad de que la cepa llegue igualmente, sin aviso, días después. */
+    refusedReturnProb: number;
+    refusedReturnDays: { min: number; max: number };
   };
   /** Fracción de camas ocupadas al empezar. */
   initialOccupancy: number;
@@ -499,6 +515,8 @@ export interface LeverState {
   investigationTick: number | null;
   communications: { management: number | null; publicHealth: number | null };
   decolonizations: { patientId: PatientId; pathogen: PathogenId; dueTick: number; treatment: number }[];
+  /** Tratamientos recibidos por paciente: cada intento tiene su propio sorteo. */
+  decolonizationCount: Record<PatientId, number>;
   everClosed: boolean;
 }
 
@@ -528,14 +546,17 @@ export interface DialogState {
   /** Día sorteado de los eventos guionizados. */
   scriptedDay: Partial<Record<EventId, number>>;
   effects: TempEffect[];
-  /** Traslados aceptados esperando cama. */
   /** Traslados aceptados: llegan a partir de `notBeforeTick` (fijo, decida cuando decida el jugador). */
   pendingTransfers: {
     arrivalIndex: number;
     precautions: boolean;
     sinceTick: number;
     notBeforeTick: number;
+    /** Llega sin aviso (la cepa de un traslado que se rechazó): entra como un ingreso cualquiera. */
+    unannounced?: boolean;
   }[];
+  /** Días de retraso con que la cepa llegaría si se rechaza el traslado (null = no llega). */
+  refusedReturnDay: number | null;
   /** Pacientes extra llegados por eventos (gripe, cirugía): numeración propia. */
   extraArrivalCount: number;
   nextId: number;
@@ -582,7 +603,8 @@ export interface DepartedPatient {
 // ─── Laboratorio y estado conocido ────────────────────────────────────────────
 
 export type SampleKind = 'clinical' | 'screening';
-export type SampleReason = 'infection' | 'background' | 'admission' | 'weekly' | 'point' | 'manual';
+export type SampleReason =
+  'infection' | 'background' | 'admission' | 'weekly' | 'point' | 'manual' | 'survey';
 
 /** Petición de muestra pendiente de tomar. */
 export interface LabOrder {
@@ -656,6 +678,10 @@ export interface KnownPatient {
   status: Record<PathogenId, KnownCarriage>;
   /** Último tick con resultado de laboratorio, por microorganismo. */
   lastResultTick: Record<PathogenId, number | null>;
+  /** Toma del último frotis negativo (mientras sigue vigente). */
+  negativeTakenTick: Record<PathogenId, number | null>;
+  /** Frotis negativos desde el último positivo: no cambian el estado, pero el equipo los ve. */
+  negativesSincePositive: Record<PathogenId, number>;
 }
 
 export interface LabState {
@@ -796,6 +822,8 @@ export interface SimStats {
   acquisitions: Record<AcquisitionRoute, number>;
   /** Cepas que se han transmitido en la unidad (y la del traslado guionizado): adquisiciones por cepa. */
   transmittedStrains: Record<string, number>;
+  /** Tick en que la primera cepa que luego se transmite (o la del traslado) entra en la unidad. */
+  outbreakStartTick: number | null;
   infections: number;
   contacts: number;
   /** Oportunidades de higiene de manos y acciones realizadas (antes + después). */

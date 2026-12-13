@@ -53,5 +53,7 @@ export const uciKpc: ScenarioDef = {
     devices: { cvc: true, urinary: true, mv: true },
     broadAbx: true,
     minStayDays: 14,
+    refusedReturnProb: 0.6, // diseño de juego (rechazar no es gratis: la cepa circula en la comarca)
+    refusedReturnDays: { min: 6, max: 16 }, // diseño de juego
   },
 };

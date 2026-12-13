@@ -183,6 +183,8 @@ export class RngStreams {
   constructor(
     private readonly seed: number,
     private readonly states: Record<string, RngState>,
+    /** Otro azar para lo que pasa dentro de la unidad, con los mismos pacientes (0 = el de la partida). */
+    private readonly chance = 0,
   ) {}
 
   stream(name: string): Rng {
@@ -196,5 +198,10 @@ export class RngStreams {
 
   derive(name: string): Rng {
     return Rng.from(this.seed, name);
+  }
+
+  /** Como `derive`, para contagios, entorno y evolución clínica: lo que cambia al repetir con otro azar. */
+  deriveChance(name: string): Rng {
+    return Rng.from(this.seed, this.chance === 0 ? name : `${name}~${this.chance}`);
   }
 }

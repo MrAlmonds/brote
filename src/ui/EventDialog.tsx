@@ -1,8 +1,8 @@
 import { useRef } from 'preact/hooks';
-import type { Dialog } from '../engine';
+import { canAfford, dialogOptionCost, type Dialog } from '../engine';
 import { t } from '../app/i18n';
 import { cinematic } from '../app/settings';
-import { detective, dispatch, getSession, isPending } from '../app/store';
+import { detective, dispatch, getSession, isPending, view } from '../app/store';
 import { EVENT_SPEAKERS } from '../scenarios/uci-kpc/characters';
 import { useFocusTrap } from './focusTrap';
 import { Icon } from './Icon';
@@ -19,7 +19,11 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
   const choose = (option: string) => {
     dispatch({ type: 'resolveEvent', dialogId: dialog.id, option });
     const clock = getSession().clock;
-    if (clock.paused) clock.togglePause();
+    // Si hay otro aviso esperando, el reloj sigue parado hasta que se responda a todos.
+    const waiting = view.value?.dialogs.open.some(
+      (d) => !isPending((a) => a.type === 'resolveEvent' && a.dialogId === d.id),
+    );
+    if (clock.paused && !waiting) clock.togglePause();
   };
   // Con la cámara de cine, la ventana se aparta para que se vea a quien habla en la planta.
   const onStage = cinematic.value && !detective.value && speaker !== undefined;
@@ -46,11 +50,22 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
         <h2 id={`dlg-${dialog.id}`}>{t(`events.${dialog.eventId}.title`)}</h2>
         <p id={`dlg-body-${dialog.id}`}>{t(`events.${dialog.eventId}.body`, params)}</p>
         <div class="modal-options">
-          {dialog.options.map((o) => (
-            <button key={o} type="button" class="btn option" onClick={() => choose(o)}>
-              {t(`events.${dialog.eventId}.options.${o}`, params)}
-            </button>
-          ))}
+          {dialog.options.map((o) => {
+            const cost = dialogOptionCost(dialog.eventId, o);
+            const why = cost && canAfford(getSession().sim.state, cost);
+            return (
+              <button
+                key={o}
+                type="button"
+                class="btn option"
+                disabled={why !== null}
+                onClick={() => choose(o)}
+              >
+                {t(`events.${dialog.eventId}.options.${o}`, params)}
+                {why && ` (${t(`ui.reasons.${why}`)})`}
+              </button>
+            );
+          })}
         </div>
         <p class="note">
           <Icon name="hours" size={18} />

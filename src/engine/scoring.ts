@@ -44,6 +44,8 @@ export interface ObjectiveResult {
   /** Valor conseguido (p. ej. día de detección) y objetivo, para el texto. */
   value: number | null;
   target: number | null;
+  /** Solo en la detección: si hubo brote que detectar. */
+  outbreak?: boolean;
 }
 
 export interface GameResult {
@@ -70,6 +72,14 @@ export function firstOutbreakDetectionDay(state: Readonly<SimState>): number | n
   return first === null ? null : Math.floor(first / TICKS_PER_DAY);
 }
 
+/** Días entre la entrada de la cepa del brote y su primer resultado positivo (null = sin detectar). */
+export function detectionDelayDays(state: Readonly<SimState>): number | null {
+  const day = firstOutbreakDetectionDay(state);
+  const start = state.stats.outbreakStartTick;
+  if (day === null || start === null) return null;
+  return Math.max(0, day - Math.floor(start / TICKS_PER_DAY));
+}
+
 function evaluateObjective(
   o: ObjectiveDef,
   state: Readonly<SimState>,
@@ -83,8 +93,14 @@ function evaluateObjective(
     }
     case 'earlyDetection': {
       const outbreak = Object.keys(state.stats.transmittedStrains).length > 0;
-      const day = firstOutbreakDetectionDay(state);
-      return { id: o.id, met: !outbreak || (day !== null && day < o.byDay), value: day, target: o.byDay };
+      const delay = detectionDelayDays(state);
+      return {
+        id: o.id,
+        met: !outbreak || (delay !== null && delay <= o.withinDays),
+        value: delay,
+        target: o.withinDays,
+        outbreak,
+      };
     }
     case 'noClosure':
       return {

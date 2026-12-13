@@ -47,6 +47,7 @@ const NAMES: Record<StrategyId, string> = {
   reasonable: 'Razonable rápida',
   late: 'Respuesta tardía',
   blind: 'Ciega a la vigilancia',
+  usual: 'Atención habitual',
   expert: 'Experta',
 };
 

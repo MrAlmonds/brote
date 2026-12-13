@@ -23,14 +23,14 @@ export function infectionHazardPerDay(patient: Patient, p: PathogenDef, m?: Modi
   const rr = p.progression.relativeRisk;
   // Un bundle reduce el exceso de riesgo asociado al dispositivo: RR' = 1 + (RR − 1)·factor.
   const adj = (r: number, b: BundleId) => 1 + (r - 1) * (m?.bundleRisk[b] ?? 1);
-  let h = p.progression.infectionPerDay;
+  let h = 1;
   if (patient.devices.cvc) h *= adj(rr.cvc, 'cvc');
   if (patient.devices.mv) h *= adj(rr.mv, 'mv');
   if (patient.devices.urinary) h *= adj(rr.urinary, 'urinary');
   if (patient.abx.active && patient.abx.broad) h *= rr.broadAbx;
   if (patient.surgical) h *= adj(rr.surgical, 'ssi');
   h *= rr.severity[patient.severity - 1]!;
-  return clamp(h, 0, 0.99);
+  return clamp(p.progression.infectionPerDay * Math.min(h, p.progression.maxRelativeRisk), 0, 0.99);
 }
 
 function infectionSite(patient: Patient, u: number): InfectionSite {
@@ -60,7 +60,7 @@ export function progressionHour(
     for (const p of scenario.pathogens) {
       const ps = patient.carriage[p.id];
       if (!ps || ps.status !== 'C') continue;
-      const r = streams.derive(`prog:${patient.arrivalIndex}:${p.id}:${tick}`);
+      const r = streams.deriveChance(`prog:${patient.arrivalIndex}:${p.id}:${tick}`);
 
       if (r.bernoulli(perDayToPerTick(infectionHazardPerDay(patient, p, state.modifiers), TICKS_PER_DAY))) {
         ps.status = 'I';

@@ -31,9 +31,14 @@ function assertKnowledgeBackedByResults(sim: Sim): void {
   for (const [pid, k] of Object.entries(s.lab.known)) {
     const status = k.status.kpc;
     const results = byPatient.get(pid) ?? [];
-    if (status === 'unknown') expect(results, pid).toHaveLength(0);
+    // Un cultivo clínico negativo no descarta nada: el paciente sigue «sin cribar».
+    if (status === 'unknown')
+      expect(
+        results.some((r) => r.positive),
+        pid,
+      ).toBe(false);
     if (status === 'negative') {
-      expect(results.length).toBeGreaterThan(0);
+      expect(results.some((r) => !r.positive && r.kind === 'screening')).toBe(true);
       expect(results.every((r) => !r.positive)).toBe(true);
     }
     if (status === 'colonized') expect(results.some((r) => r.positive)).toBe(true);

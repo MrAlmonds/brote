@@ -1,5 +1,5 @@
 import { t } from '../app/i18n';
-import { pauseMenu, screen, view } from '../app/store';
+import { isPending, pauseMenu, screen, view } from '../app/store';
 import { Debrief } from './Debrief';
 import { DetectivePanel } from './DetectivePanel';
 import { EndScreen } from './EndScreen';
@@ -19,7 +19,9 @@ export function App() {
   if (s === 'debrief') return <Debrief />;
   const v = view.value;
   if (!v) return null;
-  const dialog = v.dialogs.open[0];
+  const dialog = v.dialogs.open.find(
+    (d) => !isPending((a) => a.type === 'resolveEvent' && a.dialogId === d.id),
+  );
   return (
     <div class="overlay">
       <TopBar />
