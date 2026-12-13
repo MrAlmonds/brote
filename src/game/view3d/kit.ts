@@ -118,6 +118,17 @@ export const LAMP_MAT = new THREE.MeshStandardMaterial({
   emissiveIntensity: 0.2,
 });
 
+/** Hojas de cristal de las puertas correderas: translúcidas y compartidas (se funden en una sola malla). */
+export const GLASS_MAT = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.25,
+  transparent: true,
+  opacity: 0.38,
+  depthWrite: false,
+  emissive: '#9cc6f2',
+  emissiveIntensity: 0.12,
+});
+
 export interface PartOpts {
   rx?: number;
   ry?: number;
@@ -248,13 +259,16 @@ export function bake(
  * Funde en una sola malla por material las piezas que brillan (cristales, lámparas): cada una se
  * dibujaba aparte. Los materiales se comparten, así que Lighting sigue gobernándolas.
  */
-export function bakeGlow(root: THREE.Object3D): void {
+export function bakeGlow(root: THREE.Object3D, keep: ReadonlySet<THREE.Object3D> = new Set()): void {
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert();
   const by = new Map<THREE.Material, { geos: THREE.BufferGeometry[]; meshes: THREE.Mesh[] }>();
+  const skipped = (o: THREE.Object3D | null): boolean => !!o && (keep.has(o) || skipped(o.parent));
   root.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (!m.isMesh || (m.material !== LAMP_MAT && m.material !== WINDOW_MAT)) return;
+    if (skipped(o)) return;
+    if (!m.isMesh || (m.material !== LAMP_MAT && m.material !== WINDOW_MAT && m.material !== GLASS_MAT))
+      return;
     const entry = by.get(m.material) ?? { geos: [], meshes: [] };
     const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));

@@ -1,0 +1,308 @@
+// Entorno del hospital: acera, aparcamiento, carretera con ambulancia, jardín con estanque, árboles, farolas
+// y una ciudad lejana de bloques. Todo es decorativo y se genera por código (sin modelos de terceros), con
+// un generador pseudoaleatorio con semilla propia para que sea igual en cada partida. Se funde en pocas mallas.
+
+import * as THREE from 'three';
+import { G, LAMP_MAT, bake, bakeGlow, block, cyl, part, type Grad } from './kit';
+
+const ROAD: Grad = ['#5d5c70', '#4a4959'];
+const WALK: Grad = ['#d8d6e6', '#b3b1c9'];
+const GRASS: Grad = ['#8fd0a0', '#5fae86'];
+const GRASS_D: Grad = ['#79bb92', '#4f9a79'];
+const PAINT: Grad = ['#fdfdfe', '#dcdcec'];
+const LINE_Y: Grad = ['#ffd565', '#eeab3e'];
+const WATER: Grad = ['#9ed6f5', '#5f9fdc'];
+const TRUNK: Grad = ['#9a6a52', '#6a4540'];
+const LEAF = [G.grn, G.grnD, ['#7ed49a', '#3b9a78'] as Grad, ['#ffb26b', '#e07a45'] as Grad] as const;
+const CAR_COLORS = [G.red, G.blu, G.yel, G.wh, G.silver, G.pur, G.ora, G.grn] as const;
+const HOUSE = [G.lav, G.peri, G.pink, G.silver, G.sky] as const;
+
+const BASE = -0.25;
+/** Altura de la acera y de la calzada sobre el fondo. */
+const TOP = -0.06;
+
+function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export interface Surroundings {
+  group: THREE.Group;
+}
+
+export function buildSurroundings(
+  W: number,
+  H: number,
+  entrance: { x: number; y: number } | null,
+): Surroundings {
+  const g = new THREE.Group();
+  const rand = rng(W * 131 + H * 17);
+
+  // Losa de x0..x1 × z0..z1 con la cara superior a la altura `top`.
+  const slab = (x0: number, z0: number, x1: number, z1: number, gr: Grad, top = TOP, r = 0.05) => {
+    const h = top - BASE;
+    block(g, x1 - x0, h, z1 - z0, gr, (x0 + x1) / 2, BASE + h / 2, (z0 + z1) / 2, r, { shadow: false });
+  };
+  const mark = (x: number, z: number, w: number, d: number, gr: Grad, top = TOP) =>
+    block(g, w, 0.012, d, gr, x, top + 0.006, z, 0, { shadow: false });
+
+  // Acera alrededor del edificio y plaza de entrada.
+  slab(-2.8, -2.8, W + 2.8, H + 2.8, WALK, TOP, 0.12);
+  for (let x = -2.4; x < W + 2.4; x += 1.6) {
+    mark(x, -2.2, 0.8, 0.05, G.silver, TOP);
+    mark(x, H + 2.2, 0.8, 0.05, G.silver, TOP);
+  }
+
+  // Carretera sur con línea de eje y paso de peatones, y calle este (acceso de ambulancias).
+  const SX0 = -22;
+  const SX1 = W + 22;
+  slab(SX0, H + 2.8, SX1, H + 8.2, ROAD);
+  for (let x = SX0 + 1; x < SX1 - 1; x += 2) mark(x, H + 5.5, 1, 0.1, LINE_Y);
+  for (let i = 0; i < 6; i++) mark(W * 0.3 + i * 0.5, H + 3.7, 0.28, 1.1, PAINT);
+  slab(W + 2.8, -16, W + 8.2, H + 2.8, ROAD);
+  for (let z = -15; z < H + 2; z += 2) mark(W + 5.5, z, 0.1, 1, LINE_Y);
+
+  // Aparcamiento norte: plazas con líneas y coches.
+  const PZ0 = -10;
+  const PZ1 = -2.8;
+  slab(2, PZ0, W - 2, PZ1, ROAD);
+  for (let x = 3; x <= W - 3; x += 1.9) {
+    mark(x, PZ0 + 2.2, 0.07, 3.2, PAINT);
+    mark(x, PZ1 - 2.2, 0.07, 3.2, PAINT);
+  }
+  for (let x = 3.95; x < W - 3.5; x += 1.9) {
+    if (rand() < 0.62) car(g, x, PZ0 + 2.2, Math.PI / 2, rand);
+    if (rand() < 0.5) car(g, x, PZ1 - 2.2, -Math.PI / 2, rand);
+  }
+  // Rampa de acceso al aparcamiento desde la calle este.
+  slab(W - 2, -7.5, W + 2.8, -5, ROAD);
+
+  // Ambulancia y coches en la calle: junto a la entrada, con el hueco de la plaza como zona de carga.
+  const ez = entrance ? entrance.y + 0.5 : H / 2;
+  ambulance(g, W + 1.7, ez + 3.2, Math.PI / 2);
+  slab(W + 0.1, ez - 2.2, W + 2.8, ez + 5, ['#e0dff0', '#bdbbd5'], TOP + 0.01, 0.04);
+  for (const [z, c] of [
+    [-13, 0],
+    [-4, 3],
+    [H + 8, 6],
+  ] as const)
+    car(g, W + 6.6 + (c % 2) * 0.01, z, Math.PI / 2 + (c > 4 ? Math.PI : 0), rand);
+  car(g, W * 0.6, H + 6.8, 0, rand);
+  car(g, W * 0.2, H + 4.2, Math.PI, rand);
+  busStop(g, W * 0.82, H + 2.9);
+
+  // Jardín oeste con camino, estanque, bancos y arbustos.
+  slab(-14, -2.8, -2.8, H + 2.8, GRASS, TOP + 0.03, 0.2);
+  slab(-14, H / 2 - 0.7, -2.8, H / 2 + 0.7, WALK, TOP + 0.04, 0.04);
+  const pond = part(g, new THREE.CylinderGeometry(2.3, 2.3, 0.05, 20), WATER, -8.4, TOP + 0.05, 2.6, {
+    shadow: false,
+  });
+  pond.scale.set(1.35, 1, 1);
+  for (const [bx, bz, rot] of [
+    [-5.6, H / 2 - 1.5, 0],
+    [-10.5, H / 2 + 1.5, Math.PI],
+    [-7.3, 6.4, 0],
+  ] as const)
+    bench(g, bx, bz, rot);
+  for (let i = 0; i < 7; i++) flowerbed(g, -13 + i * 1.5, H + 1.6 - (i % 2) * 0.3, i);
+  for (let i = 0; i < 6; i++) flowerbed(g, -13 + i * 1.7, -1.7 + (i % 2) * 0.3, i + 3);
+  // Setos a lo largo de la fachada norte y sur.
+  for (const z of [-2.1, H + 2.1]) hedge(g, 2, z, W - 6, 0.5);
+
+  // Farolas a lo largo de la acera y de la carretera.
+  for (let x = 1; x < W; x += 6.5) {
+    lampPost(g, x, -2.45);
+    lampPost(g, x, H + 2.45);
+  }
+  for (let z = 2; z < H; z += 6.5) lampPost(g, W + 2.45, z);
+
+  // Cartel con la cruz del hospital junto a la entrada.
+  sign(g, W + 2.2, ez - 1.6);
+
+  // Árboles: jardín, bordes de la acera y alrededor de las calles.
+  const spots: [number, number][] = [];
+  for (let i = 0; i < 16; i++) spots.push([-13.5 + rand() * 10.5, -2.2 + rand() * (H + 4.4)]);
+  for (let x = -1; x < W + 2; x += 3.7 + rand()) spots.push([x, -2.6 - rand() * 0.2], [x + 1.4, H + 2.7]);
+  for (let x = SX0; x < SX1; x += 4 + rand() * 2) spots.push([x, H + 8.9 + rand() * 1.5]);
+  for (let z = -18; z < H + 10; z += 4 + rand() * 2) spots.push([W + 8.9 + rand() * 1.5, z]);
+  for (let x = -20; x < W + 12; x += 4 + rand() * 2) spots.push([x, -11.2 - rand() * 2]);
+  const around = (x: number, z: number): boolean => {
+    // No plantar sobre el aparcamiento, la ambulancia ni la parada de autobús.
+    if (x > 1.5 && x < W - 1.5 && z < PZ1 + 0.4 && z > PZ0 - 0.6) return false;
+    if (x > W + 0.1 && x < W + 2.9 && z > ez - 2.4 && z < ez + 5.2) return false;
+    return true;
+  };
+  for (const [x, z] of spots) if (around(x, z)) tree(g, x, z, rand);
+
+  // Ciudad lejana: bloques bajos y torres en un anillo, para que el diorama no flote en el vacío.
+  const R = rng(W * 7 + 3);
+  for (let i = 0; i < 90; i++) {
+    const ang = R() * Math.PI * 2;
+    const rx = (W / 2 + 28 + R() * 34) * Math.cos(ang);
+    const rz = (H / 2 + 24 + R() * 30) * Math.sin(ang);
+    house(g, W / 2 + rx, H / 2 + rz, R);
+  }
+
+  bake(g, new Set(), false);
+  bakeGlow(g);
+  return { group: g };
+}
+
+function car(g: THREE.Group, x: number, z: number, rot: number, rand: () => number): void {
+  const car = new THREE.Group();
+  const c = CAR_COLORS[Math.floor(rand() * CAR_COLORS.length)]!;
+  block(car, 1.5, 0.2, 0.74, c, 0, 0.22, 0, 0.07);
+  block(car, 0.78, 0.17, 0.66, c, -0.06, 0.4, 0, 0.06);
+  block(car, 0.74, 0.1, 0.68, G.sky, -0.06, 0.4, 0, 0.04, { shadow: false });
+  for (const [wx, wz] of [
+    [0.48, 0.34],
+    [0.48, -0.34],
+    [-0.5, 0.34],
+    [-0.5, -0.34],
+  ] as const)
+    cyl(car, 0.13, 0.13, 0.12, G.ink, wx, 0.13, wz, { rx: Math.PI / 2, sides: 8 });
+  block(car, 0.04, 0.05, 0.14, G.yel, 0.76, 0.24, 0.22, 0.01, { shadow: false });
+  block(car, 0.04, 0.05, 0.14, G.yel, 0.76, 0.24, -0.22, 0.01, { shadow: false });
+  car.position.set(x, TOP, z);
+  car.rotation.y = rot;
+  g.add(car);
+}
+
+function ambulance(g: THREE.Group, x: number, z: number, rot: number): void {
+  const a = new THREE.Group();
+  block(a, 2.1, 0.62, 0.86, G.wh, 0, 0.42, 0, 0.07);
+  block(a, 0.7, 0.4, 0.84, G.wh, 0.88, 0.32, 0, 0.07);
+  block(a, 0.3, 0.2, 0.86, G.sky, 1.1, 0.5, 0, 0.04, { shadow: false });
+  block(a, 2.14, 0.08, 0.88, G.red, 0, 0.36, 0, 0.02, { shadow: false });
+  block(a, 0.34, 0.1, 0.1, G.red, -0.2, 0.52, 0.44, 0.01, { shadow: false });
+  block(a, 0.1, 0.34, 0.1, G.red, -0.2, 0.52, 0.44, 0.01, { shadow: false });
+  block(a, 0.3, 0.08, 0.2, G.red, 0.2, 0.78, -0.2, 0.02, { shadow: false });
+  block(a, 0.3, 0.08, 0.2, G.blu, 0.2, 0.78, 0.2, 0.02, { shadow: false });
+  for (const [wx, wz] of [
+    [0.75, 0.38],
+    [0.75, -0.38],
+    [-0.7, 0.38],
+    [-0.7, -0.38],
+  ] as const)
+    cyl(a, 0.15, 0.15, 0.14, G.ink, wx, 0.15, wz, { rx: Math.PI / 2, sides: 8 });
+  a.position.set(x, TOP, z);
+  a.rotation.y = rot;
+  g.add(a);
+}
+
+function tree(g: THREE.Group, x: number, z: number, rand: () => number): void {
+  const s = 1 + rand() * 0.8;
+  const kind = rand();
+  const leaf = LEAF[Math.floor(rand() * LEAF.length)]!;
+  cyl(g, 0.07 * s, 0.1 * s, 0.7 * s, TRUNK, x, BASE + 0.35 * s + 0.2, z, { sides: 6 });
+  if (kind < 0.5) {
+    // Copa redondeada (dos esferas facetadas).
+    part(g, new THREE.IcosahedronGeometry(0.55 * s, 0), leaf, x, BASE + 1.05 * s + 0.2, z, {
+      ry: rand() * 3,
+    });
+    part(
+      g,
+      new THREE.IcosahedronGeometry(0.38 * s, 0),
+      leaf,
+      x + 0.22 * s,
+      BASE + 1.5 * s + 0.2,
+      z - 0.1 * s,
+      {
+        ry: rand() * 3,
+      },
+    );
+  } else {
+    // Conífera de tres conos apilados.
+    for (let k = 0; k < 3; k++)
+      part(
+        g,
+        new THREE.ConeGeometry((0.62 - k * 0.15) * s, 0.7 * s, 6),
+        leaf,
+        x,
+        BASE + (0.85 + k * 0.45) * s + 0.2,
+        z,
+        {
+          ry: k,
+        },
+      );
+  }
+}
+
+function hedge(g: THREE.Group, x: number, z: number, len: number, h: number): void {
+  block(g, len, h, 0.5, GRASS_D, x + len / 2, TOP + h / 2, z, 0.12);
+  for (let i = 0; i < len; i += 1.1)
+    part(g, new THREE.IcosahedronGeometry(0.34, 0), G.grn, x + i + 0.3, TOP + h + 0.02, z, { shadow: false });
+}
+
+function flowerbed(g: THREE.Group, x: number, z: number, k: number): void {
+  block(g, 1.1, 0.12, 0.6, G.brn, x, TOP + 0.08, z, 0.05);
+  const cols = [G.pink, G.yel, G.ora, G.red, G.pur] as const;
+  for (let i = 0; i < 5; i++)
+    part(
+      g,
+      new THREE.IcosahedronGeometry(0.075, 0),
+      cols[(k + i) % cols.length]!,
+      x - 0.4 + i * 0.2,
+      TOP + 0.2,
+      z + ((i % 2) - 0.5) * 0.18,
+      {
+        shadow: false,
+      },
+    );
+}
+
+function bench(g: THREE.Group, x: number, z: number, rot: number): void {
+  const b = new THREE.Group();
+  block(b, 0.9, 0.05, 0.3, G.brn, 0, 0.3, 0, 0.02);
+  block(b, 0.9, 0.22, 0.05, G.brn, 0, 0.46, -0.14, 0.02);
+  for (const s of [-1, 1]) block(b, 0.05, 0.3, 0.26, G.steel, s * 0.38, 0.15, 0, 0.01);
+  b.position.set(x, TOP + 0.03, z);
+  b.rotation.y = rot;
+  g.add(b);
+}
+
+function lampPost(g: THREE.Group, x: number, z: number): void {
+  cyl(g, 0.03, 0.04, 1.15, G.steel, x, TOP + 0.58, z, { sides: 6 });
+  block(g, 0.2, 0.06, 0.1, G.slate, x, TOP + 1.17, z, 0.02);
+  block(g, 0.16, 0.04, 0.07, G.yel, x, TOP + 1.12, z, 0.01, { shadow: false, material: LAMP_MAT });
+}
+
+function busStop(g: THREE.Group, x: number, z: number): void {
+  block(g, 1.6, 0.05, 0.6, G.blu, x, TOP + 0.8, z, 0.02);
+  for (const s of [-1, 1]) block(g, 0.05, 0.8, 0.05, G.steel, x + s * 0.72, TOP + 0.4, z - 0.2, 0.01);
+  block(g, 1.5, 0.5, 0.03, G.sky, x, TOP + 0.5, z - 0.26, 0.01, { shadow: false });
+  block(g, 1.1, 0.07, 0.28, G.brn, x, TOP + 0.26, z - 0.08, 0.02);
+}
+
+function sign(g: THREE.Group, x: number, z: number): void {
+  cyl(g, 0.03, 0.03, 0.9, G.steel, x, TOP + 0.45, z, { sides: 6 });
+  block(g, 0.5, 0.5, 0.06, G.wh, x, TOP + 1.05, z, 0.04);
+  block(g, 0.34, 0.1, 0.08, G.red, x, TOP + 1.05, z, 0.01, { shadow: false });
+  block(g, 0.1, 0.34, 0.08, G.red, x, TOP + 1.05, z, 0.01, { shadow: false });
+}
+
+/** Edificio lejano: bloque con ventanas y a veces tejado a dos aguas. */
+function house(g: THREE.Group, x: number, z: number, R: () => number): void {
+  const w = 2.2 + R() * 3;
+  const d = 2.2 + R() * 3;
+  const h = 1.2 + R() * (R() < 0.25 ? 6 : 2.4);
+  const c = HOUSE[Math.floor(R() * HOUSE.length)]!;
+  block(g, w, h, d, c, x, BASE + h / 2, z, 0.08);
+  if (h < 3)
+    part(g, new THREE.ConeGeometry(Math.max(w, d) * 0.78, 0.9, 4), G.ora, x, BASE + h + 0.45, z, {
+      ry: Math.PI / 4,
+    });
+  else block(g, w + 0.15, 0.12, d + 0.15, G.lavD, x, BASE + h + 0.06, z, 0.03);
+  const rows = Math.max(1, Math.floor(h / 0.9));
+  for (let r = 0; r < rows; r++)
+    for (let k = 0; k < 2; k++) {
+      const wx = x + (k ? 0.28 : -0.28) * w;
+      block(g, 0.34, 0.3, 0.05, G.sky, wx, BASE + 0.55 + r * 0.9, z + d / 2 + 0.01, 0.01, { shadow: false });
+    }
+}

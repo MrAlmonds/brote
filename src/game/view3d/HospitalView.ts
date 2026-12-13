@@ -40,6 +40,7 @@ import { bedVisual, type BedVisualState } from '../logic/bedState';
 import { occupancy, transfers, type Transfer } from '../logic/transfers';
 import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 import { G, disposeTree, type Grad } from './kit';
+import { buildSurroundings } from './surroundings';
 import { CameraRig, PACE } from './CameraRig';
 import { Chibi, STAFF_SCALE, yawFor, type ChibiPose } from './characters';
 import { DetectiveLayer } from './DetectiveLayer';
@@ -235,6 +236,7 @@ export class HospitalView {
     this.lighting = new Lighting(this.scene, { w, d }, this.desk, this.lampSpots());
     this.ground = backdrop();
     this.scene.add(this.ground);
+    this.scene.add(buildSurroundings(this.map.width, this.map.height, this.map.entrances[0] ?? null).group);
     const ward = buildStatic(this.map, this.layout);
     this.walls = ward.walls;
     this.scene.add(ward.group);
@@ -1256,9 +1258,9 @@ function backdrop(): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#48475a';
+  g.fillStyle = '#5d8f86';
   g.fillRect(0, 0, 64, 64);
-  g.fillStyle = '#4f4e62';
+  g.fillStyle = '#639a8f';
   g.fillRect(0, 0, 32, 32);
   g.fillRect(32, 32, 32, 32);
   const tex = new THREE.CanvasTexture(c);

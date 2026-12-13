@@ -8,7 +8,20 @@ import type { BedLayout, Layout } from '../logic/layout';
 import { STATUS_GLYPHS, type StatusKind } from '../logic/statusGlyphs';
 import type { WallSide } from '../logic/orbit';
 import { PATIENT_HEAD_SCALE, buildHead, type CharacterLook } from './characters';
-import { G, LAMP_MAT, MAT, WINDOW_MAT, bake, bakeGlow, block, box, paint, tube, type Grad } from './kit';
+import {
+  G,
+  GLASS_MAT,
+  LAMP_MAT,
+  MAT,
+  WINDOW_MAT,
+  bake,
+  bakeGlow,
+  block,
+  box,
+  paint,
+  tube,
+  type Grad,
+} from './kit';
 import * as P from './props';
 
 export const WALL_H = 0.62;
@@ -250,6 +263,7 @@ export function buildStatic(map: ParsedMap, layout: Layout): Ward {
   g.add(contactShadows(walls, floorWear(map)));
   const keep = new Set<THREE.Object3D>(walls.flatMap((w) => [w.body, w.cap, w.decor]));
   bake(g, keep);
+  bakeGlow(g, keep);
   for (const d of decors.values()) {
     bake(d);
     bakeGlow(d);
@@ -386,6 +400,11 @@ function dress(g: THREE.Group, map: ParsedMap, layout: Layout): void {
     plant(g, x + 20.6, y - 0.08, 0);
     plant(g, x + 24.6, y - 0.08, 2);
     cooler(g, x + 27.5, y - 0.05);
+    // Plantas y un expendedor de bebidas repartidos por el pasillo.
+    for (let px = x + 3; px < x + 19; px += 6.5) plant(g, px, y + h + 0.18, Math.round(px) % 3);
+    block(g, 0.6, 0.62, 0.34, G.red, x + 29.2, 0.31, y - 0.02, 0.05);
+    block(g, 0.4, 0.34, 0.03, G.sky, x + 29.2, 0.38, y + 0.16, 0.01, { shadow: false });
+    block(g, 0.4, 0.06, 0.03, G.wh, x + 29.2, 0.12, y + 0.16, 0.01, { shadow: false });
     stretcher(g, x + 24.5, y + h + 0.06);
     const clean = P.linenCart(false);
     clean.position.set(x + 12.4, 0, y + h + 0.25);
@@ -647,28 +666,64 @@ function door(g: THREE.Group, map: ParsedMap, x: number, y: number): void {
   const alongX = map.tiles[y]?.[x - 1] === 'wall' || map.tiles[y]?.[x + 1] === 'wall';
   const cx = x + 0.5;
   const cz = y + 0.5;
-  const jh = LOW_H + 0.08;
-  // Umbral de la puerta corredera: franja de suelo con dos carriles de acero, dos jambas con marco claro
-  // y un sensor en el dintel bajo.
-  if (alongX) {
-    block(g, 0.96, 0.02, WALL_T + 0.1, G.sky, cx, 0.01, cz, 0.01, { shadow: false });
-    for (const dz of [-0.07, 0.07])
-      block(g, 0.9, 0.012, 0.014, G.steel, cx, 0.022, cz + dz, 0.003, { shadow: false });
-    for (const s of [-1, 1]) {
-      block(g, 0.06, jh, WALL_T + 0.04, G.blu, cx + s * 0.47, jh / 2, cz, 0.02);
-      block(g, 0.02, jh - 0.04, WALL_T + 0.06, G.wh, cx + s * 0.435, jh / 2, cz, 0.006, { shadow: false });
-      block(g, 0.07, 0.05, WALL_T + 0.06, G.steel, cx + s * 0.47, 0.025, cz, 0.008, { shadow: false });
-    }
-    block(g, 0.05, 0.03, 0.03, G.ink, cx + 0.47, jh + 0.012, cz + WALL_T / 2, 0.006, { shadow: false });
-  } else {
-    block(g, WALL_T + 0.1, 0.02, 0.96, G.sky, cx, 0.01, cz, 0.01, { shadow: false });
-    for (const dx of [-0.07, 0.07])
-      block(g, 0.014, 0.012, 0.9, G.steel, cx + dx, 0.022, cz, 0.003, { shadow: false });
-    for (const s of [-1, 1]) {
-      block(g, WALL_T + 0.04, jh, 0.06, G.blu, cx, jh / 2, cz + s * 0.47, 0.02);
-      block(g, WALL_T + 0.06, jh - 0.04, 0.02, G.wh, cx, jh / 2, cz + s * 0.435, 0.006, { shadow: false });
-      block(g, WALL_T + 0.06, 0.05, 0.07, G.steel, cx, 0.025, cz + s * 0.47, 0.008, { shadow: false });
-    }
+  const jh = WALL_H;
+  // Puerta corredera de cristal, entreabierta: umbral con dos carriles, jambas con marco, dintel con
+  // sensor y luz, y dos hojas translúcidas con su canto de acero que dejan un hueco por el que se ve y se pasa.
+  // `u` es el eje a lo largo del vano y `v` el grosor del muro; se dibuja siempre en el eje X y se gira.
+  const piece = (
+    wu: number,
+    h: number,
+    wv: number,
+    gr: (typeof G)[keyof typeof G] | string,
+    u: number,
+    py: number,
+    v: number,
+    r: number,
+    glass = false,
+  ): void => {
+    const [w, d, px, pz] = alongX ? [wu, wv, cx + u, cz + v] : [wv, wu, cx + v, cz + u];
+    block(g, w, h, d, gr, px, py, pz, r, glass ? { shadow: false, material: GLASS_MAT } : { shadow: false });
+  };
+  piece(0.96, 0.02, WALL_T + 0.1, G.sky, 0, 0.01, 0, 0.01);
+  for (const dv of [-0.07, 0.07]) piece(0.9, 0.012, 0.014, G.steel, 0, 0.022, dv, 0.003);
+  for (const s of [-1, 1]) {
+    block(
+      g,
+      ...((alongX ? [0.07, jh, WALL_T + 0.05] : [WALL_T + 0.05, jh, 0.07]) as [number, number, number]),
+      G.blu,
+      alongX ? cx + s * 0.465 : cx,
+      jh / 2,
+      alongX ? cz : cz + s * 0.465,
+      0.02,
+    );
+    piece(0.02, jh - 0.06, WALL_T + 0.07, G.wh, s * 0.425, jh / 2, 0, 0.006);
+  }
+  // Dintel con la caja del motor, el sensor y una luz que indica que la puerta está libre.
+  piece(0.96, 0.09, WALL_T + 0.06, G.blu, 0, jh - 0.045, 0, 0.02);
+  piece(0.5, 0.04, WALL_T + 0.08, G.steel, 0, jh - 0.1, 0, 0.012);
+  piece(0.06, 0.03, WALL_T + 0.1, G.ink, 0, jh - 0.13, 0, 0.008);
+  const lamp = block(
+    g,
+    0.05,
+    0.02,
+    0.03,
+    G.grn,
+    alongX ? cx + 0.3 : cx,
+    jh + 0.005,
+    alongX ? cz : cz + 0.3,
+    0.006,
+    {
+      shadow: false,
+      material: LAMP_MAT,
+    },
+  );
+  lamp.userData.door = true;
+  // Hojas: cada una cubre unos 0,3 a cada lado y deja 0,3 de hueco central.
+  for (const s of [-1, 1]) {
+    piece(0.3, jh - 0.16, 0.025, G.sky, s * 0.285, 0.03 + (jh - 0.16) / 2, s * 0.045, 0.01, true);
+    piece(0.014, jh - 0.16, 0.04, G.steel, s * 0.135, 0.03 + (jh - 0.16) / 2, s * 0.045, 0.004);
+    piece(0.3, 0.02, 0.04, G.steel, s * 0.285, 0.04, s * 0.045, 0.006);
+    piece(0.012, 0.16, 0.05, G.steel, s * 0.15, 0.3, s * 0.045, 0.004);
   }
 }
 
