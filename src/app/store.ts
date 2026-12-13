@@ -21,6 +21,7 @@ import { GameClock, type Speed } from './clock';
 import { pushFeed } from './feed';
 import { InvestigationLog } from '../game/logic/investigation';
 import { autoPause } from './settings';
+import { play, type Cue } from './sound';
 import type { DebriefReply, DebriefRequest } from './debrief.worker';
 import { loadJSON, saveJSON } from './storage';
 
@@ -75,6 +76,8 @@ export const sheetOpen = signal(false);
 export const feed = signal<ObservableEvent[]>([]);
 /** Órdenes enviadas que el motor aplicará en la próxima hora. */
 export const pendingActions = signal<Action[]>([]);
+/** Encargo de dirección con los objetivos: se abre al empezar y desde el marcador. */
+export const briefing = signal(false);
 /** El navegador no ha podido dibujar la planta en 3D: se juega con los paneles. */
 export const noWebGL = signal(false);
 /** Avisos que el jugador ha dejado para luego: no se abren solos, siguen esperando con su plazo. */
@@ -191,6 +194,7 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restor
   for (const r of sim.getView().lab.results) if (r.positive) knownPositives.add(r.patientId);
   seenAlerts.value = restored?.seenAlerts ?? 0;
   deferred.value = [];
+  briefing.value = false;
   const log = restored?.log ?? new InvestigationLog();
   const clock = new GameClock(
     () => {
@@ -231,13 +235,21 @@ function publish(sim: Sim, clock: GameClock, log: InvestigationLog): void {
   feed.value = pushFeed(feed.value, v.events);
   // Lo importante para el reloj si el jugador lo ha pedido: primer positivo, alerta o muerte.
   let important = false;
+  let cue: Cue | null = null;
   for (const e of v.events) {
-    if (e.type === 'alert' || e.type === 'death') important = true;
-    else if (e.type === 'labResult' && e.result.positive && !knownPositives.has(e.result.patientId)) {
+    if (e.type === 'death') {
+      important = true;
+      cue = 'death';
+    } else if (e.type === 'alert') {
+      important = true;
+      cue ??= 'alert';
+    } else if (e.type === 'labResult' && e.result.positive && !knownPositives.has(e.result.patientId)) {
       knownPositives.add(e.result.patientId);
       important = true;
-    }
+      cue ??= 'positive';
+    } else if (e.type === 'dialogOpened') cue ??= 'notice';
   }
+  if (cue) play(cue);
   if (important && autoPause.value && !clock.paused) clock.togglePause();
   // Un aviso nuevo pausa el juego: las decisiones importantes no se toman a ×4.
   for (const d of v.dialogs.open)

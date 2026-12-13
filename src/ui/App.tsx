@@ -1,5 +1,5 @@
 import { t } from '../app/i18n';
-import { activeTab, nextDialog, noWebGL, pauseMenu, screen, sheetOpen, view } from '../app/store';
+import { activeTab, briefing, nextDialog, noWebGL, pauseMenu, screen, sheetOpen, view } from '../app/store';
 import { Debrief } from './Debrief';
 import { DetectivePanel } from './DetectivePanel';
 import { EndScreen } from './EndScreen';
@@ -7,6 +7,7 @@ import { EventDialog } from './EventDialog';
 import { Legend } from './Legend';
 import { MapControls } from './MapControls';
 import { Icon } from './Icon';
+import { Briefing } from './Briefing';
 import { DeferredDialogs } from './DeferredDialogs';
 import { Menu } from './Menu';
 import { PauseMenu } from './PauseMenu';
@@ -55,6 +56,8 @@ export function App() {
       </main>
       {pauseMenu.value ? (
         <PauseMenu />
+      ) : briefing.value ? (
+        <Briefing />
       ) : v.ending ? (
         <EndScreen ending={v.ending} />
       ) : (

@@ -1059,6 +1059,11 @@ button.toast {
 }
 
 /* Acciones */
+.objectives-link {
+  margin: 0 0 var(--s2) auto;
+  display: flex;
+}
+
 .actions-tab .note {
   margin-bottom: var(--s3);
 }

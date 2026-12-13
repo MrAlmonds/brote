@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { openBriefing } from '../Briefing';
 import type { Action, BundleId, Cost, SimView } from '../../engine';
 import { locale, t } from '../../app/i18n';
 import { dispatch, getSession, isPending, pendingActions } from '../../app/store';
@@ -146,6 +147,10 @@ export function ActionsTab({ view: v }: { view: SimView }) {
   const pending = pendingActions.value.length;
   return (
     <div class="actions-tab">
+      <button type="button" class="btn btn-sm btn-ghost objectives-link" onClick={openBriefing}>
+        <Icon name="check" size={18} />
+        {t('ui.briefing.open')}
+      </button>
       {pending > 0 && (
         <p class="note note-yellow" role="status">
           <Icon name="wait" size={18} />

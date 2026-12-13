@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../app/i18n';
 import { markTutorialSeen } from '../app/launch';
-import { activeTab, getSession, selectedBed, sheetOpen, tutorial, view } from '../app/store';
+import { activeTab, briefing, getSession, selectedBed, sheetOpen, tutorial, view } from '../app/store';
 import { Portrait } from './Portrait';
 import { useFocusTrap } from './focusTrap';
 import { stepDue, TUTORIAL_STEPS } from './tutorialSteps';
@@ -16,12 +16,13 @@ interface Box {
   height: number;
 }
 
-/** Globos del tutorial de los días 1–3. Pausan el juego mientras se leen y se pueden saltar. */
 /** En pantallas táctiles no hay barra espaciadora: el paso del reloj habla del botón. */
 function stepText(id: string): string {
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   return id === 'clock' && touch ? 'clockTouch' : id;
 }
+
+/** Globos del tutorial de los días 1–3. Pausan el juego mientras se leen y se pueden saltar. */
 
 export function Tutorial() {
   const tut = tutorial.value;
@@ -36,7 +37,7 @@ export function Tutorial() {
 
   // Mostrar el paso cuando llega su hora: pausa el juego y abre la pestaña que hace falta.
   useEffect(() => {
-    if (!tut.active || tut.showing || !v || !step) return;
+    if (!tut.active || tut.showing || !v || !step || briefing.value) return;
     if (!stepDue(tut.step, v.tick, dialogOpen)) return;
     const clock = getSession().clock;
     resume.current = !clock.paused;
@@ -47,7 +48,7 @@ export function Tutorial() {
       sheetOpen.value = true;
     }
     tutorial.value = { ...tut, showing: true };
-  }, [tut.active, tut.showing, tut.step, v?.tick, dialogOpen]);
+  }, [tut.active, tut.showing, tut.step, v?.tick, dialogOpen, briefing.value]);
 
   // Medir el elemento señalado.
   useLayoutEffect(() => {

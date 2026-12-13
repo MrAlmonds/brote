@@ -801,7 +801,20 @@
         "low": "Low"
       },
       "autoPause": "Pause on what matters",
-      "autoPauseHint": "The game stops at a patient’s first positive result, an alert or a death."
+      "autoPauseHint": "The game stops at a patient’s first positive result, an alert or a death.",
+      "sound": "Sound",
+      "soundHint": "Short tones for a positive, an alert, a death or a notice. Everything is also shown on screen."
+    },
+    "briefing": {
+      "title": "Your objectives for these twelve weeks",
+      "quote": "Welcome to the team. A nearby hospital wants to transfer a patient to us, and nobody screens in the ICU. I am asking you for three things, and please don’t wreck my budget.",
+      "start": "Start",
+      "open": "Objectives",
+      "goal": {
+        "controlTransmission": "Control transmission: at most half the acquisitions there would be with no action ({percent}%; at least 2 are allowed).",
+        "earlyDetection": "Detect the outbreak within {days} days of it entering the unit.",
+        "noClosure": "Do not close admissions."
+      }
     }
   },
   "events": {

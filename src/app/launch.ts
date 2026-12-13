@@ -3,7 +3,17 @@
 
 import { startGame } from '../game/startGame';
 import { loadJSON, saveJSON } from './storage';
-import { endSession, noWebGL, restoreSession, savedGame, screen, startSession, tutorial } from './store';
+import {
+  briefing,
+  endSession,
+  getSession,
+  noWebGL,
+  restoreSession,
+  savedGame,
+  screen,
+  startSession,
+  tutorial,
+} from './store';
 
 let container: HTMLElement | null = null;
 let game: { destroy(): void } | null = null;
@@ -32,6 +42,10 @@ export function newGame(opts: NewGameOptions): void {
   if (!container) throw new Error('initLaunch() no se ha llamado');
   game?.destroy();
   startSession('uci-kpc', opts.seed);
+  // Antes de que corra el reloj, dirección presenta el encargo y los objetivos.
+  const clock = getSession().clock;
+  if (!clock.paused) clock.togglePause();
+  briefing.value = true;
   tutorial.value = { active: opts.tutorial, step: 0, showing: false };
   game = tryStartGame(container);
 }

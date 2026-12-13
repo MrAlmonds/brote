@@ -801,7 +801,20 @@
         "low": "Baja"
       },
       "autoPause": "Pausar ante lo importante",
-      "autoPauseHint": "El juego se para con el primer positivo de un paciente, una alerta o una muerte."
+      "autoPauseHint": "El juego se para con el primer positivo de un paciente, una alerta o una muerte.",
+      "sound": "Sonido",
+      "soundHint": "Tonos breves con un positivo, una alerta, una muerte o un aviso. Todo se ve también en pantalla."
+    },
+    "briefing": {
+      "title": "Tus objetivos para estas doce semanas",
+      "quote": "Te doy la bienvenida al equipo. Un hospital vecino quiere trasladarnos un paciente y en la UCI nadie criba. Te pido tres cosas, y que no me arruines el presupuesto.",
+      "start": "Empezar",
+      "open": "Objetivos",
+      "goal": {
+        "controlTransmission": "Controlar la transmisión: como mucho la mitad de adquisiciones que si no se hiciera nada ({percent} %; como mínimo se admiten 2).",
+        "earlyDetection": "Detectar el brote como mucho {days} días después de que entre en la unidad.",
+        "noClosure": "No cerrar ingresos."
+      }
     }
   },
   "events": {

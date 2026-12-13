@@ -801,7 +801,20 @@
         "low": "Baixa"
       },
       "autoPause": "Pausar davant del que és important",
-      "autoPauseHint": "El joc s’atura amb el primer positiu d’un pacient, una alerta o una mort."
+      "autoPauseHint": "El joc s’atura amb el primer positiu d’un pacient, una alerta o una mort.",
+      "sound": "So",
+      "soundHint": "Tons breus amb un positiu, una alerta, una mort o un avís. Tot es veu també a la pantalla."
+    },
+    "briefing": {
+      "title": "Els teus objectius per a aquestes dotze setmanes",
+      "quote": "Et dono la benvinguda a l’equip. Un hospital veí ens vol traslladar un pacient i a l’UCI ningú no cribra. Et demano tres coses, i que no m’arruïnis el pressupost.",
+      "start": "Començar",
+      "open": "Objectius",
+      "goal": {
+        "controlTransmission": "Controlar la transmissió: com a molt la meitat d’adquisicions que si no es fes res ({percent} %; com a mínim se n’admeten 2).",
+        "earlyDetection": "Detectar el brot com a màxim {days} dies després que entri a la unitat.",
+        "noClosure": "No tancar ingressos."
+      }
     }
   },
   "events": {

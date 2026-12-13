@@ -1,8 +1,9 @@
 import { useRef } from 'preact/hooks';
 import { t } from '../app/i18n';
 import { toMenu } from '../app/launch';
-import { GRAPHICS, autoPause, cinematic, dayNight, graphics, type Graphics } from '../app/settings';
+import { GRAPHICS, autoPause, cinematic, sound, dayNight, graphics, type Graphics } from '../app/settings';
 import { getSession, pauseMenu, saveGame } from '../app/store';
+import { openBriefing } from './Briefing';
 import { useFocusTrap } from './focusTrap';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
@@ -42,6 +43,7 @@ const VIEW_SWITCHES = [
   { id: 'cinematic', value: cinematic },
   { id: 'dayNight', value: dayNight },
   { id: 'autoPause', value: autoPause },
+  { id: 'sound', value: sound },
 ] as const;
 
 /** Preferencias de la vista 3D: se guardan en el navegador. */
@@ -116,6 +118,17 @@ export function PauseMenu() {
           <button type="button" class="btn btn-primary btn-lg" onClick={close} data-autofocus>
             <Icon name="play" />
             {t('ui.pause.resume')}
+          </button>
+          <button
+            type="button"
+            class="btn btn-lg"
+            onClick={() => {
+              pauseMenu.value = false;
+              openBriefing();
+            }}
+          >
+            <Icon name="check" />
+            {t('ui.briefing.open')}
           </button>
           <button type="button" class="btn btn-lg" onClick={toMenu} aria-describedby="exit-hint">
             <Icon name="exit" />
