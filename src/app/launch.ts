@@ -34,6 +34,7 @@ export function initLaunch(gameEl: HTMLElement): void {
 }
 
 export interface NewGameOptions {
+  scenarioId?: string;
   seed?: number;
   tutorial: boolean;
 }
@@ -41,7 +42,7 @@ export interface NewGameOptions {
 export function newGame(opts: NewGameOptions): void {
   if (!container) throw new Error('initLaunch() no se ha llamado');
   game?.destroy();
-  startSession('uci-kpc', opts.seed);
+  startSession(opts.scenarioId ?? 'uci-kpc', opts.seed);
   // Antes de que corra el reloj, dirección presenta el encargo y los objetivos.
   const clock = getSession().clock;
   if (!clock.paused) clock.togglePause();

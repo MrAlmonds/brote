@@ -7,11 +7,16 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const FILES = [
-  ['src/scenarios/uci-kpc/index.ts', 'Escenario y pacientes'],
-  ['src/scenarios/uci-kpc/pathogen-kpc.ts', 'Patógeno (EPC tipo KPC) y laboratorio'],
-  ['src/scenarios/uci-kpc/staffing.ts', 'Plantilla y conducta asistencial'],
-  ['src/scenarios/uci-kpc/surveillance.ts', 'Vigilancia y referencia'],
-  ['src/scenarios/uci-kpc/rules.ts', 'Intervenciones, economía, medidores y puntuación'],
+  ['src/scenarios/uci-kpc/index.ts', 'UCI–KPC: escenario y pacientes'],
+  ['src/scenarios/uci-kpc/pathogen-kpc.ts', 'UCI–KPC: patógeno (EPC tipo KPC) y laboratorio'],
+  ['src/scenarios/uci-kpc/staffing.ts', 'UCI–KPC: plantilla y conducta asistencial'],
+  ['src/scenarios/uci-kpc/surveillance.ts', 'UCI–KPC: vigilancia y referencia'],
+  ['src/scenarios/uci-kpc/rules.ts', 'UCI–KPC: intervenciones, economía, medidores y puntuación'],
+  ['src/scenarios/medicina-sarm/index.ts', 'Medicina–SARM: escenario y pacientes'],
+  ['src/scenarios/medicina-sarm/pathogen-mrsa.ts', 'Medicina–SARM: patógeno (SARM) y laboratorio'],
+  ['src/scenarios/medicina-sarm/staffing.ts', 'Medicina–SARM: plantilla y conducta asistencial'],
+  ['src/scenarios/medicina-sarm/surveillance.ts', 'Medicina–SARM: vigilancia y referencia'],
+  ['src/scenarios/medicina-sarm/rules.ts', 'Medicina–SARM: economía, medidores y puntuación'],
 ] as const;
 
 export interface ParamRow {
@@ -70,7 +75,7 @@ export function extractParams(source: string): ParamRow[] {
 
 export function renderParameters(): string {
   const out: string[] = [
-    '# Parámetros del escenario UCI–KPC',
+    '# Parámetros de los escenarios',
     '',
     '> Generado con `npx tsx tools/parameters.ts` a partir del código. No editar a mano: cambia el valor',
     '> o el comentario en el fichero fuente y vuelve a generarlo.',

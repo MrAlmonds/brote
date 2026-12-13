@@ -77,8 +77,7 @@ export function adjustMeter(
 
 // ─── Utilidades ──────────────────────────────────────────────────────────────
 
-export const isCohortBed = (state: SimState, bed: Bed): boolean =>
-  state.levers.cohort && bed.roomKind === 'bay';
+export const isCohortBed = (state: SimState, bed: Bed): boolean => state.levers.cohort && bed.cohortArea;
 
 export function knownPositive(state: SimState, patientId: PatientId): boolean {
   const k = state.lab.known[patientId];
@@ -223,7 +222,7 @@ export function applyLeverAction(
 
     case 'setCohort':
       if (action.enabled === L.cohort) return 'noChange';
-      if (!state.beds.some((b) => b.roomKind === 'bay')) return 'noCohortArea';
+      if (!state.beds.some((b) => b.cohortArea)) return 'noCohortArea';
       L.cohort = action.enabled;
       assignBeds(state);
       return null;

@@ -59,7 +59,7 @@ export function startShift(state: SimState, shift: number): void {
 
 /** Camas de la cohorte (la sala abierta) cuando la cohorte está activa. */
 export function cohortBedIds(state: SimState): Set<BedId> {
-  return new Set(state.levers.cohort ? state.beds.filter((b) => b.roomKind === 'bay').map((b) => b.id) : []);
+  return new Set(state.levers.cohort ? state.beds.filter((b) => b.cohortArea).map((b) => b.id) : []);
 }
 
 /**

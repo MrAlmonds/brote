@@ -20,6 +20,8 @@ import { scenarios } from '../scenarios';
 import { GameClock, type Speed } from './clock';
 import { pushFeed } from './feed';
 import { InvestigationLog } from '../game/logic/investigation';
+import { recordStars } from './campaign';
+import { activeScenario } from './i18n';
 import { autoPause } from './settings';
 import { play, type Cue } from './sound';
 import type { DebriefReply, DebriefRequest } from './debrief.worker';
@@ -187,6 +189,7 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restor
   const scenario = scenarios[scenarioId];
   if (!scenario) throw new Error(`Escenario desconocido: ${scenarioId}`);
   const sim = restored?.sim ?? createSim(scenario, seed);
+  activeScenario.value = scenario.id;
   seenDialogs.clear();
   // Los avisos que ya estaban abiertos en una partida recuperada no vuelven a parar el reloj.
   for (const d of sim.getView().dialogs.open) seenDialogs.add(d.id);
@@ -278,6 +281,7 @@ function computeDebrief(sim: Sim): void {
     if (session?.sim !== sim) return;
     debrief.value = d;
     result.value = d.result;
+    recordStars(sim.scenario.id, d.result.stars);
   };
   try {
     worker = new Worker(new URL('./debrief.worker.ts', import.meta.url), { type: 'module' });

@@ -6,6 +6,7 @@
 // se debe a las decisiones, no a otro sorteo.
 
 import { computeResult, truthSummary, type GameResult, type TruthSummary } from './scoring';
+import { TRANSFER_EVENTS } from './events';
 import { createSim, type Sim } from './sim';
 import { playStrategy } from './strategies';
 import { funnelLimit } from './surveillance';
@@ -127,7 +128,7 @@ export type ExpertRun = CounterfactualRun & { spent: number };
 
 function refusedReturn(sim: Sim): number | null {
   const { resolved } = sim.state.dialogs;
-  if (!resolved.some((x) => x.eventId === 'kpcTransfer' && x.option === 'refuse')) return null;
+  if (!resolved.some((x) => TRANSFER_EVENTS.includes(x.eventId) && x.option === 'refuse')) return null;
   const all = [...Object.values(sim.state.patients), ...sim.state.departed];
   const p = all.find((x) => Object.values(x.carriage).some((c) => c.acquiredBy === 'scripted'));
   return p ? dayOf(p.admittedTick) : null;

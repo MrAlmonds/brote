@@ -4,6 +4,24 @@
     "tagline": "Prevenció i control de les infeccions relacionades amb l'atenció sanitària",
     "status": "Fase 1 en construcció: vista de l’hospital"
   },
+  "scenarios": {
+    "uci-kpc": {
+      "title": "UCI: enterobacteris productors de carbapenemases",
+      "body": "Dotze setmanes al capdavant de la prevenció i el control d'infeccions d'una UCI de 12 llits. Un trasllat pot portar una KPC. El que no cribris, no ho veuràs.",
+      "unit": "UCI",
+      "pathogen": "KPC",
+      "briefing": "Et dono la benvinguda a l’equip. Un hospital veí ens vol traslladar un pacient i a l’UCI ningú no cribra. Et demano tres coses, i que no m’arruïnis el pressupost.",
+      "site": "rectal"
+    },
+    "medicina-sarm": {
+      "title": "Medicina: Staphylococcus aureus resistent a la meticil·lina (SARM)",
+      "body": "Dotze setmanes al capdavant de la prevenció i el control d'infeccions d'una planta de medicina de 30 llits. Un trasllat des d'una residència pot portar un SARM. Aquí gairebé tot passa per les mans, i el portador nasal es pot descolonitzar.",
+      "unit": "planta de medicina",
+      "pathogen": "SARM",
+      "briefing": "Et dono la benvinguda a l’equip. A medicina hi ha trenta llits, molt de trasbals i un SARM que ningú no busca. Et demano tres coses, i que no em disparis el pressupost.",
+      "site": "nasal"
+    }
+  },
   "ui": {
     "language": {
       "label": "Idioma",
@@ -147,7 +165,7 @@
       "items": {
         "admissionScreening": {
           "label": "Cribratge a l’ingrés",
-          "hint": "Frotis rectal a cada pacient que ingressa."
+          "hint": "Frotis {site} a cada pacient que ingressa."
         },
         "weeklyScreening": {
           "label": "Cribratge setmanal",
@@ -278,7 +296,7 @@
       "chooseBed": "Tria un llit",
       "noPrecautions": {
         "title": "Sense precaucions de contacte",
-        "body": "Aquest pacient té KPC conegut i no porta precaucions: el personal pot endur-se el bacteri a les mans.",
+        "body": "Aquest pacient té {pathogen} conegut i no porta precaucions: el personal pot endur-se el microorganisme a les mans.",
         "action": "Posar precaucions de contacte"
       }
     },
@@ -361,10 +379,10 @@
         "tooFew": "Encara poques dades per jutjar"
       },
       "funnel": {
-        "title": "Funnel plot de {metric}: la teva UCI comparada amb {count} hospitals",
+        "title": "Funnel plot de {metric}: la teva {unit} comparada amb {count} hospitals",
         "axisX": "Casos esperats (escala logarítmica)",
         "axisY": "SIR (observats / esperats)",
-        "unit": "La teva UCI",
+        "unit": "La teva {unit}",
         "hospital": "Hospital de referència {id}",
         "limit95": "95%",
         "limit998": "99,8%",
@@ -411,9 +429,9 @@
       "death": "Ha mort el pacient del llit {bed}",
       "diverted": {
         "closed": "Ingrés derivat a un altre hospital: ingressos tancats",
-        "full": "Ingrés derivat a un altre hospital: UCI plena"
+        "full": "Ingrés derivat a un altre hospital: {unit} plena"
       },
-      "positive": "KPC positiu al llit {bed} ({kind})",
+      "positive": "{pathogen} positiu al llit {bed} ({kind})",
       "typing": "Resultat de tipatge: {clones} clons en {count} aïllats",
       "alert": "Alerta: senyal en {metric}",
       "rejected": "No s’ha pogut «{action}»: {reason}",
@@ -521,8 +539,6 @@
     },
     "menu": {
       "subtitle": "Un joc de prevenció i control d'infeccions",
-      "scenarioTitle": "UCI: enterobacteris productors de carbapenemases",
-      "scenarioBody": "Dotze setmanes al capdavant de la prevenció i el control d'infeccions d'una UCI de 12 llits. Un trasllat pot portar una KPC. El que no cribris, no ho veuràs.",
       "seed": "Llavor (opcional)",
       "seedHint": "Amb la mateixa llavor, tota la classe juga la mateixa partida.",
       "tutorial": "Amb tutorial guiat (dies 1 a 3)",
@@ -533,7 +549,15 @@
       "continue": "Continuar la partida · dia {day}",
       "continueHint": "Es desa sola en aquest navegador. Si en comences una altra, se substitueix.",
       "restoreFailed": "No s’ha pogut recuperar la partida desada: és d’una altra versió del joc.",
-      "newGame": "Començar una altra partida"
+      "newGame": "Començar una altra partida",
+      "scenarios": "Escenaris",
+      "locked": "Bloquejat: aconsegueix almenys una estrella a «{name}».",
+      "stars": {
+        "one": "{count} estrella de 3",
+        "other": "{count} estrelles de 3"
+      },
+      "noStars": "Sense jugar",
+      "selected": "Seleccionat"
     },
     "debrief": {
       "title": "Informe final",
@@ -666,7 +690,7 @@
         },
         "screening": {
           "title": "Cribratge actiu",
-          "body": "Els portadors colonitzats no tenen símptomes: sense un frotis rectal no es veuen. Cribrar a l'ingrés i periòdicament avança la detecció i permet aïllar abans."
+          "body": "Els portadors colonitzats no tenen símptomes: sense un frotis {site} no es veuen. Cribrar a l'ingrés i periòdicament avança la detecció i permet aïllar abans."
         },
         "environment": {
           "title": "Entorn, lavabos i desguassos",
@@ -712,7 +736,7 @@
       "skip": "Saltar",
       "progress": "Pas {step} de {total}",
       "steps": {
-        "welcome": "Hola! Soc la Remedios Gel. Portaràs la prevenció i el control d'infeccions d'aquesta UCI durant dotze setmanes. T'acompanyo els primers dies.",
+        "welcome": "Hola! Soc la Remedios Gel. Portaràs la prevenció i el control d'infeccions d'aquesta {unit} durant dotze setmanes. T'acompanyo els primers dies.",
         "map": "Aquest és el plànol. El personal va de llit en llit: cada contacte pot portar bacteris a les mans. Toca un llit per veure la fitxa del pacient.",
         "unknown": "Els llits amb un «?» gris són pacients sense cribrar: no saps si són portadors. El joc mai no t'ensenya el que no has detectat.",
         "resources": "Tens un pressupost mensual i unes hores de PCI setmanals. Cada acció costa euros, hores o totes dues coses.",
@@ -807,11 +831,10 @@
     },
     "briefing": {
       "title": "Els teus objectius per a aquestes dotze setmanes",
-      "quote": "Et dono la benvinguda a l’equip. Un hospital veí ens vol traslladar un pacient i a l’UCI ningú no cribra. Et demano tres coses, i que no m’arruïnis el pressupost.",
       "start": "Començar",
       "open": "Objectius",
       "goal": {
-        "controlTransmission": "Controlar la transmissió: com a molt la meitat d’adquisicions que si no es fes res ({percent} %; com a mínim se n’admeten 2).",
+        "controlTransmission": "Controlar la transmissió: com a molt la meitat d’adquisicions que si no es fes res ({percent} %; com a mínim se n’admeten {min}).",
         "earlyDetection": "Detectar el brot com a màxim {days} dies després que entri a la unitat.",
         "noClosure": "No tancar ingressos."
       }
@@ -830,7 +853,7 @@
     },
     "externalAudit": {
       "title": "Auditoria externa",
-      "body": "Un equip extern observarà la higiene de mans de la UCI aquesta setmana. El resultat arribarà a direcció.",
+      "body": "Un equip extern observarà la higiene de mans de la {unit} aquesta setmana. El resultat arribarà a direcció.",
       "options": {
         "prepare": "Preparar l’equip",
         "asUsual": "Que vegin el dia a dia"
@@ -876,7 +899,7 @@
     },
     "surgicalPressure": {
       "title": "Pressió de cirurgia",
-      "body": "Cirurgia no vol cancel·lar quiròfans i necessita llits d’UCI per als postoperatoris.",
+      "body": "Cirurgia no vol cancel·lar quiròfans i necessita llits per als postoperatoris.",
       "options": {
         "accept": "Acceptar els ingressos",
         "refuse": "Negar-s’hi",
@@ -886,13 +909,23 @@
     },
     "journalist": {
       "title": "Truca un periodista",
-      "body": "Algú ha filtrat que hi ha un brot a la UCI i un periodista demana declaracions.",
+      "body": "Algú ha filtrat que hi ha un brot a la {unit} i un periodista demana declaracions.",
       "options": {
         "transparent": "Explicar-ho amb transparència",
         "noComment": "Sense comentaris",
         "deny": "Negar que hi hagi un brot"
       },
       "quote": "Només seran dues preguntes. Bé, tres. És veritat això del brot?"
+    },
+    "mrsaTransfer": {
+      "title": "Trasllat des d’una residència",
+      "body": "Una residència amb diversos casos de SARM demana traslladar un pacient amb sonda urinària per una infecció respiratòria. Arribarà d’aquí a 48 h.",
+      "options": {
+        "acceptPrecautions": "Acceptar amb precaucions de contacte i cribratge nasal",
+        "acceptStandard": "Acceptar com un ingrés normal",
+        "refuse": "Rebutjar el trasllat"
+      },
+      "quote": "Ve d’una residència amb SARM, però diuen que és molt tranquil. Això també van dir de l’anterior."
     }
   },
   "characters": {
@@ -906,7 +939,7 @@
     },
     "supervisor": {
       "name": "Maite Turnos",
-      "role": "Supervisora d'infermeria de l'UCI"
+      "role": "Supervisora d'infermeria"
     },
     "journalist": {
       "name": "Quique Titular",

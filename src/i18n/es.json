@@ -4,6 +4,24 @@
     "tagline": "Prevención y control de infecciones relacionadas con la asistencia sanitaria",
     "status": "Fase 1 en construcción: vista del hospital"
   },
+  "scenarios": {
+    "uci-kpc": {
+      "title": "UCI: enterobacterias productoras de carbapenemasas",
+      "body": "Doce semanas al frente de la prevención y el control de infecciones de una UCI de 12 camas. Un traslado puede traer una KPC. Lo que no cribes, no lo verás.",
+      "unit": "UCI",
+      "pathogen": "KPC",
+      "briefing": "Te doy la bienvenida al equipo. Un hospital vecino quiere trasladarnos un paciente y en la UCI nadie criba. Te pido tres cosas, y que no me arruines el presupuesto.",
+      "site": "rectal"
+    },
+    "medicina-sarm": {
+      "title": "Medicina: Staphylococcus aureus resistente a meticilina (SARM)",
+      "body": "Doce semanas al frente de la prevención y el control de infecciones de una planta de medicina de 30 camas. Un traslado desde una residencia puede traer un SARM. Aquí casi todo pasa por las manos, y el portador nasal se puede descolonizar.",
+      "unit": "planta de medicina",
+      "pathogen": "SARM",
+      "briefing": "Te doy la bienvenida al equipo. En medicina hay treinta camas, mucho trasiego y un SARM que nadie busca. Te pido tres cosas, y que no me dispares el presupuesto.",
+      "site": "nasal"
+    }
+  },
   "ui": {
     "language": {
       "label": "Idioma",
@@ -147,7 +165,7 @@
       "items": {
         "admissionScreening": {
           "label": "Cribado al ingreso",
-          "hint": "Frotis rectal a cada paciente que ingresa."
+          "hint": "Frotis {site} a cada paciente que ingresa."
         },
         "weeklyScreening": {
           "label": "Cribado semanal",
@@ -278,7 +296,7 @@
       "chooseBed": "Elige una cama",
       "noPrecautions": {
         "title": "Sin precauciones de contacto",
-        "body": "Este paciente tiene KPC conocido y no lleva precauciones: el personal puede llevarse la bacteria en las manos.",
+        "body": "Este paciente tiene {pathogen} conocido y no lleva precauciones: el personal puede llevarse el microorganismo en las manos.",
         "action": "Poner precauciones de contacto"
       }
     },
@@ -361,10 +379,10 @@
         "tooFew": "Aún pocos datos para juzgar"
       },
       "funnel": {
-        "title": "Funnel plot de {metric}: tu UCI frente a {count} hospitales",
+        "title": "Funnel plot de {metric}: tu {unit} frente a {count} hospitales",
         "axisX": "Casos esperados (escala logarítmica)",
         "axisY": "SIR (observados / esperados)",
-        "unit": "Tu UCI",
+        "unit": "Tu {unit}",
         "hospital": "Hospital de referencia {id}",
         "limit95": "95%",
         "limit998": "99,8%",
@@ -411,9 +429,9 @@
       "death": "Ha fallecido el paciente de la cama {bed}",
       "diverted": {
         "closed": "Ingreso derivado a otro hospital: ingresos cerrados",
-        "full": "Ingreso derivado a otro hospital: UCI llena"
+        "full": "Ingreso derivado a otro hospital: {unit} llena"
       },
-      "positive": "KPC positivo en la cama {bed} ({kind})",
+      "positive": "{pathogen} positivo en la cama {bed} ({kind})",
       "typing": "Resultado de tipado: {clones} clones en {count} aislados",
       "alert": "Alerta: señal en {metric}",
       "rejected": "No se pudo «{action}»: {reason}",
@@ -521,8 +539,6 @@
     },
     "menu": {
       "subtitle": "Un juego de prevención y control de infecciones",
-      "scenarioTitle": "UCI: enterobacterias productoras de carbapenemasas",
-      "scenarioBody": "Doce semanas al frente de la prevención y el control de infecciones de una UCI de 12 camas. Un traslado puede traer una KPC. Lo que no cribes, no lo verás.",
       "seed": "Semilla (opcional)",
       "seedHint": "Con la misma semilla, toda la clase juega la misma partida.",
       "tutorial": "Con tutorial guiado (días 1 a 3)",
@@ -533,7 +549,15 @@
       "continue": "Continuar partida · día {day}",
       "continueHint": "Se guarda sola en este navegador. Si empiezas otra, se sustituye.",
       "restoreFailed": "No se ha podido recuperar la partida guardada: es de otra versión del juego.",
-      "newGame": "Empezar otra partida"
+      "newGame": "Empezar otra partida",
+      "scenarios": "Escenarios",
+      "locked": "Bloqueado: saca al menos una estrella en «{name}».",
+      "stars": {
+        "one": "{count} estrella de 3",
+        "other": "{count} estrellas de 3"
+      },
+      "noStars": "Sin jugar",
+      "selected": "Seleccionado"
     },
     "debrief": {
       "title": "Informe final",
@@ -666,7 +690,7 @@
         },
         "screening": {
           "title": "Cribado activo",
-          "body": "Los portadores colonizados no tienen síntomas: sin un frotis rectal no se ven. Cribar al ingreso y periódicamente adelanta la detección y permite aislar antes."
+          "body": "Los portadores colonizados no tienen síntomas: sin un frotis {site} no se ven. Cribar al ingreso y periódicamente adelanta la detección y permite aislar antes."
         },
         "environment": {
           "title": "Entorno, lavabos y desagües",
@@ -712,7 +736,7 @@
       "skip": "Saltar",
       "progress": "Paso {step} de {total}",
       "steps": {
-        "welcome": "¡Hola! Soy Remedios Gel. Vas a llevar la prevención y el control de infecciones de esta UCI durante doce semanas. Te acompaño los primeros días.",
+        "welcome": "¡Hola! Soy Remedios Gel. Vas a llevar la prevención y el control de infecciones de esta {unit} durante doce semanas. Te acompaño los primeros días.",
         "map": "Este es el plano. El personal va de cama en cama: cada contacto puede llevar bacterias en las manos. Toca una cama para ver la ficha del paciente.",
         "unknown": "Las camas con un «?» gris son pacientes sin cribar: no sabes si son portadores. El juego nunca te enseña lo que no has detectado.",
         "resources": "Tienes un presupuesto mensual y unas horas de PCI semanales. Cada acción cuesta euros, horas o ambas cosas.",
@@ -807,11 +831,10 @@
     },
     "briefing": {
       "title": "Tus objetivos para estas doce semanas",
-      "quote": "Te doy la bienvenida al equipo. Un hospital vecino quiere trasladarnos un paciente y en la UCI nadie criba. Te pido tres cosas, y que no me arruines el presupuesto.",
       "start": "Empezar",
       "open": "Objetivos",
       "goal": {
-        "controlTransmission": "Controlar la transmisión: como mucho la mitad de adquisiciones que si no se hiciera nada ({percent} %; como mínimo se admiten 2).",
+        "controlTransmission": "Controlar la transmisión: como mucho la mitad de adquisiciones que si no se hiciera nada ({percent} %; como mínimo se admiten {min}).",
         "earlyDetection": "Detectar el brote como mucho {days} días después de que entre en la unidad.",
         "noClosure": "No cerrar ingresos."
       }
@@ -830,7 +853,7 @@
     },
     "externalAudit": {
       "title": "Auditoría externa",
-      "body": "Un equipo externo va a observar la higiene de manos de la UCI esta semana. El resultado llegará a dirección.",
+      "body": "Un equipo externo va a observar la higiene de manos de la {unit} esta semana. El resultado llegará a dirección.",
       "options": {
         "prepare": "Preparar al equipo",
         "asUsual": "Que vean el día a día"
@@ -876,7 +899,7 @@
     },
     "surgicalPressure": {
       "title": "Presión de cirugía",
-      "body": "Cirugía no quiere cancelar quirófanos y necesita camas de UCI para los posoperatorios.",
+      "body": "Cirugía no quiere cancelar quirófanos y necesita camas para los posoperatorios.",
       "options": {
         "accept": "Aceptar los ingresos",
         "refuse": "Negarse",
@@ -886,13 +909,23 @@
     },
     "journalist": {
       "title": "Un periodista llama",
-      "body": "Alguien ha filtrado que hay un brote en la UCI y un periodista pide declaraciones.",
+      "body": "Alguien ha filtrado que hay un brote en la {unit} y un periodista pide declaraciones.",
       "options": {
         "transparent": "Explicarlo con transparencia",
         "noComment": "Sin comentarios",
         "deny": "Negar que haya un brote"
       },
       "quote": "Solo serán dos preguntas. Bueno, tres. ¿Es verdad lo del brote?"
+    },
+    "mrsaTransfer": {
+      "title": "Traslado desde una residencia",
+      "body": "Una residencia con varios casos de SARM pide trasladar a un paciente con sonda urinaria por una infección respiratoria. Llegará en 48 h.",
+      "options": {
+        "acceptPrecautions": "Aceptar con precauciones de contacto y cribado nasal",
+        "acceptStandard": "Aceptar como un ingreso normal",
+        "refuse": "Rechazar el traslado"
+      },
+      "quote": "Viene de una residencia con SARM, pero dicen que es muy tranquilo. Eso dijeron también del anterior."
     }
   },
   "characters": {
@@ -906,7 +939,7 @@
     },
     "supervisor": {
       "name": "Maite Turnos",
-      "role": "Supervisora de enfermería de la UCI"
+      "role": "Supervisora de enfermería"
     },
     "journalist": {
       "name": "Quique Titular",

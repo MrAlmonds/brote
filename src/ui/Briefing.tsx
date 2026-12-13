@@ -26,7 +26,8 @@ function close(): void {
 export function Briefing() {
   const ref = useRef<HTMLDivElement>(null);
   useFocusTrap(ref, 'briefing');
-  const objectives = getSession().sim.scenario.objectives;
+  const scenario = getSession().sim.scenario;
+  const objectives = scenario.objectives;
   return (
     <div class="modal-backdrop">
       <div class="modal briefing" role="dialog" aria-modal="true" aria-labelledby="brief-title" ref={ref}>
@@ -35,7 +36,7 @@ export function Briefing() {
           <div>
             <strong>{t('characters.director.name')}</strong>
             <span class="muted small">{t('characters.director.role')}</span>
-            <q>{t('ui.briefing.quote')}</q>
+            <q>{t(`scenarios.${scenario.id}.briefing`)}</q>
           </div>
         </div>
         <h2 id="brief-title">{t('ui.briefing.title')}</h2>
@@ -47,6 +48,7 @@ export function Briefing() {
                 {t(`ui.briefing.goal.${o.id}`, {
                   days: 'withinDays' in o ? o.withinDays : 0,
                   percent: 'maxRatio' in o ? Math.round(o.maxRatio * 100) : 0,
+                  min: 'minAbsolute' in o ? o.minAbsolute : 0,
                 })}
               </span>
             </li>

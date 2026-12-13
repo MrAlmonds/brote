@@ -2154,6 +2154,51 @@ kbd {
   justify-content: flex-end;
 }
 
+.scenario-list {
+  display: grid;
+  gap: var(--s2);
+}
+.scenario-card {
+  display: grid;
+  gap: var(--s1);
+  padding: var(--s3);
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+  box-shadow: 0 2px 0 var(--line);
+  cursor: pointer;
+}
+.scenario-card:has(input:focus-visible) {
+  outline: 3px solid var(--blu-1);
+  outline-offset: 2px;
+}
+.scenario-card.is-selected {
+  background: var(--info-bg);
+  box-shadow: 0 2px 0 var(--blu-2);
+}
+.scenario-card.is-locked {
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+.scenario-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.scenario-head strong {
+  font-size: var(--fs-md);
+  line-height: 1.25;
+}
+.scenario-head .stars {
+  flex: none;
+}
+.scenario-lock {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  color: var(--warn);
+}
+
 .menu-cast {
   display: flex;
   justify-content: space-between;

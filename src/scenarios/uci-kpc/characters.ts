@@ -14,6 +14,7 @@ export type CharacterId = (typeof CHARACTER_IDS)[number];
 /** Quién presenta cada evento del escenario. */
 export const EVENT_SPEAKERS: Record<string, CharacterId> = {
   kpcTransfer: 'director',
+  mrsaTransfer: 'supervisor',
   externalAudit: 'director',
   prevalenceSurvey: 'microbiologist',
   fluWave: 'director',

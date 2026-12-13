@@ -14,9 +14,19 @@ export const locale = signal<Locale>(initialLocale());
 
 const translator = computed(() => createTranslator(dictionaries[locale.value], locale.value));
 
+/** Escenario en curso: sus textos (`scenarios.<id>.*`) rellenan {unit}, {pathogen} y {site} en todas las cadenas. */
+export const activeScenario = signal('uci-kpc');
+
 /** Traduce una clave. Dentro de un componente, leer el signal hace que se re-renderice al cambiar de idioma. */
 export function t(key: string, params?: Params): string {
-  return translator.value(key, params);
+  const tr = translator.value;
+  const id = activeScenario.value;
+  return tr(key, {
+    unit: tr(`scenarios.${id}.unit`),
+    pathogen: tr(`scenarios.${id}.pathogen`),
+    site: tr(`scenarios.${id}.site`),
+    ...params,
+  });
 }
 
 export function setLocale(next: Locale): void {

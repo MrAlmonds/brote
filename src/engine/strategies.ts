@@ -4,6 +4,7 @@
 // horas y cuando se abre un diálogo. Es determinista: su memoria es un objeto plano por partida.
 
 import type { BedView, PatientView, SimView } from './view';
+import { TRANSFER_EVENTS } from './events';
 import { createSim, type Sim } from './sim';
 import { TICKS_PER_DAY } from './time';
 import type { Action, BundleId, EventId, ScenarioDef } from './types';
@@ -67,6 +68,7 @@ function answerDialogs(v: SimView, pick: (id: EventId, options: string[]) => str
 
 const SENSIBLE: Partial<Record<EventId, string>> = {
   kpcTransfer: 'acceptPrecautions',
+  mrsaTransfer: 'acceptPrecautions',
   externalAudit: 'prepare',
   prevalenceSurvey: 'participate',
   fluWave: 'absorb',
@@ -91,6 +93,9 @@ function targetedControl(v: SimView, mem: StrategyMemory, opts: { cohortAt?: num
       if (to) out.push({ type: 'movePatient', patientId: p.id, bedId: to.id });
     }
     mem.positiveRooms[p.id] = { roomId: b.roomId, bedId: b.id };
+    // Donde la descolonización funciona (SARM), el equipo sensato trata a los portadores conocidos.
+    if ('decolonize' in mem.flags && once(mem, `dec:${p.id}`, v.tick))
+      out.push({ type: 'decolonize', patientId: p.id });
   }
   // Positivos que se han ido: limpieza terminal supervisada y desinfección del desagüe de su habitación.
   const present = new Set(occupied(v).map((b) => b.patient.id));
@@ -222,7 +227,9 @@ const blind: Strategy = {
       );
     }
     if (every(mem, 'campaign', v.tick, day(28))) out.push({ type: 'hygieneCampaign' });
-    out.push(...answerDialogs(v, (id) => (id === 'kpcTransfer' ? 'acceptStandard' : (SENSIBLE[id] ?? null))));
+    out.push(
+      ...answerDialogs(v, (id) => (TRANSFER_EVENTS.includes(id) ? 'acceptStandard' : (SENSIBLE[id] ?? null))),
+    );
     return out;
   },
 };
@@ -238,7 +245,7 @@ const usual: Strategy = {
     for (const b of knownPositives(v))
       if (!b.patient.precautions.contact)
         out.push({ type: 'setContactPrecautions', patientId: b.patient.id, enabled: true });
-    out.push(...answerDialogs(v, (id) => (id === 'kpcTransfer' ? 'acceptStandard' : null)));
+    out.push(...answerDialogs(v, (id) => (TRANSFER_EVENTS.includes(id) ? 'acceptStandard' : null)));
     return out;
   },
 };
@@ -275,13 +282,17 @@ export const STRATEGY_BY_ID: Record<StrategyId, Strategy> = {
   expert,
 };
 
-export const newMemory = (): StrategyMemory => ({ flags: {}, positiveRooms: {} });
+export const newMemory = (scenario?: ScenarioDef): StrategyMemory => ({
+  // La descolonización solo entra en las estrategias si tiene una eficacia razonable en el escenario.
+  flags: scenario && (scenario.pathogens[0]?.decolonization.successProb ?? 0) >= 0.3 ? { decolonize: 0 } : {},
+  positiveRooms: {},
+});
 
 /** Juega una partida completa con una estrategia. */
 export function playStrategy(scenario: ScenarioDef, seed: number, id: StrategyId, untilTick = Infinity): Sim {
   const sim = createSim(scenario, seed, { ignoreGameOver: untilTick !== Infinity });
   const strategy = STRATEGY_BY_ID[id];
-  const mem = newMemory();
+  const mem = newMemory(scenario);
   let answered = '';
   while (sim.state.status === 'running' && sim.state.tick < untilTick) {
     const openIds = sim.state.dialogs.open.map((d) => d.id).join(',');

@@ -96,6 +96,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
   // Hospitales de referencia: se generan una vez, en su propio flujo (iguales en la partida y su contrafactual).
   const refRng = new RngStreams(seed >>> 0, rng).stream('referenceHospitals');
   const kindOf = new Map(map.rooms.map((r) => [r.id, r.kind]));
+  const bedsIn = new Map(map.rooms.map((r) => [r.id, r.bedIds.length]));
   const off = { active: false, since: null };
   return {
     scenarioId: scenario.id,
@@ -110,6 +111,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       id: b.id,
       roomId: b.roomId,
       roomKind: kindOf.get(b.roomId) ?? 'single',
+      cohortArea: kindOf.get(b.roomId) === 'bay' && (bedsIn.get(b.roomId) ?? 0) >= 3,
       x: b.x,
       y: b.y,
       open: true,

@@ -8,8 +8,12 @@ describe('PARAMETERS.md', () => {
   });
 
   it('ningún parámetro epidemiológico queda sin fuente ni REF_TODO', () => {
-    for (const f of ['pathogen-kpc', 'staffing', 'surveillance', 'index', 'rules']) {
-      const rows = extractParams(readFileSync(`src/scenarios/uci-kpc/${f}.ts`, 'utf8'));
+    const files = [
+      ...['pathogen-kpc', 'staffing', 'surveillance', 'index', 'rules'].map((f) => `uci-kpc/${f}`),
+      ...['pathogen-mrsa', 'staffing', 'surveillance', 'index', 'rules'].map((f) => `medicina-sarm/${f}`),
+    ];
+    for (const f of files) {
+      const rows = extractParams(readFileSync(`src/scenarios/${f}.ts`, 'utf8'));
       expect(rows.length, f).toBeGreaterThan(0);
       expect(
         rows.filter((r) => r.kind === 'sin anotar').map((r) => r.path),

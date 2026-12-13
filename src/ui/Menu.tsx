@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { campaignStars, isUnlocked, requiredScenario } from '../app/campaign';
 import { t } from '../app/i18n';
 import { continueGame, newGame, tutorialSeen } from '../app/launch';
 import { clearSave, savedGame } from '../app/store';
 import { MenuScene } from '../game/view3d/MenuScene';
 import { CHARACTER_IDS } from '../scenarios/uci-kpc/characters';
-import { Icon, Logo } from './Icon';
+import { CAMPAIGN_ORDER } from '../scenarios';
+import { Icon, Logo, Stars } from './Icon';
 import { LanguageSelect } from './LanguageSelect';
 import { Portrait } from './Portrait';
 import { parseSeed } from './seed';
@@ -37,6 +39,7 @@ function Diorama() {
 export function Menu() {
   const [seed, setSeed] = useState(seedFromUrl);
   const [withTutorial, setWithTutorial] = useState(() => !tutorialSeen());
+  const [scenarioId, setScenarioId] = useState('uci-kpc');
   const parsed = parseSeed(seed);
   const invalid = parsed === 'invalid';
   const [save, setSave] = useState(savedGame);
@@ -62,8 +65,48 @@ export function Menu() {
           <div class="menu-lang">
             <LanguageSelect />
           </div>
-          <h2>{t('ui.menu.scenarioTitle')}</h2>
-          <p>{t('ui.menu.scenarioBody')}</p>
+          <h2>{t('ui.menu.scenarios')}</h2>
+          <ul class="scenario-list" role="radiogroup" aria-label={t('ui.menu.scenarios')}>
+            {CAMPAIGN_ORDER.map((id) => {
+              const open = isUnlocked(id, campaignStars.value);
+              const stars = campaignStars.value[id];
+              const needs = requiredScenario(id);
+              const selected = scenarioId === id;
+              return (
+                <li key={id}>
+                  <label class={`scenario-card${selected ? ' is-selected' : ''}${open ? '' : ' is-locked'}`}>
+                    <input
+                      type="radio"
+                      class="sr-only"
+                      name="scenario"
+                      value={id}
+                      checked={selected}
+                      disabled={!open}
+                      onChange={() => setScenarioId(id)}
+                    />
+                    <span class="scenario-head">
+                      <strong>{t(`scenarios.${id}.title`)}</strong>
+                      <Stars
+                        count={stars ?? 0}
+                        size={20}
+                        label={
+                          stars === undefined ? t('ui.menu.noStars') : t('ui.menu.stars', { count: stars })
+                        }
+                      />
+                    </span>
+                    {open ? (
+                      selected && <span class="small muted">{t(`scenarios.${id}.body`)}</span>
+                    ) : (
+                      <span class="small scenario-lock">
+                        <Icon name="warning" size={16} />
+                        {t('ui.menu.locked', { name: t(`scenarios.${needs ?? id}.title`) })}
+                      </span>
+                    )}
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
           <ul class="menu-cast" aria-label={t('ui.menu.cast')}>
             {CHARACTER_IDS.map((id) => (
               <li key={id} title={`${t(`characters.${id}.name`)} · ${t(`characters.${id}.role`)}`}>
@@ -92,7 +135,7 @@ export function Menu() {
             onSubmit={(e) => {
               e.preventDefault();
               if (invalid) return;
-              newGame({ seed: parsed ?? undefined, tutorial: withTutorial });
+              newGame({ scenarioId, seed: parsed ?? undefined, tutorial: withTutorial });
             }}
           >
             <label class="check">

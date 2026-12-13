@@ -322,6 +322,7 @@ export interface MetersDef {
 
 export type EventId =
   | 'kpcTransfer'
+  | 'mrsaTransfer'
   | 'externalAudit'
   | 'fluWave'
   | 'rubStockout'
@@ -433,6 +434,8 @@ export interface Bed {
   id: BedId;
   roomId: RoomId;
   roomKind: RoomKind;
+  /** Cama de una sala abierta de 3 o más camas: la que se reserva cuando se activa la cohorte. */
+  cohortArea: boolean;
   x: number;
   y: number;
   open: boolean;

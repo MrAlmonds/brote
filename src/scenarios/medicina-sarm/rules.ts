@@ -1,0 +1,44 @@
+import type { EconomyDef, MetersDef, ObjectiveDef, ScenarioEventDef } from '../../engine/types';
+import { uciEconomy, uciInterventions, uciMeters, uciScoring } from '../uci-kpc/rules';
+
+// Economía, medidores y puntuación: los de la UCI, con una planta más grande y un presupuesto algo mayor.
+// Los eventos y los objetivos son propios del escenario (todo diseño de juego).
+
+export const medicinaEconomy: EconomyDef = {
+  ...uciEconomy,
+  monthlyBudget: 30_000, // diseño de juego
+  weeklyPciHours: 36, // diseño de juego
+  costs: {
+    ...uciEconomy.costs,
+    // Una planta de 30 camas gasta más en total: las unidades son más baratas que en la UCI (diseño de juego).
+    contactPrecautionsPerPatientDay: { euros: 8, hours: 0 },
+    isolationPerPatientDay: { euros: 8, hours: 0 },
+    screeningSample: { euros: 12, hours: 0 },
+    cohortPerDay: { euros: 150, hours: 0 },
+    reinforcedCleaningPerDay: { euros: 120, hours: 0 },
+    terminalCleaning: { euros: 80, hours: 0.5 },
+  },
+};
+export const medicinaInterventions = uciInterventions;
+export const medicinaMeters: MetersDef = {
+  ...uciMeters,
+  trust: { ...uciMeters.trust, perThousandEuros: 0.25, blockedBedPerDay: 0.12 }, // diseño de juego
+};
+export const medicinaScoring = { ...uciScoring, perLostBedDay: 1 };
+
+export const medicinaEvents: readonly ScenarioEventDef[] = [
+  { id: 'mrsaTransfer', trigger: { kind: 'scripted', fromDay: 5, toDay: 12 } },
+  { id: 'externalAudit', trigger: { kind: 'scripted', fromDay: 40, toDay: 55 } },
+  { id: 'prevalenceSurvey', trigger: { kind: 'scripted', fromDay: 56, toDay: 63 } },
+  { id: 'fluWave', trigger: { kind: 'random', fromDay: 15, toDay: 60, perDay: 0.03, maxTimes: 1 } },
+  { id: 'rubStockout', trigger: { kind: 'random', fromDay: 10, toDay: 75, perDay: 0.02, maxTimes: 1 } },
+  { id: 'newResident', trigger: { kind: 'random', fromDay: 5, toDay: 70, perDay: 0.03, maxTimes: 1 } },
+  { id: 'surgicalPressure', trigger: { kind: 'random', fromDay: 10, toDay: 80, perDay: 0.03, maxTimes: 2 } },
+  { id: 'journalist', trigger: { kind: 'conditional', fromDay: 7, toDay: 84, maxTimes: 2 } },
+];
+
+export const medicinaObjectives: readonly ObjectiveDef[] = [
+  { id: 'controlTransmission', maxRatio: 0.5, minAbsolute: 3 },
+  { id: 'earlyDetection', withinDays: 7 },
+  { id: 'noClosure' },
+];

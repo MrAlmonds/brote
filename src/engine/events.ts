@@ -52,20 +52,23 @@ function realAcquiredLastDays(state: SimState, d: number): number {
   return now - before;
 }
 
-export const EVENT_SPECS: Record<EventId, EventSpec> = {
-  // Traslado desde un hospital con un brote de EPC: el paciente llega colonizado (verdad).
-  kpcTransfer: {
+/** Eventos que traen a la unidad al paciente portador del escenario (uno por escenario). */
+export const TRANSFER_EVENTS: readonly EventId[] = ['kpcTransfer', 'mrsaTransfer'];
+
+/** Traslado de un portador: llega a las 48 h; rechazarlo no borra la cepa de la comarca. */
+function transferSpec(id: EventId): EventSpec {
+  return {
     options: ['acceptPrecautions', 'acceptStandard', 'refuse'],
     defaultOption: 'acceptStandard',
     resolve(ctx, option, dialog) {
       const d = ctx.state.dialogs;
       if (option === 'refuse') {
-        adjustMeter(ctx.state, 'trust', -10, 'kpcTransfer', ctx.tick, ctx.events);
-        adjustMeter(ctx.state, 'reputation', -3, 'kpcTransfer', ctx.tick, ctx.events);
+        adjustMeter(ctx.state, 'trust', -10, id, ctx.tick, ctx.events);
+        adjustMeter(ctx.state, 'reputation', -3, id, ctx.tick, ctx.events);
         // Rechazarlo no borra la cepa de la comarca: puede llegar después, sin aviso ni precauciones.
         if (d.refusedReturnDay !== null)
           d.pendingTransfers.push({
-            arrivalIndex: TRANSFER_INDEX_BASE + (d.count.kpcTransfer ?? 1),
+            arrivalIndex: TRANSFER_INDEX_BASE + (d.count[id] ?? 1),
             precautions: false,
             sinceTick: ctx.tick,
             notBeforeTick: dialog.openedTick + days(d.refusedReturnDay),
@@ -74,14 +77,19 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
         return;
       }
       d.pendingTransfers.push({
-        arrivalIndex: TRANSFER_INDEX_BASE + (d.count.kpcTransfer ?? 1),
+        arrivalIndex: TRANSFER_INDEX_BASE + (d.count[id] ?? 1),
         precautions: option === 'acceptPrecautions',
         sinceTick: ctx.tick,
         // El paciente llega a las 48 h de la llamada: decidir antes solo cambia cómo se le recibe.
         notBeforeTick: dialog.openedTick + DIALOG_TIMEOUT_TICKS,
       });
     },
-  },
+  };
+}
+
+export const EVENT_SPECS: Record<EventId, EventSpec> = {
+  kpcTransfer: transferSpec('kpcTransfer'),
+  mrsaTransfer: transferSpec('mrsaTransfer'),
 
   // Auditoría externa de higiene de manos: el resultado depende del cumplimiento real del momento.
   externalAudit: {

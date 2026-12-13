@@ -4,6 +4,24 @@
     "tagline": "Prevention and control of healthcare-associated infections",
     "status": "Phase 1 under construction: hospital view"
   },
+  "scenarios": {
+    "uci-kpc": {
+      "title": "ICU: carbapenemase-producing Enterobacterales",
+      "body": "Twelve weeks in charge of infection prevention and control in a 12-bed ICU. A transfer may bring in KPC. What you don't screen, you won't see.",
+      "unit": "ICU",
+      "pathogen": "KPC",
+      "briefing": "Welcome to the team. A nearby hospital wants to transfer a patient to us, and nobody screens in the ICU. I am asking you for three things, and please don’t wreck my budget.",
+      "site": "rectal"
+    },
+    "medicina-sarm": {
+      "title": "Internal medicine: methicillin-resistant Staphylococcus aureus (MRSA)",
+      "body": "Twelve weeks in charge of infection prevention and control in a 30-bed medical ward. A transfer from a nursing home may bring in MRSA. Here almost everything goes through hands, and the nasal carrier can be decolonised.",
+      "unit": "medical ward",
+      "pathogen": "MRSA",
+      "briefing": "Welcome to the team. The medical ward has thirty beds, a lot of traffic and an MRSA nobody is looking for. I am asking you for three things, and please don’t blow my budget.",
+      "site": "nasal"
+    }
+  },
   "ui": {
     "language": {
       "label": "Language",
@@ -147,7 +165,7 @@
       "items": {
         "admissionScreening": {
           "label": "Admission screening",
-          "hint": "Rectal swab for every patient admitted."
+          "hint": "A {site} swab for every patient admitted."
         },
         "weeklyScreening": {
           "label": "Weekly screening",
@@ -278,7 +296,7 @@
       "chooseBed": "Choose a bed",
       "noPrecautions": {
         "title": "No contact precautions",
-        "body": "This patient has known KPC and no precautions: staff can carry the bacterium on their hands.",
+        "body": "This patient has known {pathogen} and no precautions: staff can carry the organism on their hands.",
         "action": "Start contact precautions"
       }
     },
@@ -361,10 +379,10 @@
         "tooFew": "Too little data to judge yet"
       },
       "funnel": {
-        "title": "{metric} funnel plot: your ICU against {count} hospitals",
+        "title": "{metric} funnel plot: your {unit} against {count} hospitals",
         "axisX": "Expected cases (log scale)",
         "axisY": "SIR (observed / expected)",
-        "unit": "Your ICU",
+        "unit": "Your {unit}",
         "hospital": "Reference hospital {id}",
         "limit95": "95%",
         "limit998": "99.8%",
@@ -411,9 +429,9 @@
       "death": "The patient in bed {bed} has died",
       "diverted": {
         "closed": "Admission diverted to another hospital: admissions closed",
-        "full": "Admission diverted to another hospital: ICU full"
+        "full": "Admission diverted to another hospital: {unit} full"
       },
-      "positive": "KPC positive in bed {bed} ({kind})",
+      "positive": "{pathogen} positive in bed {bed} ({kind})",
       "typing": "Typing result: {clones} clones in {count} isolates",
       "alert": "Alert: signal in {metric}",
       "rejected": "Could not do “{action}”: {reason}",
@@ -521,8 +539,6 @@
     },
     "menu": {
       "subtitle": "A game about infection prevention and control",
-      "scenarioTitle": "ICU: carbapenemase-producing Enterobacterales",
-      "scenarioBody": "Twelve weeks in charge of infection prevention and control in a 12-bed ICU. A transfer may bring in KPC. What you don't screen, you won't see.",
       "seed": "Seed (optional)",
       "seedHint": "With the same seed, the whole class plays the same game.",
       "tutorial": "Guided tutorial (days 1 to 3)",
@@ -533,7 +549,15 @@
       "continue": "Continue game · day {day}",
       "continueHint": "It saves itself in this browser. Starting another one replaces it.",
       "restoreFailed": "The saved game could not be restored: it is from another version of the game.",
-      "newGame": "Start another game"
+      "newGame": "Start another game",
+      "scenarios": "Scenarios",
+      "locked": "Locked: earn at least one star in “{name}”.",
+      "stars": {
+        "one": "{count} star out of 3",
+        "other": "{count} stars out of 3"
+      },
+      "noStars": "Not played",
+      "selected": "Selected"
     },
     "debrief": {
       "title": "Final report",
@@ -666,7 +690,7 @@
         },
         "screening": {
           "title": "Active screening",
-          "body": "Colonised carriers have no symptoms: without a rectal swab they stay invisible. Screening on admission and periodically brings detection forward and allows earlier isolation."
+          "body": "Colonised carriers have no symptoms: without a {site} swab they stay invisible. Screening on admission and periodically brings detection forward and allows earlier isolation."
         },
         "environment": {
           "title": "Environment, sinks and drains",
@@ -712,7 +736,7 @@
       "skip": "Skip",
       "progress": "Step {step} of {total}",
       "steps": {
-        "welcome": "Hi! I'm Remedios Gel. You'll be running infection prevention and control in this ICU for twelve weeks. I'll keep you company for the first few days.",
+        "welcome": "Hi! I'm Remedios Gel. You'll be running infection prevention and control in this {unit} for twelve weeks. I'll keep you company for the first few days.",
         "map": "This is the floor plan. Staff go from bed to bed: every contact can carry bacteria on their hands. Tap a bed to see the patient record.",
         "unknown": "Beds with a grey “?” are unscreened patients: you don't know whether they are carriers. The game never shows you what you haven't detected.",
         "resources": "You have a monthly budget and weekly IPC hours. Every action costs euros, hours or both.",
@@ -807,11 +831,10 @@
     },
     "briefing": {
       "title": "Your objectives for these twelve weeks",
-      "quote": "Welcome to the team. A nearby hospital wants to transfer a patient to us, and nobody screens in the ICU. I am asking you for three things, and please don’t wreck my budget.",
       "start": "Start",
       "open": "Objectives",
       "goal": {
-        "controlTransmission": "Control transmission: at most half the acquisitions there would be with no action ({percent}%; at least 2 are allowed).",
+        "controlTransmission": "Control transmission: at most half the acquisitions there would be with no action ({percent}%; at least {min} are allowed).",
         "earlyDetection": "Detect the outbreak within {days} days of it entering the unit.",
         "noClosure": "Do not close admissions."
       }
@@ -830,7 +853,7 @@
     },
     "externalAudit": {
       "title": "External audit",
-      "body": "An external team will observe hand hygiene in the ICU this week. The result goes to management.",
+      "body": "An external team will observe hand hygiene in the {unit} this week. The result goes to management.",
       "options": {
         "prepare": "Prepare the team",
         "asUsual": "Let them see business as usual"
@@ -876,7 +899,7 @@
     },
     "surgicalPressure": {
       "title": "Pressure from surgery",
-      "body": "Surgery does not want to cancel operations and needs ICU beds for post-operative patients.",
+      "body": "Surgery does not want to cancel operations and needs beds for post-operative patients.",
       "options": {
         "accept": "Accept the admissions",
         "refuse": "Refuse",
@@ -886,13 +909,23 @@
     },
     "journalist": {
       "title": "A journalist calls",
-      "body": "Someone has leaked that there is an outbreak in the ICU and a journalist wants a statement.",
+      "body": "Someone has leaked that there is an outbreak in the {unit} and a journalist wants a statement.",
       "options": {
         "transparent": "Explain it openly",
         "noComment": "No comment",
         "deny": "Deny there is an outbreak"
       },
       "quote": "Just two questions. Well, three. Is it true about the outbreak?"
+    },
+    "mrsaTransfer": {
+      "title": "Transfer from a nursing home",
+      "body": "A nursing home with several MRSA cases asks to transfer a patient with a urinary catheter and a respiratory infection. Arrival in 48 h.",
+      "options": {
+        "acceptPrecautions": "Accept with contact precautions and nasal screening",
+        "acceptStandard": "Accept as a normal admission",
+        "refuse": "Refuse the transfer"
+      },
+      "quote": "He comes from a nursing home with MRSA, but they say he is very calm. They said that about the last one too."
     }
   },
   "characters": {
@@ -906,7 +939,7 @@
     },
     "supervisor": {
       "name": "Maite Turnos",
-      "role": "ICU nurse manager"
+      "role": "Nurse manager"
     },
     "journalist": {
       "name": "Quique Titular",

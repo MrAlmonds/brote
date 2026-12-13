@@ -2,7 +2,7 @@
 //
 // Leyenda:
 //   #  pared            .  suelo           D  puerta
-//   a–z  cama (el orden alfabético da B01, B02...)
+//   a–z, 0–9  cama (a–z y después 0–9 dan B01, B02...; hasta 36)
 //   S  lavabo (reservorio de desagüe)      H  dispensador de solución hidroalcohólica
 //   N  control de enfermería               T  almacén            E  entrada / ascensor
 //
@@ -53,6 +53,9 @@ export interface ParsedMap {
 
 const inRect = (p: Point, r: Rect): boolean => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
 
+/** Orden de las camas: primero a–z y luego 0–9 (36 camas como máximo). */
+const bedRank = (ch: string): number => (ch >= '0' && ch <= '9' ? 100 : 0) + ch.charCodeAt(0);
+
 export function parseMap(def: MapDef): ParsedMap {
   const height = def.rows.length;
   const width = def.rows[0]?.length ?? 0;
@@ -69,7 +72,7 @@ export function parseMap(def: MapDef): ParsedMap {
     for (let x = 0; x < width; x++) {
       const ch = row[x]!;
       let kind: TileKind | undefined;
-      if (ch >= 'a' && ch <= 'z') {
+      if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) {
         kind = 'bed';
         bedChars.push({ ch, x, y });
       } else {
@@ -97,7 +100,7 @@ export function parseMap(def: MapDef): ParsedMap {
 
   const seen = new Set<string>();
   const beds: ParsedBed[] = bedChars
-    .sort((a, b) => a.ch.localeCompare(b.ch))
+    .sort((a, b) => bedRank(a.ch) - bedRank(b.ch))
     .map(({ ch, x, y }, i) => {
       if (seen.has(ch)) throw new Error(`Cama '${ch}' repetida en el mapa`);
       seen.add(ch);

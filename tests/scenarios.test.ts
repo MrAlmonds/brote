@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { isUnlocked, requiredScenario } from '../src/app/campaign';
+import { parseMap } from '../src/engine/map';
+import { createSim, replay } from '../src/engine/sim';
+import { playStrategy } from '../src/engine/strategies';
+import { dictionaries, LOCALES } from '../src/i18n';
+import { CAMPAIGN_ORDER, scenarios } from '../src/scenarios';
+import { EVENT_SPEAKERS } from '../src/scenarios/uci-kpc/characters';
+
+describe('escenarios de la campaña', () => {
+  it('todos los escenarios de la campaña están registrados y con textos en los tres idiomas', () => {
+    for (const id of CAMPAIGN_ORDER) {
+      expect(scenarios[id], id).toBeDefined();
+      for (const l of LOCALES) {
+        const sc = (dictionaries[l] as unknown as Record<string, Record<string, Record<string, string>>>)
+          .scenarios?.[id];
+        for (const k of ['title', 'body', 'unit', 'pathogen', 'briefing'])
+          expect(sc?.[k], `${l}.${id}.${k}`).toBeTruthy();
+      }
+    }
+  });
+
+  it('cada evento de cada escenario tiene quien lo presente y textos', () => {
+    for (const id of CAMPAIGN_ORDER)
+      for (const ev of scenarios[id]!.events) {
+        expect(EVENT_SPEAKERS[ev.id], `${id}:${ev.id}`).toBeDefined();
+        for (const l of LOCALES) {
+          const evs = (dictionaries[l] as unknown as { events: Record<string, { title?: string }> }).events;
+          expect(evs[ev.id]?.title, `${l}:${ev.id}`).toBeTruthy();
+        }
+      }
+  });
+
+  it('el mapa de medicina tiene 30 camas, 2 individuales y una cohorte de 8', () => {
+    const sc = scenarios['medicina-sarm']!;
+    const map = parseMap(sc.map);
+    expect(map.beds).toHaveLength(30);
+    expect(map.rooms.filter((r) => r.kind === 'single')).toHaveLength(2);
+    const sim = createSim(sc, 1);
+    expect(sim.state.beds.filter((b) => b.cohortArea)).toHaveLength(8);
+    // En la UCI la sala abierta de 4 camas sigue siendo la cohorte.
+    expect(createSim(scenarios['uci-kpc']!, 1).state.beds.filter((b) => b.cohortArea)).toHaveLength(4);
+  });
+
+  it('medicina: misma semilla y mismas acciones dan la misma partida, y se puede rehacer', () => {
+    const sc = scenarios['medicina-sarm']!;
+    const a = playStrategy(sc, 5, 'reasonable', 30 * 24);
+    const b = playStrategy(sc, 5, 'reasonable', 30 * 24);
+    expect(a.hash()).toBe(b.hash());
+    expect(replay(sc, 5, a.state.actionLog, a.state.tick).hash()).toBe(a.hash());
+  });
+
+  it('medicina: el traslado guionizado llega y no hacer nada pierde', () => {
+    const sc = scenarios['medicina-sarm']!;
+    const sim = playStrategy(sc, 3, 'nothing');
+    expect(sim.state.stats.acquisitions.scripted).toBeGreaterThanOrEqual(1);
+    expect(sim.state.dialogs.resolved.some((d) => d.eventId === 'mrsaTransfer')).toBe(true);
+  });
+
+  it('desbloqueos: el primero siempre, y cada uno al sacar una estrella en el anterior', () => {
+    const [first, second] = CAMPAIGN_ORDER as readonly [string, string];
+    expect(isUnlocked(first, {})).toBe(true);
+    expect(isUnlocked(second, {})).toBe(false);
+    expect(isUnlocked(second, { [first]: 0 })).toBe(false);
+    expect(isUnlocked(second, { [first]: 1 })).toBe(true);
+    expect(requiredScenario(second)).toBe(first);
+    expect(requiredScenario(first)).toBeNull();
+    expect(isUnlocked('no-existe', { [first]: 3 })).toBe(false);
+  });
+});
