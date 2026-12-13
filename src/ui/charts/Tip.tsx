@@ -26,7 +26,10 @@ export function Tip({ tip, width, height }: { tip: TipState | null; width: numbe
   if (!tip) return null;
   const left = (tip.x / width) * 100;
   const top = (tip.y / height) * 100;
-  const flip = left > 55;
+  // La burbuja se abre hacia el lado con más sitio y nunca es más ancha que ese hueco (en el móvil
+  // un gráfico mide poco más de 300 px).
+  const flip = left > 50;
+  const room = flip ? left : 100 - left;
   return (
     <div
       class="chart-tip"
@@ -35,6 +38,7 @@ export function Tip({ tip, width, height }: { tip: TipState | null; width: numbe
         top: `${top}%`,
         left: flip ? undefined : `calc(${left}% + 10px)`,
         right: flip ? `calc(${100 - left}% + 10px)` : undefined,
+        maxWidth: `min(13.5rem, calc(${room}% - 14px))`,
       }}
     >
       {tip.lines.map((l, i) => (

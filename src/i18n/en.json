@@ -300,7 +300,7 @@
         "title": "Alert rule",
         "method": "Method",
         "metric": "Indicator",
-        "alpha": "Significance: alert if p <",
+        "alpha": "Significance: alert if p <",
         "minCases": "Minimum cases in the week",
         "shiftRatio": "Increase to detect (× baseline)",
         "h": "Decision threshold (h)",

@@ -300,7 +300,7 @@
         "title": "Regla d'alerta",
         "method": "Mètode",
         "metric": "Indicador",
-        "alpha": "Significació: alerta si p <",
+        "alpha": "Significació: alerta si p <",
         "minCases": "Mínim de casos a la setmana",
         "shiftRatio": "Augment a detectar (× la basal)",
         "h": "Llindar de decisió (h)",

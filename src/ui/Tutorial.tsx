@@ -56,9 +56,11 @@ export function Tutorial() {
       setBox(null);
       return;
     }
-    const el = document.querySelector(step.target);
+    const target = step.target;
+    const el = document.querySelector(target);
     const measure = () => {
-      const r = el?.getBoundingClientRect();
+      // Se busca de nuevo: al abrirse la hoja del móvil el panel puede montarse después del primer intento.
+      const r = document.querySelector(target)?.getBoundingClientRect();
       setBox(r && r.width > 0 ? { top: r.top, left: r.left, width: r.width, height: r.height } : null);
     };
     measure();
@@ -89,15 +91,23 @@ export function Tutorial() {
   };
 
   // Globo debajo del elemento si cabe; si no, encima. Sin elemento, la hoja de estilos lo deja abajo.
+  // En el móvil apaisado, si lo señalado está en el panel de la derecha, el globo va a su izquierda.
   const vh = window.innerHeight;
+  const vw = window.innerWidth;
   const below = box ? box.top + box.height + 14 : 0;
+  const beside = box !== null && vw > vh && vh <= 520 && box.left > vw / 2 && box.left > 260;
   const style = box
-    ? below + 220 < vh
-      ? { top: `${below}px`, left: `${Math.max(8, Math.min(box.left, window.innerWidth - BALLOON_W - 8))}px` }
-      : {
-          bottom: `${Math.min(vh - 250, vh - box.top + 14)}px`,
-          left: `${Math.max(8, Math.min(box.left, window.innerWidth - BALLOON_W - 8))}px`,
-        }
+    ? beside
+      ? { top: `${Math.max(8, Math.min(box.top, vh - 230))}px`, right: `${vw - box.left + 12}px` }
+      : below + 220 < vh
+        ? {
+            top: `${below}px`,
+            left: `${Math.max(8, Math.min(box.left, window.innerWidth - BALLOON_W - 8))}px`,
+          }
+        : {
+            bottom: `${Math.min(vh - 250, vh - box.top + 14)}px`,
+            left: `${Math.max(8, Math.min(box.left, window.innerWidth - BALLOON_W - 8))}px`,
+          }
     : undefined;
 
   return (

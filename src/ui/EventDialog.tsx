@@ -77,16 +77,18 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
             );
           })}
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" onClick={later}>
-          <Icon name="wait" size={18} />
-          {t('ui.dialog.later')}
-        </button>
-        <p class="note">
-          <Icon name="hours" size={18} />
-          {t('ui.dialog.default', {
-            option: t(`events.${dialog.eventId}.options.${dialog.defaultOption}`, params),
-          })}
-        </p>
+        <div class="dialog-foot">
+          <button type="button" class="btn btn-ghost btn-sm" onClick={later}>
+            <Icon name="wait" size={18} />
+            {t('ui.dialog.later')}
+          </button>
+          <p class="note">
+            <Icon name="hours" size={18} />
+            {t('ui.dialog.default', {
+              option: t(`events.${dialog.eventId}.options.${dialog.defaultOption}`, params),
+            })}
+          </p>
+        </div>
       </div>
     </div>
   );
