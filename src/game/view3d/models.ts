@@ -623,8 +623,8 @@ function buildPatient(parent: THREE.Group): THREE.Group[] {
   blanket.name = 'blanket';
   blanket.position.y = 0.36;
   parent.add(blanket);
-  block(blanket, 0.57, 0.08, 0.6, G.ora, 0, 0.04, 0.13, 0.035);
-  block(blanket, 0.4, 0.06, 0.5, G.ora, 0, 0.075, 0.12, 0.03);
+  block(blanket, 0.57, 0.08, 0.6, G.quilt, 0, 0.04, 0.13, 0.035);
+  block(blanket, 0.4, 0.06, 0.5, G.quilt, 0, 0.075, 0.12, 0.03);
   block(blanket, 0.58, 0.035, 0.12, G.wh, 0, 0.08, -0.18, 0.015);
   bake(blanket);
   return looks;
@@ -638,10 +638,10 @@ export function buildGurney(look: number): THREE.Group {
       block(g, 0.035, 0.22, 0.035, G.steel, x, 0.15, z, 0.01);
       block(g, 0.06, 0.06, 0.06, G.ink, x, 0.03, z, 0.02);
     }
-  block(g, 0.56, 0.07, 0.94, G.blu, 0, 0.27, 0, 0.03);
+  block(g, 0.56, 0.07, 0.94, G.lavD, 0, 0.27, 0, 0.03);
   block(g, 0.52, 0.07, 0.9, G.wh, 0, 0.34, 0, 0.03);
   block(g, 0.36, 0.07, 0.2, G.wh, 0, 0.41, -0.32, 0.035);
-  for (const x of [-0.28, 0.28]) block(g, 0.03, 0.03, 0.5, G.ora, x, 0.45, 0, 0.01);
+  for (const x of [-0.28, 0.28]) block(g, 0.03, 0.03, 0.5, G.steel, x, 0.45, 0, 0.01);
   bake(g);
   const patient = new THREE.Group();
   g.add(patient);
@@ -699,10 +699,11 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   }
   block(frame, 0.56, 0.09, L - 0.04, G.wh, 0, 0.33, 0, 0.04);
   block(frame, 0.64, 0.36, 0.07, G.lav, 0, 0.34, -L / 2, 0.03);
-  block(frame, 0.64, 0.05, 0.08, G.ora, 0, 0.53, -L / 2, 0.02);
+  block(frame, 0.64, 0.05, 0.08, G.lavD, 0, 0.53, -L / 2, 0.02);
   block(frame, 0.64, 0.24, 0.07, G.lav, 0, 0.28, L / 2, 0.03);
-  block(frame, 0.64, 0.05, 0.08, G.ora, 0, 0.41, L / 2, 0.02);
-  for (const x of [-0.3, 0.3]) block(frame, 0.035, 0.035, 0.42, G.blu, x, 0.44, -0.08, 0.012);
+  block(frame, 0.64, 0.05, 0.08, G.lavD, 0, 0.41, L / 2, 0.02);
+  // Barandillas apoyadas en el colchón (antes flotaban sobre él).
+  for (const x of [-0.3, 0.3]) block(frame, 0.035, 0.06, 0.42, G.steel, x, 0.4, -0.08, 0.012);
   block(frame, 0.36, 0.07, 0.2, G.wh, 0, 0.41, -0.32, 0.035);
 
   // Paciente: cabeza sobre la almohada y manta naranja.
@@ -731,16 +732,21 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   block(vent, 0.22, 0.3, 0.2, G.wh, 0, 0.17, 0, 0.04);
   block(vent, 0.16, 0.08, 0.01, G.sky, 0, 0.24, 0.1, 0.005, { shadow: false });
   for (const w of [-0.08, 0.08]) block(vent, 0.05, 0.04, 0.05, G.ink, w, 0.02, 0, 0.015);
+  // Tubuladura hasta la cara del paciente, con su mascarilla (antes acababa en el aire).
+  const headZ = (b.headDown ? 1 : -1) * 0.29 - vent.position.z;
+  const headX = -vent.position.x;
   tube(
     vent,
     [
       [0, 0.3, 0],
-      [-opposite * 0.15, 0.42, -0.08],
-      [-opposite * 0.36, 0.5, -0.12],
+      [headX * 0.45, 0.58, headZ * 0.5],
+      [headX * 0.85, 0.56, headZ * 0.92],
+      [headX, 0.53, headZ],
     ],
     0.014,
     G.sky,
   );
+  block(vent, 0.09, 0.05, 0.07, G.sky, headX, 0.53, headZ + (b.headDown ? -0.06 : 0.06), 0.02);
 
   // Carro de precauciones: junto a la puerta del box (por fuera) o a los pies en la sala.
   const cart = new THREE.Group();

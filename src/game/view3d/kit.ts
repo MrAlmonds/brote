@@ -33,6 +33,8 @@ export const G = {
   peri: ['#c4cdf5', '#767c94'],
   pur: ['#a677e7', '#5c39b8'],
   pink: ['#f4c7f0', '#d69bdb'],
+  /** Mantas y colchas: gris azulado apagado, para que el naranja, el rojo y el verde queden para los estados. */
+  quilt: ['#d3dbef', '#8e98bb'],
 } as const satisfies Record<string, Grad>;
 
 export const BG = '#4b4a5c';

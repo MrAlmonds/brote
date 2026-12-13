@@ -834,7 +834,8 @@ export class HospitalView {
 
   private overview(turn?: { az: number; el: number }): Shot {
     const area = this.freeArea();
-    const portrait = area.h > area.w;
+    // La vista vertical es para el móvil: en escritorio el cuaderno estrecha el hueco, pero no gira la planta.
+    const portrait = area.h > area.w && this.parent.clientWidth < 768;
     const { az, el } = portrait ? PORTRAIT : LANDSCAPE;
     this.general = true;
     const pad = portrait ? 6 : 22;
