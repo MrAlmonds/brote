@@ -321,7 +321,7 @@
       "indicator": "Indicador",
       "tiles": {
         "positives": "Positivos ingresados",
-        "screened": "Con resultado"
+        "screened": "Con cribado vigente"
       },
       "weekly": {
         "title": "Incidencia semanal de {metric} por 1.000 pacientes-día",
@@ -355,7 +355,8 @@
         "above": "Por encima de lo esperado",
         "below": "Por debajo de lo esperado",
         "compatible": "Compatible con lo esperado",
-        "none": "Sin esperados todavía"
+        "none": "Sin esperados todavía",
+        "tooFew": "Aún pocos datos para juzgar"
       },
       "funnel": {
         "title": "Funnel plot de {metric}: tu UCI frente a {count} hospitales",
@@ -507,7 +508,7 @@
     "debrief": {
       "title": "Informe final",
       "seed": "Semilla {seed}",
-      "computing": "Calculando el contrafactual y la estrategia experta…",
+      "computing": "Calculando el contrafactual, la atención habitual y la estrategia experta…",
       "outcome": {
         "completed": "Escenario completado el día {day}",
         "fired": "Cesado el día {day}"
@@ -535,12 +536,13 @@
       },
       "points": "{points} pts",
       "compareTitle": "Contrafactual: misma semilla, mismos pacientes",
-      "compareNote": "«Sin intervención» es la misma partida sin ninguna acción tuya. «Estrategia experta» es la misma partida jugada por una estrategia automática que solo ve lo mismo que tú.",
+      "compareNote": "«Sin intervención» es la misma partida sin ninguna acción tuya. «Estrategia experta» es la misma partida jugada por una estrategia automática que solo ve lo mismo que tú. «Atención habitual» es la misma partida con precauciones solo tras un cultivo clínico positivo, sin cribar.",
       "col": {
         "measure": "Resultado",
         "you": "Tú",
         "none": "Sin intervención",
-        "expert": "Estrategia experta"
+        "expert": "Estrategia experta",
+        "usual": "Atención habitual"
       },
       "row": {
         "acquired": "Adquisiciones reales en la unidad",
@@ -608,7 +610,9 @@
           "one": "Hubo {count} adquisición real y ninguna alerta. Una regla poco sensible o poco cribado retrasan la señal.",
           "other": "Hubo {count} adquisiciones reales y ninguna alerta. Una regla poco sensible o poco cribado retrasan la señal."
         },
-        "smallNumbers": "Con unos {pd} pacientes-día a la semana, un solo caso mueve la tasa en más de {step} por 1.000 pacientes-día. Por eso los IC son tan anchos."
+        "smallNumbers": "Con unos {pd} pacientes-día a la semana, un solo caso mueve la tasa en más de {step} por 1.000 pacientes-día. Por eso los IC son tan anchos.",
+        "breakdown": "Sus casos: {real} adquiridos en la unidad, {imported} que ya llegaron colonizados y {false} sin colonización real.",
+        "detectionBias": "Cribar más hace ver más casos: la tasa conocida sube aunque la transmisión no cambie. Antes de comparar dos semanas, mira cuánto se cribó en cada una."
       },
       "evidenceTitle": "Por qué funciona cada medida",
       "evidenceNote": "Resumen orientativo: las referencias bibliográficas están pendientes de verificar.",
@@ -669,7 +673,9 @@
       "pngTitle": "BROTE · informe de la partida",
       "menu": "Volver al menú",
       "again": "Repetir con la misma semilla",
-      "starsRule": "Las estrellas cuentan los objetivos cumplidos, pero solo si se controla la transmisión."
+      "starsRule": "Las estrellas cuentan los objetivos cumplidos, pero solo si se controla la transmisión.",
+      "futures": "Sin intervenir y repitiendo la partida {n} veces con otro azar dentro de la unidad, habría entre {low} y {high} adquisiciones (mediana {median}). Tú tuviste {you}.",
+      "futuresComputing": "Repitiendo la partida sin intervenir con otro azar: {done} de {n}…"
     },
     "tutorial": {
       "next": "Entendido",

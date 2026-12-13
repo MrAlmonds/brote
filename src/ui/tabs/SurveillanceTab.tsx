@@ -10,6 +10,8 @@ import { WeeklyChart } from '../charts/WeeklyChart';
 import { ICON } from '../glyphs';
 
 const METRICS: readonly SurveillanceMetric[] = ['acquisition', 'infection'];
+/** Lectura del SIR cuando aún se espera menos de un caso. */
+const TOO_FEW = 'tooFew';
 /** Indicador elegido: se conserva al cambiar de pestaña. */
 const metric = signal<SurveillanceMetric>('acquisition');
 
@@ -21,7 +23,12 @@ export function SurveillanceTab({ view: v }: { view: SimView }) {
   const scenario = getSession().sim.scenario;
   const totalWeeks = Math.ceil(scenario.durationDays / 7);
   const patients = v.beds.flatMap((b) => (b.patient ? [b.patient] : []));
-  const screened = patients.filter((p) => Object.values(p.lastResultTick).some((x) => x !== null)).length;
+  // Con cribado vigente: un frotis negativo de los últimos días o un positivo conocido.
+  const screened = patients.filter(
+    (p) =>
+      Object.values(p.negativeTakenTick).some((x) => x !== null) ||
+      Object.values(p.known).some((k) => k === 'colonized' || k === 'infected'),
+  ).length;
   const positives = patients.filter((p) =>
     Object.values(p.known).some((k) => k === 'colonized' || k === 'infected'),
   ).length;
@@ -53,7 +60,8 @@ export function SurveillanceTab({ view: v }: { view: SimView }) {
       <div class="tiles">
         {METRICS.map((id) => {
           const r = s.sir[id];
-          const reading = readSir(r.ratio, r.ci.lower, r.ci.upper);
+          // Con menos de un caso esperado no hay nada que juzgar todavía, salga lo que salga.
+          const reading = r.expected < 1 ? TOO_FEW : readSir(r.ratio, r.ci.lower, r.ci.upper);
           return (
             <div key={id} class={`tile${id === m ? ' tile-active' : ''}`}>
               <span class="tile-label">

@@ -1,7 +1,8 @@
 import type { Debrief as DebriefData } from '../engine';
 import { locale, t } from '../app/i18n';
 import { newGame, toMenu } from '../app/launch';
-import { debrief, getSession, hasSession } from '../app/store';
+import { debrief, futures, FUTURES, getSession, hasSession } from '../app/store';
+import { summarizeFutures } from '../engine';
 import { LineChart } from './charts/LineChart';
 import { CARD_IDS, EXPORT_VERSION, exportSummary, pickLessons, usedCards, type Lesson } from './debriefData';
 import { downloadJson, downloadPng, SERIES_COLORS } from './exporting';
@@ -15,8 +16,11 @@ const MAX_DECISIONS = 40;
 function lessonText(l: Lesson): string {
   switch (l.key) {
     case 'falsePositive':
+      return `${t('ui.debrief.lesson.falsePositive', { week: l.week, zone: t(`ui.debrief.zone.${l.zone}`) })} ${t('ui.debrief.lesson.breakdown', l.cases)}`;
     case 'truePositive':
-      return t(`ui.debrief.lesson.${l.key}`, { week: l.week, zone: t(`ui.debrief.zone.${l.zone}`) });
+      return t('ui.debrief.lesson.truePositive', { week: l.week, zone: t(`ui.debrief.zone.${l.zone}`) });
+    case 'detectionBias':
+      return t('ui.debrief.lesson.detectionBias');
     case 'hidden':
       return t('ui.debrief.lesson.hidden', { count: l.never });
     case 'silent':
@@ -30,16 +34,30 @@ function Compare({ d }: { d: DebriefData }) {
   const loc = locale.value;
   const r = d.result;
   const n = (v: number) => formatNumber(loc, v);
-  const rows: [string, number, number, number | null][] = [
-    ['acquired', r.player.acquired, r.counterfactual.acquired, d.expert?.acquired ?? null],
-    ['infections', r.player.infections, r.counterfactual.infections, d.expert?.infections ?? null],
+  const rows: [string, number, number, number | null, number | null][] = [
+    [
+      'acquired',
+      r.player.acquired,
+      r.counterfactual.acquired,
+      d.usual?.acquired ?? null,
+      d.expert?.acquired ?? null,
+    ],
+    [
+      'infections',
+      r.player.infections,
+      r.counterfactual.infections,
+      d.usual?.infections ?? null,
+      d.expert?.infections ?? null,
+    ],
     [
       'deaths',
       r.player.attributableDeaths,
       r.counterfactual.attributableDeaths,
+      d.usual?.attributableDeaths ?? null,
       d.expert?.attributableDeaths ?? null,
     ],
   ];
+  const range = summarizeFutures(futures.value);
   const spent = r.items.find((i) => i.id === 'cost')?.value ?? 0;
   const diff = r.counterfactual.acquired - r.player.acquired;
   return (
@@ -51,15 +69,17 @@ function Compare({ d }: { d: DebriefData }) {
             <th scope="col">{t('ui.debrief.col.measure')}</th>
             <th scope="col">{t('ui.debrief.col.you')}</th>
             <th scope="col">{t('ui.debrief.col.none')}</th>
+            <th scope="col">{t('ui.debrief.col.usual')}</th>
             <th scope="col">{t('ui.debrief.col.expert')}</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map(([id, you, none, expert]) => (
+          {rows.map(([id, you, none, usual, expert]) => (
             <tr key={id}>
               <th scope="row">{t(`ui.debrief.row.${id}`)}</th>
               <td class="you">{n(you)}</td>
               <td>{n(none)}</td>
+              <td>{usual === null ? ICON.dash : n(usual)}</td>
               <td>{expert === null ? ICON.dash : n(expert)}</td>
             </tr>
           ))}
@@ -67,6 +87,7 @@ function Compare({ d }: { d: DebriefData }) {
             <th scope="row">{t('ui.debrief.row.spent')}</th>
             <td class="you">{n(spent)}</td>
             <td>{n(0)}</td>
+            <td>{d.usual ? n(d.usual.spent) : ICON.dash}</td>
             <td>{d.expert ? n(d.expert.spent) : ICON.dash}</td>
           </tr>
         </tbody>
@@ -80,6 +101,17 @@ function Compare({ d }: { d: DebriefData }) {
               ? t('ui.debrief.worse', { count: -diff })
               : t('ui.debrief.same')}
         </strong>
+      </p>
+      <p role="status">
+        {range && range.n >= FUTURES
+          ? t('ui.debrief.futures', {
+              low: n(range.low),
+              high: n(range.high),
+              median: n(range.median),
+              n: range.n,
+              you: n(r.player.acquired),
+            })
+          : t('ui.debrief.futuresComputing', { done: futures.value.length, n: FUTURES })}
       </p>
       <p class="muted small">{t('ui.debrief.compareNote')}</p>
     </section>

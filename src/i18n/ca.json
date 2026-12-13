@@ -321,7 +321,7 @@
       "indicator": "Indicador",
       "tiles": {
         "positives": "Positius ingressats",
-        "screened": "Amb resultat"
+        "screened": "Amb cribratge vigent"
       },
       "weekly": {
         "title": "Incidència setmanal de {metric} per 1.000 pacients-dia",
@@ -355,7 +355,8 @@
         "above": "Per sobre del que s'esperava",
         "below": "Per sota del que s'esperava",
         "compatible": "Compatible amb el que s'esperava",
-        "none": "Encara sense esperats"
+        "none": "Encara sense esperats",
+        "tooFew": "Encara poques dades per jutjar"
       },
       "funnel": {
         "title": "Funnel plot de {metric}: la teva UCI comparada amb {count} hospitals",
@@ -507,7 +508,7 @@
     "debrief": {
       "title": "Informe final",
       "seed": "Llavor {seed}",
-      "computing": "Calculant el contrafactual i l'estratègia experta…",
+      "computing": "Calculant el contrafactual, l’atenció habitual i l’estratègia experta…",
       "outcome": {
         "completed": "Escenari completat el dia {day}",
         "fired": "Cessat el dia {day}"
@@ -535,12 +536,13 @@
       },
       "points": "{points} pts",
       "compareTitle": "Contrafactual: mateixa llavor, mateixos pacients",
-      "compareNote": "«Sense intervenció» és la mateixa partida sense cap acció teva. «Estratègia experta» és la mateixa partida jugada per una estratègia automàtica que només veu el mateix que tu.",
+      "compareNote": "«Sense intervenció» és la mateixa partida sense cap acció teva. «Estratègia experta» és la mateixa partida jugada per una estratègia automàtica que només veu el mateix que tu. «Atenció habitual» és la mateixa partida amb precaucions només després d’un cultiu clínic positiu, sense cribratge.",
       "col": {
         "measure": "Resultat",
         "you": "Tu",
         "none": "Sense intervenció",
-        "expert": "Estratègia experta"
+        "expert": "Estratègia experta",
+        "usual": "Atenció habitual"
       },
       "row": {
         "acquired": "Adquisicions reals a la unitat",
@@ -608,7 +610,9 @@
           "one": "Hi va haver {count} adquisició real i cap alerta. Una regla poc sensible o poc cribratge endarrereixen el senyal.",
           "other": "Hi va haver {count} adquisicions reals i cap alerta. Una regla poc sensible o poc cribratge endarrereixen el senyal."
         },
-        "smallNumbers": "Amb uns {pd} pacients-dia a la setmana, un sol cas mou la taxa més de {step} per 1.000 pacients-dia. Per això els IC són tan amples."
+        "smallNumbers": "Amb uns {pd} pacients-dia a la setmana, un sol cas mou la taxa més de {step} per 1.000 pacients-dia. Per això els IC són tan amples.",
+        "breakdown": "Els seus casos: {real} adquirits a la unitat, {imported} que ja van arribar colonitzats i {false} sense colonització real.",
+        "detectionBias": "Cribrar més fa veure més casos: la taxa coneguda puja encara que la transmissió no canviï. Abans de comparar dues setmanes, mira quant s’ha cribrat en cadascuna."
       },
       "evidenceTitle": "Per què funciona cada mesura",
       "evidenceNote": "Resum orientatiu: les referències bibliogràfiques estan pendents de verificar.",
@@ -669,7 +673,9 @@
       "pngTitle": "BROTE · informe de la partida",
       "menu": "Tornar al menú",
       "again": "Repetir amb la mateixa llavor",
-      "starsRule": "Les estrelles compten els objectius assolits, però només si es controla la transmissió."
+      "starsRule": "Les estrelles compten els objectius assolits, però només si es controla la transmissió.",
+      "futures": "Sense intervenir i repetint la partida {n} vegades amb un altre atzar dins de la unitat, hi hauria entre {low} i {high} adquisicions (mediana {median}). Tu en vas tenir {you}.",
+      "futuresComputing": "Repetint la partida sense intervenir amb un altre atzar: {done} de {n}…"
     },
     "tutorial": {
       "next": "Entesos",

@@ -321,7 +321,7 @@
       "indicator": "Indicator",
       "tiles": {
         "positives": "Positive inpatients",
-        "screened": "With a result"
+        "screened": "With a current screen"
       },
       "weekly": {
         "title": "Weekly incidence of {metric} per 1,000 patient-days",
@@ -355,7 +355,8 @@
         "above": "Above expected",
         "below": "Below expected",
         "compatible": "Consistent with expected",
-        "none": "No expected cases yet"
+        "none": "No expected cases yet",
+        "tooFew": "Too little data to judge yet"
       },
       "funnel": {
         "title": "{metric} funnel plot: your ICU against {count} hospitals",
@@ -507,7 +508,7 @@
     "debrief": {
       "title": "Final report",
       "seed": "Seed {seed}",
-      "computing": "Computing the counterfactual and the expert strategy…",
+      "computing": "Computing the counterfactual, usual care and the expert strategy…",
       "outcome": {
         "completed": "Scenario completed on day {day}",
         "fired": "Dismissed on day {day}"
@@ -535,12 +536,13 @@
       },
       "points": "{points} pts",
       "compareTitle": "Counterfactual: same seed, same patients",
-      "compareNote": "\"No intervention\" is the same game with none of your actions. \"Expert strategy\" is the same game played by an automatic strategy that sees only what you saw.",
+      "compareNote": "\"No intervention\" is the same game with none of your actions. \"Expert strategy\" is the same game played by an automatic strategy that sees only what you saw. “Usual care” is the same game with precautions only after a positive clinical culture, and no screening.",
       "col": {
         "measure": "Outcome",
         "you": "You",
         "none": "No intervention",
-        "expert": "Expert strategy"
+        "expert": "Expert strategy",
+        "usual": "Usual care"
       },
       "row": {
         "acquired": "Real acquisitions in the unit",
@@ -608,7 +610,9 @@
           "one": "There was {count} real acquisition and no alert. An insensitive rule or little screening delays the signal.",
           "other": "There were {count} real acquisitions and no alert. An insensitive rule or little screening delays the signal."
         },
-        "smallNumbers": "With about {pd} patient-days a week, a single case moves the rate by more than {step} per 1,000 patient-days. That is why the CIs are so wide."
+        "smallNumbers": "With about {pd} patient-days a week, a single case moves the rate by more than {step} per 1,000 patient-days. That is why the CIs are so wide.",
+        "breakdown": "Its cases: {real} acquired in the unit, {imported} who arrived already colonized and {false} with no real colonisation.",
+        "detectionBias": "More screening finds more cases: the known rate rises even if transmission does not change. Before comparing two weeks, check how much screening each had."
       },
       "evidenceTitle": "Why each measure works",
       "evidenceNote": "An indicative summary: the bibliographic references are pending verification.",
@@ -669,7 +673,9 @@
       "pngTitle": "BROTE · game report",
       "menu": "Back to menu",
       "again": "Replay with the same seed",
-      "starsRule": "Stars count the objectives met, but only if transmission is controlled."
+      "starsRule": "Stars count the objectives met, but only if transmission is controlled.",
+      "futures": "With no intervention, replaying the game {n} times with different chance inside the unit gives between {low} and {high} acquisitions (median {median}). You had {you}.",
+      "futuresComputing": "Replaying the game without intervention under different chance: {done} of {n}…"
     },
     "tutorial": {
       "next": "Got it",

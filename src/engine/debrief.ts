@@ -48,8 +48,13 @@ export function summarizeFutures(acquired: readonly number[]): ChanceRange | nul
 }
 
 /** Atención habitual con la misma semilla: precauciones tras un cultivo clínico, sin buscar casos. */
-export function runUsual(scenario: ScenarioDef, seed: number, untilTick: number): TruthSummary {
-  return truthSummary(playStrategy(scenario, seed, 'usual', untilTick).state);
+export function runUsual(
+  scenario: ScenarioDef,
+  seed: number,
+  untilTick: number,
+): TruthSummary & { spent: number } {
+  const sim = playStrategy(scenario, seed, 'usual', untilTick);
+  return { ...truthSummary(sim.state), spent: sim.state.ledger.spent };
 }
 
 /**
@@ -104,6 +109,8 @@ export interface Debrief {
   events: ResolvedDialog[];
   /** Resultado de la estrategia experta con la misma semilla (si se pidió). */
   expert: (TruthSummary & { spent: number }) | null;
+  /** Atención habitual con la misma semilla: precauciones solo tras un cultivo clínico (si se pidió). */
+  usual: (TruthSummary & { spent: number }) | null;
   /** La cepa de un traslado rechazado llegó igualmente, sin aviso (día), o null. */
   refusedReturnDay: number | null;
 }
@@ -230,6 +237,7 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     alerts,
     events: structuredClone(state.dialogs.resolved),
     expert: expertRun ? { ...expertRun.summary, spent: expertRun.spent } : null,
+    usual: opts.withExpert ? runUsual(scenario, state.seed, state.tick) : null,
     refusedReturnDay: refusedReturn(sim),
   };
 }

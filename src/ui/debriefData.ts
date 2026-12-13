@@ -54,7 +54,14 @@ export function usedCards(decisions: Debrief['decisions']): Set<CardId> {
 }
 
 export type Lesson =
-  | { key: 'falsePositive' | 'truePositive'; week: number; zone: Debrief['alerts'][number]['funnelZone'] }
+  | {
+      key: 'falsePositive';
+      week: number;
+      zone: Debrief['alerts'][number]['funnelZone'];
+      cases: { real: number; imported: number; false: number };
+    }
+  | { key: 'truePositive'; week: number; zone: Debrief['alerts'][number]['funnelZone'] }
+  | { key: 'detectionBias' }
   | { key: 'hidden'; never: number }
   | { key: 'silent'; real: number }
   | { key: 'smallNumbers'; pd: number; step: number };
@@ -68,9 +75,25 @@ export function pickLessons(d: Debrief, weeklyPatientDays: number): Lesson[] {
   const firstFalse = d.alerts.find((a) => a.verdict === 'falsePositive');
   const firstTrue = d.alerts.find((a) => a.verdict === 'truePositive');
   if (firstFalse)
-    out.push({ key: 'falsePositive', week: firstFalse.alert.week + 1, zone: firstFalse.funnelZone });
+    out.push({
+      key: 'falsePositive',
+      week: firstFalse.alert.week + 1,
+      zone: firstFalse.funnelZone,
+      cases: {
+        real: firstFalse.realCasesInAlert,
+        imported: firstFalse.importedCasesInAlert,
+        false: firstFalse.falseCasesInAlert,
+      },
+    });
   if (firstTrue)
     out.push({ key: 'truePositive', week: firstTrue.alert.week + 1, zone: firstTrue.funnelZone });
+  const screened = d.decisions.some(
+    (x) =>
+      !x.rejected &&
+      (x.action.type === 'setAdmissionScreening' || x.action.type === 'setWeeklyScreening') &&
+      x.action.enabled,
+  );
+  if (screened && d.alerts.length > 0) out.push({ key: 'detectionBias' });
   if (d.detection.neverDetected > 0) out.push({ key: 'hidden', never: d.detection.neverDetected });
   if (d.alerts.length === 0 && d.result.player.acquired >= 2)
     out.push({ key: 'silent', real: d.result.player.acquired });
@@ -105,6 +128,7 @@ export function exportSummary(d: Debrief, meta: ExportMeta) {
     you: d.result.player,
     noIntervention: d.result.counterfactual,
     expert: d.expert,
+    usual: d.usual,
     detection: d.detection,
     finalMeters: last?.meters ?? null,
     alerts: d.alerts.map((a) => ({

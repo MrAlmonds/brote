@@ -5,6 +5,7 @@
 import { signal } from '@preact/signals';
 import {
   buildDebrief,
+  runFuture,
   createSim,
   type Action,
   type Debrief,
@@ -20,6 +21,7 @@ import { GameClock, type Speed } from './clock';
 import { pushFeed } from './feed';
 import { InvestigationLog } from '../game/logic/investigation';
 import { autoPause } from './settings';
+import type { DebriefReply, DebriefRequest } from './debrief.worker';
 import { loadJSON, saveJSON } from './storage';
 
 export interface Session {
@@ -35,6 +37,9 @@ export type Screen = 'menu' | 'game' | 'debrief';
 
 /** Pantalla actual: menú principal, partida o informe final. */
 export const screen = signal<Screen>('menu');
+/** Repeticiones sin intervenir con otro azar (adquisiciones de cada una), para el rango del informe. */
+export const futures = signal<number[]>([]);
+export const FUTURES = 40;
 /** Informe final (se calcula una vez terminada la partida; incluye contrafactual y experta). */
 export const debrief = signal<Debrief | null>(null);
 /** Paso del tutorial que se está mostrando (null = ninguno) y si el tutorial está activo. */
@@ -196,6 +201,7 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restor
   pendingActions.value = [];
   result.value = null;
   debrief.value = null;
+  futures.value = [];
   selectedBed.value = null;
   sheetOpen.value = false;
   pauseMenu.value = false;
@@ -236,15 +242,61 @@ function publish(sim: Sim, clock: GameClock, log: InvestigationLog): void {
   else if (v.tick % 24 === 0) saveGame();
   if (v.ending && debriefFor !== sim) {
     debriefFor = sim;
-    // El contrafactual y la estrategia experta son dos partidas completas más (unos cientos de ms):
-    // se calculan fuera del fotograma.
-    setTimeout(() => {
-      if (session?.sim !== sim) return;
-      const d = buildDebrief(sim, { withExpert: true });
-      debrief.value = d;
-      result.value = d.result;
-    }, 0);
+    computeDebrief(sim);
   }
+}
+
+let worker: Worker | null = null;
+
+/**
+ * El contrafactual, la atención habitual, la experta y las repeticiones con otro azar son decenas de
+ * partidas completas: van a un Web Worker. Sin él, se calculan a trozos en este hilo.
+ */
+function computeDebrief(sim: Sim): void {
+  worker?.terminate();
+  worker = null;
+  const done = (d: Debrief) => {
+    if (session?.sim !== sim) return;
+    debrief.value = d;
+    result.value = d.result;
+  };
+  try {
+    worker = new Worker(new URL('./debrief.worker.ts', import.meta.url), { type: 'module' });
+    const w = worker;
+    w.onmessage = (e: MessageEvent<DebriefReply>) => {
+      if (session?.sim !== sim) return w.terminate();
+      if (e.data.type === 'debrief') done(e.data.debrief);
+      else futures.value = [...futures.value, e.data.acquired];
+      if (futures.value.length >= FUTURES) w.terminate();
+    };
+    w.onerror = () => {
+      w.terminate();
+      if (!debrief.value) inThisThread(sim, done);
+    };
+    w.postMessage({
+      scenarioId: sim.scenario.id,
+      seed: sim.state.seed,
+      log: sim.state.actionLog,
+      tick: sim.state.tick,
+      futures: FUTURES,
+    } satisfies DebriefRequest);
+  } catch {
+    inThisThread(sim, done);
+  }
+}
+
+function inThisThread(sim: Sim, done: (d: Debrief) => void): void {
+  setTimeout(() => {
+    if (session?.sim !== sim) return;
+    done(buildDebrief(sim, { withExpert: true }));
+    let k = 0;
+    const next = () => {
+      if (session?.sim !== sim || ++k > FUTURES) return;
+      futures.value = [...futures.value, runFuture(sim.scenario, sim.state.seed, sim.state.tick, k)];
+      setTimeout(next, 0);
+    };
+    setTimeout(next, 0);
+  }, 0);
 }
 
 /** Detiene la partida en curso (al volver al menú). */
