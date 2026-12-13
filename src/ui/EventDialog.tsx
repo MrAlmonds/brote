@@ -1,6 +1,7 @@
 import { useRef } from 'preact/hooks';
 import { canAfford, dialogOptionCost, type Dialog } from '../engine';
-import { t } from '../app/i18n';
+import { locale, t } from '../app/i18n';
+import { formatCost } from './format';
 import { cinematic } from '../app/settings';
 import { detective, dispatch, getSession, isPending, view } from '../app/store';
 import { EVENT_SPEAKERS } from '../scenarios/uci-kpc/characters';
@@ -61,8 +62,11 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
                 disabled={why !== null}
                 onClick={() => choose(o)}
               >
-                {t(`events.${dialog.eventId}.options.${o}`, params)}
-                {why && ` (${t(`ui.reasons.${why}`)})`}
+                <span>
+                  {t(`events.${dialog.eventId}.options.${o}`, params)}
+                  {cost && <small class="option-cost">{formatCost(t, locale.value, cost)}</small>}
+                  {why && <small class="option-cost">{t(`ui.reasons.${why}`)}</small>}
+                </span>
               </button>
             );
           })}

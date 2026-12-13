@@ -789,7 +789,7 @@
       "title": "External audit",
       "body": "An external team will observe hand hygiene in the ICU this week. The result goes to management.",
       "options": {
-        "prepare": "Prepare the team (8 IPC hours)",
+        "prepare": "Prepare the team",
         "asUsual": "Let them see business as usual"
       },
       "quote": "The auditors are coming. Make everything shine. Especially the indicators."
@@ -798,7 +798,7 @@
       "title": "Regional point-prevalence survey",
       "body": "The regional surveillance network invites you to a point-prevalence survey: screen every inpatient today.",
       "options": {
-        "participate": "Take part (6 IPC hours)",
+        "participate": "Take part",
         "decline": "Decline"
       },
       "quote": "Point-prevalence survey time. The numbers won't collect themselves, will they?"
@@ -816,7 +816,7 @@
       "title": "Out of alcohol-based hand rub",
       "body": "Hand rub is out of stock: {days} days with soap and water only.",
       "options": {
-        "emergencyPurchase": "Emergency purchase (€{euros})",
+        "emergencyPurchase": "Emergency purchase",
         "soapAndWater": "Make do with soap and water"
       },
       "quote": "We're out of alcohol-based hand rub. Again. Don't look at me like that, I only place the orders."
@@ -825,7 +825,7 @@
       "title": "New resident",
       "body": "A newly arrived resident skips hand hygiene and others are starting to copy them.",
       "options": {
-        "training": "On-ward training (3 IPC hours)",
+        "training": "On-ward training",
         "ignore": "Let it go",
         "reportToChief": "Tell their head of department"
       },
@@ -837,7 +837,7 @@
       "options": {
         "accept": "Accept the admissions",
         "refuse": "Refuse",
-        "negotiate": "Negotiate (3 IPC hours)"
+        "negotiate": "Negotiate"
       },
       "quote": "My patients don't get infected. Well, hardly ever. I need theatres."
     },

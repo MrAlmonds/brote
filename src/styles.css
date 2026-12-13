@@ -1785,6 +1785,13 @@ button.toast {
   padding: var(--s2) 0;
 }
 
+.option-cost {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  opacity: 0.8;
+}
+
 .option {
   justify-content: flex-start;
   min-height: 52px;

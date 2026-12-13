@@ -789,7 +789,7 @@
       "title": "Auditoria externa",
       "body": "Un equip extern observarà la higiene de mans de la UCI aquesta setmana. El resultat arribarà a direcció.",
       "options": {
-        "prepare": "Preparar l’equip (8 h de PCI)",
+        "prepare": "Preparar l’equip",
         "asUsual": "Que vegin el dia a dia"
       },
       "quote": "Venen els auditors. Que tot brilli. Sobretot els indicadors."
@@ -798,7 +798,7 @@
       "title": "Tall de prevalença regional",
       "body": "La xarxa regional de vigilància proposa participar en un tall de prevalença: cribrar avui tots els ingressats.",
       "options": {
-        "participate": "Participar (6 h de PCI)",
+        "participate": "Participar",
         "decline": "No participar"
       },
       "quote": "Toca el tall de prevalença. Les dades no es recullen soles, oi?"
@@ -816,7 +816,7 @@
       "title": "Sense solució hidroalcohòlica",
       "body": "S’ha esgotat la solució hidroalcohòlica: {days} dies només amb aigua i sabó.",
       "options": {
-        "emergencyPurchase": "Compra urgent ({euros} €)",
+        "emergencyPurchase": "Compra urgent",
         "soapAndWater": "Aguantar amb aigua i sabó"
       },
       "quote": "S'ha acabat la solució hidroalcohòlica. Una altra vegada. No em miris així, jo només faig les comandes."
@@ -825,7 +825,7 @@
       "title": "Resident nou",
       "body": "Un resident acabat d’arribar se salta la higiene de mans i els altres comencen a imitar-lo.",
       "options": {
-        "training": "Formació a la planta (3 h de PCI)",
+        "training": "Formació a la planta",
         "ignore": "Deixar-ho córrer",
         "reportToChief": "Avisar el seu cap de servei"
       },
@@ -837,7 +837,7 @@
       "options": {
         "accept": "Acceptar els ingressos",
         "refuse": "Negar-s’hi",
-        "negotiate": "Negociar (3 h de PCI)"
+        "negotiate": "Negociar"
       },
       "quote": "Els meus pacients no s'infecten. Bé, gairebé mai. Necessito quiròfans."
     },

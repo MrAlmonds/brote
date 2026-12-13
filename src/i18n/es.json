@@ -789,7 +789,7 @@
       "title": "Auditoría externa",
       "body": "Un equipo externo va a observar la higiene de manos de la UCI esta semana. El resultado llegará a dirección.",
       "options": {
-        "prepare": "Preparar al equipo (8 h de PCI)",
+        "prepare": "Preparar al equipo",
         "asUsual": "Que vean el día a día"
       },
       "quote": "Vienen los auditores. Que todo brille. Sobre todo los indicadores."
@@ -798,7 +798,7 @@
       "title": "Corte de prevalencia regional",
       "body": "La red regional de vigilancia propone participar en un corte de prevalencia: cribar a todos los ingresados hoy.",
       "options": {
-        "participate": "Participar (6 h de PCI)",
+        "participate": "Participar",
         "decline": "No participar"
       },
       "quote": "Toca el corte de prevalencia. Los números no se recogen solos, ¿verdad?"
@@ -816,7 +816,7 @@
       "title": "Sin solución hidroalcohólica",
       "body": "Se ha agotado la solución hidroalcohólica: {days} días solo con agua y jabón.",
       "options": {
-        "emergencyPurchase": "Compra urgente ({euros} €)",
+        "emergencyPurchase": "Compra urgente",
         "soapAndWater": "Aguantar con agua y jabón"
       },
       "quote": "Se ha acabado la solución hidroalcohólica. Otra vez. No me mires así, yo solo hago los pedidos."
@@ -825,7 +825,7 @@
       "title": "Residente nuevo",
       "body": "Un residente recién llegado se salta la higiene de manos y los demás empiezan a imitarle.",
       "options": {
-        "training": "Formación en la planta (3 h de PCI)",
+        "training": "Formación en la planta",
         "ignore": "Dejarlo pasar",
         "reportToChief": "Avisar a su jefe de servicio"
       },
@@ -837,7 +837,7 @@
       "options": {
         "accept": "Aceptar los ingresos",
         "refuse": "Negarse",
-        "negotiate": "Negociar (3 h de PCI)"
+        "negotiate": "Negociar"
       },
       "quote": "Mis pacientes no se infectan. Bueno, casi nunca. Necesito quirófanos."
     },
