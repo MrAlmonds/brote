@@ -118,6 +118,7 @@ const LEVER_ACTIONS = new Set<Action['type']>([
   'uvDisinfection',
   'drainDisinfection',
   'setStewardship',
+  'setSoapWater',
   'setBundle',
   'startInvestigation',
   'communicate',
@@ -270,6 +271,15 @@ export function applyLeverAction(
       return null;
     }
 
+    case 'setSoapWater':
+      if (action.enabled === L.soapWater) return 'noChange';
+      if (action.enabled) {
+        const why = pay(state, scenario, c.soapWaterPerWeek, 'soapWater');
+        if (why) return why;
+      }
+      L.soapWater = action.enabled;
+      return null;
+
     case 'setStewardship':
       if (action.enabled === L.stewardship.active) return 'noChange';
       if (action.enabled) {
@@ -364,6 +374,7 @@ export function weeklyRenewal(
   };
   if (L.audit.active)
     commit(c.auditPerWeek, 'audit', () => (L.audit = { ...L.audit, active: false, stopped: tick }));
+  if (L.soapWater) commit(c.soapWaterPerWeek, 'soapWater', () => (L.soapWater = false));
   if (L.stewardship.active)
     commit(c.stewardshipPerWeek, 'stewardship', () => (L.stewardship = { active: false, since: null }));
   for (const b of BUNDLES)

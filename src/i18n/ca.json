@@ -20,6 +20,14 @@
       "pathogen": "SARM",
       "briefing": "Et dono la benvinguda a l’equip. A medicina hi ha trenta llits, molt de trasbals i un SARM que ningú no busca. Et demano tres coses, i que no em disparis el pressupost.",
       "site": "nasal"
+    },
+    "geriatria-cdiff": {
+      "title": "Geriatria: Clostridioides difficile",
+      "body": "Dotze setmanes al capdavant de la prevenció i el control d'infeccions d'una unitat de geriatria de 24 llits. Aquí la solució hidroalcohòlica no n'hi ha prou: les espores persisteixen a l'entorn i els antibiòtics d'ampli espectre obren la porta.",
+      "unit": "unitat de geriatria",
+      "pathogen": "C. difficile",
+      "site": "rectal",
+      "briefing": "Et dono la benvinguda a l’equip. A geriatria hi ha vint-i-quatre llits, molt d’antibiòtic i diarrea que ningú no compta. Et demano tres coses, i que no em disparis el pressupost."
     }
   },
   "ui": {
@@ -182,6 +190,10 @@
         "audit": {
           "label": "Auditoria d’higiene de mans",
           "hint": "Observació directa amb retorn. Mentre duri, veuràs qui se salta la higiene."
+        },
+        "soapWater": {
+          "label": "Aigua i sabó amb precaucions de contacte",
+          "hint": "La solució hidroalcohòlica no elimina les espores: a les habitacions amb precaucions, el personal es renta amb aigua i sabó."
         },
         "cohort": {
           "label": "Cohort a la sala oberta",
@@ -473,7 +485,8 @@
       "startInvestigation": "investigació de brot",
       "communicate": "comunicació",
       "decolonize": "descolonització",
-      "resolveEvent": "decisió"
+      "resolveEvent": "decisió",
+      "setSoapWater": "aigua i sabó"
     },
     "levers": {
       "audit": "auditoria",
@@ -926,6 +939,26 @@
         "refuse": "Rebutjar el trasllat"
       },
       "quote": "Ve d’una residència amb SARM, però diuen que és molt tranquil. Això també van dir de l’anterior."
+    },
+    "cdiffTransfer": {
+      "title": "Trasllat des d’una residència",
+      "body": "Una residència demana traslladar un ancià amb diarrea després d’un cicle d’antibiòtics. Arribarà d’aquí a 48 h.",
+      "options": {
+        "acceptPrecautions": "Acceptar amb precaucions de contacte i cribratge",
+        "acceptStandard": "Acceptar com un ingrés normal",
+        "refuse": "Rebutjar el trasllat"
+      },
+      "quote": "Diuen que només és una diarrea del viatge. Que va viatjar de la seva habitació a la nostra."
+    },
+    "abxPressure": {
+      "title": "Pressió per fer servir ampli espectre",
+      "body": "Urgències vol tractar de manera empírica amb antibiòtics d’ampli espectre gairebé tots els ingressos durant les dues setmanes vinents.",
+      "options": {
+        "accept": "Acceptar la pauta d’urgències",
+        "negotiate": "Negociar una pauta més ajustada",
+        "refuse": "Rebutjar i mantenir els criteris"
+      },
+      "quote": "Tractar tothom amb el més potent és més ràpid. Les conseqüències, ja les veurem."
     }
   },
   "characters": {

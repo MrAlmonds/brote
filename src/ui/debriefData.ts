@@ -21,6 +21,7 @@ export type CardId = (typeof CARD_IDS)[number];
 const CARD_OF: Partial<Record<Action['type'], CardId>> = {
   hygieneCampaign: 'handHygiene',
   setAudit: 'audit',
+  setSoapWater: 'handHygiene',
   setContactPrecautions: 'contactPrecautions',
   setIsolation: 'isolation',
   setCohort: 'isolation',

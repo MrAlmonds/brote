@@ -7,7 +7,7 @@ Todo es sintético. **REF_TODO** = valor orientativo pendiente de una referencia
 **diseño** = parámetro de diseño de juego (economía, medidores, puntuación), sin pretensión de
 realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anotar** = valor estructural
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO).
-Resumen: 258 parámetros, 160 pendientes de referencia (REF_TODO).
+Resumen: 360 parámetros, 224 pendientes de referencia (REF_TODO).
 
 
 ## UCI–KPC: escenario y pacientes
@@ -150,6 +150,7 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciEconomy.costs.uvDisinfection` | `{ euros: 600, hours: 1 }` | diseño |  |
 | `uciEconomy.costs.drainDisinfection` | `{ euros: 250, hours: 0.5 }` | diseño |  |
 | `uciEconomy.costs.stewardshipPerWeek` | `{ euros: 0, hours: 4 }` | diseño |  |
+| `uciEconomy.costs.soapWaterPerWeek` | `{ euros: 50, hours: 1 }` | diseño |  |
 | `uciEconomy.costs.bundlePerWeek` | `{ euros: 100, hours: 2 }` | diseño |  |
 | `uciEconomy.costs.typingPerIsolate` | `{ euros: 120, hours: 0.5 }` | diseño |  |
 | `uciEconomy.costs.investigation` | `{ euros: 0, hours: 10 }` | diseño |  |
@@ -337,3 +338,139 @@ Fichero: `src/scenarios/medicina-sarm/rules.ts`
 | `medicinaEconomy.costs.reinforcedCleaningPerDay` | `{ euros: 120, hours: 0 }` | diseño |  |
 | `medicinaEconomy.costs.terminalCleaning` | `{ euros: 80, hours: 0.5 }` | diseño |  |
 | `medicinaMeters.trust` | `{ ...uciMeters.trust, perThousandEuros: 0.25, blockedBedPerDay: 0.12 }` | diseño | diseño de juego |
+
+## Geriatría–C. difficile: escenario y pacientes
+
+Fichero: `src/scenarios/geriatria-cdiff/index.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `geriatriaCdiff.durationDays` | `84` | fuente | 12 semanas |
+| `geriatriaCdiff.initialOccupancy` | `0.85` | REF_TODO | ocupación inicial típica de geriatría |
+| `geriatriaCdiff.services.admissionsPerDay` | `1.8` | REF_TODO |  |
+| `geriatriaCdiff.services.los` | `{ medianDays: 9, sigma: 0.7 }` | REF_TODO |  |
+| `geriatriaCdiff.services.baselineMortality` | `0.08` | REF_TODO |  |
+| `geriatriaCdiff.services.severityWeights` | `[0.35, 0.45, 0.2]` | REF_TODO |  |
+| `geriatriaCdiff.services.deviceProb.cvc` | `0.03` | REF_TODO |  |
+| `geriatriaCdiff.services.deviceProb.urinary` | `0.45` | REF_TODO |  |
+| `geriatriaCdiff.services.deviceProb.mv` | `0` | fuente | diseño del escenario |
+| `geriatriaCdiff.services.deviceRemovalPerDay.cvc` | `0.1` | REF_TODO |  |
+| `geriatriaCdiff.services.deviceRemovalPerDay.urinary` | `0.08` | REF_TODO |  |
+| `geriatriaCdiff.services.deviceRemovalPerDay.mv` | `0.15` | fuente | diseño del escenario (sin uso: no hay ventilación mecánica) |
+| `geriatriaCdiff.services.abxProb` | `0.55` | REF_TODO |  |
+| `geriatriaCdiff.services.broadAbxProb` | `0.35` | REF_TODO |  |
+| `geriatriaCdiff.services.surgicalProb` | `0.05` | REF_TODO |  |
+| `geriatriaCdiff.services.transferInProb` | `0.12` | REF_TODO |  |
+| `geriatriaCdiff.pathogens` | `[cdiff]` | diseño | diseño de juego (estructura del escenario) |
+| `geriatriaCdiff.transferPatient.severity` | `2` | diseño |  |
+| `geriatriaCdiff.transferPatient.devices` | `{ cvc: false, urinary: true, mv: false }` | diseño |  |
+| `geriatriaCdiff.transferPatient.minStayDays` | `12` | diseño |  |
+| `geriatriaCdiff.transferPatient.refusedReturnProb` | `0.6` | diseño | diseño de juego |
+| `geriatriaCdiff.transferPatient.refusedReturnDays` | `{ min: 6, max: 16 }` | diseño | diseño de juego |
+
+## Geriatría–C. difficile: patógeno y laboratorio
+
+Fichero: `src/scenarios/geriatria-cdiff/pathogen-cdiff.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `cdiff.importPrevalence` | `0.06` | REF_TODO | portadores asintomáticos al ingreso en mayores |
+| `cdiff.transferMultiplier` | `3` | REF_TODO | riesgo relativo en traslados desde residencias |
+| `cdiff.transmission.patientToHands` | `0.03` | REF_TODO | por contacto con paciente portador |
+| `cdiff.transmission.infectedMultiplier` | `3` | REF_TODO | la diarrea multiplica la excreción de esporas |
+| `cdiff.transmission.handsToPatient` | `0.008` | REF_TODO | por contacto con manos contaminadas |
+| `cdiff.transmission.environmentToHands` | `0.06` | REF_TODO | × nivel de contaminación |
+| `cdiff.transmission.environmentToPatientPerDay` | `0.04` | REF_TODO | × nivel de contaminación |
+| `cdiff.transmission.sheddingPerDay` | `0.5` | REF_TODO |  |
+| `cdiff.transmission.surfaceHalfLifeDays` | `14` | REF_TODO | las esporas persisten semanas en superficies |
+| `cdiff.transmission.sinkSeedingPerDay` | `0` | fuente | diseño del escenario: sin reservorio en los desagües |
+| `cdiff.transmission.sinkToPatientPerDay` | `0` | fuente | diseño del escenario |
+| `cdiff.transmission.sinkHalfLifeDays` | `1` | fuente | diseño del escenario (no se usa) |
+| `cdiff.transmission.broadAbxSusceptibility` | `2.5` | REF_TODO | el amplio espectro altera la microbiota |
+| `cdiff.handHygieneEfficacy.alcoholRub` | `0.2` | REF_TODO | la solución hidroalcohólica no elimina las esporas |
+| `cdiff.handHygieneEfficacy.soapAndWater` | `0.85` | REF_TODO | el lavado con agua y jabón las arrastra |
+| `cdiff.ppeEfficacy` | `0.7` | REF_TODO | guantes + bata |
+| `cdiff.cleaningEfficacy.routine` | `0.2` | REF_TODO | los detergentes habituales no son esporicidas |
+| `cdiff.cleaningEfficacy.reinforced` | `0.8` | REF_TODO | cloro o esporicida |
+| `cdiff.cleaningEfficacy.terminal` | `0.9` | REF_TODO |  |
+| `cdiff.cleaningEfficacy.uv` | `0.9` | REF_TODO |  |
+| `cdiff.progression.infectionPerDay` | `0.03` | REF_TODO | portador → infección clínica con diarrea |
+| `cdiff.progression.relativeRisk.cvc` | `1` | fuente | diseño del escenario (sin efecto) |
+| `cdiff.progression.relativeRisk.mv` | `1` | fuente | diseño del escenario (sin efecto) |
+| `cdiff.progression.relativeRisk.urinary` | `1` | fuente | diseño del escenario (sin efecto) |
+| `cdiff.progression.relativeRisk.broadAbx` | `3` | REF_TODO |  |
+| `cdiff.progression.relativeRisk.surgical` | `1` | fuente | diseño del escenario (sin efecto) |
+| `cdiff.progression.relativeRisk.severity` | `[0.8, 1, 1.4]` | REF_TODO |  |
+| `cdiff.progression.maxRelativeRisk` | `6` | REF_TODO | tope conjunto de los factores de riesgo |
+| `cdiff.progression.attributableMortality` | `0.08` | REF_TODO | mortalidad atribuible de la infección |
+| `cdiff.progression.extraLos` | `{ medianDays: 6, sigma: 0.6 }` | REF_TODO | prolongación de estancia |
+| `cdiff.progression.clearancePerDay` | `0.01` | REF_TODO | pérdida espontánea de la colonización |
+| `cdiff.decolonization.successProb` | `0` | fuente | diseño del escenario: no existe una descolonización establecida |
+| `cdiff.decolonization.delayDays` | `7` | fuente | diseño del escenario (no se usa) |
+| `cdiff.lab.clinical.requestProbOnInfection` | `0.9` | REF_TODO | diarrea → prueba de toxina |
+| `cdiff.lab.clinical.collectionDelay` | `{ min: 0, max: 12 }` | REF_TODO | horas. |
+| `cdiff.lab.clinical.turnaround` | `{ min: 12, max: 36 }` | REF_TODO | horas. |
+| `cdiff.lab.clinical.sensitivity` | `0.9` | REF_TODO |  |
+| `cdiff.lab.clinical.backgroundPerPatientDay` | `0.02` | REF_TODO | pruebas por otros motivos |
+| `cdiff.lab.clinical.backgroundSensitivityColonized` | `0.05` | REF_TODO | sin diarrea casi nunca da positivo |
+| `cdiff.lab.screening.turnaround` | `{ min: 24, max: 48 }` | REF_TODO | horas. |
+| `cdiff.lab.screening.sensitivity.colonized` | `0.7` | REF_TODO |  |
+| `cdiff.lab.screening.sensitivity.infected` | `0.9` | REF_TODO |  |
+| `cdiff.lab.screening.specificity` | `0.97` | REF_TODO |  |
+| `cdiff.lab.typing.turnaround` | `{ min: 5 * 24, max: 10 * 24 }` | REF_TODO | horas. (ribotipado) |
+
+## Geriatría–C. difficile: plantilla y conducta asistencial
+
+Fichero: `src/scenarios/geriatria-cdiff/staffing.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `geriatriaStaffing.contactsPerPatientHour.nurse` | `1.1` | REF_TODO |  |
+| `geriatriaStaffing.contactsPerPatientHour.aux` | `1` | REF_TODO | higiene y movilización de pacientes dependientes |
+| `geriatriaStaffing.contactsPerPatientHour.doctor` | `0.15` | REF_TODO |  |
+| `geriatriaStaffing.nightHours` | `[0, 6]` | diseño | diseño de juego (franja nocturna) |
+| `geriatriaStaffing.nightFactor` | `0.5` | REF_TODO |  |
+| `geriatriaStaffing.doctorRoundHours` | `[9, 13]` | diseño | diseño de juego (pase de visita de mañana) |
+| `geriatriaStaffing.doctorRoundFactor` | `3` | REF_TODO |  |
+| `geriatriaStaffing.severityFactor` | `[0.8, 1, 1.3]` | REF_TODO |  |
+| `geriatriaStaffing.mechanicalVentilationFactor` | `1` | fuente | diseño del escenario (sin ventilación mecánica) |
+| `geriatriaStaffing.compliance.before` | `{ nurse: 0.4, aux: 0.35, doctor: 0.3 }` | REF_TODO |  |
+| `geriatriaStaffing.compliance.after` | `{ nurse: 0.55, aux: 0.5, doctor: 0.45 }` | REF_TODO |  |
+| `geriatriaStaffing.ppeCompliance` | `0.6` | REF_TODO |  |
+| `geriatriaStaffing.workloadReference` | `6` | diseño | diseño de juego (pacientes por enfermera sin penalización) |
+| `geriatriaStaffing.workloadPenalty` | `0.05` | REF_TODO |  |
+| `geriatriaStaffing.fatiguePenalty` | `0.35` | REF_TODO |  |
+| `geriatriaStaffing.routineCleaningHour` | `10` | diseño | diseño de juego |
+| `geriatriaStaffing.terminalCleaningCompliance` | `0.7` | REF_TODO |  |
+
+## Geriatría–C. difficile: vigilancia y referencia
+
+Fichero: `src/scenarios/geriatria-cdiff/surveillance.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `geriatriaSurveillance.acquiredAfterHours` | `48` | fuente | criterio de caso adquirido en la unidad (> 48 h tras el ingreso) |
+| `geriatriaSurveillance.negativeValidDays` | `7` | diseño | diseño de juego |
+| `geriatriaSurveillance.referenceRates.acquisition` | `1.5` | REF_TODO | portadores adquiridos por 1.000 pacientes-día |
+| `geriatriaSurveillance.referenceRates.infection` | `0.8` | REF_TODO | infecciones por C. difficile adquiridas por 1.000 pacientes-día |
+| `geriatriaSurveillance.referenceHospitals.count` | `40` | diseño | diseño de juego (hospitales simulados en el funnel plot) |
+| `geriatriaSurveillance.referenceHospitals.patientDays` | `{ min: 1000, max: 4500 }` | REF_TODO | unidades de 15 a 55 camas en el periodo. |
+| `geriatriaSurveillance.referenceHospitals.overdispersionShape` | `8` | REF_TODO |  |
+| `geriatriaSurveillance.defaultAlertRule` | `{ method: 'threshold', metric: 'infection', alpha: 0.05, minCases: 2 }` | diseño |  |
+
+## Geriatría–C. difficile: economía, medidores y puntuación
+
+Fichero: `src/scenarios/geriatria-cdiff/rules.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `geriatriaEconomy.monthlyBudget` | `24_000` | diseño | diseño de juego |
+| `geriatriaEconomy.weeklyPciHours` | `34` | diseño | diseño de juego |
+| `geriatriaEconomy.costs.contactPrecautionsPerPatientDay` | `{ euros: 10, hours: 0 }` | diseño |  |
+| `geriatriaEconomy.costs.isolationPerPatientDay` | `{ euros: 10, hours: 0 }` | diseño |  |
+| `geriatriaEconomy.costs.screeningSample` | `{ euros: 15, hours: 0 }` | diseño |  |
+| `geriatriaEconomy.costs.cohortPerDay` | `{ euros: 150, hours: 0 }` | diseño |  |
+| `geriatriaEconomy.costs.reinforcedCleaningPerDay` | `{ euros: 110, hours: 0 }` | diseño |  |
+| `geriatriaEconomy.costs.terminalCleaning` | `{ euros: 90, hours: 0.5 }` | diseño |  |
+| `geriatriaEconomy.costs.soapWaterPerWeek` | `{ euros: 40, hours: 1 }` | diseño |  |
+| `geriatriaMeters.trust` | `{ ...uciMeters.trust, perThousandEuros: 0.3, blockedBedPerDay: 0.15 }` | diseño | diseño de juego |

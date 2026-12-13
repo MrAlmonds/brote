@@ -31,6 +31,7 @@ export const uciEconomy: EconomyDef = {
     uvDisinfection: { euros: 600, hours: 1 },
     drainDisinfection: { euros: 250, hours: 0.5 },
     stewardshipPerWeek: { euros: 0, hours: 4 },
+    soapWaterPerWeek: { euros: 50, hours: 1 },
     bundlePerWeek: { euros: 100, hours: 2 },
     typingPerIsolate: { euros: 120, hours: 0.5 },
     investigation: { euros: 0, hours: 10 },

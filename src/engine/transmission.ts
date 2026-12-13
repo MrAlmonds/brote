@@ -149,7 +149,8 @@ export function processContacts(
     const role = staff.role;
     // Entrar en una habitación de aislamiento recuerda la higiene de manos.
     const iso = patient.precautions.isolation ? scenario.interventions.isolationHygieneBoost : 0;
-    const rub = state.modifiers.rubAvailable;
+    // Con el protocolo de agua y jabón, las habitaciones con precauciones de contacto no usan solución hidroalcohólica.
+    const rub = state.modifiers.rubAvailable && !(state.levers.soapWater && patient.precautions.contact);
     state.stats.contacts++;
     events.push({ type: 'contact', tick, staffId: staff.id, bedId: bed.id, order });
 

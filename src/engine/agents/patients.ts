@@ -25,6 +25,8 @@ export function createPatient(
   bedId: string,
   tick: number,
   initial = false,
+  /** Suma a la probabilidad de antibiótico de amplio espectro (presión antibiótica). */
+  broadAbxBoost = 0,
 ): Patient {
   const r: Rng = streams.derive(`patient:${arrival.arrivalIndex}`);
   const s = arrival.service;
@@ -40,7 +42,7 @@ export function createPatient(
   };
   const surgical = r.bernoulli(s.surgicalProb);
   const onAbx = r.bernoulli(s.abxProb);
-  const broad = onAbx && r.bernoulli(s.broadAbxProb);
+  const broad = onAbx && r.bernoulli(Math.min(1, s.broadAbxProb + broadAbxBoost));
 
   const carriage: Record<string, PathogenStatus> = {};
   for (const p of scenario.pathogens) {

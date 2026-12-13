@@ -42,6 +42,28 @@ describe('escenarios de la campaña', () => {
     expect(createSim(scenarios['uci-kpc']!, 1).state.beds.filter((b) => b.cohortArea)).toHaveLength(4);
   });
 
+  it('geriatría: 24 camas, 4 individuales y una cohorte de 4', () => {
+    const sc = scenarios['geriatria-cdiff']!;
+    expect(parseMap(sc.map).beds).toHaveLength(24);
+    expect(sc.map.rooms.filter((r) => r.kind === 'single')).toHaveLength(4);
+    expect(createSim(sc, 1).state.beds.filter((b) => b.cohortArea)).toHaveLength(4);
+  });
+
+  it('el agua y jabón corta la vía de las esporas y solo la usan las estrategias donde hace falta', () => {
+    const sc = scenarios['geriatria-cdiff']!;
+    const log = (s: ReturnType<typeof playStrategy>) => s.state.actionLog.map((a) => a.action.type);
+    expect(log(playStrategy(sc, 2, 'expert', 20 * 24))).toContain('setSoapWater');
+    expect(log(playStrategy(scenarios['uci-kpc']!, 2, 'expert', 20 * 24))).not.toContain('setSoapWater');
+  });
+
+  it('el motor aplica la palanca de agua y jabón y la cobra', () => {
+    const sim = createSim(scenarios['geriatria-cdiff']!, 3);
+    sim.dispatch({ type: 'setSoapWater', enabled: true });
+    sim.step();
+    expect(sim.state.levers.soapWater).toBe(true);
+    expect(sim.state.meters.pciHours).toBe(34 - 1);
+  });
+
   it('medicina: misma semilla y mismas acciones dan la misma partida, y se puede rehacer', () => {
     const sc = scenarios['medicina-sarm']!;
     const a = playStrategy(sc, 5, 'reasonable', 30 * 24);

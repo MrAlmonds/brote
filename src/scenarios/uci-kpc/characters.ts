@@ -15,6 +15,8 @@ export type CharacterId = (typeof CHARACTER_IDS)[number];
 export const EVENT_SPEAKERS: Record<string, CharacterId> = {
   kpcTransfer: 'director',
   mrsaTransfer: 'supervisor',
+  cdiffTransfer: 'microbiologist',
+  abxPressure: 'director',
   externalAudit: 'director',
   prevalenceSurvey: 'microbiologist',
   fluWave: 'director',

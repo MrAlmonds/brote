@@ -110,6 +110,7 @@ const ITEM_IDS = [
   'pointPrevalence',
   'campaign',
   'audit',
+  'soapWater',
   'cohort',
   'admissions',
   'reinforcedCleaning',
@@ -134,7 +135,11 @@ function items(): Record<ItemId, { label: string; hint: string }> {
 }
 
 export function ActionsTab({ view: v }: { view: SimView }) {
-  const c = getSession().sim.scenario.economy.costs;
+  const scenario = getSession().sim.scenario;
+  const c = scenario.economy.costs;
+  const hand = scenario.pathogens[0]!.handHygieneEfficacy;
+  // El agua y jabón solo tiene sentido si la solución hidroalcohólica falla frente al microorganismo (esporas).
+  const sporeFormer = hand.soapAndWater - hand.alcoholRub > 0.2;
   const I = items();
   const L = v.levers;
   const lastCampaign = L.campaigns.at(-1);
@@ -205,6 +210,15 @@ export function ActionsTab({ view: v }: { view: SimView }) {
             action={(enabled) => ({ type: 'setAudit', enabled })}
           />
         </Row>
+        {sporeFormer && (
+          <Row {...I.soapWater} on={L.soapWater} cost={c.soapWaterPerWeek} unit="perWeek">
+            <Toggle
+              on={L.soapWater}
+              label={I.soapWater.label}
+              action={(enabled) => ({ type: 'setSoapWater', enabled })}
+            />
+          </Row>
+        )}
       </Section>
 
       <Section id="organisation">

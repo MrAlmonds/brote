@@ -20,6 +20,7 @@ import {
   checkTriggers,
   EXTRA_INDEX_BASE,
   expireDialogs,
+  broadAbxBoost,
   extraArrivalsThisHour,
   initDialogs,
   resolveDialogAction,
@@ -143,6 +144,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       campaigns: [],
       audit: { active: false, since: null, stopped: null },
       reinforcedCleaning: false,
+      soapWater: false,
       cohort: false,
       stewardship: { ...off },
       bundles: { cvc: { ...off }, urinary: { ...off }, mv: { ...off }, ssi: { ...off } },
@@ -298,7 +300,19 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
       return;
     }
     const bedId = free[bedRng.int(free.length)]!;
-    admitNew(createPatient(scenario, streams, { arrivalIndex, service: svc }, bedId, tick), tick, events);
+    admitNew(
+      createPatient(
+        scenario,
+        streams,
+        { arrivalIndex, service: svc },
+        bedId,
+        tick,
+        false,
+        broadAbxBoost(state, tick),
+      ),
+      tick,
+      events,
+    );
   }
 
   /** Traslados aceptados: entran colonizados (verdad) en cuanto hay cama. */

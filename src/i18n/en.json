@@ -20,6 +20,14 @@
       "pathogen": "MRSA",
       "briefing": "Welcome to the team. The medical ward has thirty beds, a lot of traffic and an MRSA nobody is looking for. I am asking you for three things, and please don’t blow my budget.",
       "site": "nasal"
+    },
+    "geriatria-cdiff": {
+      "title": "Geriatrics: Clostridioides difficile",
+      "body": "Twelve weeks in charge of infection prevention and control in a 24-bed geriatric unit. Here alcohol rub is not enough: spores persist in the environment and broad-spectrum antibiotics open the door.",
+      "unit": "geriatric unit",
+      "pathogen": "C. difficile",
+      "site": "rectal",
+      "briefing": "Welcome to the team. Geriatrics has twenty-four beds, a lot of antibiotics and diarrhoea nobody counts. I am asking you for three things, and please don’t blow my budget."
     }
   },
   "ui": {
@@ -182,6 +190,10 @@
         "audit": {
           "label": "Hand hygiene audit",
           "hint": "Direct observation with feedback. While it runs, you can see who skips hand hygiene."
+        },
+        "soapWater": {
+          "label": "Soap and water with contact precautions",
+          "hint": "Alcohol rub does not kill spores: in rooms under precautions, staff wash with soap and water."
         },
         "cohort": {
           "label": "Cohort in the open bay",
@@ -473,7 +485,8 @@
       "startInvestigation": "outbreak investigation",
       "communicate": "communication",
       "decolonize": "decolonisation",
-      "resolveEvent": "decision"
+      "resolveEvent": "decision",
+      "setSoapWater": "soap and water"
     },
     "levers": {
       "audit": "audit",
@@ -926,6 +939,26 @@
         "refuse": "Refuse the transfer"
       },
       "quote": "He comes from a nursing home with MRSA, but they say he is very calm. They said that about the last one too."
+    },
+    "cdiffTransfer": {
+      "title": "Transfer from a nursing home",
+      "body": "A nursing home asks to transfer an elderly patient with diarrhoea after a course of antibiotics. Arrival in 48 h.",
+      "options": {
+        "acceptPrecautions": "Accept with contact precautions and screening",
+        "acceptStandard": "Accept as a normal admission",
+        "refuse": "Refuse the transfer"
+      },
+      "quote": "They say it is just travel diarrhoea. He travelled from his room to ours."
+    },
+    "abxPressure": {
+      "title": "Pressure to use broad-spectrum antibiotics",
+      "body": "The emergency department wants to treat almost every admission empirically with broad-spectrum antibiotics for the next two weeks.",
+      "options": {
+        "accept": "Accept the emergency department’s protocol",
+        "negotiate": "Negotiate a tighter protocol",
+        "refuse": "Refuse and keep the criteria"
+      },
+      "quote": "Treating everyone with the strongest drug is faster. The consequences we will see later."
     }
   },
   "characters": {

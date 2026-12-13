@@ -69,6 +69,8 @@ function answerDialogs(v: SimView, pick: (id: EventId, options: string[]) => str
 const SENSIBLE: Partial<Record<EventId, string>> = {
   kpcTransfer: 'acceptPrecautions',
   mrsaTransfer: 'acceptPrecautions',
+  cdiffTransfer: 'acceptPrecautions',
+  abxPressure: 'negotiate',
   externalAudit: 'prepare',
   prevalenceSurvey: 'participate',
   fluWave: 'absorb',
@@ -82,6 +84,9 @@ const SENSIBLE: Partial<Record<EventId, string>> = {
 function targetedControl(v: SimView, mem: StrategyMemory, opts: { cohortAt?: number }): Action[] {
   const out: Action[] = [];
   const pos = knownPositives(v);
+  // Con esporas, la solución hidroalcohólica no basta: con casos conocidos, agua y jabón en las habitaciones con precauciones.
+  if ('soap' in mem.flags && pos.length > 0 && !v.levers.soapWater)
+    out.push({ type: 'setSoapWater', enabled: true });
   const freeSingles = v.beds.filter((b) => b.open && !b.patient && b.roomKind === 'single');
   for (const b of pos) {
     const p = b.patient;
@@ -163,6 +168,7 @@ const max: Strategy = {
         { type: 'setCohort', enabled: true },
         { type: 'setReinforcedCleaning', enabled: true },
         { type: 'setStewardship', enabled: true },
+        ...('soap' in mem.flags ? [{ type: 'setSoapWater', enabled: true } as const] : []),
         { type: 'startInvestigation' },
         ...(['cvc', 'urinary', 'mv', 'ssi'] as BundleId[]).map((bundle): Action => ({
           type: 'setBundle',
@@ -224,6 +230,7 @@ const blind: Strategy = {
         { type: 'setBundle', bundle: 'cvc', enabled: true },
         { type: 'setBundle', bundle: 'mv', enabled: true },
         { type: 'setStewardship', enabled: true },
+        ...('soap' in mem.flags ? [{ type: 'setSoapWater', enabled: true } as const] : []),
       );
     }
     if (every(mem, 'campaign', v.tick, day(28))) out.push({ type: 'hygieneCampaign' });
@@ -282,11 +289,15 @@ export const STRATEGY_BY_ID: Record<StrategyId, Strategy> = {
   expert,
 };
 
-export const newMemory = (scenario?: ScenarioDef): StrategyMemory => ({
+export function newMemory(scenario?: ScenarioDef): StrategyMemory {
+  const p = scenario?.pathogens[0];
+  const flags: Record<string, number> = {};
   // La descolonización solo entra en las estrategias si tiene una eficacia razonable en el escenario.
-  flags: scenario && (scenario.pathogens[0]?.decolonization.successProb ?? 0) >= 0.3 ? { decolonize: 0 } : {},
-  positiveRooms: {},
-});
+  if (p && p.decolonization.successProb >= 0.3) flags.decolonize = 0;
+  // El agua y jabón solo, si la solución hidroalcohólica falla frente al microorganismo (esporas).
+  if (p && p.handHygieneEfficacy.soapAndWater - p.handHygieneEfficacy.alcoholRub > 0.2) flags.soap = 0;
+  return { flags, positiveRooms: {} };
+}
 
 /** Juega una partida completa con una estrategia. */
 export function playStrategy(scenario: ScenarioDef, seed: number, id: StrategyId, untilTick = Infinity): Sim {

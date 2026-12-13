@@ -198,7 +198,7 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
                 active={p.precautions.isolation}
               />
             )}
-            {knownPositive && (
+            {knownPositive && scenario.pathogens[0]!.decolonization.successProb > 0 && (
               <Order
                 action={{ type: 'decolonize', patientId: p.id }}
                 icon="decolonize"

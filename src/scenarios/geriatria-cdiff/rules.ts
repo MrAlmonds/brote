@@ -1,0 +1,43 @@
+import type { EconomyDef, MetersDef, ObjectiveDef, ScenarioEventDef } from '../../engine/types';
+import { uciEconomy, uciInterventions, uciMeters, uciScoring } from '../uci-kpc/rules';
+
+// Economía, medidores y puntuación: los de la UCI con costes más bajos. Eventos y objetivos propios
+// (todo diseño de juego).
+
+export const geriatriaEconomy: EconomyDef = {
+  ...uciEconomy,
+  monthlyBudget: 24_000, // diseño de juego
+  weeklyPciHours: 34, // diseño de juego
+  costs: {
+    ...uciEconomy.costs,
+    contactPrecautionsPerPatientDay: { euros: 10, hours: 0 },
+    isolationPerPatientDay: { euros: 10, hours: 0 },
+    screeningSample: { euros: 15, hours: 0 },
+    cohortPerDay: { euros: 150, hours: 0 },
+    reinforcedCleaningPerDay: { euros: 110, hours: 0 },
+    terminalCleaning: { euros: 90, hours: 0.5 },
+    soapWaterPerWeek: { euros: 40, hours: 1 },
+  },
+};
+export const geriatriaInterventions = uciInterventions;
+export const geriatriaMeters: MetersDef = {
+  ...uciMeters,
+  trust: { ...uciMeters.trust, perThousandEuros: 0.3, blockedBedPerDay: 0.15 }, // diseño de juego
+};
+export const geriatriaScoring = { ...uciScoring, perLostBedDay: 1 };
+
+export const geriatriaEvents: readonly ScenarioEventDef[] = [
+  { id: 'cdiffTransfer', trigger: { kind: 'scripted', fromDay: 5, toDay: 12 } },
+  { id: 'externalAudit', trigger: { kind: 'scripted', fromDay: 40, toDay: 55 } },
+  { id: 'prevalenceSurvey', trigger: { kind: 'scripted', fromDay: 56, toDay: 63 } },
+  { id: 'abxPressure', trigger: { kind: 'random', fromDay: 12, toDay: 60, perDay: 0.04, maxTimes: 1 } },
+  { id: 'fluWave', trigger: { kind: 'random', fromDay: 15, toDay: 60, perDay: 0.03, maxTimes: 1 } },
+  { id: 'newResident', trigger: { kind: 'random', fromDay: 5, toDay: 70, perDay: 0.03, maxTimes: 1 } },
+  { id: 'journalist', trigger: { kind: 'conditional', fromDay: 7, toDay: 84, maxTimes: 2 } },
+];
+
+export const geriatriaObjectives: readonly ObjectiveDef[] = [
+  { id: 'controlTransmission', maxRatio: 0.5, minAbsolute: 3 },
+  { id: 'earlyDetection', withinDays: 7 },
+  { id: 'noClosure' },
+];

@@ -250,6 +250,7 @@ export interface EconomyDef {
     uvDisinfection: Cost;
     drainDisinfection: Cost;
     stewardshipPerWeek: Cost;
+    soapWaterPerWeek: Cost;
     bundlePerWeek: Cost;
     typingPerIsolate: Cost;
     investigation: Cost;
@@ -323,6 +324,8 @@ export interface MetersDef {
 export type EventId =
   | 'kpcTransfer'
   | 'mrsaTransfer'
+  | 'cdiffTransfer'
+  | 'abxPressure'
   | 'externalAudit'
   | 'fluWave'
   | 'rubStockout'
@@ -488,9 +491,9 @@ export interface Modifiers {
 
 /** Efecto temporal de un evento. */
 export interface TempEffect {
-  kind: 'hygiene' | 'roleHygiene' | 'stockout' | 'extraArrivals' | 'morale';
+  kind: 'hygiene' | 'roleHygiene' | 'stockout' | 'extraArrivals' | 'morale' | 'broadAbx';
   role?: ClinicalRole;
-  /** Suma (higiene, moral por día) o llegadas extra por día. */
+  /** Suma (higiene, moral por día, probabilidad de amplio espectro) o llegadas extra por día. */
   amount: number;
   untilTick: number;
   source: EventId;
@@ -512,6 +515,7 @@ export interface LeverState {
   campaigns: { tick: number; strength: number }[];
   audit: { active: boolean; since: number | null; stopped: number | null };
   reinforcedCleaning: boolean;
+  soapWater: boolean;
   cohort: boolean;
   stewardship: { active: boolean; since: number | null };
   bundles: Record<BundleId, { active: boolean; since: number | null }>;
@@ -722,6 +726,8 @@ export type Action =
   | { type: 'uvDisinfection'; roomId: RoomId }
   | { type: 'drainDisinfection'; roomId: RoomId }
   | { type: 'setStewardship'; enabled: boolean }
+  /** Agua y jabón (no solución hidroalcohólica) en las habitaciones con precauciones de contacto. */
+  | { type: 'setSoapWater'; enabled: boolean }
   | { type: 'setBundle'; bundle: BundleId; enabled: boolean }
   | { type: 'startInvestigation' }
   | { type: 'communicate'; to: 'management' | 'publicHealth' }

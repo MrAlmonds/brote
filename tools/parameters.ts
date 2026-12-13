@@ -17,6 +17,11 @@ const FILES = [
   ['src/scenarios/medicina-sarm/staffing.ts', 'Medicina–SARM: plantilla y conducta asistencial'],
   ['src/scenarios/medicina-sarm/surveillance.ts', 'Medicina–SARM: vigilancia y referencia'],
   ['src/scenarios/medicina-sarm/rules.ts', 'Medicina–SARM: economía, medidores y puntuación'],
+  ['src/scenarios/geriatria-cdiff/index.ts', 'Geriatría–C. difficile: escenario y pacientes'],
+  ['src/scenarios/geriatria-cdiff/pathogen-cdiff.ts', 'Geriatría–C. difficile: patógeno y laboratorio'],
+  ['src/scenarios/geriatria-cdiff/staffing.ts', 'Geriatría–C. difficile: plantilla y conducta asistencial'],
+  ['src/scenarios/geriatria-cdiff/surveillance.ts', 'Geriatría–C. difficile: vigilancia y referencia'],
+  ['src/scenarios/geriatria-cdiff/rules.ts', 'Geriatría–C. difficile: economía, medidores y puntuación'],
 ] as const;
 
 export interface ParamRow {

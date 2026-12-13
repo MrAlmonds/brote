@@ -38,8 +38,9 @@ const paid = Object.entries(EVENT_SPECS).flatMap(([id, spec]) =>
 );
 
 describe('opciones de los avisos', () => {
-  it('hay opciones con coste en los cinco avisos que lo anuncian', () => {
+  it('hay opciones con coste en los avisos que lo anuncian', () => {
     expect(paid.map((p) => `${p.id}.${p.option}`).sort()).toEqual([
+      'abxPressure.negotiate',
       'externalAudit.prepare',
       'newResident.training',
       'prevalenceSurvey.participate',

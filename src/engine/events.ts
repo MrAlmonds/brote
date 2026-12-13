@@ -53,7 +53,7 @@ function realAcquiredLastDays(state: SimState, d: number): number {
 }
 
 /** Eventos que traen a la unidad al paciente portador del escenario (uno por escenario). */
-export const TRANSFER_EVENTS: readonly EventId[] = ['kpcTransfer', 'mrsaTransfer'];
+export const TRANSFER_EVENTS: readonly EventId[] = ['kpcTransfer', 'mrsaTransfer', 'cdiffTransfer'];
 
 /** Traslado de un portador: llega a las 48 h; rechazarlo no borra la cepa de la comarca. */
 function transferSpec(id: EventId): EventSpec {
@@ -90,6 +90,25 @@ function transferSpec(id: EventId): EventSpec {
 export const EVENT_SPECS: Record<EventId, EventSpec> = {
   kpcTransfer: transferSpec('kpcTransfer'),
   mrsaTransfer: transferSpec('mrsaTransfer'),
+  cdiffTransfer: transferSpec('cdiffTransfer'),
+
+  // Presión para tratar con antibióticos de amplio espectro durante dos semanas (más C. difficile).
+  abxPressure: {
+    options: ['accept', 'negotiate', 'refuse'],
+    defaultOption: 'accept',
+    costs: { negotiate: { euros: 0, hours: 4 } },
+    resolve(ctx, option, dialog) {
+      const until = dialog.openedTick + days(14);
+      if (option === 'accept') {
+        addEffect(ctx, { kind: 'broadAbx', amount: 0.3, untilTick: until }, 'abxPressure');
+      } else if (option === 'negotiate') {
+        addEffect(ctx, { kind: 'broadAbx', amount: 0.1, untilTick: until }, 'abxPressure');
+        adjustMeter(ctx.state, 'trust', -2, 'abxPressure', ctx.tick, ctx.events);
+      } else {
+        adjustMeter(ctx.state, 'trust', -5, 'abxPressure', ctx.tick, ctx.events);
+      }
+    },
+  },
 
   // Auditoría externa de higiene de manos: el resultado depende del cumplimiento real del momento.
   externalAudit: {
@@ -343,6 +362,13 @@ export function leakProbability(state: SimState, scenario: ScenarioDef): number 
   const inf = last.cumInfections - (prev?.cumInfections ?? 0);
   const deaths = last.cumAttributableDeaths - (prev?.cumAttributableDeaths ?? 0);
   return Math.min(0.5, lk.perRecentInfection * inf + lk.perRecentDeath * deaths);
+}
+
+/** Aumento de la probabilidad de amplio espectro en los ingresos por efectos activos (presión antibiótica). */
+export function broadAbxBoost(state: SimState, tick: number): number {
+  return state.dialogs.effects
+    .filter((e) => e.kind === 'broadAbx' && e.untilTick > tick)
+    .reduce((s, e) => s + e.amount, 0);
 }
 
 /** Llegadas extra por efectos activos (gripe, posoperatorios), en su propio flujo. */

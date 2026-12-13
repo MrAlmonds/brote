@@ -20,6 +20,14 @@
       "pathogen": "SARM",
       "briefing": "Te doy la bienvenida al equipo. En medicina hay treinta camas, mucho trasiego y un SARM que nadie busca. Te pido tres cosas, y que no me dispares el presupuesto.",
       "site": "nasal"
+    },
+    "geriatria-cdiff": {
+      "title": "Geriatría: Clostridioides difficile",
+      "body": "Doce semanas al frente de la prevención y el control de infecciones de una unidad de geriatría de 24 camas. Aquí la solución hidroalcohólica no basta: las esporas persisten en el entorno y los antibióticos de amplio espectro abren la puerta.",
+      "unit": "unidad de geriatría",
+      "pathogen": "C. difficile",
+      "site": "rectal",
+      "briefing": "Te doy la bienvenida al equipo. En geriatría hay veinticuatro camas, mucho antibiótico y diarrea que nadie cuenta. Te pido tres cosas, y que no me dispares el presupuesto."
     }
   },
   "ui": {
@@ -182,6 +190,10 @@
         "audit": {
           "label": "Auditoría de higiene de manos",
           "hint": "Observación directa con retroalimentación. Mientras dure, verás quién se salta la higiene."
+        },
+        "soapWater": {
+          "label": "Agua y jabón con precauciones de contacto",
+          "hint": "La solución hidroalcohólica no elimina las esporas: en las habitaciones con precauciones, el personal se lava con agua y jabón."
         },
         "cohort": {
           "label": "Cohorte en la sala abierta",
@@ -473,7 +485,8 @@
       "startInvestigation": "investigación de brote",
       "communicate": "comunicación",
       "decolonize": "descolonización",
-      "resolveEvent": "decisión"
+      "resolveEvent": "decisión",
+      "setSoapWater": "agua y jabón"
     },
     "levers": {
       "audit": "auditoría",
@@ -926,6 +939,26 @@
         "refuse": "Rechazar el traslado"
       },
       "quote": "Viene de una residencia con SARM, pero dicen que es muy tranquilo. Eso dijeron también del anterior."
+    },
+    "cdiffTransfer": {
+      "title": "Traslado desde una residencia",
+      "body": "Una residencia pide trasladar a un anciano con diarrea tras un ciclo de antibióticos. Llegará en 48 h.",
+      "options": {
+        "acceptPrecautions": "Aceptar con precauciones de contacto y cribado",
+        "acceptStandard": "Aceptar como un ingreso normal",
+        "refuse": "Rechazar el traslado"
+      },
+      "quote": "Dicen que solo es una diarrea del viaje. Que viajó de su habitación a la nuestra."
+    },
+    "abxPressure": {
+      "title": "Presión para usar amplio espectro",
+      "body": "Urgencias quiere tratar de forma empírica con antibióticos de amplio espectro a casi todos los ingresos durante las próximas dos semanas.",
+      "options": {
+        "accept": "Aceptar la pauta de urgencias",
+        "negotiate": "Negociar una pauta más ajustada",
+        "refuse": "Rechazar y mantener los criterios"
+      },
+      "quote": "Tratar a todos con lo más potente es más rápido. Lo de las consecuencias, ya lo veremos."
     }
   },
   "characters": {
