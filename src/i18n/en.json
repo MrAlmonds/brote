@@ -520,7 +520,7 @@
       "menu": "Back to menu"
     },
     "menu": {
-      "subtitle": "A serious game about infection prevention and control",
+      "subtitle": "A game about infection prevention and control",
       "scenarioTitle": "ICU: carbapenemase-producing Enterobacterales",
       "scenarioBody": "Twelve weeks in charge of infection prevention and control in a 12-bed ICU. A transfer may bring in KPC. What you don't screen, you won't see.",
       "seed": "Seed (optional)",

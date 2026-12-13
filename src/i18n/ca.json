@@ -520,7 +520,7 @@
       "menu": "Tornar al menú"
     },
     "menu": {
-      "subtitle": "Un joc seriós de prevenció i control d'infeccions",
+      "subtitle": "Un joc de prevenció i control d'infeccions",
       "scenarioTitle": "UCI: enterobacteris productors de carbapenemases",
       "scenarioBody": "Dotze setmanes al capdavant de la prevenció i el control d'infeccions d'una UCI de 12 llits. Un trasllat pot portar una KPC. El que no cribris, no ho veuràs.",
       "seed": "Llavor (opcional)",

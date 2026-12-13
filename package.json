@@ -2,7 +2,7 @@
   "name": "brote",
   "private": true,
   "version": "0.0.0",
-  "description": "BROTE — juego serio de prevención y control de infecciones hospitalarias",
+  "description": "BROTE — juego de prevención y control de infecciones hospitalarias",
   "type": "module",
   "engines": {
     "node": ">=22.12"

@@ -1,6 +1,6 @@
 # BROTE — convenciones del proyecto
 
-Juego serio de prevención y control de infecciones (PCI) hospitalarias. La especificación completa está en `SPEC.md`; el plan de la Fase 1 se organiza en hitos H0–H11 (motor → tests → balance → vista → interfaz → contenido).
+Juego de prevención y control de infecciones (PCI) hospitalarias. La especificación completa está en `SPEC.md`; el plan de la Fase 1 se organiza en hitos H0–H11 (motor → tests → balance → vista → interfaz → contenido).
 
 ## Comandos
 

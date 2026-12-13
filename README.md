@@ -1,6 +1,6 @@
 # BROTE
 
-Juego serio de prevención y control de infecciones (PCI) hospitalarias. Doce semanas al frente de la
+Juego de prevención y control de infecciones (PCI) hospitalarias. Doce semanas al frente de la
 PCI de una UCI de 12 camas: un traslado puede traer una enterobacteria productora de carbapenemasa (KPC)
 y lo que no se cultiva o se criba no se ve. Al final, un informe compara la partida con la misma
 semilla sin intervención y con una estrategia experta.
