@@ -3,7 +3,7 @@ import { createSim, TICKS_PER_DAY, type BedView, type ObservableEvent } from '..
 import { uciKpc } from '../src/scenarios';
 import * as THREE from 'three';
 import { G, box, paint } from '../src/game/view3d/kit';
-import { Chibi } from '../src/game/view3d/characters';
+import { Chibi, HEAD_SCALE, PATIENT_HEAD_SCALE, STAFF_SCALE } from '../src/game/view3d/characters';
 import { buildStatic } from '../src/game/view3d/models';
 import { findPath, PathCache } from '../src/game/logic/pathfinding';
 import { buildLayout } from '../src/game/logic/layout';
@@ -34,25 +34,30 @@ describe('vista 3D: kit y modelos', () => {
     }
   });
 
-  it('los personajes son chibi: ~0,72 de alto y la cabeza mide más de la mitad', () => {
+  it('los personajes son chibi: ~0,8 de alto y el cráneo ronda el 48 % de la altura', () => {
     for (const role of ['nurse', 'aux', 'doctor', 'cleaner'] as const) {
       const c = new Chibi(role, 0);
       c.update('stand', 0, 0, 0, true);
       c.root.updateMatrixWorld(true);
       const bb = new THREE.Box3().setFromObject(c.root, true);
       const h = bb.max.y - bb.min.y;
-      expect(h).toBeGreaterThan(0.68);
-      expect(h).toBeLessThan(0.82);
-      // La cabeza (la caja más ancha) mide más de la mitad del alto total.
-      let head = 0;
-      c.root.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        const b = new THREE.Box3().setFromObject(m);
-        if (b.max.x - b.min.x > 0.44) head = Math.max(head, b.max.y - b.min.y);
-      });
-      expect(head / h).toBeGreaterThan(0.5);
+      expect(h).toBeGreaterThan(0.72);
+      expect(h).toBeLessThan(0.9);
     }
+    // Cráneo respecto al cuerpo sin pelo ni gorro (piernas 0,2 + torso 0,24 − 0,05 de hombros bajo la cabeza):
+    // entre el 45 % y el 50 %, y no el ~60 % de antes.
+    const skull = 0.42 * HEAD_SCALE;
+    expect(skull / (0.39 + skull)).toBeGreaterThan(0.45);
+    expect(skull / (0.39 + skull)).toBeLessThan(0.5);
+  });
+
+  it('el paciente tumbado y el personal comparten cabeza: el mismo tamaño aparente', () => {
+    const staffHead = HEAD_SCALE * STAFF_SCALE;
+    expect(PATIENT_HEAD_SCALE / staffHead).toBeGreaterThan(0.85);
+    expect(PATIENT_HEAD_SCALE / staffHead).toBeLessThan(1.05);
+    // Y la cabeza del personal ya no es el chibi extremo de antes (60 %).
+    expect(HEAD_SCALE).toBeLessThan(0.9);
+    expect(HEAD_SCALE).toBeGreaterThan(0.7);
   });
 
   it('el plano 3D cubre el mapa entero y nada queda fuera', () => {

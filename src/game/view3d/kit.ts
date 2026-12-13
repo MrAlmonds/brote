@@ -24,8 +24,16 @@ export const G = {
   skin: ['#f1be98', '#c8825a'],
   skinL: ['#fde3c6', '#f3c997'],
   skinD: ['#af6041', '#835442'],
+  skinM: ['#dca777', '#b27a50'],
+  skinDD: ['#8a5238', '#62392c'],
   brn: ['#ef966b', '#b16142'],
   choc: ['#8d5a48', '#5a3730'],
+  ginger: ['#e0814a', '#b4552f'],
+  silver: ['#d6d5e4', '#a3a2bb'],
+  grnD: ['#3aa882', '#177058'],
+  purD: ['#8a5cd0', '#4a2e9a'],
+  yelD: ['#e8b445', '#c98f2e'],
+  mask: ['#c9e8f4', '#93c5de'],
   ink: ['#474751', '#343438'],
   slate: ['#545767', '#3b3d49'],
   steel: ['#858aa0', '#626277'],
@@ -67,8 +75,11 @@ export function paint(geo: THREE.BufferGeometry, g: Grad | string): THREE.Buffer
 /** Caja con las aristas redondeadas (el bisel es la seña del estilo). */
 export function box(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
   const rr = Math.min(r, w / 2 - 0.002, h / 2 - 0.002, d / 2 - 0.002);
-  return rr > 0.004 ? new RoundedBoxGeometry(w, h, d, 2, rr) : new THREE.BoxGeometry(w, h, d);
+  // Un bisel menor de 1,4 cm no se ve desde la cámara: se ahorra el 95 % de los triángulos de la pieza.
+  return rr >= BEVEL_MIN ? new RoundedBoxGeometry(w, h, d, 2, rr) : new THREE.BoxGeometry(w, h, d);
 }
+
+const BEVEL_MIN = 0.014;
 
 /** Material común: mate puro. Lambert se ve igual que un PBR sin brillo y cuesta mucho menos en móviles. */
 export const MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -150,15 +161,35 @@ export function block(
   return part(parent, box(w, h, d, r), g, x, y, z, o);
 }
 
-/** Tubo suave por una lista de puntos (barandillas, goteros). */
+/** Cilindro (postes, bolsas, ruedas, botellas) con pocas caras, pintado con el degradado. */
+export function cyl(
+  parent: THREE.Object3D,
+  rTop: number,
+  rBottom: number,
+  h: number,
+  g: Grad | string,
+  x: number,
+  y: number,
+  z: number,
+  o: PartOpts & { sides?: number } = {},
+): THREE.Mesh {
+  return part(parent, new THREE.CylinderGeometry(rTop, rBottom, h, o.sides ?? 7), g, x, y, z, {
+    shadow: false,
+    ...o,
+  });
+}
+
+/** Tubo suave por una lista de puntos (barandillas, goteros, tubuladuras). */
 export function tube(
   parent: THREE.Object3D,
   pts: readonly [number, number, number][],
   radius: number,
   g: Grad | string,
+  o: { segments?: number; radial?: number } = {},
 ): THREE.Mesh {
   const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
-  return part(parent, new THREE.TubeGeometry(curve, Math.max(8, pts.length * 12), radius, 8), g, 0, 0, 0, {
+  const seg = o.segments ?? Math.max(8, pts.length * 6);
+  return part(parent, new THREE.TubeGeometry(curve, seg, radius, o.radial ?? 5), g, 0, 0, 0, {
     shadow: false,
   });
 }
@@ -176,9 +207,14 @@ export function disposeTree(root: THREE.Object3D): void {
 /**
  * Funde en dos mallas (con y sin sombra) todas las piezas de un grupo que usan el material común. El
  * mobiliario fijo son cientos de piezas: así se dibuja en un par de llamadas. Los subárboles de `keep`
- * (lo que se mueve o se oculta por separado) no se tocan.
+ * (lo que se mueve o se oculta por separado) no se tocan. Con `cast` definido todo va a una sola malla (con
+ * sombra o sin ella): ahorra una llamada de dibujo por pieza pequeña.
  */
-export function bake(root: THREE.Object3D, keep: ReadonlySet<THREE.Object3D> = new Set()): void {
+export function bake(
+  root: THREE.Object3D,
+  keep: ReadonlySet<THREE.Object3D> = new Set(),
+  cast?: boolean,
+): void {
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert();
   const geos: Record<'shadow' | 'flat', THREE.BufferGeometry[]> = { shadow: [], flat: [] };
@@ -190,7 +226,7 @@ export function bake(root: THREE.Object3D, keep: ReadonlySet<THREE.Object3D> = n
     if (!m.isMesh || m.material !== MAT) return;
     const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
-    geos[m.castShadow ? 'shadow' : 'flat'].push(g);
+    geos[(cast ?? m.castShadow) ? 'shadow' : 'flat'].push(g);
     done.push(m);
   };
   visit(root);
@@ -205,5 +241,35 @@ export function bake(root: THREE.Object3D, keep: ReadonlySet<THREE.Object3D> = n
     mesh.receiveShadow = true;
     root.add(mesh);
     for (const g of geos[kind]) g.dispose();
+  }
+}
+
+/**
+ * Funde en una sola malla por material las piezas que brillan (cristales, lámparas): cada una se
+ * dibujaba aparte. Los materiales se comparten, así que Lighting sigue gobernándolas.
+ */
+export function bakeGlow(root: THREE.Object3D): void {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert();
+  const by = new Map<THREE.Material, { geos: THREE.BufferGeometry[]; meshes: THREE.Mesh[] }>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || (m.material !== LAMP_MAT && m.material !== WINDOW_MAT)) return;
+    const entry = by.get(m.material) ?? { geos: [], meshes: [] };
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    entry.geos.push(g);
+    entry.meshes.push(m);
+    by.set(m.material, entry);
+  });
+  for (const [material, { geos, meshes }] of by) {
+    for (const m of meshes) {
+      m.geometry.dispose();
+      m.removeFromParent();
+    }
+    const mesh = new THREE.Mesh(mergeGeometries(geos, false), material);
+    mesh.receiveShadow = true;
+    root.add(mesh);
+    for (const g of geos) g.dispose();
   }
 }

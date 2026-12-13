@@ -7,7 +7,9 @@ import type { ParsedMap, TileKind } from '../../engine';
 import type { BedLayout, Layout } from '../logic/layout';
 import { STATUS_GLYPHS, type StatusKind } from '../logic/statusGlyphs';
 import type { WallSide } from '../logic/orbit';
-import { G, LAMP_MAT, MAT, WINDOW_MAT, bake, block, box, paint, tube, type Grad } from './kit';
+import { PATIENT_HEAD_SCALE, buildHead, type CharacterLook } from './characters';
+import { G, LAMP_MAT, MAT, WINDOW_MAT, bake, bakeGlow, block, box, paint, tube, type Grad } from './kit';
+import * as P from './props';
 
 export const WALL_H = 0.62;
 /** Muros exteriores: más altos, para que la planta se lea como un edificio y no como un tablero. */
@@ -28,7 +30,12 @@ export interface Wall {
   tall: number;
   /** Altura actual. */
   h: number;
+  /** Huella del tramo en el plano (para colgarle cosas en la cara). */
+  box: { x0: number; x1: number; z0: number; z1: number };
 }
+
+/** Mancha de desgaste del suelo: [x0, z0, x1, z1, opacidad]. */
+type WearPatch = readonly [number, number, number, number, number];
 
 export function setWallHeight(w: Wall, h: number): void {
   w.h = h;
@@ -98,7 +105,7 @@ export function buildStatic(map: ParsedMap, layout: Layout): Ward {
       const kind = at(x, y) === 'wall' ? 'none' : room ? (kindOf.get(room) ?? 'corridor') : 'corridor';
       const pair = FLOOR[kind] ?? FLOOR.corridor!;
       floor.push({
-        geo: paint(new THREE.BoxGeometry(1, 0.04, 1), pair[(x + y) % 2]!),
+        geo: paint(new THREE.BoxGeometry(0.985, 0.04, 0.985), pair[(x + y) % 2]!),
         x: x + 0.5,
         y: -0.02,
         z: y + 0.5,
@@ -112,6 +119,7 @@ export function buildStatic(map: ParsedMap, layout: Layout): Ward {
   const isWall = (x: number, y: number) => at(x, y) === 'wall';
   const covered = map.tiles.map((row) => row.map(() => false));
   const walls: Wall[] = [];
+  const decors = new Map<WallSide, THREE.Group>();
   const CAP: Grad = ['#e4e2f4', '#cfcce6'];
   const addWall = (side: WallSide, w: number, d: number, x: number, z: number): void => {
     const tall = side === 'along-x' || side === 'along-z' ? WALL_H : OUTER_H;
@@ -121,9 +129,60 @@ export function buildStatic(map: ParsedMap, layout: Layout): Ward {
     body.position.set(x, 0, z);
     body.castShadow = body.receiveShadow = true;
     const cap = block(g, w + 0.04, 0.05, d + 0.04, CAP, x, tall, z, 0.02);
-    const decor = new THREE.Group();
-    g.add(body, decor);
-    walls.push({ side, body, cap, decor, tall, h: tall });
+    // Todos los tramos del mismo tipo suben y bajan a la vez: comparten el grupo de lo que cuelga (menos mallas).
+    let decor = decors.get(side);
+    if (!decor) {
+      decor = new THREE.Group();
+      decors.set(side, decor);
+      g.add(decor);
+    }
+    g.add(body);
+    const wall: Wall = {
+      side,
+      body,
+      cap,
+      decor,
+      tall,
+      h: tall,
+      box: { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 },
+    };
+    walls.push(wall);
+    // Rodapié a ras de suelo (siempre visible) y, en los tabiques del pasillo, pasamanos y apliques de luz.
+    if (w >= d) block(g, w, 0.07, d + 0.04, G.lavD, x, 0.035, z, 0, { shadow: false });
+    else block(g, w + 0.04, 0.07, d, G.lavD, x, 0.035, z, 0, { shadow: false });
+    if (side !== 's') corridorTrim(wall, w >= d, x, z, w, d);
+  };
+  const kindAt = (x: number, y: number): string | undefined => {
+    const room = layout.roomAt[y]?.[x];
+    return room ? kindOf.get(room) : undefined;
+  };
+  const corridorTrim = (wall: Wall, alongX: boolean, x: number, z: number, w: number, d: number): void => {
+    const len = (alongX ? w : d) - 0.5;
+    if (len < 0.8) return;
+    const faces: readonly (readonly [number, number])[] = alongX
+      ? [
+          [0, -1],
+          [0, 1],
+        ]
+      : [
+          [-1, 0],
+          [1, 0],
+        ];
+    for (const [nx, nz] of faces) {
+      const tx = Math.floor(x + nx * (WALL_T / 2 + 0.3));
+      const tz = Math.floor(z + nz * (WALL_T / 2 + 0.3));
+      if (kindAt(tx, tz) !== 'corridor') continue;
+      const rail = P.handrail(len);
+      rail.position.set(x + nx * (WALL_T / 2), 0.3, z + nz * (WALL_T / 2));
+      rail.rotation.y = Math.atan2(nx, nz);
+      wall.decor.add(rail);
+      if (len > 2.4) {
+        const lamp = P.lightBar(Math.min(0.7, len * 0.2));
+        lamp.position.set(x + nx * (WALL_T / 2), 0.54, z + nz * (WALL_T / 2));
+        lamp.rotation.y = Math.atan2(nx, nz);
+        wall.decor.add(lamp);
+      }
+    }
   };
   for (let y = 0; y < H; y++) {
     let x = 0;
@@ -174,7 +233,7 @@ export function buildStatic(map: ParsedMap, layout: Layout): Ward {
       const cx = x + 0.5;
       const cz = y + 0.5;
       if (k === 'door') door(g, map, x, y);
-      else if (k === 'sink') sink(g, cx, cz, wallSide(isWall, x, y));
+      else if (k === 'sink') sink(g, walls, cx, cz, wallSide(isWall, x, y));
       else if (k === 'rub') dispenser(g, cx, cz);
       else if (k === 'storage') shelf(g, cx, cz, x);
       else if (k === 'entrance') lift(g, map, x, y);
@@ -186,11 +245,15 @@ export function buildStatic(map: ParsedMap, layout: Layout): Ward {
     }
   for (const r of nurseRuns) nurseDesk(g, r.x0, r.x1, r.y);
   dress(g, map, layout);
+  signs(walls, map);
   dressWalls(walls, map, layout);
-  g.add(contactShadows(walls));
+  g.add(contactShadows(walls, floorWear(map)));
   const keep = new Set<THREE.Object3D>(walls.flatMap((w) => [w.body, w.cap, w.decor]));
   bake(g, keep);
-  for (const w of walls) bake(w.decor);
+  for (const d of decors.values()) {
+    bake(d);
+    bakeGlow(d);
+  }
   return { group: g, walls };
 }
 
@@ -219,8 +282,8 @@ function dressWalls(walls: Wall[], map: ParsedMap, layout: Layout): void {
   }
 }
 
-/** Sombra suave al pie de los muros: da peso a las esquinas sin coste por fotograma. */
-function contactShadows(walls: readonly Wall[]): THREE.Mesh {
+/** Sombra suave al pie de los muros (y desgaste del suelo): da peso a las esquinas sin coste por fotograma. */
+function contactShadows(walls: readonly Wall[], wear: readonly WearPatch[]): THREE.Mesh {
   const pos: number[] = [];
   const col: number[] = [];
   const strip = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number): void => {
@@ -246,6 +309,20 @@ function contactShadows(walls: readonly Wall[]): THREE.Mesh {
       if (w.side !== 'e') strip(x1, z0, x1, z1, R, 0);
     }
   }
+  for (const [x0, z0, x1, z1, alpha] of wear) {
+    const quad = [
+      [x0, z0],
+      [x1, z0],
+      [x1, z1],
+      [x0, z0],
+      [x1, z1],
+      [x0, z1],
+    ] as const;
+    for (const [x, z] of quad) {
+      pos.push(x, 0.003, z);
+      col.push(0.2, 0.17, 0.3, alpha);
+    }
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
@@ -269,13 +346,14 @@ function dress(g: THREE.Group, map: ParsedMap, layout: Layout): void {
     const room = map.rooms.find((r) => r.id === b.roomId)!;
     if (room.kind !== 'single') {
       // Biombo entre las camas de la sala abierta.
-      curtain(g, b.x + 3.5, b.headDown ? b.y + 0.35 : b.y + 0.2, b.headDown ? G.grn : G.sky);
+      if (b.x + 3.5 < room.rect.x + room.rect.w - 0.5)
+        curtain(g, b.x + 3.5, b.headDown ? b.y + 0.35 : b.y + 0.2, b.headDown ? G.grn : G.sky);
       continue;
     }
     chair(g, room.rect.x + 2.55, room.rect.y + 2.5, G.blu, -Math.PI / 2);
     plant(g, room.rect.x + 0.35, room.rect.y + 2.6, b.x % 3);
   }
-  const bay = map.rooms.find((r) => r.kind === 'bay');
+  const bay = map.rooms.find((r) => r.kind === 'bay' && r.rect.w >= 12);
   if (bay) {
     const { x, y, w, h } = bay.rect;
     const end = x + w;
@@ -285,8 +363,14 @@ function dress(g: THREE.Group, map: ParsedMap, layout: Layout): void {
     dripStand(g, end - 2.9, y + h - 0.4);
     dripStand(g, end - 3.4, y + h - 0.35);
     plant(g, end - 0.35, y + 0.15, 1);
+    const crash = P.crashCart();
+    crash.position.set(end - 4.6, 0, y + h - 0.42);
+    g.add(crash);
+    const bin = P.wasteBin();
+    bin.position.set(end - 2.1, 0, y + h - 0.35);
+    g.add(bin);
   }
-  const corridor = map.rooms.find((r) => r.kind === 'corridor');
+  const corridor = map.rooms.find((r) => r.kind === 'corridor' && r.rect.w >= 28);
   if (corridor) {
     const { x, y, w, h } = corridor.rect;
     const end = x + w;
@@ -303,11 +387,24 @@ function dress(g: THREE.Group, map: ParsedMap, layout: Layout): void {
     plant(g, x + 24.6, y - 0.08, 2);
     cooler(g, x + 27.5, y - 0.05);
     stretcher(g, x + 24.5, y + h + 0.06);
+    const clean = P.linenCart(false);
+    clean.position.set(x + 12.4, 0, y + h + 0.25);
+    clean.rotation.y = Math.PI / 2;
+    g.add(clean);
+    const dirty = P.linenCart(true);
+    dirty.position.set(x + 13.25, 0, y + h + 0.3);
+    dirty.rotation.y = Math.PI / 2 + 0.15;
+    g.add(dirty);
   }
-  const store = map.rooms.find((r) => r.kind === 'support');
+  const store = map.rooms.find((r) => r.kind === 'support' && r.rect.w >= 12);
   if (store) {
     const { x, y, h, w } = store.rect;
     const bottom = y + h;
+    for (const px of [4.5, 5.5]) {
+      const p = P.pallet();
+      p.position.set(x + px, 0, y + 0.18);
+      g.add(p);
+    }
     boxes(g, x + 4.4, y + 0.1);
     boxes(g, x + 5.6, y + 0.05);
     for (let i = 0; i < 3; i++) cylinder(g, x + 7.3 + i * 0.32, y - 0.02, i === 1 ? G.grn : G.sky);
@@ -315,9 +412,108 @@ function dress(g: THREE.Group, map: ParsedMap, layout: Layout): void {
     trolley(g, x + 0.5, bottom - 0.35, G.sky);
     boxes(g, x + 1.8, bottom - 0.2);
     desk(g, x + w - 3.4, bottom - 0.25);
-    chair(g, x + w - 3.4, bottom - 0.95, G.ora, 0);
+    const seat = P.officeChair(G.ora);
+    seat.position.set(x + w - 3.4, 0, bottom - 0.85);
+    seat.rotation.y = Math.PI;
+    g.add(seat);
     plant(g, x + w - 0.3, bottom - 0.2, 2);
+    const bin = P.wasteBin(G.steel);
+    bin.position.set(x + 9.2, 0, bottom - 0.3);
+    g.add(bin);
   }
+}
+
+/**
+ * Cuelga un grupo de la cara de un tabique (en la `decor` del tramo, para que se esconda con él). El grupo
+ * mira hacia (nx, nz) con su +z. Devuelve null si en ese punto no hay tabique.
+ */
+function mountOn(walls: readonly Wall[], x: number, z: number, nx: number, nz: number): THREE.Group | null {
+  const px = x - nx * 0.12;
+  const pz = z - nz * 0.12;
+  const w = walls.find(
+    (t) => t.side !== 's' && px >= t.box.x0 && px <= t.box.x1 && pz >= t.box.z0 && pz <= t.box.z1,
+  );
+  if (!w) return null;
+  const grp = new THREE.Group();
+  grp.position.set(x, 0, z);
+  grp.rotation.y = Math.atan2(nx, nz);
+  w.decor.add(grp);
+  return grp;
+}
+
+/** Señalética sin texto junto a las puertas y en el pasillo: pictogramas, no palabras. */
+function signs(walls: readonly Wall[], map: ParsedMap): void {
+  const put = (kind: P.PictoKind, x: number, z: number, nz: number, y = 0.4, size = 0.2): void => {
+    const m = mountOn(walls, x, z, 0, nz);
+    if (!m) return;
+    const p = P.pictogram(kind, size);
+    p.position.y = y;
+    m.add(p);
+  };
+  const roomAt = (x: number, y: number) =>
+    map.rooms.find(
+      (r) => x >= r.rect.x && x < r.rect.x + r.rect.w && y >= r.rect.y && y < r.rect.y + r.rect.h,
+    );
+  map.tiles.forEach((row, y) =>
+    row.forEach((k, x) => {
+      if (k !== 'door') return;
+      // El pictograma va en la cara del pasillo; el tipo lo da la sala que hay al otro lado.
+      const a = roomAt(x, y - 1);
+      const b = roomAt(x, y + 1);
+      const nz = a?.kind === 'corridor' ? -1 : b?.kind === 'corridor' ? 1 : 0;
+      if (nz === 0) return;
+      const inside = nz < 0 ? b : a;
+      const pk: P.PictoKind = inside?.kind === 'support' ? 'box' : inside?.kind === 'bay' ? 'plus' : 'person';
+      // nz < 0: el pasillo queda arriba (cara norte → mira a -z).
+      put(pk, x + 1.45, y + 0.5 + (nz < 0 ? -1 : 1) * (WALL_T / 2), nz < 0 ? -1 : 1);
+    }),
+  );
+  const corridor = map.rooms.find((r) => r.kind === 'corridor');
+  if (!corridor) return;
+  const { x, y, w, h } = corridor.rect;
+  const north = y - 0.5 + WALL_T / 2 + 0.0;
+  const south = y + h + 0.5 - WALL_T / 2;
+  const nurse = map.tiles.flatMap((row, ty) => row.flatMap((k, tx) => (k === 'nurse' ? [{ tx, ty }] : [])));
+  const first = nurse[0];
+  if (first)
+    put(
+      'plus',
+      first.tx + nurse.length / 2 + 0.7,
+      first.ty < y + h / 2 ? north : south,
+      first.ty < y + h / 2 ? 1 : -1,
+      0.42,
+      0.24,
+    );
+  put('arrow', x + w - 2.5, south, -1, 0.42, 0.24);
+  put('hazard', x + w * 0.5, south, -1);
+  put('hands', x + w * 0.37, north, 1);
+}
+
+/** Manchas de desgaste del suelo: frente a las puertas y en el carril del pasillo (se funden con la sombra de contacto). */
+function floorWear(map: ParsedMap): WearPatch[] {
+  const out: WearPatch[] = [];
+  map.tiles.forEach((row, y) =>
+    row.forEach((k, x) => {
+      if (k !== 'door') return;
+      out.push([x + 0.1, y - 0.6, x + 0.9, y + 0.1, 0.1]);
+      out.push([x + 0.1, y + 0.9, x + 0.9, y + 1.6, 0.1]);
+    }),
+  );
+  // Carril del pasillo y roces repartidos de forma determinista.
+  for (const r of map.rooms) {
+    if (r.kind !== 'corridor') continue;
+    const { x, y, w, h } = r.rect;
+    out.push([x + 1, y + h / 2 - 0.25, x + w - 1, y + h / 2 + 0.25, 0.05]);
+    const n = Math.round(w * 1.5);
+    for (let i = 1; i <= n; i++) {
+      const hash = (i * 2654435761) >>> 0;
+      const sx = x + 0.5 + ((hash % 1000) / 1000) * (w - 2);
+      const sz = y + 0.2 + (((hash >>> 12) % 100) / 100) * (h - 0.6);
+      const len = 0.35 + ((hash >>> 20) % 80) / 100;
+      out.push([sx, sz, sx + len, sz + 0.18 + ((hash >>> 8) % 20) / 100, 0.045 + ((hash >>> 4) % 5) / 100]);
+    }
+  }
+  return out;
 }
 
 /** Panel técnico sobre el cabecero (tomas y luz), en el muro del fondo. */
@@ -325,12 +521,8 @@ export function headwall(g: THREE.Group, cx: number): void {
   const z = 0.5 + WALL_T / 2 + 0.02;
   block(g, 0.82, 0.2, 0.05, G.wh, cx, 0.62, z, 0.02);
   block(g, 0.56, 0.045, 0.08, G.yel, cx, 0.77, z + 0.01, 0.012, { material: LAMP_MAT, shadow: false });
-  for (const [dx, c] of [
-    [-0.28, G.grn],
-    [-0.17, G.blu],
-    [0.28, G.ora],
-  ] as const)
-    block(g, 0.06, 0.06, 0.03, c, cx + dx, 0.61, z + 0.03, 0.012, { shadow: false });
+  // Carril de cabecero con tomas de gases, enchufe y pulsador de llamada.
+  P.headRail(cx, z + 0.03, g);
 }
 
 export function windowPane(g: THREE.Group, cx: number): void {
@@ -342,6 +534,8 @@ export function windowPane(g: THREE.Group, cx: number): void {
       material: WINDOW_MAT,
     });
   block(g, 0.98, 0.04, 0.12, G.lav, cx, 0.33, z + 0.03, 0.015);
+  // Persiana a medio bajar; la altura cambia de una ventana a otra.
+  P.blinds(g, cx, 0.6, z + 0.045, 0.84, 0.08 + (Math.round(cx * 7) % 4) * 0.06);
 }
 
 export function plant(g: THREE.Group, cx: number, cz: number, variant: number): void {
@@ -394,10 +588,16 @@ export function dripStand(g: THREE.Group, cx: number, cz: number): void {
 }
 
 function curtain(g: THREE.Group, cx: number, cz: number, c: Grad): void {
-  block(g, 0.04, 0.03, 0.9, G.steel, cx, 0.6, cz + 0.1, 0.01);
-  for (const z of [-0.33, 0.53]) block(g, 0.035, 0.6, 0.035, G.steel, cx, 0.3, cz + z, 0.01);
+  // Riel de techo con ganchos, malla superior y paños plisados.
+  block(g, 0.04, 0.03, 0.9, G.steel, cx, 0.62, cz + 0.1, 0.01);
+  for (const z of [-0.33, 0.53]) block(g, 0.035, 0.62, 0.035, G.steel, cx, 0.31, cz + z, 0.01);
+  for (let i = 0; i < 8; i++)
+    block(g, 0.016, 0.02, 0.016, G.steel, cx, 0.6, cz - 0.3 + i * 0.12, 0.004, { shadow: false });
+  for (let i = 0; i < 12; i++)
+    block(g, 0.024, 0.12, 0.05, G.peri, cx, 0.53, cz - 0.3 + i * 0.075, 0.008, { shadow: false });
   for (let i = 0; i < 6; i++)
-    block(g, i % 2 ? 0.05 : 0.075, 0.47, 0.14, c, cx, 0.35, cz - 0.24 + i * 0.137, 0.03);
+    block(g, i % 2 ? 0.05 : 0.075, 0.36, 0.14, c, cx, 0.29, cz - 0.24 + i * 0.137, 0.03);
+  block(g, 0.08, 0.02, 0.88, c, cx, 0.1, cz + 0.1, 0.008, { shadow: false });
 }
 
 function cooler(g: THREE.Group, cx: number, cz: number): void {
@@ -447,53 +647,69 @@ function door(g: THREE.Group, map: ParsedMap, x: number, y: number): void {
   const alongX = map.tiles[y]?.[x - 1] === 'wall' || map.tiles[y]?.[x + 1] === 'wall';
   const cx = x + 0.5;
   const cz = y + 0.5;
-  // Umbral de la puerta (corredera abierta): una franja en el suelo y dos jambas bajas.
+  const jh = LOW_H + 0.08;
+  // Umbral de la puerta corredera: franja de suelo con dos carriles de acero, dos jambas con marco claro
+  // y un sensor en el dintel bajo.
   if (alongX) {
     block(g, 0.96, 0.02, WALL_T + 0.1, G.sky, cx, 0.01, cz, 0.01, { shadow: false });
-    for (const s of [-1, 1])
-      block(g, 0.06, LOW_H + 0.08, WALL_T + 0.04, G.blu, cx + s * 0.47, (LOW_H + 0.08) / 2, cz, 0.02);
+    for (const dz of [-0.07, 0.07])
+      block(g, 0.9, 0.012, 0.014, G.steel, cx, 0.022, cz + dz, 0.003, { shadow: false });
+    for (const s of [-1, 1]) {
+      block(g, 0.06, jh, WALL_T + 0.04, G.blu, cx + s * 0.47, jh / 2, cz, 0.02);
+      block(g, 0.02, jh - 0.04, WALL_T + 0.06, G.wh, cx + s * 0.435, jh / 2, cz, 0.006, { shadow: false });
+      block(g, 0.07, 0.05, WALL_T + 0.06, G.steel, cx + s * 0.47, 0.025, cz, 0.008, { shadow: false });
+    }
+    block(g, 0.05, 0.03, 0.03, G.ink, cx + 0.47, jh + 0.012, cz + WALL_T / 2, 0.006, { shadow: false });
   } else {
     block(g, WALL_T + 0.1, 0.02, 0.96, G.sky, cx, 0.01, cz, 0.01, { shadow: false });
-    for (const s of [-1, 1])
-      block(g, WALL_T + 0.04, LOW_H + 0.08, 0.06, G.blu, cx, (LOW_H + 0.08) / 2, cz + s * 0.47, 0.02);
+    for (const dx of [-0.07, 0.07])
+      block(g, 0.014, 0.012, 0.9, G.steel, cx + dx, 0.022, cz, 0.003, { shadow: false });
+    for (const s of [-1, 1]) {
+      block(g, WALL_T + 0.04, jh, 0.06, G.blu, cx, jh / 2, cz + s * 0.47, 0.02);
+      block(g, WALL_T + 0.06, jh - 0.04, 0.02, G.wh, cx, jh / 2, cz + s * 0.435, 0.006, { shadow: false });
+      block(g, WALL_T + 0.06, 0.05, 0.07, G.steel, cx, 0.025, cz + s * 0.47, 0.008, { shadow: false });
+    }
   }
 }
 
-function sink(g: THREE.Group, cx: number, cz: number, wall: { dx: number; dz: number } | null): void {
+function sink(
+  g: THREE.Group,
+  walls: readonly Wall[],
+  cx: number,
+  cz: number,
+  wall: { dx: number; dz: number } | null,
+): void {
   const w = wall ?? { dx: 0, dz: -1 };
-  const px = cx + w.dx * 0.3;
-  const pz = cz + w.dz * 0.3;
-  const ry = Math.atan2(-w.dx, -w.dz);
-  const s = new THREE.Group();
-  s.position.set(px, 0, pz);
-  s.rotation.y = ry;
+  // La cara del tabique queda a 0,85 del centro de la baldosa: el lavabo se apoya en ella.
+  const s = P.sink();
+  s.position.set(cx + w.dx * 0.69, 0, cz + w.dz * 0.69);
+  s.rotation.y = Math.atan2(-w.dx, -w.dz);
   g.add(s);
-  block(s, 0.08, 0.36, 0.08, G.lavD, 0, 0.18, -0.06, 0.02);
-  block(s, 0.46, 0.13, 0.3, G.wh, 0, 0.42, 0, 0.05);
-  block(s, 0.34, 0.03, 0.2, G.peri, 0, 0.48, 0.01, 0.01, { shadow: false });
-  block(s, 0.04, 0.14, 0.04, G.steel, 0, 0.54, -0.11, 0.015);
-  block(s, 0.04, 0.04, 0.1, G.steel, 0, 0.6, -0.07, 0.015);
+  // A un lado, cubo de residuos y, en la pared, contenedor de cortopunzantes.
+  const lx = Math.abs(w.dz);
+  const lz = Math.abs(w.dx);
+  const bin = P.wasteBin(Math.abs(cx + cz) % 2 < 1 ? G.slate : G.steel);
+  bin.position.set(cx + w.dx * 0.6 - lx * 0.7, 0, cz + w.dz * 0.6 - lz * 0.7);
+  g.add(bin);
+  const m = mountOn(walls, cx + w.dx * 0.85 + lx * 0.7, cz + w.dz * 0.85 + lz * 0.7, -w.dx, -w.dz);
+  if (m) {
+    const sb = P.sharpsBin();
+    sb.position.y = 0.34;
+    m.add(sb);
+  }
 }
 
 /** Pie con dispensador de solución hidroalcohólica. */
 function dispenser(g: THREE.Group, cx: number, cz: number): void {
-  const s = new THREE.Group();
-  g.add(s);
+  const s = P.gelDispenser();
   s.position.set(cx, 0, cz);
-  block(s, 0.24, 0.04, 0.24, G.steel, 0, 0.02, 0, 0.015);
-  block(s, 0.04, 0.42, 0.04, G.steel, 0, 0.23, 0, 0.012);
-  block(s, 0.14, 0.22, 0.1, G.grn, 0, 0.52, 0, 0.035);
-  block(s, 0.08, 0.09, 0.02, G.wh, 0, 0.54, 0.055, 0.008, { shadow: false });
+  g.add(s);
 }
 
 function shelf(g: THREE.Group, cx: number, cz: number, x: number): void {
-  block(g, 0.86, 0.6, 0.42, G.lavD, cx, 0.3, cz - 0.22, 0.03);
-  const colors: readonly Grad[] = [G.ora, G.blu, G.grn, G.wh, G.yel];
-  for (let row = 0; row < 2; row++)
-    for (let i = 0; i < 3; i++) {
-      const c = colors[(x * 3 + row * 2 + i) % colors.length]!;
-      block(g, 0.22, 0.16, 0.3, c, cx - 0.27 + i * 0.27, 0.16 + row * 0.27, cz - 0.08, 0.03);
-    }
+  const s = P.shelfUnit(x);
+  s.position.set(cx, 0, cz - 0.3);
+  g.add(s);
 }
 
 function lift(g: THREE.Group, map: ParsedMap, x: number, y: number): void {
@@ -512,11 +728,20 @@ function nurseDesk(g: THREE.Group, x0: number, x1: number, y: number): void {
   const cz = y + 0.5;
   block(g, len, 0.36, 0.56, G.ora, cx, 0.18, cz, 0.05);
   block(g, len + 0.06, 0.05, 0.62, G.wh, cx, 0.385, cz, 0.025);
+  // Frente del mostrador: paneles hundidos y zócalo oscuro.
+  for (let i = 0; i < len / 0.5; i++)
+    block(g, 0.4, 0.2, 0.012, G.lavD, x0 + 0.3 + i * 0.5, 0.2, cz + 0.285, 0.006, { shadow: false });
+  block(g, len, 0.04, 0.58, G.slate, cx, 0.02, cz, 0.01, { shadow: false });
   for (let i = 0; i <= x1 - x0; i += 2) {
     const mx = x0 + i + 0.5;
     block(g, 0.08, 0.12, 0.08, G.ink, mx, 0.47, cz - 0.1, 0.02);
     block(g, 0.36, 0.24, 0.05, G.slate, mx, 0.62, cz - 0.1, 0.03);
     block(g, 0.3, 0.18, 0.01, G.sky, mx, 0.62, cz - 0.07, 0.005, { shadow: false });
+    P.deskClutter(g, mx, 0.41, cz, i);
+    const chair = P.officeChair(i % 4 === 0 ? G.slate : G.blu);
+    chair.position.set(mx, 0, cz + 0.52);
+    chair.rotation.y = Math.PI + (i % 4 === 0 ? 0.15 : -0.2);
+    g.add(chair);
   }
   for (let i = 1; i <= x1 - x0; i += 2) {
     const mx = x0 + i + 0.5;
@@ -595,8 +820,13 @@ export class MonitorScreen {
 
 // ── Cama ────────────────────────────────────────────────────────────────────
 
-const PATIENT_SKIN: readonly Grad[] = [G.skin, G.skinL, G.skinD, G.skin];
-const PATIENT_HAIR: readonly Grad[] = [G.brn, G.ink, G.wh, G.yel];
+/** Aspectos de los pacientes: la misma cabeza que el personal, con los ojos cerrados y bata de hospital. */
+const PATIENT_FACES: readonly CharacterLook[] = [
+  { skin: G.skin, hair: G.brn, style: 'short', top: G.sky, closedEyes: true },
+  { skin: G.skinL, hair: G.ink, style: 'bob', top: G.sky, closedEyes: true },
+  { skin: G.skinD, hair: G.silver, style: 'buzz', top: G.sky, closedEyes: true },
+  { skin: G.skinM, hair: G.choc, style: 'curly', top: G.sky, closedEyes: true },
+];
 
 export interface BedModel {
   layout: BedLayout;
@@ -607,6 +837,8 @@ export interface BedModel {
   looks: THREE.Group[];
   monitor: THREE.Group;
   vent: THREE.Group;
+  /** Soporte de suero con bombas: se ve mientras hay paciente. */
+  iv: THREE.Group;
   cart: THREE.Group;
   sign: THREE.Group | null;
   /** Sábana lisa que cubre la cama unos segundos tras un fallecimiento. */
@@ -615,27 +847,18 @@ export interface BedModel {
 
 /** Paciente tumbado, en todos sus aspectos (solo el primero visible), sobre una cama o camilla. */
 function buildPatient(parent: THREE.Group): THREE.Group[] {
-  const looks = PATIENT_SKIN.map((skin, v) => {
+  const looks = PATIENT_FACES.map((look, v) => {
     const g = new THREE.Group();
-    const hair = PATIENT_HAIR[v]!;
-    const head = new THREE.Group();
-    head.position.set(0, 0.5, -0.29);
+    const head = buildHead(look, PATIENT_HEAD_SCALE).group;
+    head.position.set(0, 0.575, -0.215);
     head.rotation.x = -1.3;
     g.add(head);
-    block(head, 0.2, 0.18, 0.18, skin, 0, 0, 0, 0.045);
-    block(head, 0.21, 0.05, 0.19, hair, 0, 0.08, -0.005, 0.022);
-    block(head, 0.21, 0.17, 0.05, hair, 0, 0.005, -0.08, 0.02);
-    if (v % 2) for (const s of [-1, 1]) block(head, 0.04, 0.2, 0.12, hair, s * 0.1, -0.02, -0.03, 0.018);
-    for (const x of [-0.045, 0.045]) {
-      block(head, 0.03, 0.01, 0.006, G.ink, x, -0.005, 0.091, 0.002, { shadow: false });
-      block(head, 0.034, 0.018, 0.005, '#f08f7c', x * 1.4, -0.045, 0.09, 0.002, { shadow: false });
-    }
-    block(head, 0.04, 0.01, 0.006, '#a5483f', 0, -0.055, 0.091, 0.002, { shadow: false });
     for (const x of [-0.18, 0.18]) {
-      block(g, 0.07, 0.06, 0.2, G.sky, x, 0.465, -0.06, 0.025);
-      block(g, 0.065, 0.05, 0.06, skin, x, 0.465, 0.07, 0.02);
+      block(g, 0.07, 0.06, 0.2, G.sky, x, 0.465, -0.04, 0.025);
+      block(g, 0.073, 0.02, 0.07, G.wh, x, 0.465, 0.05, 0.008, { shadow: false });
+      block(g, 0.065, 0.05, 0.06, look.skin, x, 0.465, 0.1, 0.02);
     }
-    bake(g);
+    bake(g, new Set(), true);
     g.visible = v === 0;
     parent.add(g);
     return g;
@@ -662,7 +885,7 @@ export function buildGurney(look: number): THREE.Group {
     }
   block(g, 0.56, 0.07, 0.94, G.lavD, 0, 0.27, 0, 0.03);
   block(g, 0.52, 0.07, 0.9, G.wh, 0, 0.34, 0, 0.03);
-  block(g, 0.36, 0.07, 0.2, G.wh, 0, 0.41, -0.32, 0.035);
+  block(g, 0.46, 0.08, 0.26, G.wh, 0, 0.41, -0.3, 0.035);
   for (const x of [-0.28, 0.28]) block(g, 0.03, 0.03, 0.5, G.steel, x, 0.45, 0, 0.01);
   bake(g);
   const patient = new THREE.Group();
@@ -672,7 +895,7 @@ export function buildGurney(look: number): THREE.Group {
   return g;
 }
 
-export const PATIENT_LOOKS = 4;
+export const PATIENT_LOOKS = PATIENT_FACES.length;
 
 let blobMat: THREE.MeshBasicMaterial | null = null;
 
@@ -718,17 +941,40 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   ] as const) {
     block(frame, 0.05, 0.18, 0.05, G.steel, x, 0.12, z, 0.015);
     block(frame, 0.07, 0.05, 0.07, G.ink, x, 0.025, z, 0.02);
+    // Pedal del freno de la rueda.
+    block(frame, 0.05, 0.012, 0.045, G.red, x + (x < 0 ? -0.045 : 0.045), 0.012, z, 0.004, { shadow: false });
   }
   block(frame, 0.56, 0.09, L - 0.04, G.wh, 0, 0.33, 0, 0.04);
   block(frame, 0.64, 0.36, 0.07, G.lav, 0, 0.34, -L / 2, 0.03);
   block(frame, 0.64, 0.05, 0.08, G.lavD, 0, 0.53, -L / 2, 0.02);
   block(frame, 0.64, 0.24, 0.07, G.lav, 0, 0.28, L / 2, 0.03);
   block(frame, 0.64, 0.05, 0.08, G.lavD, 0, 0.41, L / 2, 0.02);
-  // Barandillas apoyadas en el colchón (antes flotaban sobre él).
-  for (const x of [-0.3, 0.3]) block(frame, 0.035, 0.06, 0.42, G.steel, x, 0.4, -0.08, 0.012);
-  block(frame, 0.36, 0.07, 0.2, G.wh, 0, 0.41, -0.32, 0.035);
+  // Barandillas apoyadas en el colchón, con sus montantes.
+  for (const x of [-0.3, 0.3]) {
+    block(frame, 0.035, 0.06, 0.42, G.steel, x, 0.4, -0.08, 0.012);
+    for (const z of [-0.26, 0.1])
+      block(frame, 0.03, 0.08, 0.03, G.steel, x, 0.37, z, 0.008, { shadow: false });
+  }
+  block(frame, 0.46, 0.08, 0.26, G.wh, 0, 0.415, -0.3, 0.035);
+  // Mandos de la cama: manivela a los pies, caja de control en el lateral y mando con cable.
+  block(frame, 0.03, 0.03, 0.06, G.steel, 0.22, 0.2, L / 2 + 0.06, 0.008, { shadow: false });
+  block(frame, 0.05, 0.05, 0.03, G.ink, 0.22, 0.2, L / 2 + 0.1, 0.012, { shadow: false });
+  block(frame, 0.04, 0.1, 0.12, G.slate, 0.33, 0.43, 0.2, 0.014, { shadow: false });
+  for (const [i, c] of [G.sky, G.wh, G.steel].entries())
+    block(frame, 0.008, 0.02, 0.026, c, 0.355, 0.455 - i * 0.03, 0.2, 0.003, { shadow: false });
+  tube(
+    frame,
+    [
+      [0.33, 0.4, 0.18],
+      [0.36, 0.3, 0.14],
+      [0.31, 0.27, 0.08],
+    ],
+    0.005,
+    G.ink,
+    { segments: 8, radial: 4 },
+  );
 
-  // Paciente: cabeza sobre la almohada y manta naranja.
+  // Paciente: cabeza sobre la almohada y manta gris azulada.
   const patient = new THREE.Group();
   frame.add(patient);
   const looks = buildPatient(patient);
@@ -738,38 +984,32 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   const free = map.tiles[b.y]?.[b.x + opposite] !== 'wall';
   const sideX = free ? opposite * 0.42 : 0;
   const sideZ = free ? -0.25 : 0.62;
+  const footDir = b.headDown ? -1 : 1;
   const monitor = new THREE.Group();
-  monitor.position.set(sideX, 0, (b.headDown ? -1 : 1) * sideZ);
+  monitor.position.set(sideX, 0, footDir * sideZ);
   root.add(monitor);
-  block(monitor, 0.16, 0.03, 0.16, G.steel, 0, 0.015, 0, 0.01);
-  block(monitor, 0.03, 0.55, 0.03, G.steel, 0, 0.29, 0, 0.01);
-  block(monitor, 0.26, 0.2, 0.08, G.slate, 0, 0.62, 0, 0.03);
+  monitor.add(P.monitorStand());
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.155), screen.material);
-  scr.position.set(0, 0.62, 0.042);
+  scr.position.set(0, 0.62, 0.04);
   scr.name = 'screen';
   monitor.add(scr);
 
   const vent = new THREE.Group();
-  vent.position.set(sideX * 0.95, 0, (b.headDown ? -1 : 1) * (sideZ + (free ? 0.3 : 0)) + (free ? 0 : 0.28));
+  vent.position.set(sideX * 0.95, 0, footDir * (sideZ + (free ? 0.3 : 0)) + (free ? 0 : 0.28));
   root.add(vent);
-  block(vent, 0.22, 0.3, 0.2, G.wh, 0, 0.17, 0, 0.04);
-  block(vent, 0.16, 0.08, 0.01, G.sky, 0, 0.24, 0.1, 0.005, { shadow: false });
-  for (const w of [-0.08, 0.08]) block(vent, 0.05, 0.04, 0.05, G.ink, w, 0.02, 0, 0.015);
-  // Tubuladura hasta la cara del paciente, con su mascarilla (antes acababa en el aire).
-  const headZ = (b.headDown ? 1 : -1) * 0.29 - vent.position.z;
-  const headX = -vent.position.x;
-  tube(
-    vent,
-    [
-      [0, 0.3, 0],
-      [headX * 0.45, 0.58, headZ * 0.5],
-      [headX * 0.85, 0.56, headZ * 0.92],
-      [headX, 0.53, headZ],
-    ],
-    0.014,
-    G.sky,
-  );
-  block(vent, 0.09, 0.05, 0.07, G.sky, headX, 0.53, headZ + (b.headDown ? -0.06 : 0.06), 0.02);
+  vent.add(P.ventilator());
+  // Circuito hasta la cara del paciente, con su mascarilla (la cara mira hacia arriba, sobre la almohada).
+  P.ventCircuit(vent, [-vent.position.x, 0.8, -footDir * 0.215 - vent.position.z + footDir * 0.03]);
+
+  // Soporte de suero en el lado del personal, junto al cabecero, con la línea hasta el brazo del paciente.
+  const iv = new THREE.Group();
+  const ivX = -opposite * 0.44;
+  const ivZ = -footDir * 0.12;
+  iv.position.set(ivX, 0, ivZ);
+  iv.rotation.y = b.headDown ? Math.PI : 0;
+  root.add(iv);
+  const sgn = b.headDown ? -1 : 1;
+  iv.add(P.ivStand([sgn * (-opposite * 0.2 - ivX), 0.46, sgn * (footDir * 0.1 - ivZ)]));
 
   // Carro de precauciones: junto a la puerta del box (por fuera) o a los pies en la sala.
   const cart = new THREE.Group();
@@ -780,18 +1020,9 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
       0,
       b.door.y + 0.5 + out * 0.7 - root.position.z,
     );
-  } else cart.position.set(0.3, 0, (b.headDown ? -1 : 1) * 0.66);
+  } else cart.position.set(0.3, 0, footDir * 0.66);
   root.add(cart);
-  block(cart, 0.3, 0.34, 0.22, G.yel, 0, 0.21, 0, 0.04);
-  block(cart, 0.32, 0.04, 0.24, G.wh, 0, 0.4, 0, 0.015);
-  block(cart, 0.12, 0.06, 0.14, G.blu, -0.06, 0.45, 0, 0.02);
-  for (const [x, z] of [
-    [-0.11, -0.07],
-    [0.11, 0.07],
-    [-0.11, 0.07],
-    [0.11, -0.07],
-  ] as const)
-    block(cart, 0.05, 0.04, 0.05, G.ink, x, 0.02, z, 0.015);
+  cart.add(P.contactCart());
 
   // Cartel de aislamiento sobre la puerta.
   let sign: THREE.Group | null = null;
@@ -805,7 +1036,11 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
     block(sign, 0.04, 0.22, 0.04, G.lavD, 0, -0.18, 0, 0.01);
   }
   bake(frame, new Set([patient]));
-  for (const part of [monitor, vent, cart, sign]) if (part) bake(part);
+  bake(monitor, new Set(), false);
+  bake(vent, new Set(), true);
+  bake(iv, new Set(), false);
+  bake(cart, new Set(), false);
+  if (sign) bake(sign);
   root.add(blob(0.95, 1.25));
   const shroud = new THREE.Group();
   shroud.visible = false;
@@ -813,7 +1048,7 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   block(shroud, 0.58, 0.07, L - 0.06, G.wh, 0, 0.41, 0, 0.03);
   block(shroud, 0.3, 0.06, 0.22, G.wh, 0, 0.46, -0.3, 0.03);
   bake(shroud);
-  return { layout: b, root, frame, patient, looks, monitor, vent, cart, sign, shroud };
+  return { layout: b, root, frame, patient, looks, monitor, vent, iv, cart, sign, shroud };
 }
 
 // ── Iconos (billboards) ─────────────────────────────────────────────────────

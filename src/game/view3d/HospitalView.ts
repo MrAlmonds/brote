@@ -41,7 +41,7 @@ import { occupancy, transfers, type Transfer } from '../logic/transfers';
 import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 import { G, disposeTree, type Grad } from './kit';
 import { CameraRig, PACE } from './CameraRig';
-import { Chibi, yawFor, type ChibiPose } from './characters';
+import { Chibi, STAFF_SCALE, yawFor, type ChibiPose } from './characters';
 import { DetectiveLayer } from './DetectiveLayer';
 import { Lighting, type LampSpot } from './Lighting';
 import { PORTRAIT_LOOKS } from './portraits';
@@ -97,8 +97,6 @@ const QUALITY = [
 const LEVEL = { low: 0, medium: 1, high: 2 } as const;
 /** Moral por debajo de la cual se ve agotado a medio equipo (a todo, por debajo de la mitad). */
 const TIRED_AT = 45;
-/** Los personajes se dibujan algo mayores que su baldosa para que se lean con la planta entera. */
-const STAFF_SCALE = 1.22;
 
 const STATE_GRAD: Partial<Record<BedVisualState, Grad>> = {
   unknown: ['#8d90a8', '#686c85'],
@@ -581,6 +579,7 @@ export class HospitalView {
       const mourning = !p && this.mourning.has(bv.id);
       m.shroud.visible = mourning;
       m.monitor.visible = p !== null || mourning;
+      m.iv.visible = p !== null;
       const level = mourning ? 4 : !p ? 0 : vis.state === 'infected' ? 3 : p.severity - 1;
       const scr = m.monitor.getObjectByName('screen') as THREE.Mesh | undefined;
       if (scr) scr.material = this.screens[level]!.material;

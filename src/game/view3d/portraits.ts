@@ -72,12 +72,12 @@ export const PORTRAIT_LOOKS: Record<string, PortraitLook> = {
   },
 };
 
-/** Busto: cabeza grande, hombros y accesorios de la mano. */
+/** Busto: la misma cabeza que el personal (HEAD_SCALE), hombros y accesorios de la mano. */
 export function buildBust(look: CharacterLook): THREE.Group {
   const g = new THREE.Group();
   const top = look.coat ? G.wh : look.top;
   const body = new THREE.Group();
-  body.position.y = -0.42;
+  body.position.y = -0.37;
   body.scale.set(1.15, 1.15, 1.15);
   g.add(body);
   block(body, 0.36, 0.24, 0.22, top, 0, 0.08, 0, 0.07);
@@ -104,8 +104,8 @@ function renderAll(): Map<string, string> {
   renderer.setPixelRatio(1);
   renderer.setSize(SIZE, SIZE, false);
   const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
-  cam.position.set(0.42, 0.3, 2.05);
-  cam.lookAt(0, -0.05, 0);
+  cam.position.set(0.4, 0.28, 1.9);
+  cam.lookAt(0, -0.08, 0);
   for (const [id, look] of Object.entries(PORTRAIT_LOOKS)) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(look.backdrop);
