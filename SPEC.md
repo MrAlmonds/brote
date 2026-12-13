@@ -36,12 +36,12 @@ El autor del proyecto es estadístico y epidemiólogo de un programa de vigilanc
 ## 2. Stack técnico (propuesta; justifícala o mejórala en plan mode)
 
 - **TypeScript + Vite**.
-- **Phaser 3** para la vista del hospital (tilemap, sprites, animaciones, cámara con zoom y desplazamiento).
+- **Three.js** para la vista del hospital: diorama 3D low-poly con modelos generados por código, cámara libre en perspectiva y planos de cine. (La propuesta inicial era Phaser 3 con pixel art; se sustituyó en la Fase 1.)
 - **Interfaz de paneles en HTML/CSS** sobre el canvas, con Preact o con DOM a mano. Así es accesible, fácil de traducir y responsive.
 - **Gráficos** del panel con uPlot o canvas propio: ligeros y sin dependencias pesadas.
 - **Vitest** para los tests del motor.
 - **RNG con semilla** (p. ej. mulberry32 o sfc32): toda la aleatoriedad pasa por él.
-- Sin backend. Las partidas y ajustes se guardan en `localStorage`, siempre dentro de try/catch.
+- Sin backend. Las partidas y ajustes se guardan en `localStorage`, siempre dentro de try/catch. La partida se guarda como semilla + registro de acciones (y una huella del estado para detectar versiones incompatibles) y se continúa desde el menú.
 - Debe poder desplegarse como sitio estático (GitHub Pages o Netlify).
 
 ### Principio de arquitectura clave
@@ -99,7 +99,8 @@ Estructura orientativa:
 ### 3.4 Laboratorio y detección (la "niebla de guerra")
 - **Cultivo clínico**: se pide cuando un paciente desarrolla infección clínica (con probabilidad <1). El resultado llega en 48–72 h (distribución), con sensibilidad <1.
 - **Cribado** (frotis rectal o nasal según patógeno): solo si el jugador lo activa (al ingreso, semanal, o puntual en una planta). Tiene coste, retraso y sensibilidad <1.
-- **Tipado molecular** (acción de investigación): tarda días y revela si los casos están relacionados (clonalidad).
+- **Tipado molecular** (acción de investigación): tarda días y revela si los casos son del mismo clon. Apoya la transmisión cruzada, pero no la demuestra.
+- **Negativo conocido**: solo un frotis de cribado negativo marca al paciente como negativo, y deja de valer a los 7 días. Un cultivo clínico negativo no descarta la colonización. Los cribados tardan 24–48 h.
 - El jugador **solo** ve en el panel los casos **detectados**. El estado real se guarda para el debrief.
 
 ### 3.5 Vigilancia (lo que ve el jugador)
@@ -113,7 +114,7 @@ Estructura orientativa:
 - **Presupuesto** mensual (en €).
 - **Horas del equipo PCI** por semana: cada acción consume horas.
 - **Camas operativas**: los aislamientos y cierres las reducen.
-- **Confianza de Dirección** (0–100): baja con el gasto, los cierres de camas y las cancelaciones quirúrgicas, y sube con buenos indicadores.
+- **Confianza de Dirección** (0–100): baja con el gasto, los cierres de camas y las cancelaciones quirúrgicas, y con las infecciones y muertes conocidas. Cada semana sube si se estudia la alerta de la semana anterior y baja si se ignora; una semana tranquila solo suma si se ha cribado lo suficiente para saberlo (no hacer nada no se premia).
 - **Moral y fatiga del personal** (0–100): afecta al cumplimiento de todas las medidas.
 - **Reputación pública** (0–100): cae si un brote se filtra a la prensa.
 - **Game over** si la confianza de Dirección o la reputación llegan a 0 (te cesan), con una pantalla de cese con humor y el debrief igualmente disponible.
@@ -134,24 +135,27 @@ Cada acción tiene **coste** (€ y/o horas), **retraso** hasta que hace efecto,
 12. Descolonización (cuando proceda por patógeno, p. ej. SARM).
 
 ### 3.8 Eventos
-Mezcla de eventos **guionizados por escenario** y **aleatorios**: traslado desde otro hospital con un patógeno multirresistente, auditoría externa, corte de prevalencia, ola de gripe que satura camas, rotura de stock de solución hidroalcohólica, periodista preguntando, residente nuevo que se salta todo, presión de cirugía para no cancelar quirófanos... Se presentan como **diálogos con personajes** que ofrecen 2–3 opciones con consecuencias.
+Mezcla de eventos **guionizados por escenario** y **aleatorios**: traslado desde otro hospital con un patógeno multirresistente, auditoría externa, corte de prevalencia, ola de gripe que satura camas, rotura de stock de solución hidroalcohólica, periodista preguntando, residente nuevo que se salta todo, presión de cirugía para no cancelar quirófanos... Se presentan como **diálogos con personajes** que ofrecen 2–3 opciones con consecuencias. Las opciones con coste (€ u horas) lo cobran y no se pueden elegir sin recursos. Rechazar el traslado no elimina el riesgo: la cepa puede llegar días después con otro paciente, sin aviso. Mientras haya un aviso sin responder, el reloj no avanza.
 
 ### 3.9 Puntuación y estrellas
 - **Puntuación final**: combinación ponderada de infecciones evitadas (frente al contrafactual sin intervención con la misma semilla), mortalidad atribuible, coste, días-cama perdidos, confianza y moral finales.
-- **Estrellas (1–3)**: objetivos específicos por escenario (p. ej. "SIR < 1 al final", "sin cierre de planta", "detectar el brote antes del día X").
+- **Estrellas (1–3)**: objetivos específicos por escenario (p. ej. "SIR < 1 al final", "sin cierre de planta", "detectar el brote como mucho 5 días después de que entre").
 
 ### 3.10 Debrief (crítico: es lo que lo hace formativo)
 Al terminar (por victoria o game over):
 - **Realidad frente a vigilancia**: línea temporal con los casos reales (incluidos los colonizados invisibles) superpuesta a lo que el jugador detectó.
-- **Contrafactual**: misma semilla sin intervenciones, y opcionalmente con una "estrategia experta" de referencia.
+- **Contrafactual**: misma semilla sin intervenciones, la **atención habitual** (precauciones solo tras un cultivo clínico, sin cribar) y una "estrategia experta" de referencia. Además, la partida sin intervenir se repite unas 40 veces con los mismos pacientes y otro azar dentro de la unidad, para mostrar el rango (5–95 %) frente al resultado del jugador: así se ve cuánto fue decisión y cuánto suerte. Todo se calcula en un Web Worker.
 - **Tus decisiones** en la línea temporal y su efecto estimado.
 - **Por qué funciona cada medida**: tarjetas breves con la evidencia (referencias marcadas `REF_TODO` si no están verificadas).
-- **Lección estadística**: p. ej. "Esta alerta del día 12 era un falso positivo: el funnel plot mostraba que estaba dentro de los límites del 99,8%".
+- **Lección estadística**: p. ej. "Esta alerta del día 12 era un falso positivo: el funnel plot mostraba que estaba dentro de los límites del 99,8%", con el desglose de sus casos (adquiridos, importados, sin colonización real), y el sesgo de detección: cribar más hace subir la tasa conocida aunque la transmisión no cambie.
 - Exportar el resumen de la partida (JSON y/o imagen) para usarlo en clase.
 
 ---
 
-## 4. Vista del juego (Phaser)
+## 4. Vista del juego (Three.js)
+
+> Actualización de la Fase 1: la vista es un diorama 3D low-poly en Three.js (modelos biselados generados por código, cámara libre, luz según la hora, vista de investigación). Lo que sigue describe la intención original; las reglas de fondo (solo lo conocido, nunca el estado real; feedback de la niebla de guerra) se mantienen.
+
 
 - Plano del hospital con tilemap en pixel art de 16×16 (escalado ×3 o ×4, `pixelArt: true`, sin suavizado).
 - Elementos: habitaciones, camas, control de enfermería, pasillos, almacén, puntos de solución hidroalcohólica (con sprite), lavabos, ascensor/entrada.
@@ -166,8 +170,7 @@ Al terminar (por victoria o game over):
 
 ### Assets
 - **Fase 1: genera los sprites por código** (matrices de píxeles en TS → texturas en Phaser) con una paleta coherente de 16–32 colores. Así no dependemos de assets externos y todo es original.
-- Deja el pipeline preparado para sustituirlos después por un tileset CC0 (p. ej. de Kenney.nl, comprobando la licencia) o por arte encargado.
-- **Nada de assets con copyright de terceros.**
+- Todos los modelos, personajes y nombres son originales y se generan por código. **Nada de assets de terceros, ni siquiera CC0**: se imita un estilo, nunca se copia.
 
 ---
 
@@ -199,7 +202,9 @@ Al terminar (por victoria o game over):
 `tools/balance.ts` debe:
 - ejecutar cada escenario con N semillas (p. ej. 500) y varias **estrategias automáticas** (no hacer nada, todo al máximo, respuesta razonable rápida, respuesta tardía, ciega a la vigilancia);
 - informar de la distribución de casos, SIR final, coste, probabilidad de game over y estrellas obtenidas;
-- servir para comprobar que: (a) no hacer nada pierde casi siempre, (b) hacerlo todo al máximo **también** sale mal (te quedas sin presupuesto o Dirección te cesa), (c) la estrategia "razonable" gana con 2–3 estrellas en la mayoría de las semillas, y (d) **el azar importa, pero no decide**.
+- servir para comprobar que: (a) no hacer nada pierde casi siempre, (b) hacerlo todo al máximo **también** sale mal (te quedas sin presupuesto o Dirección te cesa), (c) la estrategia "razonable" gana con 2–3 estrellas en la mayoría de las semillas, y (d) **el azar importa, pero no decide**. Además se juega la "atención habitual" como referencia.
+
+El ritmo de transmisión está **acelerado a propósito** para que un brote quepa en doce semanas (sin intervenir, unas 25 adquisiciones por 1.000 pacientes-día, por encima de lo publicado en brotes reales). El menú lo avisa y los parámetros afectados siguen marcados `REF_TODO`.
 
 ---
 
@@ -236,7 +241,7 @@ Menú de campaña con los escenarios desbloqueables y las estrellas obtenidas.
 ### Fase 2
 - [ ] Escenarios 2, 3 y 4.
 - [ ] Menú de campaña con estrellas y desbloqueos.
-- [ ] Guardado y carga de partida.
+- [x] Guardado y carga de partida (adelantado a la Fase 1).
 - [ ] Ajuste de equilibrio con los informes Monte Carlo.
 
 ### Futuro (no hacer ahora, pero que la arquitectura no lo impida)

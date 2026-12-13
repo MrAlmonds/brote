@@ -691,7 +691,8 @@
         "clock": "Puedes pausar con la barra espaciadora y cambiar la velocidad con 1, 2 y 3. Los avisos importantes pausan el juego solos.",
         "lab": "Ya es el día 2. Los cribados tardan entre 24 y 48 horas; los cultivos clínicos, entre 48 y 72. Mira la pestaña de vigilancia: tasas, SIR y funnel plot.",
         "alerts": "En Alertas puedes elegir la regla: umbral sobre la basal o CUSUM. Una alerta puede ser falsa: compruébala antes de actuar.",
-        "done": "Es el día 3: a partir de aquí, sigues tú. Al final verás qué pasó de verdad, incluidos los portadores que no detectaste. ¡Suerte!"
+        "done": "Es el día 3: a partir de aquí, sigues tú. Al final verás qué pasó de verdad, incluidos los portadores que no detectaste. ¡Suerte!",
+        "clockTouch": "Pausa y reanuda con el botón naranja de arriba, y cambia la velocidad con ×1, ×2 y ×4. Los avisos importantes pausan el juego solos."
       }
     },
     "pause": {

@@ -17,6 +17,12 @@ interface Box {
 }
 
 /** Globos del tutorial de los días 1–3. Pausan el juego mientras se leen y se pueden saltar. */
+/** En pantallas táctiles no hay barra espaciadora: el paso del reloj habla del botón. */
+function stepText(id: string): string {
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  return id === 'clock' && touch ? 'clockTouch' : id;
+}
+
 export function Tutorial() {
   const tut = tutorial.value;
   const v = view.value;
@@ -112,7 +118,7 @@ export function Tutorial() {
           <Portrait id="mentor" size={72} />
           <div>
             <strong>{t('characters.mentor.name')}</strong>
-            <p id="tut-text">{t(`ui.tutorial.steps.${step.id}`)}</p>
+            <p id="tut-text">{t(`ui.tutorial.steps.${stepText(step.id)}`)}</p>
           </div>
         </div>
         <div class="tutorial-actions">

@@ -691,7 +691,8 @@
         "clock": "Pots pausar amb la barra espaiadora i canviar la velocitat amb 1, 2 i 3. Els avisos importants pausen el joc sols.",
         "lab": "Ja és el dia 2. Els cribratges triguen entre 24 i 48 hores; els cultius clínics, entre 48 i 72. Mira la pestanya de vigilància: taxes, SIR i funnel plot.",
         "alerts": "A Alertes pots triar la regla: llindar sobre la basal o CUSUM. Una alerta pot ser falsa: comprova-la abans d'actuar.",
-        "done": "És el dia 3: a partir d'ara, continues tu. Al final veuràs què va passar de veritat, inclosos els portadors que no vas detectar. Sort!"
+        "done": "És el dia 3: a partir d'ara, continues tu. Al final veuràs què va passar de veritat, inclosos els portadors que no vas detectar. Sort!",
+        "clockTouch": "Pausa i reprèn amb el botó taronja de dalt, i canvia la velocitat amb ×1, ×2 i ×4. Els avisos importants aturen el joc sols."
       }
     },
     "pause": {

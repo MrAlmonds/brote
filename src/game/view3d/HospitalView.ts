@@ -12,6 +12,7 @@ import {
   heatLayer,
   moveCamera,
   pendingActions,
+  screen,
   selectedBed,
   view,
 } from '../../app/store';
@@ -369,6 +370,11 @@ export class HospitalView {
 
   private readonly frame = (now: number): void => {
     this.raf = requestAnimationFrame(this.frame);
+    // Detrás del informe final la planta no se ve: no se dibuja.
+    if (screen.value === 'debrief') {
+      this.lastFrame = now;
+      return;
+    }
     const raw = now - this.lastFrame;
     const delta = THREE.MathUtils.clamp(raw / 1000, 0, 0.1);
     this.lastFrame = now;

@@ -691,7 +691,8 @@
         "clock": "Pause with the space bar and change speed with 1, 2 and 3. Important events pause the game on their own.",
         "lab": "It’s day 2. Screening swabs take 24 to 48 hours; clinical cultures, 48 to 72. Look at the surveillance tab: rates, SIR and funnel plot.",
         "alerts": "In Alerts you choose the rule: threshold over baseline or CUSUM. An alert can be false: check it before acting.",
-        "done": "It's day 3: from here on, you're on your own. At the end you'll see what really happened, including the carriers you missed. Good luck!"
+        "done": "It's day 3: from here on, you're on your own. At the end you'll see what really happened, including the carriers you missed. Good luck!",
+        "clockTouch": "Pause and resume with the orange button at the top, and change speed with ×1, ×2 and ×4. Important notices pause the game on their own."
       }
     },
     "pause": {
