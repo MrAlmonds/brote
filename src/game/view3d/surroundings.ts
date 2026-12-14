@@ -69,12 +69,11 @@ export function buildSurroundings(
     mark(x, H + 2.2, 0.8, 0.05, G.silver, TOP);
   }
 
-  // Carretera sur con línea de eje y paso de peatones, y calle este (acceso de ambulancias).
+  // Carretera sur con línea de eje y calle este (acceso de ambulancias).
   const SX0 = -22;
   const SX1 = W + 22;
   slab(SX0, H + 2.8, SX1, H + 8.2, ROAD);
   for (let x = SX0 + 1; x < SX1 - 1; x += 2) mark(x, H + 5.5, 1, 0.1, LINE_Y);
-  for (let i = 0; i < 6; i++) mark(W * 0.3 + i * 0.5, H + 3.7, 0.28, 1.1, PAINT);
   slab(W + 2.8, -16, W + 8.2, H + 2.8, ROAD);
   for (let z = -15; z < H + 2; z += 2) mark(W + 5.5, z, 0.1, 1, LINE_Y);
 
@@ -132,8 +131,9 @@ export function buildSurroundings(
   }
   for (let z = 2; z < H; z += 6.5) lampPost(g, W + 2.45, z);
 
-  // Cartel con la cruz del hospital junto a la entrada.
-  sign(g, W + 2.2, ez - 1.6);
+  // Entrada principal: explanada, marquesina con la cruz, rampa y maceteros.
+  mainEntrance(g, W, ez, slab, mark);
+  sign(g, W + 2.3, ez - 3.1);
 
   // Árboles: jardín, bordes de la acera y alrededor de las calles.
   const spots: [number, number][] = [];
@@ -164,6 +164,39 @@ export function buildSurroundings(
   bake(g, new Set(), false);
   bakeGlow(g);
   return { group: g };
+}
+
+/** Entrada del hospital en la fachada este: explanada, marquesina sobre dos pilares y puerta de cristal. */
+function mainEntrance(
+  g: THREE.Group,
+  W: number,
+  ez: number,
+  slab: (x0: number, z0: number, x1: number, z1: number, gr: Grad, top?: number, r?: number) => void,
+  mark: (x: number, z: number, w: number, d: number, gr: Grad, top?: number) => void,
+): void {
+  const DEPTH = 2.3;
+  const HALF = 1.6;
+  // Explanada de entrada con camino hasta la calle y un escalón bajo la puerta.
+  slab(W + 0.02, ez - HALF, W + 2.8, ez + HALF, ['#f0eefa', '#cfcde4'], TOP + 0.03, 0.05);
+  slab(W + 0.02, ez - 0.9, W + DEPTH, ez + 0.9, ['#e2dff2', '#bdbad6'], TOP + 0.05, 0.04);
+  for (let x = W + 0.5; x < W + 2.7; x += 0.7) mark(x, ez, 0.06, 2.6, ['#cfcde4', '#b3b1cf'], TOP + 0.03);
+  // Puerta de cristal con luz cálida y montantes.
+  block(g, 0.08, 1.2, 1.8, ['#ffe9b8', '#ffbf6a'], W + 0.05, 0.62, ez, 0.02, { shadow: false });
+  for (const dz of [-0.9, 0, 0.9])
+    block(g, 0.1, 1.2, 0.06, G.steel, W + 0.07, 0.62, ez + dz, 0.01, { shadow: false });
+  // Marquesina con canto de color y cruz sobre la puerta.
+  block(g, DEPTH, 0.16, HALF * 2, G.wh, W + DEPTH / 2, 1.6, ez, 0.05);
+  block(g, 0.1, 0.1, HALF * 2 + 0.06, G.red, W + DEPTH, 1.52, ez, 0.02, { shadow: false });
+  for (const dz of [-HALF + 0.12, HALF - 0.12])
+    block(g, 0.18, 1.55, 0.18, G.silver, W + DEPTH - 0.12, 0.78, ez + dz, 0.05);
+  block(g, 0.06, 0.34, 0.1, G.red, W + DEPTH + 0.06, 1.62, ez, 0.01, { shadow: false });
+  block(g, 0.06, 0.1, 0.34, G.red, W + DEPTH + 0.06, 1.62, ez, 0.01, { shadow: false });
+  // Maceteros y bolardos a los lados del camino.
+  for (const dz of [-HALF - 0.2, HALF + 0.2]) {
+    block(g, 0.5, 0.26, 0.5, G.lavD, W + 1.9, TOP + 0.13, ez + dz, 0.06);
+    block(g, 0.4, 0.2, 0.4, G.grn, W + 1.9, TOP + 0.34, ez + dz, 0.1, { shadow: false });
+  }
+  for (const dz of [-1.0, 1.0]) cyl(g, 0.07, 0.07, 0.4, G.ora, W + 2.65, TOP + 0.2, ez + dz, { sides: 8 });
 }
 
 export function car(g: THREE.Group, x: number, z: number, rot: number, rand: () => number): void {

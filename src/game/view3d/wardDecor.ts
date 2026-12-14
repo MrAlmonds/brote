@@ -34,19 +34,25 @@ export function dressWard(g: THREE.Group, map: ParsedMap, layout: Layout, theme:
   for (const b of layout.beds) {
     const room = map.rooms.find((r) => r.id === b.roomId);
     if (!room) continue;
-    const footZ = b.headDown ? b.y - 0.28 : b.y + 1.32;
-    const faceBed = b.headDown ? 0 : Math.PI;
+    // Las sillas van junto a la cabecera, a un lado de la cama y mirándola: nunca a los pies, que es
+    // por donde se acerca el personal y el sitio libre de la baldosa de acceso.
+    const west = b.x < room.rect.x + room.rect.w / 2;
+    const sideX = b.x + 0.5 + (west ? 1.18 : -1.18);
+    const sideZ = b.y + 0.5 + (b.headDown ? 0.14 : -0.14);
+    const faceBed = west ? -Math.PI / 2 : Math.PI / 2;
     if (room.kind === 'single') {
       if (theme.kind === 'geriatric')
-        put(g, W.armchair(WARM[n % WARM.length]!), room.rect.x + 0.45, room.rect.y + 2.45, 0.5);
+        put(g, W.armchair(WARM[n % WARM.length]!), room.rect.x + 1.28, room.rect.y + 1.3, -Math.PI / 2);
       n++;
       continue;
     }
     if (theme.kind === 'geriatric') {
-      put(g, W.armchair(WARM[n % WARM.length]!), b.x + 0.5, footZ, faceBed);
-      if (n % 2 === 0) put(g, W.walker(), b.x + 0.5 + (b.x < room.rect.x + 2 ? 1.3 : -1.3), footZ, 0.3);
+      put(g, W.armchair(WARM[n % WARM.length]!), sideX, sideZ, faceBed);
+      // El andador queda contra la pared, al pie de la cama, sin cerrar el paso.
+      if (n % 2 === 0)
+        put(g, W.walker(), b.x + 0.5 + (west ? -0.3 : 0.3), b.headDown ? b.y - 0.5 : b.y + 1.6, 0.3);
     } else if (theme.kind === 'medical') {
-      put(g, W.visitorChair(n % 3 === 1 ? G.ora : G.blu), b.x + 0.5, footZ, faceBed);
+      put(g, W.visitorChair(n % 3 === 1 ? G.ora : G.blu), sideX, sideZ, faceBed);
     } else if (theme.kind === 'surgical') {
       put(g, W.ivPole(), b.x + 0.5 + (b.x < room.rect.x + 2 ? -0.38 : 0.38), b.y + (b.headDown ? 0.2 : 0.75));
     }
