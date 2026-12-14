@@ -31,6 +31,8 @@ export interface InteriorCtx {
   map: ParsedMap;
   /** Posición de la planta en la campaña (0, 1, 2…). */
   floor: number;
+  /** Color de señalética de la planta (el del tema del escenario). */
+  accent: Grad;
   /** Grosor del muro. */
   thick: number;
   taken: Taken[];
@@ -69,7 +71,7 @@ const CYCLE: readonly Kind[] = ['board', 'extinguisher', 'clock', 'clock', 'boar
 
 export function furnishWalls(ctx: InteriorCtx): void {
   const { walls, map, thick: T } = ctx;
-  const accent = floorColor(ctx.floor);
+  const accent = ctx.accent;
   let n = 0;
   const free = (face: number, u: number, r = 0.5): boolean =>
     !ctx.taken.some((t) => Math.abs(t.face - face) < 0.2 && Math.abs(t.u - u) < r);

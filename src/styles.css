@@ -2096,6 +2096,23 @@ kbd {
   background: var(--diamonds);
 }
 
+/* Inicio: el fondo es la fachada del hospital (lienzo 3D) sobre un cielo de atardecer en degradado. */
+.menu {
+  background: linear-gradient(180deg, #6a63a3 0%, #9a86bb 38%, #f0b9ad 66%, #8fc9a4 66.1%, #5fae86 100%);
+}
+
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.menu-inner {
+  position: relative;
+  z-index: 1;
+}
+
 .menu {
   display: grid;
 }

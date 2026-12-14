@@ -22,7 +22,9 @@ import {
   tube,
   type Grad,
 } from './kit';
-import { furnishWalls, floorColor, type Taken } from './interior';
+import { furnishWalls, type Taken } from './interior';
+import { themeFor, type Theme } from './themes';
+import { dressWard } from './wardDecor';
 import * as P from './props';
 
 export const WALL_H = 0.62;
@@ -86,14 +88,6 @@ function merged(pieces: Piece[], material: THREE.Material = MAT): THREE.Mesh {
   return mesh;
 }
 
-const FLOOR: Record<string, readonly [string, string]> = {
-  single: ['#c9cdea', '#bec3e2'],
-  bay: ['#cbdfe6', '#c0d5de'],
-  corridor: ['#e6e4f2', '#dbd9eb'],
-  support: ['#e6dbd8', '#dccfcd'],
-  none: ['#b8b5d0', '#b8b5d0'],
-};
-
 /** Dirección hacia la pared vecina (para colgar lavabos y dispensadores). */
 function wallSide(
   isWall: (x: number, y: number) => boolean,
@@ -111,7 +105,12 @@ function wallSide(
 }
 
 /** `floor` = posición de la planta en la campaña: da el color de la señalética. */
-export function buildStatic(map: ParsedMap, layout: Layout, floorNo = 0): Ward {
+export function buildStatic(
+  map: ParsedMap,
+  layout: Layout,
+  floorNo = 0,
+  theme: Theme = themeFor('uci-kpc'),
+): Ward {
   const g = new THREE.Group();
   const W = map.width;
   const H = map.height;
@@ -127,7 +126,7 @@ export function buildStatic(map: ParsedMap, layout: Layout, floorNo = 0): Ward {
     for (let x = 0; x < W; x++) {
       const room = layout.roomAt[y]![x];
       const kind = at(x, y) === 'wall' ? 'none' : room ? (kindOf.get(room) ?? 'corridor') : 'corridor';
-      const pair = FLOOR[kind] ?? FLOOR.corridor!;
+      const pair = (theme.floors as Record<string, readonly [string, string]>)[kind] ?? theme.floors.corridor;
       floor.push({
         geo: paint(new THREE.BoxGeometry(0.985, 0.04, 0.985), pair[(x + y) % 2]!),
         x: x + 0.5,
@@ -145,10 +144,10 @@ export function buildStatic(map: ParsedMap, layout: Layout, floorNo = 0): Ward {
   const walls: Wall[] = [];
   const decors = new Map<WallSide, THREE.Group>();
   const lows = new Map<WallSide, THREE.Group>();
-  const CAP: Grad = ['#e4e2f4', '#cfcce6'];
+  const CAP: Grad = theme.cap;
   const addWall = (side: WallSide, w: number, d: number, x: number, z: number): void => {
     const tall = side === 'along-x' || side === 'along-z' ? WALL_H : OUTER_H;
-    const geo = paint(box(w, tall - CAP_T, d, 0), G.lav);
+    const geo = paint(box(w, tall - CAP_T, d, 0), theme.wall);
     geo.translate(0, (tall - CAP_T) / 2, 0);
     const body = new THREE.Mesh(geo, MAT);
     body.position.set(x, 0, z);
@@ -277,12 +276,14 @@ export function buildStatic(map: ParsedMap, layout: Layout, floorNo = 0): Ward {
       }
     }
   for (const r of nurseRuns) nurseDesk(g, r.x0, r.x1, r.y);
-  dress(g, map, layout, floorNo);
+  dress(g, map, layout, theme);
+  dressWard(g, map, layout, theme);
   const taken = signs(walls, map);
   furnishWalls({
     walls,
     map,
     floor: floorNo,
+    accent: theme.accent,
     thick: WALL_T,
     taken,
     mount: (x, z, nx, nz, low) => mountOn(walls, x, z, nx, nz, low),
@@ -383,13 +384,18 @@ function contactShadows(walls: readonly Wall[], wear: readonly WearPatch[]): THR
 
 // ── Decoración: da vida a las salas sin tapar camas, puertas ni pasos ───────
 
-function dress(g: THREE.Group, map: ParsedMap, layout: Layout, floorNo: number): void {
+function dress(g: THREE.Group, map: ParsedMap, layout: Layout, theme: Theme): void {
   for (const b of layout.beds) {
     const room = map.rooms.find((r) => r.id === b.roomId)!;
     if (room.kind !== 'single') {
       // Biombo entre las camas de la sala abierta.
       if (b.x + 3.5 < room.rect.x + room.rect.w - 0.5)
-        curtain(g, b.x + 3.5, b.headDown ? b.y + 0.35 : b.y + 0.2, b.headDown ? G.grn : G.sky);
+        curtain(
+          g,
+          b.x + 3.5,
+          b.headDown ? b.y + 0.35 : b.y + 0.2,
+          theme.kind === 'icu' && b.headDown ? G.grn : theme.curtain,
+        );
       continue;
     }
     chair(g, room.rect.x + 2.55, room.rect.y + 2.5, G.blu, -Math.PI / 2);
@@ -418,7 +424,7 @@ function dress(g: THREE.Group, map: ParsedMap, layout: Layout, floorNo: number):
     const end = x + w;
     // Líneas guía del suelo, del ascensor al control.
     for (const [dz, c] of [
-      [0, floorColor(floorNo)],
+      [0, theme.accent],
       [0.14, G.ora],
     ] as const)
       block(g, w - 11, 0.012, 0.07, c, end - 0.5 - (w - 11) / 2, 0.005, y + h - 0.55 + dz, 0, {

@@ -556,10 +556,10 @@
       "computing": "Calculating the result…",
       "newGame": "New game",
       "firedQuote": {
-        "trust": "Camila Ocupa calls you into her office: \"We truly value your work. That's why we've decided someone else should do it.\"",
-        "reputation": "Your photo is on the front page next to the word \"outbreak\". Quique Titular thanks you for the exclusive."
+        "trust": "Irene Valverde calls you into her office: \"We truly value your work. That's why we've decided someone else should do it.\"",
+        "reputation": "Your photo is on the front page next to the word \"outbreak\". Joaquín Mendiola thanks you for the exclusive."
       },
-      "completedQuote": "Remedios Gel leaves a coffee on your desk: \"Twelve weeks. Let's see what really happened.\"",
+      "completedQuote": "Pilar Antequera leaves a coffee on your desk: \"Twelve weeks. Let's see what really happened.\"",
       "debrief": "See the final report",
       "menu": "Back to menu"
     },
@@ -762,7 +762,7 @@
       "skip": "Skip",
       "progress": "Step {step} of {total}",
       "steps": {
-        "welcome": "Hi! I'm Remedios Gel. You'll be running infection prevention and control in this {unit} for twelve weeks. I'll keep you company for the first few days.",
+        "welcome": "Hi! I'm Pilar Antequera. You'll be running infection prevention and control in this {unit} for twelve weeks. I'll keep you company for the first few days.",
         "map": "This is the floor plan. Staff go from bed to bed: every contact can carry bacteria on their hands. Tap a bed to see the patient record.",
         "unknown": "Beds with a grey “?” are unscreened patients: you don't know whether they are carriers. The game never shows you what you haven't detected.",
         "resources": "You have a monthly budget and weekly IPC hours. Every action costs euros, hours or both.",
@@ -976,27 +976,27 @@
   },
   "characters": {
     "director": {
-      "name": "Camila Ocupa",
+      "name": "Irene Valverde",
       "role": "Medical director"
     },
     "surgeon": {
-      "name": "Rodrigo Prisas",
+      "name": "Gonzalo Arteaga",
       "role": "Head of surgery"
     },
     "supervisor": {
-      "name": "Maite Turnos",
+      "name": "Montserrat Bellver",
       "role": "Nurse manager"
     },
     "journalist": {
-      "name": "Quique Titular",
+      "name": "Joaquín Mendiola",
       "role": "Local newspaper reporter"
     },
     "microbiologist": {
-      "name": "Elena Placa",
+      "name": "Lucía Ibarrola",
       "role": "Microbiologist"
     },
     "mentor": {
-      "name": "Remedios Gel",
+      "name": "Pilar Antequera",
       "role": "Veteran IPC nurse"
     }
   }
