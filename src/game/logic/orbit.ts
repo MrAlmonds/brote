@@ -155,22 +155,37 @@ export function fitBox(
 
 export type WallSide = 'n' | 's' | 'w' | 'e' | 'along-x' | 'along-z';
 
-/** ¿Se recorta este muro para no tapar las salas? `el` alto = vista casi cenital, no tapa nada. */
-export function wallCut(side: WallSide, az: number): boolean {
+/** Umbral (componente del vector hacia la cámara) a partir del que cada tipo de muro se recorta. */
+function cutThreshold(side: WallSide, az: number): { facing: number; at: number } {
   const x = Math.sin(az);
   const z = Math.cos(az);
   switch (side) {
     case 'n':
-      return z < -0.2;
+      return { facing: -z, at: 0.2 };
     case 's':
-      return z > 0.2;
+      return { facing: z, at: 0.2 };
     case 'w':
-      return x < -0.2;
+      return { facing: -x, at: 0.2 };
     case 'e':
-      return x > 0.2;
+      return { facing: x, at: 0.2 };
     case 'along-x':
-      return Math.abs(z) > 0.4;
+      return { facing: Math.abs(z), at: 0.4 };
     case 'along-z':
-      return Math.abs(x) > 0.6;
+      return { facing: Math.abs(x), at: 0.6 };
   }
+}
+
+/**
+ * Cuánto se recorta un muro (0 = entero, 1 = zócalo). Es continuo en el acimut: con un umbral seco los
+ * muros saltaban de golpe al girar la cámara y se veían «temblar» en los planos de cine.
+ */
+export function wallCover(side: WallSide, az: number): number {
+  const { facing, at } = cutThreshold(side, az);
+  const t = Math.min(1, Math.max(0, (facing - (at - 0.12)) / 0.24));
+  return t * t * (3 - 2 * t);
+}
+
+/** ¿Se recorta este muro para no tapar las salas? `el` alto = vista casi cenital, no tapa nada. */
+export function wallCut(side: WallSide, az: number): boolean {
+  return wallCover(side, az) >= 0.5;
 }

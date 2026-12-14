@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isUnlocked, requiredScenario } from '../src/app/campaign';
+import { isUnlockedByStars as isUnlocked, requiredScenario } from '../src/app/campaign';
 import { parseMap } from '../src/engine/map';
 import { createSim, replay } from '../src/engine/sim';
 import { playStrategy } from '../src/engine/strategies';

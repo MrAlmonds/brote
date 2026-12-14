@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ParsedMap, TileKind } from '../../engine';
 import type { BedLayout, Layout } from '../logic/layout';
 import { STATUS_GLYPHS, type StatusKind } from '../logic/statusGlyphs';
-import type { WallSide } from '../logic/orbit';
+import { wallCover, type WallSide } from '../logic/orbit';
 import { PATIENT_HEAD_SCALE, buildHead, type CharacterLook } from './characters';
 import {
   G,
@@ -22,13 +22,16 @@ import {
   tube,
   type Grad,
 } from './kit';
+import { furnishWalls, floorColor, type Taken } from './interior';
 import * as P from './props';
 
 export const WALL_H = 0.62;
 /** Muros exteriores: más altos, para que la planta se lea como un edificio y no como un tablero. */
 export const OUTER_H = 1.05;
 /** Muros recortados (los que taparían la vista desde la cámara): altura de zócalo. */
-export const LOW_H = 0.24;
+export const LOW_H = 0.3;
+/** Grosor del remate superior del muro (va dentro de la altura total, no encima). */
+const CAP_T = 0.05;
 const WALL_T = 0.3;
 
 // ── Plano estático ──────────────────────────────────────────────────────────
@@ -40,6 +43,8 @@ export interface Wall {
   cap: THREE.Mesh;
   /** Lo que cuelga del muro (ventanas, cabeceros): se esconde cuando el muro se recorta. */
   decor: THREE.Group;
+  /** Detalles bajos (franjas, extintores): se ven también con el muro recortado. */
+  low: THREE.Group;
   tall: number;
   /** Altura actual. */
   h: number;
@@ -50,10 +55,15 @@ export interface Wall {
 /** Mancha de desgaste del suelo: [x0, z0, x1, z1, opacidad]. */
 type WearPatch = readonly [number, number, number, number, number];
 
+/** Altura a la que debe estar el muro desde este acimut (continua: no hay saltos al girar). */
+export function wallGoal(w: Wall, az: number): number {
+  return w.tall + (LOW_H - w.tall) * wallCover(w.side, az);
+}
+
 export function setWallHeight(w: Wall, h: number): void {
   w.h = h;
-  w.body.scale.y = h / w.tall;
-  w.cap.position.y = h;
+  w.body.scale.y = (h - CAP_T) / (w.tall - CAP_T);
+  w.cap.position.y = h - CAP_T / 2;
   w.decor.visible = h > w.tall * 0.85;
 }
 
@@ -100,7 +110,8 @@ function wallSide(
   return null;
 }
 
-export function buildStatic(map: ParsedMap, layout: Layout): Ward {
+/** `floor` = posición de la planta en la campaña: da el color de la señalética. */
+export function buildStatic(map: ParsedMap, layout: Layout, floorNo = 0): Ward {
   const g = new THREE.Group();
   const W = map.width;
   const H = map.height;
@@ -133,15 +144,17 @@ export function buildStatic(map: ParsedMap, layout: Layout): Ward {
   const covered = map.tiles.map((row) => row.map(() => false));
   const walls: Wall[] = [];
   const decors = new Map<WallSide, THREE.Group>();
+  const lows = new Map<WallSide, THREE.Group>();
   const CAP: Grad = ['#e4e2f4', '#cfcce6'];
   const addWall = (side: WallSide, w: number, d: number, x: number, z: number): void => {
     const tall = side === 'along-x' || side === 'along-z' ? WALL_H : OUTER_H;
-    const geo = paint(box(w, tall, d, 0.03), G.lav);
-    geo.translate(0, tall / 2, 0);
+    const geo = paint(box(w, tall - CAP_T, d, 0), G.lav);
+    geo.translate(0, (tall - CAP_T) / 2, 0);
     const body = new THREE.Mesh(geo, MAT);
     body.position.set(x, 0, z);
     body.castShadow = body.receiveShadow = true;
-    const cap = block(g, w + 0.04, 0.05, d + 0.04, CAP, x, tall, z, 0.02);
+    // El remate tiene exactamente la huella del muro: así no hay caras coplanares solapadas entre tramos.
+    const cap = block(g, w, CAP_T, d, CAP, x, tall - CAP_T / 2, z, 0);
     // Todos los tramos del mismo tipo suben y bajan a la vez: comparten el grupo de lo que cuelga (menos mallas).
     let decor = decors.get(side);
     if (!decor) {
@@ -149,12 +162,19 @@ export function buildStatic(map: ParsedMap, layout: Layout): Ward {
       decors.set(side, decor);
       g.add(decor);
     }
+    let low = lows.get(side);
+    if (!low) {
+      low = new THREE.Group();
+      lows.set(side, low);
+      g.add(low);
+    }
     g.add(body);
     const wall: Wall = {
       side,
       body,
       cap,
       decor,
+      low,
       tall,
       h: tall,
       box: { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 },
@@ -257,14 +277,22 @@ export function buildStatic(map: ParsedMap, layout: Layout): Ward {
       }
     }
   for (const r of nurseRuns) nurseDesk(g, r.x0, r.x1, r.y);
-  dress(g, map, layout);
-  signs(walls, map);
+  dress(g, map, layout, floorNo);
+  const taken = signs(walls, map);
+  furnishWalls({
+    walls,
+    map,
+    floor: floorNo,
+    thick: WALL_T,
+    taken,
+    mount: (x, z, nx, nz, low) => mountOn(walls, x, z, nx, nz, low),
+  });
   dressWalls(walls, map, layout);
   g.add(contactShadows(walls, floorWear(map)));
-  const keep = new Set<THREE.Object3D>(walls.flatMap((w) => [w.body, w.cap, w.decor]));
+  const keep = new Set<THREE.Object3D>(walls.flatMap((w) => [w.body, w.cap, w.decor, w.low]));
   bake(g, keep);
   bakeGlow(g, keep);
-  for (const d of decors.values()) {
+  for (const d of [...decors.values(), ...lows.values()]) {
     bake(d);
     bakeGlow(d);
   }
@@ -355,7 +383,7 @@ function contactShadows(walls: readonly Wall[], wear: readonly WearPatch[]): THR
 
 // ── Decoración: da vida a las salas sin tapar camas, puertas ni pasos ───────
 
-function dress(g: THREE.Group, map: ParsedMap, layout: Layout): void {
+function dress(g: THREE.Group, map: ParsedMap, layout: Layout, floorNo: number): void {
   for (const b of layout.beds) {
     const room = map.rooms.find((r) => r.id === b.roomId)!;
     if (room.kind !== 'single') {
@@ -390,7 +418,7 @@ function dress(g: THREE.Group, map: ParsedMap, layout: Layout): void {
     const end = x + w;
     // Líneas guía del suelo, del ascensor al control.
     for (const [dz, c] of [
-      [0, G.blu],
+      [0, floorColor(floorNo)],
       [0.14, G.ora],
     ] as const)
       block(g, w - 11, 0.012, 0.07, c, end - 0.5 - (w - 11) / 2, 0.005, y + h - 0.55 + dz, 0, {
@@ -446,7 +474,14 @@ function dress(g: THREE.Group, map: ParsedMap, layout: Layout): void {
  * Cuelga un grupo de la cara de un tabique (en la `decor` del tramo, para que se esconda con él). El grupo
  * mira hacia (nx, nz) con su +z. Devuelve null si en ese punto no hay tabique.
  */
-function mountOn(walls: readonly Wall[], x: number, z: number, nx: number, nz: number): THREE.Group | null {
+function mountOn(
+  walls: readonly Wall[],
+  x: number,
+  z: number,
+  nx: number,
+  nz: number,
+  low = false,
+): THREE.Group | null {
   const px = x - nx * 0.12;
   const pz = z - nz * 0.12;
   const w = walls.find(
@@ -456,15 +491,17 @@ function mountOn(walls: readonly Wall[], x: number, z: number, nx: number, nz: n
   const grp = new THREE.Group();
   grp.position.set(x, 0, z);
   grp.rotation.y = Math.atan2(nx, nz);
-  w.decor.add(grp);
+  (low ? w.low : w.decor).add(grp);
   return grp;
 }
 
 /** Señalética sin texto junto a las puertas y en el pasillo: pictogramas, no palabras. */
-function signs(walls: readonly Wall[], map: ParsedMap): void {
+function signs(walls: readonly Wall[], map: ParsedMap): Taken[] {
+  const taken: Taken[] = [];
   const put = (kind: P.PictoKind, x: number, z: number, nz: number, y = 0.4, size = 0.2): void => {
     const m = mountOn(walls, x, z, 0, nz);
     if (!m) return;
+    taken.push({ face: z, u: x });
     const p = P.pictogram(kind, size);
     p.position.y = y;
     m.add(p);
@@ -488,7 +525,7 @@ function signs(walls: readonly Wall[], map: ParsedMap): void {
     }),
   );
   const corridor = map.rooms.find((r) => r.kind === 'corridor');
-  if (!corridor) return;
+  if (!corridor) return taken;
   const { x, y, w, h } = corridor.rect;
   const north = y - 0.5 + WALL_T / 2 + 0.0;
   const south = y + h + 0.5 - WALL_T / 2;
@@ -506,6 +543,7 @@ function signs(walls: readonly Wall[], map: ParsedMap): void {
   put('arrow', x + w - 2.5, south, -1, 0.42, 0.24);
   put('hazard', x + w * 0.5, south, -1);
   put('hands', x + w * 0.37, north, 1);
+  return taken;
 }
 
 /** Manchas de desgaste del suelo: frente a las puertas y en el carril del pasillo (se funden con la sombra de contacto). */

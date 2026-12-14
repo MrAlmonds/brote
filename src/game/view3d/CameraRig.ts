@@ -155,6 +155,15 @@ export class CameraRig {
     this.camera.up.set(up.x, up.y, up.z);
     this.camera.position.set(s.target.x + dir.x * d, s.target.y + dir.y * d, s.target.z + dir.z * d);
     this.camera.lookAt(s.target.x, s.target.y, s.target.z);
+    // El plano cercano sigue a la distancia: con un rango fijo (0,5–500) la profundidad pierde precisión
+    // y las piezas casi coplanares (remates, sombras de contacto, líneas del suelo) parpadean al mover la cámara.
+    const near = Math.max(0.5, d * 0.35);
+    const far = d + 400;
+    if (near !== this.camera.near || far !== this.camera.far) {
+      this.camera.near = near;
+      this.camera.far = far;
+      this.camera.updateProjectionMatrix();
+    }
     this.camera.updateMatrixWorld();
   }
 }

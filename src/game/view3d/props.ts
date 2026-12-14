@@ -506,3 +506,68 @@ export function pallet(): THREE.Group {
   for (const x of [-0.26, 0, 0.26]) block(g, 0.06, 0.04, 0.5, G.brn, x, 0.0, 0, 0.005, NS);
   return g;
 }
+
+// ── Detalles de pared: reloj, tablón, extintor y placa de planta ────────────
+
+/** Reloj de pared (esfera blanca con marco): mira a +z, origen en el centro de la esfera sobre el muro. */
+export function wallClock(): THREE.Group {
+  const g = new THREE.Group();
+  cyl(g, 0.098, 0.098, 0.03, G.steel, 0, 0, 0.012, { rx: Math.PI / 2, sides: 14 });
+  cyl(g, 0.082, 0.082, 0.03, G.wh, 0, 0, 0.02, { rx: Math.PI / 2, sides: 14 });
+  for (const [x, y] of [
+    [0, 0.064],
+    [0.064, 0],
+    [0, -0.064],
+    [-0.064, 0],
+  ] as const)
+    block(g, x === 0 ? 0.01 : 0.016, y === 0 ? 0.01 : 0.016, 0.01, G.ink, x, y, 0.036, 0.002, NS);
+  block(g, 0.012, 0.06, 0.01, G.ink, 0.0, 0.026, 0.04, 0.003, { shadow: false });
+  block(g, 0.01, 0.046, 0.01, G.slate, 0.024, 0.0, 0.043, 0.003, { shadow: false, rz: -1.1 });
+  block(g, 0.014, 0.014, 0.012, G.red, 0, 0, 0.047, 0.004, NS);
+  return g;
+}
+
+/** Tablón de anuncios con marco del color de la planta, corcho y papeles. Mira a +z; origen en el centro. */
+export function noticeBoard(accent: Grad, variant = 0): THREE.Group {
+  const g = new THREE.Group();
+  block(g, 0.5, 0.32, 0.03, accent, 0, 0, 0, 0.012, NS);
+  block(g, 0.44, 0.26, 0.02, ['#e9bd8f', '#c48e62'], 0, 0, 0.012, 0.006, NS);
+  const paper: readonly Grad[] = [G.wh, G.sky, G.yel, G.pink];
+  const spots = [
+    [-0.14, 0.04, 0.12, 0.15, 0.06],
+    [0.0, -0.02, 0.1, 0.13, -0.05],
+    [0.13, 0.05, 0.11, 0.14, 0.04],
+    [-0.04, 0.07, 0.07, 0.06, 0.1],
+  ] as const;
+  spots.forEach(([x, y, w, h, r], i) => {
+    block(g, w, h, 0.006, paper[(i + variant) % paper.length]!, x, y, 0.025, 0.002, { shadow: false, rz: r });
+    cyl(g, 0.009, 0.009, 0.01, G.red, x, y + h / 2 - 0.02, 0.03, { rx: Math.PI / 2, sides: 5 });
+  });
+  return g;
+}
+
+/** Extintor con soporte y placa roja. Mira a +z; el origen está en la parte baja del cuerpo, sobre el muro. */
+export function extinguisher(): THREE.Group {
+  const g = new THREE.Group();
+  block(g, 0.07, 0.17, 0.014, G.steel, 0, 0.1, 0.007, 0.004, NS);
+  cyl(g, 0.04, 0.04, 0.17, G.red, 0, 0.1, 0.05, { sides: 9 });
+  cyl(g, 0.041, 0.041, 0.03, G.ink, 0, 0.03, 0.05, { sides: 9 });
+  cyl(g, 0.018, 0.026, 0.04, G.steel, 0, 0.205, 0.05, { sides: 7 });
+  block(g, 0.07, 0.014, 0.022, G.ink, 0.02, 0.232, 0.05, 0.005, NS);
+  block(g, 0.016, 0.07, 0.016, G.ink, 0.05, 0.19, 0.05, 0.005, { shadow: false, rz: -0.2 });
+  block(g, 0.075, 0.075, 0.012, G.red, 0, 0.1, 0.0, 0.004, NS);
+  return g;
+}
+
+/** Placa grande con el número de la planta (la textura la pone quien la monta) sobre un marco de color. */
+export function floorPlate(accent: Grad): THREE.Group {
+  const g = new THREE.Group();
+  block(g, 0.4, 0.4, 0.03, accent, 0, 0, 0, 0.02, NS);
+  block(g, 0.32, 0.32, 0.02, G.wh, 0, 0, 0.012, 0.015, NS);
+  return g;
+}
+
+/** Franja pintada de color a lo largo de x (sobre el rodapié), pegada al muro. */
+export function colorStrip(parent: THREE.Object3D, len: number, accent: Grad): THREE.Mesh {
+  return block(parent, len, 0.034, 0.012, accent, 0, 0.13, 0.006, 0.003, NS);
+}

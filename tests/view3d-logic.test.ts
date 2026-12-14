@@ -12,6 +12,7 @@ import {
   project,
   rad,
   settle,
+  wallCover,
   wallCut,
 } from '../src/game/logic/orbit';
 import { occupancy, transfers } from '../src/game/logic/transfers';
@@ -73,6 +74,21 @@ describe('cámara en órbita', () => {
     ] as const) {
       expect(wallCut(near, rad(az))).toBe(true);
       expect(wallCut(far, rad(az))).toBe(false);
+    }
+  });
+});
+
+describe('recorte de muros', () => {
+  it('es continuo en el acimut: sin saltos bruscos al girar la cámara', () => {
+    for (const side of ['n', 's', 'w', 'e', 'along-x', 'along-z'] as const) {
+      let prev = wallCover(side, 0);
+      for (let a = 0.5; a <= 360; a += 0.5) {
+        const c = wallCover(side, rad(a));
+        expect(c).toBeGreaterThanOrEqual(0);
+        expect(c).toBeLessThanOrEqual(1);
+        expect(Math.abs(c - prev)).toBeLessThan(0.1);
+        prev = c;
+      }
     }
   });
 });

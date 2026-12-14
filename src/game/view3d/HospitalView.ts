@@ -18,6 +18,7 @@ import {
 } from '../../app/store';
 import { autoLevel, cinematic, dayNight, graphics } from '../../app/settings';
 import { SPEEDS } from '../../app/clock';
+import { CAMPAIGN_ORDER } from '../../scenarios';
 import { EVENT_SPEAKERS } from '../../scenarios/uci-kpc/characters';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
 import { NOON, daylight } from '../logic/daylight';
@@ -30,7 +31,6 @@ import {
   nearestAzimuth,
   project,
   rad,
-  wallCut,
   type Area,
   type Shot,
   type Vec3,
@@ -49,7 +49,6 @@ import { PORTRAIT_LOOKS } from './portraits';
 import { Post } from './Post';
 import { Transport } from './Transport';
 import {
-  LOW_H,
   MONITOR_LEVELS,
   MonitorScreen,
   PATIENT_LOOKS,
@@ -63,6 +62,7 @@ import {
   iconSprite,
   plateMaterial,
   setWallHeight,
+  wallGoal,
   type BedModel,
   type IconKind,
   type Wall,
@@ -237,7 +237,11 @@ export class HospitalView {
     this.ground = backdrop();
     this.scene.add(this.ground);
     this.scene.add(buildSurroundings(this.map.width, this.map.height, this.map.entrances[0] ?? null).group);
-    const ward = buildStatic(this.map, this.layout);
+    const ward = buildStatic(
+      this.map,
+      this.layout,
+      Math.max(0, CAMPAIGN_ORDER.indexOf(getSession().sim.scenario.id)),
+    );
     this.walls = ward.walls;
     this.scene.add(ward.group);
     for (const b of this.layout.beds) this.createBed(b);
@@ -287,8 +291,7 @@ export class HospitalView {
     // Se encuadra en el fotograma siguiente: así la interfaz HTML ya está colocada y se mide bien.
     requestAnimationFrame(() => this.fit());
     this.fit();
-    for (const wall of this.walls)
-      setWallHeight(wall, wallCut(wall.side, this.rig.shot.az) ? LOW_H : wall.tall);
+    for (const wall of this.walls) setWallHeight(wall, wallGoal(wall, this.rig.shot.az));
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -467,7 +470,7 @@ export class HospitalView {
     this.lighting.tint(this.ground.material.color);
     const k = this.reduceMotion ? 1 : 1 - Math.exp(-dt * 8);
     for (const w of this.walls) {
-      const goal = wallCut(w.side, az) ? LOW_H : w.tall;
+      const goal = wallGoal(w, az);
       if (w.h !== goal) setWallHeight(w, Math.abs(goal - w.h) < 0.004 ? goal : w.h + (goal - w.h) * k);
     }
     for (const b of this.beds.values()) {
