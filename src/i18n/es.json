@@ -113,7 +113,9 @@
         "cvc": "catéter venoso central",
         "urinary": "sonda urinaria",
         "mv": "ventilación mecánica"
-      }
+      },
+      "deceased": "Fallecido",
+      "deceasedBody": "El personal retirará el cuerpo en unas horas. Hasta entonces la cama no se puede usar."
     },
     "meters": {
       "short": {
@@ -158,7 +160,8 @@
         "perWeek": " a la semana",
         "perSample": " por muestra",
         "perPatientDay": " por paciente-día",
-        "perIsolate": " por aislado"
+        "perIsolate": " por aislado",
+        "perCase": " por intervención"
       }
     },
     "actions": {
@@ -176,7 +179,8 @@
         "organisation": "Organización",
         "environment": "Entorno",
         "antibiotics": "Antibióticos y dispositivos",
-        "outbreak": "Investigación y comunicación"
+        "outbreak": "Investigación y comunicación",
+        "surgery": "Quirófanos"
       },
       "items": {
         "admissionScreening": {
@@ -322,6 +326,18 @@
         "title": "Sin precauciones de contacto",
         "body": "Este paciente tiene {pathogen} conocido y no lleva precauciones: el personal puede llevarse el microorganismo en las manos.",
         "action": "Poner precauciones de contacto"
+      },
+      "deterioration": {
+        "title": "El paciente empeora",
+        "body": "Constantes alteradas y menos reactivo. No sabes por qué: puede ser una infección o su enfermedad de base. Escalar los cuidados (cultivos, antibiótico, valoración médica) puede salvarle, y cuanto antes, mejor.",
+        "action": "Escalar cuidados",
+        "done": "Cuidados ya escalados: se vigila su evolución."
+      },
+      "surgery": {
+        "pending": "Pendiente de operar",
+        "inOr": "En quirófano {room}",
+        "done": "Operado en {room}",
+        "doneBefore": "Operado antes de ingresar en la planta"
       }
     },
     "alerts": {
@@ -450,7 +466,7 @@
       "time": "D{day} {hour}:00",
       "admission": "Ingreso en la cama {bed}",
       "discharge": "Alta de la cama {bed}",
-      "death": "Ha fallecido el paciente de la cama {bed}",
+      "death": "Ha fallecido el paciente de la cama {bed}: {cause}",
       "diverted": {
         "closed": "Ingreso derivado a otro hospital: ingresos cerrados",
         "full": "Ingreso derivado a otro hospital: {unit} llena"
@@ -472,7 +488,13 @@
         "days": "Días",
         "day": "Día {day}"
       },
-      "logTitle": "Registro"
+      "logTitle": "Registro",
+      "deterioration": "El paciente de la cama {bed} empeora",
+      "escalated": {
+        "stabilised": "Cuidados escalados en la cama {bed}: el paciente se estabiliza",
+        "noResponse": "Cuidados escalados en la cama {bed}: no responde al tratamiento"
+      },
+      "orDeep": "Limpieza profunda del quirófano {room}"
     },
     "actionNames": {
       "setAdmissionsOpen": "ingresos",
@@ -499,7 +521,10 @@
       "decolonize": "descolonización",
       "resolveEvent": "decisión",
       "setSoapWater": "agua y jabón",
-      "setFollowUp": "seguimiento tras el alta"
+      "setFollowUp": "seguimiento tras el alta",
+      "escalateCare": "escalar cuidados",
+      "setOrTurnover": "limpieza entre intervenciones",
+      "deepCleanOr": "limpieza profunda del quirófano"
     },
     "levers": {
       "audit": "auditoría",
@@ -531,7 +556,9 @@
       "notLabAction": "acción desconocida",
       "bay": "no se puede en la sala abierta",
       "single": "no se puede en un box",
-      "leverSuspended": "suspendido"
+      "leverSuspended": "suspendido",
+      "notDeteriorating": "el paciente no empeora",
+      "noSurgery": "este escenario no tiene quirófanos"
     },
     "dialog": {
       "paused": "El juego está en pausa hasta que decidas.",
@@ -755,7 +782,31 @@
       "again": "Repetir con la misma semilla",
       "starsRule": "Las estrellas cuentan los objetivos cumplidos, pero solo si se controla la transmisión.",
       "futures": "Sin intervenir y repitiendo la partida {n} veces con otro azar dentro de la unidad, habría entre {low} y {high} adquisiciones (mediana {median}). Tú tuviste {you}.",
-      "futuresComputing": "Repitiendo la partida sin intervenir con otro azar: {done} de {n}…"
+      "futuresComputing": "Repitiendo la partida sin intervenir con otro azar: {done} de {n}…",
+      "deaths": {
+        "title": "Por qué murieron",
+        "summary": {
+          "one": "Murió {count} paciente.",
+          "other": "Murieron {count} pacientes."
+        },
+        "col": {
+          "cause": "Causa real",
+          "count": "Muertes"
+        },
+        "undetected": "{count} de las muertes por infección constaron en planta como fallo multiorgánico: el laboratorio no había detectado la infección. Es lo que ocurre cuando no se busca.",
+        "care": "Escalaste los cuidados {escalations} veces y evitaste {rescued} muertes. Algunos de los que empeoran se recuperan solos y otros no tienen salvación: actuar pronto cuesta recursos, pero es lo que salva a quien se puede salvar.",
+        "none": "No murió ningún paciente."
+      },
+      "or": {
+        "title": "Los quirófanos por dentro",
+        "col": {
+          "room": "Quirófano",
+          "cases": "Intervenciones",
+          "seeded": "Sembraron la herida",
+          "infected": "Operados que se infectaron"
+        },
+        "note": "Un quirófano mal limpiado entre casos puede contaminar a varios pacientes seguidos. Desde la planta solo ves los casos conocidos de cada sala; aquí está lo que ocurrió de verdad."
+      }
     },
     "tutorial": {
       "next": "Entendido",
@@ -864,6 +915,48 @@
         "earlyDetection": "Detectar el brote como mucho {days} días después de que entre en la unidad.",
         "noClosure": "No cerrar ingresos."
       }
+    },
+    "death": {
+      "cause": {
+        "cardiac": "causa cardiaca",
+        "respiratory": "insuficiencia respiratoria",
+        "postoperative": "complicación posoperatoria",
+        "multiOrgan": "fallo multiorgánico",
+        "infection": "infección ({site})",
+        "infectionAny": "infección adquirida"
+      },
+      "site": {
+        "bloodstream": "bacteriemia",
+        "pneumonia": "neumonía",
+        "urinary": "infección urinaria",
+        "surgicalSite": "infección de sitio quirúrgico",
+        "other": "otro foco"
+      }
+    },
+    "or": {
+      "title": "Quirófanos",
+      "name": "Quirófano {n}",
+      "state": {
+        "free": "Libre",
+        "busy": "Operando",
+        "cleaning": "En limpieza"
+      },
+      "until": "hasta D{day} {hour}:00",
+      "cases": {
+        "one": "{count} intervención",
+        "other": "{count} intervenciones"
+      },
+      "positives": "Operados con colonización o infección conocida: {count}",
+      "hint": "Cada operación puede dejar contaminación en el quirófano. Si pasa un portador y la limpieza es floja, el siguiente paciente puede sembrarse la herida. Si ves que los casos se agrupan en un quirófano, límpialo a fondo.",
+      "turnover": {
+        "title": "Limpieza entre intervenciones",
+        "standard": "Rutinaria",
+        "standardHint": "Rápida: 1 h entre casos",
+        "thorough": "Minuciosa",
+        "thoroughHint": "2 h entre casos y más coste, pero deja el quirófano mucho más limpio"
+      },
+      "deepClean": "Limpieza profunda",
+      "deepCleanHint": "Lo deja fuera de servicio unas horas"
     }
   },
   "events": {

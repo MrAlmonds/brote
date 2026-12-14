@@ -1,6 +1,6 @@
 // Texto, tono e icono de cada evento del registro de la planta. Lo usan la pestaña y los avisos breves.
 
-import type { ObservableEvent, SimView } from '../engine';
+import type { ObservableEvent, ObservedCause, SimView } from '../engine';
 import { t } from '../app/i18n';
 import { leverLabel } from './format';
 import type { IconName } from './Icon';
@@ -13,7 +13,13 @@ export function feedLine(e: ObservableEvent, v: SimView): string | null {
     case 'discharge':
       return t('ui.ward.discharge', { bed: e.bedId });
     case 'death':
-      return t('ui.ward.death', { bed: e.bedId });
+      return t('ui.ward.death', { bed: e.bedId, cause: deathCause(e.cause) });
+    case 'deterioration':
+      return t('ui.ward.deterioration', { bed: e.bedId });
+    case 'careEscalated':
+      return t(`ui.ward.escalated.${e.result}`, { bed: e.bedId });
+    case 'orCleaned':
+      return t('ui.ward.orDeep', { room: orName(e.roomId) });
     case 'diverted':
       return t(`ui.ward.diverted.${e.reason}`);
     case 'labResult':
@@ -49,6 +55,17 @@ export function feedLine(e: ObservableEvent, v: SimView): string | null {
   }
 }
 
+/** Causa de muerte tal como consta en planta («infección (bacteriemia)», «fallo multiorgánico»...). */
+export function deathCause(c: ObservedCause): string {
+  return c.kind === 'infection'
+    ? t('ui.death.cause.infection', { site: t(`ui.death.site.${c.site}`) })
+    : t(`ui.death.cause.${c.kind}`);
+}
+
+/** «1», «2»... a partir del id del quirófano del plano (or1, or2). */
+export const orNumber = (roomId: string): string => roomId.replace(/^\D+/, '');
+export const orName = (roomId: string): string => t('ui.or.name', { n: orNumber(roomId) });
+
 function dialogData(v: SimView, id: string): Record<string, string | number> {
   return v.dialogs.resolved.find((d) => d.id === id)?.data ?? {};
 }
@@ -59,6 +76,9 @@ const STYLE: Partial<Record<ObservableEvent['type'], { tone: FeedTone; icon: Ico
   admission: { tone: 'neutral', icon: 'beds' },
   discharge: { tone: 'neutral', icon: 'exit' },
   death: { tone: 'bad', icon: 'severity' },
+  deterioration: { tone: 'warn', icon: 'warning' },
+  careEscalated: { tone: 'info', icon: 'check' },
+  orCleaned: { tone: 'neutral', icon: 'clean' },
   diverted: { tone: 'neutral', icon: 'transfer' },
   labResult: { tone: 'bad', icon: 'screening' },
   typingResult: { tone: 'info', icon: 'outbreak' },

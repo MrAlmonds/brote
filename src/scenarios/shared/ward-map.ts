@@ -13,7 +13,9 @@ export type WardModule =
   /** Dos habitaciones individuales de aislamiento. */
   | 'singles'
   /** Almacén o material (sin camas). */
-  | 'support';
+  | 'support'
+  /** Quirófano (sin camas): mesa quirúrgica, lavabo de lavado de manos y dispensador. */
+  | 'or';
 
 export interface WardLayout {
   /** Módulos de la fila superior (7 como máximo, ancho total 6 × n + 1). */
@@ -71,6 +73,12 @@ export function buildWardMap(layout: WardLayout): MapDef {
     carve(x0, y0, 5, 3);
     // La puerta de la fila de abajo se desplaza para no chocar con el lavabo, que está junto a la pared del pasillo.
     put(row === 'top' ? x0 + 2 : x0 + 1, row === 'top' ? 4 : 8, 'D');
+    if (m === 'or') {
+      put(x0 + 4, y0, 'S');
+      put(x0, y0, 'H');
+      rooms.push({ id: idFor('or'), kind: 'operating', rect: { x: x0, y: y0, w: 5, h: 3 } });
+      return;
+    }
     if (m === 'support') {
       for (const x of [x0, x0 + 1, x0 + 2]) put(x, y0, 'T');
       put(x0 + 4, y0, 'H');

@@ -17,6 +17,9 @@ export const cirugiaEconomy: EconomyDef = {
     reinforcedCleaningPerDay: { euros: 110, hours: 0 },
     terminalCleaning: { euros: 80, hours: 0.5 },
     followUpPerWeek: { euros: 120, hours: 2 },
+    escalateCare: { euros: 100, hours: 0.5 },
+    orDeepClean: { euros: 220, hours: 1 },
+    orThoroughTurnoverPerCase: { euros: 20, hours: 0 },
   },
 };
 export const cirugiaInterventions = uciInterventions;

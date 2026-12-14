@@ -1112,6 +1112,10 @@ button.toast {
   --c1: var(--red-1);
   --c2: var(--red-2);
 }
+.section-surgery {
+  --c1: #5fc98a;
+  --c2: #1a8368;
+}
 
 .action-section ul {
   display: grid;

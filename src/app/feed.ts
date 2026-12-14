@@ -11,6 +11,9 @@ export function feedEvents(events: readonly ObservableEvent[]): ObservableEvent[
       case 'admission':
       case 'discharge':
       case 'death':
+      case 'deterioration':
+      case 'careEscalated':
+      case 'orCleaned':
       case 'diverted':
       case 'typingResult':
       case 'alert':

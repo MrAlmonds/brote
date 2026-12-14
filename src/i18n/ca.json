@@ -113,7 +113,9 @@
         "cvc": "catèter venós central",
         "urinary": "sonda urinària",
         "mv": "ventilació mecànica"
-      }
+      },
+      "deceased": "Difunt",
+      "deceasedBody": "El personal retirarà el cos d'aquí a unes hores. Fins llavors el llit no es pot fer servir."
     },
     "meters": {
       "short": {
@@ -158,7 +160,8 @@
         "perWeek": " a la setmana",
         "perSample": " per mostra",
         "perPatientDay": " per pacient-dia",
-        "perIsolate": " per aïllat"
+        "perIsolate": " per aïllat",
+        "perCase": " per intervenció"
       }
     },
     "actions": {
@@ -176,7 +179,8 @@
         "organisation": "Organització",
         "environment": "Entorn",
         "antibiotics": "Antibiòtics i dispositius",
-        "outbreak": "Investigació i comunicació"
+        "outbreak": "Investigació i comunicació",
+        "surgery": "Quiròfans"
       },
       "items": {
         "admissionScreening": {
@@ -322,6 +326,18 @@
         "title": "Sense precaucions de contacte",
         "body": "Aquest pacient té {pathogen} conegut i no porta precaucions: el personal pot endur-se el microorganisme a les mans.",
         "action": "Posar precaucions de contacte"
+      },
+      "deterioration": {
+        "title": "El pacient empitjora",
+        "body": "Constants alterades i menys reactiu. No saps per què: pot ser una infecció o la seva malaltia de base. Escalar les cures (cultius, antibiòtic, valoració mèdica) el pot salvar, i com més aviat, millor.",
+        "action": "Escalar cures",
+        "done": "Cures ja escalades: se'n vigila l'evolució."
+      },
+      "surgery": {
+        "pending": "Pendent d'operar",
+        "inOr": "Al quiròfan {room}",
+        "done": "Operat al {room}",
+        "doneBefore": "Operat abans d'ingressar a la planta"
       }
     },
     "alerts": {
@@ -450,7 +466,7 @@
       "time": "D{day} {hour}:00",
       "admission": "Ingrés al llit {bed}",
       "discharge": "Alta del llit {bed}",
-      "death": "Ha mort el pacient del llit {bed}",
+      "death": "Ha mort el pacient del llit {bed}: {cause}",
       "diverted": {
         "closed": "Ingrés derivat a un altre hospital: ingressos tancats",
         "full": "Ingrés derivat a un altre hospital: {unit} plena"
@@ -472,7 +488,13 @@
         "days": "Dies",
         "day": "Dia {day}"
       },
-      "logTitle": "Registre"
+      "logTitle": "Registre",
+      "deterioration": "El pacient del llit {bed} empitjora",
+      "escalated": {
+        "stabilised": "Cures escalades al llit {bed}: el pacient s'estabilitza",
+        "noResponse": "Cures escalades al llit {bed}: no respon al tractament"
+      },
+      "orDeep": "Neteja profunda del quiròfan {room}"
     },
     "actionNames": {
       "setAdmissionsOpen": "ingressos",
@@ -499,7 +521,10 @@
       "decolonize": "descolonització",
       "resolveEvent": "decisió",
       "setSoapWater": "aigua i sabó",
-      "setFollowUp": "seguiment després de l'alta"
+      "setFollowUp": "seguiment després de l'alta",
+      "escalateCare": "escalar cures",
+      "setOrTurnover": "neteja entre intervencions",
+      "deepCleanOr": "neteja profunda del quiròfan"
     },
     "levers": {
       "audit": "auditoria",
@@ -531,7 +556,9 @@
       "notLabAction": "acció desconeguda",
       "bay": "no es pot a la sala oberta",
       "single": "no es pot en un box",
-      "leverSuspended": "suspès"
+      "leverSuspended": "suspès",
+      "notDeteriorating": "el pacient no empitjora",
+      "noSurgery": "aquest escenari no té quiròfans"
     },
     "dialog": {
       "paused": "El joc està en pausa fins que decideixis.",
@@ -755,7 +782,31 @@
       "again": "Repetir amb la mateixa llavor",
       "starsRule": "Les estrelles compten els objectius assolits, però només si es controla la transmissió.",
       "futures": "Sense intervenir i repetint la partida {n} vegades amb un altre atzar dins de la unitat, hi hauria entre {low} i {high} adquisicions (mediana {median}). Tu en vas tenir {you}.",
-      "futuresComputing": "Repetint la partida sense intervenir amb un altre atzar: {done} de {n}…"
+      "futuresComputing": "Repetint la partida sense intervenir amb un altre atzar: {done} de {n}…",
+      "deaths": {
+        "title": "Per què van morir",
+        "summary": {
+          "one": "Va morir {count} pacient.",
+          "other": "Van morir {count} pacients."
+        },
+        "col": {
+          "cause": "Causa real",
+          "count": "Morts"
+        },
+        "undetected": "{count} de les morts per infecció van constar a la planta com a fallada multiorgànica: el laboratori no havia detectat la infecció. És el que passa quan no es busca.",
+        "care": "Vas escalar les cures {escalations} cops i vas evitar {rescued} morts. Alguns dels que empitjoren es recuperen sols i d'altres no tenen salvació: actuar aviat costa recursos, però és el que salva qui es pot salvar.",
+        "none": "No va morir cap pacient."
+      },
+      "or": {
+        "title": "Els quiròfans per dins",
+        "col": {
+          "room": "Quiròfan",
+          "cases": "Intervencions",
+          "seeded": "Van sembrar la ferida",
+          "infected": "Operats que es van infectar"
+        },
+        "note": "Un quiròfan mal netejat entre casos pot contaminar diversos pacients seguits. Des de la planta només veus els casos coneguts de cada sala; aquí és el que va passar de debò."
+      }
     },
     "tutorial": {
       "next": "Entesos",
@@ -864,6 +915,48 @@
         "earlyDetection": "Detectar el brot com a màxim {days} dies després que entri a la unitat.",
         "noClosure": "No tancar ingressos."
       }
+    },
+    "death": {
+      "cause": {
+        "cardiac": "causa cardíaca",
+        "respiratory": "insuficiència respiratòria",
+        "postoperative": "complicació postoperatòria",
+        "multiOrgan": "fallada multiorgànica",
+        "infection": "infecció ({site})",
+        "infectionAny": "infecció adquirida"
+      },
+      "site": {
+        "bloodstream": "bacterièmia",
+        "pneumonia": "pneumònia",
+        "urinary": "infecció urinària",
+        "surgicalSite": "infecció de lloc quirúrgic",
+        "other": "un altre focus"
+      }
+    },
+    "or": {
+      "title": "Quiròfans",
+      "name": "Quiròfan {n}",
+      "state": {
+        "free": "Lliure",
+        "busy": "Operant",
+        "cleaning": "En neteja"
+      },
+      "until": "fins a D{day} {hour}:00",
+      "cases": {
+        "one": "{count} intervenció",
+        "other": "{count} intervencions"
+      },
+      "positives": "Operats amb colonització o infecció coneguda: {count}",
+      "hint": "Cada operació pot deixar contaminació al quiròfan. Si hi passa un portador i la neteja és fluixa, el pacient següent es pot sembrar la ferida. Si veus que els casos s'agrupen en un quiròfan, neteja'l a fons.",
+      "turnover": {
+        "title": "Neteja entre intervencions",
+        "standard": "Rutinària",
+        "standardHint": "Ràpida: 1 h entre casos",
+        "thorough": "Minuciosa",
+        "thoroughHint": "2 h entre casos i més cost, però deixa el quiròfan molt més net"
+      },
+      "deepClean": "Neteja profunda",
+      "deepCleanHint": "El deixa fora de servei unes hores"
     }
   },
   "events": {

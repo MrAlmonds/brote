@@ -35,6 +35,8 @@ const CARD_OF: Partial<Record<Action['type'], CardId>> = {
   terminalClean: 'environment',
   uvDisinfection: 'environment',
   drainDisinfection: 'environment',
+  deepCleanOr: 'environment',
+  setOrTurnover: 'environment',
   setStewardship: 'stewardship',
   setBundle: 'bundles',
   setAdmissionsOpen: 'admissions',

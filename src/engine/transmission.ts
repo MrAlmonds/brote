@@ -203,7 +203,7 @@ export function processContacts(
   });
 }
 
-function decay(c: Contamination, halfLifeDays: number): void {
+export function decay(c: Contamination, halfLifeDays: number): void {
   c.level *= Math.pow(0.5, 1 / (halfLifeDays * TICKS_PER_DAY));
   if (c.level < EPS) {
     c.level = 0;

@@ -8,6 +8,7 @@ import { Icon } from './Icon';
 const SHOWN: ReadonlySet<ObservableEvent['type']> = new Set([
   'labResult',
   'death',
+  'deterioration',
   'alert',
   'typingResult',
   'actionRejected',

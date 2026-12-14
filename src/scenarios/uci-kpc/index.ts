@@ -4,6 +4,7 @@ import { kpc } from './pathogen-kpc';
 import { uciStaffing } from './staffing';
 import { uciEconomy, uciEvents, uciInterventions, uciMeters, uciObjectives, uciScoring } from './rules';
 import { uciSurveillance } from './surveillance';
+import { defaultDeterioration } from '../shared/deterioration';
 
 // Escenario 1: UCI – enterobacteria productora de carbapenemasa (KPC).
 // Todos los valores sin fuente verificada están marcados REF_TODO para que el autor los revise.
@@ -37,6 +38,7 @@ export const uciKpc: ScenarioDef = {
       transferInProb: 0.1, // REF_TODO: valor orientativo, verificar
     },
   ],
+  deterioration: defaultDeterioration,
   pathogens: [kpc], // diseño de juego (estructura del escenario)
   staffing: uciStaffing,
   surveillance: uciSurveillance,

@@ -16,6 +16,8 @@ export {
   type DebriefOptions,
   type Debrief,
   type AlertReview,
+  type DeathsReview,
+  type OperatingRoomReview,
   type TimelineDay,
 } from './debrief';
 export {
@@ -29,7 +31,15 @@ export {
 export { dialogOptionCost, EVENT_SPECS } from './events';
 export { screeningCoverage } from './meters';
 export { BUNDLES, canAfford } from './levers';
-export type { SimView, BedView, PatientView, ObservableEvent, StaffView } from './view';
+export type {
+  SimView,
+  BedView,
+  PatientView,
+  ObservableEvent,
+  ObservedCause,
+  OperatingRoomView,
+  StaffView,
+} from './view';
 export { parseMap, type ParsedMap, type TileKind } from './map';
 export { Rng, RngStreams, hashString } from './rng';
 export { hashState, stableStringify } from './hash';

@@ -11,6 +11,7 @@ import {
 } from './rules';
 import { medicinaStaffing } from './staffing';
 import { medicinaSurveillance } from './surveillance';
+import { defaultDeterioration } from '../shared/deterioration';
 
 // Escenario 2: planta de medicina – SARM.
 // Todos los valores sin fuente verificada están marcados REF_TODO para que el autor los revise.
@@ -44,6 +45,7 @@ export const medicinaSarm: ScenarioDef = {
       transferInProb: 0.08, // REF_TODO: valor orientativo, verificar
     },
   ],
+  deterioration: defaultDeterioration,
   pathogens: [mrsa], // diseño de juego (estructura del escenario)
   staffing: medicinaStaffing,
   surveillance: medicinaSurveillance,

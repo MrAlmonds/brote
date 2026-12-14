@@ -25,6 +25,8 @@ import type {
   SimState,
 } from './types';
 import { orderScreening } from './lab';
+import { applyEscalation } from './deterioration';
+import { deepCleanOperatingRoom } from './surgery';
 
 export const BUNDLES: readonly BundleId[] = ['cvc', 'urinary', 'mv', 'ssi'];
 
@@ -86,12 +88,14 @@ export function knownPositive(state: SimState, patientId: PatientId): boolean {
 
 /** Camas en las que puede ingresar un paciente nuevo (la cohorte se reserva a positivos conocidos). */
 export function admissionBeds(state: SimState): string[] {
-  return state.beds.filter((b) => b.open && b.patientId === null && !isCohortBed(state, b)).map((b) => b.id);
+  return state.beds
+    .filter((b) => b.open && b.patientId === null && b.hold === null && !isCohortBed(state, b))
+    .map((b) => b.id);
 }
 
 /** Camas libres que no se pueden usar: ingresos cerrados o reservadas a la cohorte. */
 export function lostBeds(state: SimState): number {
-  const free = state.beds.filter((b) => b.open && b.patientId === null);
+  const free = state.beds.filter((b) => b.open && b.patientId === null && b.hold === null);
   if (!state.admissionsOpen) return free.length;
   return free.filter((b) => isCohortBed(state, b)).length;
 }
@@ -125,6 +129,9 @@ const LEVER_ACTIONS = new Set<Action['type']>([
   'communicate',
   'decolonize',
   'setAdmissionsOpen',
+  'escalateCare',
+  'setOrTurnover',
+  'deepCleanOr',
 ]);
 
 export const isLeverAction = (a: Action): boolean => LEVER_ACTIONS.has(a.type);
@@ -210,7 +217,7 @@ export function applyLeverAction(
       const p = patientOf(state, action.patientId);
       if (!p) return 'unknownPatient';
       const to = state.beds.find((b) => b.id === action.bedId);
-      if (!to || !to.open || to.patientId !== null) return 'bedUnavailable';
+      if (!to || !to.open || to.patientId !== null || to.hold !== null) return 'bedUnavailable';
       if (isCohortBed(state, to) && !knownPositive(state, p.id)) return 'notKnownPositive';
       const why = pay(state, scenario, c.movePatient, 'movePatient');
       if (why) return why;
@@ -357,6 +364,33 @@ export function applyLeverAction(
       });
       L.decolonizationCount[p.id] = (L.decolonizationCount[p.id] ?? 0) + 1;
       return null;
+    }
+
+    case 'escalateCare': {
+      const p = patientOf(state, action.patientId);
+      if (!p) return 'unknownPatient';
+      if (!p.deterioration) return 'notDeteriorating';
+      if (p.deterioration.escalated) return 'noChange';
+      const why = pay(state, scenario, c.escalateCare, 'escalateCare');
+      if (why) return why;
+      applyEscalation(state, scenario, streams, p, tick, events);
+      return null;
+    }
+
+    case 'setOrTurnover':
+      if (!scenario.surgery) return 'noSurgery';
+      if (state.orTurnover === action.mode) return 'noChange';
+      state.orTurnover = action.mode;
+      return null;
+
+    case 'deepCleanOr': {
+      if (!scenario.surgery) return 'noSurgery';
+      const or = state.operatingRooms.find((o) => o.roomId === action.roomId);
+      if (!or) return 'unknownRoom';
+      if (or.patientId) return 'roomOccupied';
+      const why = pay(state, scenario, c.orDeepClean, 'orDeepClean');
+      if (why) return why;
+      return deepCleanOperatingRoom(state, scenario, action.roomId, tick, events);
     }
 
     default:

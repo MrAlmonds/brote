@@ -7,7 +7,16 @@
 
 import { Rng, type RngStreams } from '../rng';
 import { daysToTicks, TICKS_PER_DAY } from '../time';
-import type { DepartedPatient, Patient, PathogenStatus, ScenarioDef, ServiceDef, SimState } from '../types';
+import type {
+  BaselineDeathCause,
+  DeathCause,
+  DepartedPatient,
+  Patient,
+  PathogenStatus,
+  ScenarioDef,
+  ServiceDef,
+  SimState,
+} from '../types';
 
 // Nota: el estado de colonización al ingreso se sortea aquí (verdad); el jugador no lo ve
 // hasta que un cultivo o un cribado lo detecta (H3).
@@ -73,6 +82,24 @@ export function createPatient(
   const elapsed = initial ? Math.floor(r.next() * losTicks) : 0;
   const admittedTick = tick - elapsed;
 
+  // Quirófano: los quirúrgicos esperan su intervención (los que ya llevan más de un día, ya están operados).
+  const surgery: Patient['surgery'] =
+    scenario.surgery && surgical
+      ? elapsed >= scenario.surgery.preOpHours + TICKS_PER_DAY
+        ? { status: 'done', orId: null, startTick: null, endTick: admittedTick + scenario.surgery.preOpHours }
+        : { status: 'pending', orId: null, startTick: null, endTick: null }
+      : null;
+
+  // Causa de la muerte de base: se sortea al final y solo si el paciente va a morir, para no alterar
+  // ningún otro sorteo del paciente.
+  let deathCause: DeathCause | null = null;
+  if (outcome === 'death') {
+    const w = scenario.deterioration.baselineCauseWeights;
+    const kinds: BaselineDeathCause[] = ['cardiac', 'respiratory', 'postoperative', 'multiOrgan'];
+    const weights = kinds.map((k) => (k === 'postoperative' && !surgical ? 0 : w[k]));
+    deathCause = { kind: kinds[r.weighted(weights)]! };
+  }
+
   return {
     id: `P${String(arrival.arrivalIndex + 1).padStart(4, '0')}`,
     arrivalIndex: arrival.arrivalIndex,
@@ -89,24 +116,38 @@ export function createPatient(
     transferIn,
     precautions: { contact: false, isolation: false },
     carriage,
+    surgery,
+    deathCause,
+    deterioration: null,
   };
 }
 
 /** Camas abiertas y libres, en orden estable. */
 export function freeBeds(state: SimState): string[] {
-  return state.beds.filter((b) => b.open && b.patientId === null).map((b) => b.id);
+  return state.beds.filter((b) => b.open && b.patientId === null && b.hold === null).map((b) => b.id);
 }
 
 export function admit(state: SimState, patient: Patient): void {
   const bed = state.beds.find((b) => b.id === patient.bedId);
-  if (!bed || bed.patientId !== null || !bed.open) throw new Error(`Cama ${patient.bedId} no disponible`);
+  if (!bed || bed.patientId !== null || bed.hold !== null || !bed.open)
+    throw new Error(`Cama ${patient.bedId} no disponible`);
   bed.patientId = patient.id;
   state.patients[patient.id] = patient;
 }
 
-export function release(state: SimState, patient: Patient, tick: number): DepartedPatient {
+export function release(
+  state: SimState,
+  patient: Patient,
+  tick: number,
+  /** Horas que el cuerpo se queda en la cama (solo si fallece). */
+  bodyHours = 0,
+): DepartedPatient {
   const bed = state.beds.find((b) => b.id === patient.bedId);
-  if (bed) bed.patientId = null;
+  if (bed) {
+    bed.patientId = null;
+    if (patient.outcome === 'death' && bodyHours > 0)
+      bed.hold = { untilTick: tick + bodyHours, patientId: patient.id };
+  }
   delete state.patients[patient.id];
   const departed: DepartedPatient = {
     id: patient.id,
@@ -117,6 +158,8 @@ export function release(state: SimState, patient: Patient, tick: number): Depart
     outcome: patient.outcome,
     attributableDeath: patient.attributableDeath,
     carriage: structuredClone(patient.carriage),
+    deathCause: patient.outcome === 'death' ? patient.deathCause : null,
+    orId: patient.surgery?.orId ?? null,
   };
   state.departed.push(departed);
   return departed;

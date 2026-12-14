@@ -61,7 +61,9 @@ import {
   weeklyTrust,
 } from './meters';
 import { lateHour, scheduleLate } from './postdischarge';
+import { deteriorationHour } from './deterioration';
 import { dailyClinicalUpdate, progressionHour } from './progression';
+import { createOperatingRooms, surgeryHour } from './surgery';
 import { RngStreams, type RngState } from './rng';
 import { applySurveillanceAction, createSurveillanceState, evaluateAlerts } from './surveillance';
 import { hourOf, TICKS_PER_DAY, weekOf } from './time';
@@ -118,7 +120,10 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       y: b.y,
       open: true,
       patientId: null,
+      hold: null,
     })),
+    operatingRooms: createOperatingRooms(scenario, map, pathogenIds),
+    orTurnover: 'standard',
     patients: {},
     departed: [],
     lateCases: [],
@@ -197,6 +202,9 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       closedTicks: 0,
       decolonized: 0,
       lateInfections: 0,
+      surgeries: 0,
+      escalations: 0,
+      rescued: 0,
     },
   };
 }
@@ -396,22 +404,45 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     expireDialogs(ctx);
     updateModifiers(state, scenario, tick);
 
-    // 2. Altas y fallecimientos (orden estable por id), con limpieza terminal de la cama.
+    // 2. Altas y fallecimientos (orden estable por id), con limpieza terminal de la cama. Un fallecido se
+    //    queda en la cama unas horas hasta que el personal se lo lleva; entonces se limpia la cama.
     const cleaningRng = streams.stream('cleaning');
+    for (const bed of state.beds) {
+      if (!bed.hold || bed.hold.untilTick > tick) continue;
+      bed.hold = null;
+      events.push({ type: 'bodyRemoved', tick, bedId: bed.id });
+      terminalCleaning(state, scenario, bed.id, cleaningRng, tick, events);
+    }
     for (const id of Object.keys(state.patients).sort()) {
       const p = state.patients[id]!;
       if (p.plannedLeaveTick > tick) continue;
+      // No se da el alta en mitad de una operación ni antes de operar (hasta una semana de espera).
+      if (p.surgery?.status === 'inOr') continue;
+      if (
+        p.outcome !== 'death' &&
+        p.surgery?.status === 'pending' &&
+        tick - p.admittedTick < 7 * TICKS_PER_DAY
+      )
+        continue;
       if (p.outcome !== 'death') scheduleLate(state, scenario, streams, p, tick);
-      release(state, p, tick);
+      release(state, p, tick, scenario.deterioration.bodyRemovalHours);
       if (p.outcome === 'death') {
         state.stats.died++;
         if (p.attributableDeath) state.stats.attributableDeaths++;
-        events.push({ type: 'death', tick, patientId: p.id, bedId: p.bedId });
+        events.push({
+          type: 'death',
+          tick,
+          patientId: p.id,
+          bedId: p.bedId,
+          cause: p.deathCause ?? { kind: 'multiOrgan' },
+        });
+        if (scenario.deterioration.bodyRemovalHours <= 0)
+          terminalCleaning(state, scenario, p.bedId, cleaningRng, tick, events);
       } else {
         state.stats.discharged++;
         events.push({ type: 'discharge', tick, patientId: p.id, bedId: p.bedId });
+        terminalCleaning(state, scenario, p.bedId, cleaningRng, tick, events);
       }
-      terminalCleaning(state, scenario, p.bedId, cleaningRng, tick, events);
     }
 
     // 3. Llegadas: Poisson por servicio en su propio flujo (independiente de las decisiones del jugador);
@@ -439,6 +470,14 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
       startShift(state, shift);
       events.push({ type: 'shiftChange', tick, shift });
     }
+
+    // 4b. Quirófanos y signos de deterioro.
+    surgeryHour(state, scenario, streams, tick, hour, events);
+    if (state.orTurnover === 'thorough')
+      for (const e of events)
+        if (e.type === 'surgeryEnd')
+          charge(state, scenario, scenario.economy.costs.orThoroughTurnoverPerCase, 'orTurnover');
+    deteriorationHour(state, scenario, streams, tick, events);
 
     // 5. Contactos de la hora y transmisión por manos.
     const contacts = generateContacts(state, scenario, hour, streams, tick);

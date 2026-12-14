@@ -118,6 +118,28 @@ function targetedControl(v: SimView, mem: StrategyMemory, opts: { cohortAt?: num
   return out;
 }
 
+/** Escala los cuidados de todo paciente que empeora (una vez por paciente): es atención clínica habitual. */
+function escalateDeteriorating(v: SimView, mem: StrategyMemory): Action[] {
+  const out: Action[] = [];
+  for (const b of occupied(v))
+    if (b.patient.deteriorating && !b.patient.escalated && once(mem, `esc:${b.patient.id}`, v.tick))
+      out.push({ type: 'escalateCare', patientId: b.patient.id });
+  return out;
+}
+
+/** Quirófanos: limpieza profunda de la sala donde se agrupan los casos conocidos (como mucho cada dos semanas). */
+function orCluster(v: SimView, mem: StrategyMemory, opts: { clusterAt: number }): Action[] {
+  const out: Action[] = [];
+  for (const or of v.operatingRooms)
+    if (
+      or.state === 'free' &&
+      or.knownPositive >= opts.clusterAt &&
+      every(mem, `orclean:${or.roomId}`, v.tick, day(14))
+    )
+      out.push({ type: 'deepCleanOr', roomId: or.roomId });
+  return out;
+}
+
 /** Respuesta escalonada a los casos adquiridos conocidos y a las alertas. */
 function escalation(
   v: SimView,
@@ -178,6 +200,9 @@ const max: Strategy = {
         })),
       );
     }
+    if (v.operatingRooms.length > 0 && once(mem, 'orThorough', v.tick))
+      out.push({ type: 'setOrTurnover', mode: 'thorough' });
+    out.push(...escalateDeteriorating(v, mem));
     if (every(mem, 'campaign', v.tick, day(14))) out.push({ type: 'hygieneCampaign' });
     for (const b of occupied(v))
       if (!b.patient.precautions.contact)
@@ -210,6 +235,7 @@ const reasonable: Strategy = {
       );
     }
     out.push(...targetedControl(v, mem, { cohortAt: 3 }));
+    out.push(...escalateDeteriorating(v, mem), ...orCluster(v, mem, { clusterAt: 2 }));
     out.push(...escalation(v, mem, { weeklyAt: 1, investigateAt: 2 }));
     out.push(...answerDialogs(v, (id) => SENSIBLE[id] ?? null));
     return out;
@@ -242,6 +268,7 @@ const blind: Strategy = {
       );
     }
     if (every(mem, 'campaign', v.tick, day(28))) out.push({ type: 'hygieneCampaign' });
+    out.push(...escalateDeteriorating(v, mem));
     out.push(
       ...answerDialogs(v, (id) => (TRANSFER_EVENTS.includes(id) ? 'acceptStandard' : (SENSIBLE[id] ?? null))),
     );
@@ -255,11 +282,12 @@ const blind: Strategy = {
  */
 const usual: Strategy = {
   id: 'usual',
-  decide(v) {
+  decide(v, mem) {
     const out: Action[] = [];
     for (const b of knownPositives(v))
       if (!b.patient.precautions.contact)
         out.push({ type: 'setContactPrecautions', patientId: b.patient.id, enabled: true });
+    out.push(...escalateDeteriorating(v, mem));
     out.push(...answerDialogs(v, (id) => (TRANSFER_EVENTS.includes(id) ? 'acceptStandard' : null)));
     return out;
   },
@@ -286,7 +314,10 @@ const expert: Strategy = {
           : []),
       );
     }
+    if (v.operatingRooms.length > 0 && once(mem, 'orThorough', v.tick))
+      out.push({ type: 'setOrTurnover', mode: 'thorough' });
     out.push(...targetedControl(v, mem, { cohortAt: 2 }));
+    out.push(...escalateDeteriorating(v, mem), ...orCluster(v, mem, { clusterAt: 2 }));
     out.push(...escalation(v, mem, { weeklyAt: 0, investigateAt: 1 }));
     out.push(...answerDialogs(v, (id) => SENSIBLE[id] ?? null));
     return out;

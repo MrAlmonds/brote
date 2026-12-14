@@ -381,7 +381,7 @@ export function extraArrivalsThisHour(state: SimState, tick: number, streams: Rn
 
 /** Hay cama para el traslado (los traslados aceptados entran aunque los ingresos estén cerrados). */
 export function transferBed(state: SimState): string | null {
-  const free = state.beds.filter((b) => b.open && b.patientId === null);
+  const free = state.beds.filter((b) => b.open && b.patientId === null && b.hold === null);
   const single = free.find((b) => b.roomKind === 'single');
   return single?.id ?? admissionBeds(state)[0] ?? free.find((b) => !isCohortBed(state, b))?.id ?? null;
 }
