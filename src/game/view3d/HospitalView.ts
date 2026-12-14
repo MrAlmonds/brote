@@ -263,7 +263,27 @@ export class HospitalView {
     const ro = new ResizeObserver(onResize);
     ro.observe(parent);
     window.addEventListener('resize', onResize);
+    // La interfaz (Preact) se pinta y cambia de tamaño después de crear la vista: si el hueco libre cambia
+    // mientras la cámara sigue en la vista general, se reencuadra (nunca se pisa una cámara movida a mano).
+    const uiRo = new ResizeObserver(() => {
+      if (!this.general) return;
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => {
+        if (this.general) this.fit();
+      });
+    });
+    const watchUi = () => {
+      for (const sel of ['.topbar', '.sidepanel', '.tabbar', '.clues']) {
+        const el = document.querySelector(sel);
+        if (el) uiRo.observe(el);
+      }
+    };
+    watchUi();
+    const uiMo = new MutationObserver(watchUi);
+    uiMo.observe(document.getElementById('ui') ?? document.body, { childList: true, subtree: true });
     this.cleanups.push(() => {
+      uiRo.disconnect();
+      uiMo.disconnect();
       ro.disconnect();
       cancelAnimationFrame(pending);
       window.removeEventListener('resize', onResize);
