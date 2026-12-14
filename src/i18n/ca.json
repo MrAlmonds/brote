@@ -556,10 +556,10 @@
       "computing": "Calculant el resultat…",
       "newGame": "Partida nova",
       "firedQuote": {
-        "trust": "La Camila Ocupa et rep al seu despatx: «Valorem molt la teva feina. Per això hem decidit que la faci una altra persona».",
-        "reputation": "La teva foto surt a la portada al costat de la paraula «brot». En Quique Titular et dona les gràcies per l'exclusiva."
+        "trust": "La Irene Valverde et rep al seu despatx: «Valorem molt la teva feina. Per això hem decidit que la faci una altra persona».",
+        "reputation": "La teva foto surt a la portada al costat de la paraula «brot». En Joaquín Mendiola et dona les gràcies per l'exclusiva."
       },
-      "completedQuote": "La Remedios Gel et deixa un cafè a la taula: «Dotze setmanes. Vegem què va passar de veritat».",
+      "completedQuote": "La Pilar Antequera et deixa un cafè a la taula: «Dotze setmanes. Vegem què va passar de veritat».",
       "debrief": "Veure l'informe final",
       "menu": "Tornar al menú"
     },
@@ -762,7 +762,7 @@
       "skip": "Saltar",
       "progress": "Pas {step} de {total}",
       "steps": {
-        "welcome": "Hola! Soc la Remedios Gel. Portaràs la prevenció i el control d'infeccions d'aquesta {unit} durant dotze setmanes. T'acompanyo els primers dies.",
+        "welcome": "Hola! Soc la Pilar Antequera. Portaràs la prevenció i el control d'infeccions d'aquesta {unit} durant dotze setmanes. T'acompanyo els primers dies.",
         "map": "Aquest és el plànol. El personal va de llit en llit: cada contacte pot portar bacteris a les mans. Toca un llit per veure la fitxa del pacient.",
         "unknown": "Els llits amb un «?» gris són pacients sense cribrar: no saps si són portadors. El joc mai no t'ensenya el que no has detectat.",
         "resources": "Tens un pressupost mensual i unes hores de PCI setmanals. Cada acció costa euros, hores o totes dues coses.",
@@ -976,27 +976,27 @@
   },
   "characters": {
     "director": {
-      "name": "Camila Ocupa",
+      "name": "Irene Valverde",
       "role": "Directora mèdica"
     },
     "surgeon": {
-      "name": "Rodrigo Prisas",
+      "name": "Gonzalo Arteaga",
       "role": "Cap de cirurgia"
     },
     "supervisor": {
-      "name": "Maite Turnos",
+      "name": "Montserrat Bellver",
       "role": "Supervisora d'infermeria"
     },
     "journalist": {
-      "name": "Quique Titular",
+      "name": "Joaquín Mendiola",
       "role": "Periodista d'un diari local"
     },
     "microbiologist": {
-      "name": "Elena Placa",
+      "name": "Lucía Ibarrola",
       "role": "Microbiòloga"
     },
     "mentor": {
-      "name": "Remedios Gel",
+      "name": "Pilar Antequera",
       "role": "Infermera de PCI veterana"
     }
   }

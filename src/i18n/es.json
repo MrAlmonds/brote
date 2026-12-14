@@ -556,10 +556,10 @@
       "computing": "Calculando el resultado…",
       "newGame": "Nueva partida",
       "firedQuote": {
-        "trust": "Camila Ocupa te recibe en su despacho: «Valoramos mucho tu trabajo. Por eso hemos decidido que lo haga otra persona».",
-        "reputation": "Tu foto sale en portada junto a la palabra «brote». Quique Titular te da las gracias por la exclusiva."
+        "trust": "Irene Valverde te recibe en su despacho: «Valoramos mucho tu trabajo. Por eso hemos decidido que lo haga otra persona».",
+        "reputation": "Tu foto sale en portada junto a la palabra «brote». Joaquín Mendiola te da las gracias por la exclusiva."
       },
-      "completedQuote": "Remedios Gel deja un café en tu mesa: «Doce semanas. Veamos qué pasó de verdad».",
+      "completedQuote": "Pilar Antequera deja un café en tu mesa: «Doce semanas. Veamos qué pasó de verdad».",
       "debrief": "Ver el informe final",
       "menu": "Volver al menú"
     },
@@ -762,7 +762,7 @@
       "skip": "Saltar",
       "progress": "Paso {step} de {total}",
       "steps": {
-        "welcome": "¡Hola! Soy Remedios Gel. Vas a llevar la prevención y el control de infecciones de esta {unit} durante doce semanas. Te acompaño los primeros días.",
+        "welcome": "¡Hola! Soy Pilar Antequera. Vas a llevar la prevención y el control de infecciones de esta {unit} durante doce semanas. Te acompaño los primeros días.",
         "map": "Este es el plano. El personal va de cama en cama: cada contacto puede llevar bacterias en las manos. Toca una cama para ver la ficha del paciente.",
         "unknown": "Las camas con un «?» gris son pacientes sin cribar: no sabes si son portadores. El juego nunca te enseña lo que no has detectado.",
         "resources": "Tienes un presupuesto mensual y unas horas de PCI semanales. Cada acción cuesta euros, horas o ambas cosas.",
@@ -976,27 +976,27 @@
   },
   "characters": {
     "director": {
-      "name": "Camila Ocupa",
+      "name": "Irene Valverde",
       "role": "Directora médica"
     },
     "surgeon": {
-      "name": "Rodrigo Prisas",
+      "name": "Gonzalo Arteaga",
       "role": "Jefe de cirugía"
     },
     "supervisor": {
-      "name": "Maite Turnos",
+      "name": "Montserrat Bellver",
       "role": "Supervisora de enfermería"
     },
     "journalist": {
-      "name": "Quique Titular",
+      "name": "Joaquín Mendiola",
       "role": "Periodista de un diario local"
     },
     "microbiologist": {
-      "name": "Elena Placa",
+      "name": "Lucía Ibarrola",
       "role": "Microbióloga"
     },
     "mentor": {
-      "name": "Remedios Gel",
+      "name": "Pilar Antequera",
       "role": "Enfermera de PCI veterana"
     }
   }

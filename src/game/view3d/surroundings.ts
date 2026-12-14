@@ -5,23 +5,23 @@
 import * as THREE from 'three';
 import { G, LAMP_MAT, bake, bakeGlow, block, cyl, part, type Grad } from './kit';
 
-const ROAD: Grad = ['#5d5c70', '#4a4959'];
-const WALK: Grad = ['#d8d6e6', '#b3b1c9'];
-const GRASS: Grad = ['#8fd0a0', '#5fae86'];
-const GRASS_D: Grad = ['#79bb92', '#4f9a79'];
-const PAINT: Grad = ['#fdfdfe', '#dcdcec'];
-const LINE_Y: Grad = ['#ffd565', '#eeab3e'];
+export const ROAD: Grad = ['#5d5c70', '#4a4959'];
+export const WALK: Grad = ['#d8d6e6', '#b3b1c9'];
+export const GRASS: Grad = ['#8fd0a0', '#5fae86'];
+export const GRASS_D: Grad = ['#79bb92', '#4f9a79'];
+export const PAINT: Grad = ['#fdfdfe', '#dcdcec'];
+export const LINE_Y: Grad = ['#ffd565', '#eeab3e'];
 const WATER: Grad = ['#9ed6f5', '#5f9fdc'];
 const TRUNK: Grad = ['#9a6a52', '#6a4540'];
 const LEAF = [G.grn, G.grnD, ['#7ed49a', '#3b9a78'] as Grad, ['#ffb26b', '#e07a45'] as Grad] as const;
 const CAR_COLORS = [G.red, G.blu, G.yel, G.wh, G.silver, G.pur, G.ora, G.grn] as const;
 const HOUSE = [G.lav, G.peri, G.pink, G.silver, G.sky] as const;
 
-const BASE = -0.25;
+export const BASE = -0.25;
 /** Altura de la acera y de la calzada sobre el fondo. */
-const TOP = -0.06;
+export const TOP = -0.06;
 
-function rng(seed: number): () => number {
+export function rng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -36,13 +36,23 @@ export interface Surroundings {
   group: THREE.Group;
 }
 
+/** Variación del entorno por escenario (semilla, hojas y césped); sin ella, el entorno de la UCI. */
+export interface SurroundingsStyle {
+  seed: number;
+  leaf: readonly Grad[];
+  grass: Grad;
+}
+
 export function buildSurroundings(
   W: number,
   H: number,
   entrance: { x: number; y: number } | null,
+  style?: SurroundingsStyle,
 ): Surroundings {
   const g = new THREE.Group();
-  const rand = rng(W * 131 + H * 17);
+  const rand = rng(W * 131 + H * 17 + (style?.seed ?? 0));
+  const leaves = style?.leaf ?? LEAF;
+  const lawn = style?.grass ?? GRASS;
 
   // Losa de x0..x1 × z0..z1 con la cara superior a la altura `top`.
   const slab = (x0: number, z0: number, x1: number, z1: number, gr: Grad, top = TOP, r = 0.05) => {
@@ -98,7 +108,7 @@ export function buildSurroundings(
   busStop(g, W * 0.82, H + 2.9);
 
   // Jardín oeste con camino, estanque, bancos y arbustos.
-  slab(-14, -2.8, -2.8, H + 2.8, GRASS, TOP + 0.03, 0.2);
+  slab(-14, -2.8, -2.8, H + 2.8, lawn, TOP + 0.03, 0.2);
   slab(-14, H / 2 - 0.7, -2.8, H / 2 + 0.7, WALK, TOP + 0.04, 0.04);
   const pond = part(g, new THREE.CylinderGeometry(2.3, 2.3, 0.05, 20), WATER, -8.4, TOP + 0.05, 2.6, {
     shadow: false,
@@ -140,10 +150,10 @@ export function buildSurroundings(
   };
   // Junto al edificio los árboles se quedan algo más bajos para no tapar la fachada sur desde la cámara.
   const front = (x: number, z: number): boolean => z > H && z < H + 6 && x > -2 && x < W + 2;
-  for (const [x, z] of spots) if (around(x, z)) tree(g, x, z, rand, front(x, z) ? 1.45 : 9);
+  for (const [x, z] of spots) if (around(x, z)) tree(g, x, z, rand, front(x, z) ? 1.45 : 9, leaves);
 
   // Ciudad lejana: bloques bajos y torres en un anillo, para que el diorama no flote en el vacío.
-  const R = rng(W * 7 + 3);
+  const R = rng(W * 7 + 3 + (style?.seed ?? 0));
   for (let i = 0; i < 90; i++) {
     const ang = R() * Math.PI * 2;
     const rx = (W / 2 + 28 + R() * 34) * Math.cos(ang);
@@ -156,7 +166,7 @@ export function buildSurroundings(
   return { group: g };
 }
 
-function car(g: THREE.Group, x: number, z: number, rot: number, rand: () => number): void {
+export function car(g: THREE.Group, x: number, z: number, rot: number, rand: () => number): void {
   const car = new THREE.Group();
   const c = CAR_COLORS[Math.floor(rand() * CAR_COLORS.length)]!;
   block(car, 1.5, 0.2, 0.74, c, 0, 0.22, 0, 0.07);
@@ -176,7 +186,7 @@ function car(g: THREE.Group, x: number, z: number, rot: number, rand: () => numb
   g.add(car);
 }
 
-function ambulance(g: THREE.Group, x: number, z: number, rot: number): void {
+export function ambulance(g: THREE.Group, x: number, z: number, rot: number): void {
   const a = new THREE.Group();
   block(a, 2.1, 0.62, 0.86, G.wh, 0, 0.42, 0, 0.07);
   block(a, 0.7, 0.4, 0.84, G.wh, 0.88, 0.32, 0, 0.07);
@@ -198,11 +208,18 @@ function ambulance(g: THREE.Group, x: number, z: number, rot: number): void {
   g.add(a);
 }
 
-function tree(g: THREE.Group, x: number, z: number, rand: () => number, max = 9): void {
+export function tree(
+  g: THREE.Group,
+  x: number,
+  z: number,
+  rand: () => number,
+  max = 9,
+  leaves: readonly Grad[] = LEAF,
+): void {
   // Más altos que el edificio (muros de 1,05): con el tamaño anterior se leían como arbustos.
   const s = Math.min(max, 1.3 + rand() * 0.8);
   const kind = rand();
-  const leaf = LEAF[Math.floor(rand() * LEAF.length)]!;
+  const leaf = leaves[Math.floor(rand() * leaves.length)]!;
   cyl(g, 0.07 * s, 0.1 * s, 0.7 * s, TRUNK, x, BASE + 0.35 * s + 0.2, z, { sides: 6 });
   if (kind < 0.5) {
     // Copa redondeada (dos esferas facetadas).
@@ -237,13 +254,13 @@ function tree(g: THREE.Group, x: number, z: number, rand: () => number, max = 9)
   }
 }
 
-function hedge(g: THREE.Group, x: number, z: number, len: number, h: number): void {
+export function hedge(g: THREE.Group, x: number, z: number, len: number, h: number): void {
   block(g, len, h, 0.5, GRASS_D, x + len / 2, TOP + h / 2, z, 0.12);
   for (let i = 0; i < len; i += 1.1)
     part(g, new THREE.IcosahedronGeometry(0.34, 0), G.grn, x + i + 0.3, TOP + h + 0.02, z, { shadow: false });
 }
 
-function flowerbed(g: THREE.Group, x: number, z: number, k: number): void {
+export function flowerbed(g: THREE.Group, x: number, z: number, k: number): void {
   block(g, 1.1, 0.12, 0.6, G.brn, x, TOP + 0.08, z, 0.05);
   const cols = [G.pink, G.yel, G.ora, G.red, G.pur] as const;
   for (let i = 0; i < 5; i++)
@@ -260,7 +277,7 @@ function flowerbed(g: THREE.Group, x: number, z: number, k: number): void {
     );
 }
 
-function bench(g: THREE.Group, x: number, z: number, rot: number): void {
+export function bench(g: THREE.Group, x: number, z: number, rot: number): void {
   const b = new THREE.Group();
   block(b, 0.9, 0.05, 0.3, G.brn, 0, 0.3, 0, 0.02);
   block(b, 0.9, 0.22, 0.05, G.brn, 0, 0.46, -0.14, 0.02);
@@ -270,20 +287,20 @@ function bench(g: THREE.Group, x: number, z: number, rot: number): void {
   g.add(b);
 }
 
-function lampPost(g: THREE.Group, x: number, z: number): void {
+export function lampPost(g: THREE.Group, x: number, z: number): void {
   cyl(g, 0.03, 0.04, 1.15, G.steel, x, TOP + 0.58, z, { sides: 6 });
   block(g, 0.2, 0.06, 0.1, G.slate, x, TOP + 1.17, z, 0.02);
   block(g, 0.16, 0.04, 0.07, G.yel, x, TOP + 1.12, z, 0.01, { shadow: false, material: LAMP_MAT });
 }
 
-function busStop(g: THREE.Group, x: number, z: number): void {
+export function busStop(g: THREE.Group, x: number, z: number): void {
   block(g, 1.6, 0.05, 0.6, G.blu, x, TOP + 0.8, z, 0.02);
   for (const s of [-1, 1]) block(g, 0.05, 0.8, 0.05, G.steel, x + s * 0.72, TOP + 0.4, z - 0.2, 0.01);
   block(g, 1.5, 0.5, 0.03, G.sky, x, TOP + 0.5, z - 0.26, 0.01, { shadow: false });
   block(g, 1.1, 0.07, 0.28, G.brn, x, TOP + 0.26, z - 0.08, 0.02);
 }
 
-function sign(g: THREE.Group, x: number, z: number): void {
+export function sign(g: THREE.Group, x: number, z: number): void {
   cyl(g, 0.03, 0.03, 0.9, G.steel, x, TOP + 0.45, z, { sides: 6 });
   block(g, 0.5, 0.5, 0.06, G.wh, x, TOP + 1.05, z, 0.04);
   block(g, 0.34, 0.1, 0.08, G.red, x, TOP + 1.05, z, 0.01, { shadow: false });
@@ -291,7 +308,7 @@ function sign(g: THREE.Group, x: number, z: number): void {
 }
 
 /** Edificio lejano: bloque con ventanas y a veces tejado a dos aguas. */
-function house(g: THREE.Group, x: number, z: number, R: () => number): void {
+export function house(g: THREE.Group, x: number, z: number, R: () => number): void {
   const w = 2.2 + R() * 3;
   const d = 2.2 + R() * 3;
   const h = 1.2 + R() * (R() < 0.25 ? 6 : 2.4);

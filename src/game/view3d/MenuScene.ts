@@ -1,17 +1,34 @@
-// Diorama del menú: un box con su paciente y el equipo, hecho con las mismas piezas que la planta.
-// Es decorativo: no lee el estado del juego.
+// Fondo de la pantalla de inicio: la fachada de un hospital al atardecer (cuerpo central con entrada cubierta,
+// dos alas, cartel con la cruz, ambulancia, árboles y calle), con el equipo delante de la puerta. Es decorativo
+// y no lee el estado del juego. Se construye con las mismas piezas y el mismo estilo que la planta y el entorno
+// del juego; el cielo es un degradado CSS detrás del lienzo transparente.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { prefersReducedMotion } from '../keyboard';
 import { Chibi, type ChibiPose } from './characters';
-import { G, bake, block, disposeTree } from './kit';
-import { MonitorScreen, buildBed, dripStand, headwall, iconSprite, plant, windowPane } from './models';
+import { G, MAT, bake, block, disposeTree, type Grad } from './kit';
+import {
+  BASE,
+  TOP,
+  ambulance,
+  bench,
+  car,
+  flowerbed,
+  hedge,
+  house,
+  lampPost,
+  rng,
+  tree,
+} from './surroundings';
 
-const AZ = THREE.MathUtils.degToRad(32);
-const EL = THREE.MathUtils.degToRad(26);
-/** Caja del mundo que debe caber en el lienzo (ancho × alto en pantalla). */
-const VIEW_W = 6.6;
-const VIEW_H = 4.5;
+const WALL: Grad = ['#f4f1fb', '#d7d3ea'];
+const WALL_WING: Grad = ['#ece8f8', '#cdc8e4'];
+const BAND: Grad = ['#6793d8', '#5755bc'];
+const ROOF: Grad = ['#a9a5c8', '#8480a6'];
+const GLASS_DARK: Grad = ['#8fb4e0', '#4f6fb0'];
+const FLOOR_H = 1.5;
+const LIT = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 interface Actor {
   chibi: Chibi;
@@ -19,13 +36,96 @@ interface Actor {
   yaw: number;
 }
 
+/** Cuerpo de edificio con filas de ventanas (una parte encendidas), cornisa y zócalo. */
+function wing(
+  g: THREE.Group,
+  x0: number,
+  x1: number,
+  floors: number,
+  depth: number,
+  wall: Grad,
+  skip?: (floor: number, x: number) => boolean,
+): void {
+  const w = x1 - x0;
+  const cx = (x0 + x1) / 2;
+  const h = floors * FLOOR_H;
+  block(g, w, h, depth, wall, cx, h / 2, -depth / 2, 0.06);
+  block(g, w + 0.3, 0.16, depth + 0.3, ROOF, cx, h + 0.08, -depth / 2, 0.04);
+  block(g, w + 0.06, 0.34, depth + 0.06, G.lavD, cx, 0.17, -depth / 2, 0.04);
+  for (let f = 0; f < floors; f++) {
+    // Cinta de color entre plantas.
+    if (f > 0) block(g, w + 0.04, 0.07, depth + 0.04, BAND, cx, f * FLOOR_H - 0.02, -depth / 2, 0.01);
+    const cols = Math.floor((w - 0.8) / 1.5);
+    for (let c = 0; c < cols; c++) {
+      const x = x0 + 0.4 + (w - 0.8) * ((c + 0.5) / cols);
+      if (skip?.(f, x)) continue;
+      const y = f * FLOOR_H + 0.95;
+      const lit = (f * 7 + c * 5 + Math.floor(x0)) % 3 !== 0;
+      block(g, 0.84, 0.86, 0.07, '#f7f6fd', x, y, 0.01, 0.02, { shadow: false });
+      // Ventana encendida (cálida) o con el cielo reflejado.
+      block(g, 0.7, 0.72, 0.05, lit ? ['#ffe39a', '#ffc15e'] : GLASS_DARK, x, y, 0.045, 0.01, {
+        shadow: false,
+        material: lit ? LIT : MAT,
+      });
+      block(g, 0.7, 0.03, 0.06, '#f7f6fd', x, y, 0.07, 0.005, { shadow: false });
+    }
+  }
+}
+
+function crossSign(g: THREE.Group, x: number, y: number, z: number): void {
+  for (const dx of [-0.7, 0.7]) block(g, 0.08, 0.7, 0.08, G.steel, x + dx, y - 0.35, z, 0.02);
+  block(g, 2.3, 1.5, 0.14, G.wh, x, y + 0.4, z, 0.06);
+  block(g, 1.2, 0.34, 0.16, G.red, x, y + 0.4, z, 0.03, { shadow: false });
+  block(g, 0.34, 1.0, 0.16, G.red, x, y + 0.4, z, 0.03, { shadow: false });
+}
+
+/** Entrada: marquesina sobre dos pilares, puerta de cristal, rampa y escalón. */
+function entrance(g: THREE.Group): void {
+  // Hueco de la puerta (cristal oscuro con luz cálida dentro).
+  block(g, 3.6, 1.35, 0.08, ['#ffe9b8', '#ffbf6a'], 0, 0.78, 0.04, 0.02, { shadow: false, material: LIT });
+  for (const dx of [-0.9, 0, 0.9])
+    block(g, 0.07, 1.35, 0.1, G.steel, dx, 0.78, 0.08, 0.01, { shadow: false });
+  block(g, 3.7, 0.07, 0.1, G.steel, 0, 1.46, 0.08, 0.01, { shadow: false });
+  // Marquesina.
+  block(g, 5.6, 0.18, 2.2, G.wh, 0, 1.78, 1.05, 0.06);
+  block(g, 5.6, 0.1, 0.12, BAND, 0, 1.64, 2.1, 0.02);
+  for (const dx of [-2.5, 2.5]) block(g, 0.22, 1.7, 0.22, G.silver, dx, 0.85, 1.95, 0.05);
+  // Escalón y rampa.
+  block(g, 6.2, 0.1, 2.9, ['#e6e3f2', '#c6c3dc'], 0, 0.05, 1.45, 0.04);
+  block(g, 3.4, 0.05, 1.8, ['#cfcce2', '#b3b0cc'], 0, 0.12, 2.3, 0.02, { shadow: false });
+  // Lámparas bajo la marquesina.
+  for (const dx of [-1.6, 1.6])
+    block(g, 0.28, 0.05, 0.28, '#ffe39a', dx, 1.66, 1.5, 0.02, { material: LIT, shadow: false });
+}
+
+/** Une en una sola malla las piezas con el material de luz propio (ventanas encendidas y lámparas). */
+function bakeLit(root: THREE.Object3D): void {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert();
+  const geos: THREE.BufferGeometry[] = [];
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || m.material !== LIT) return;
+    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    geos.push(geo);
+    meshes.push(m);
+  });
+  for (const m of meshes) {
+    m.geometry.dispose();
+    m.removeFromParent();
+  }
+  if (geos.length === 0) return;
+  root.add(new THREE.Mesh(mergeGeometries(geos, false), LIT));
+  for (const geo of geos) geo.dispose();
+}
+
 export class MenuScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
-  private readonly screen = new MonitorScreen();
+  private readonly camera = new THREE.PerspectiveCamera(26, 1, 0.5, 220);
   private readonly actors: Actor[] = [];
-  private readonly badge = iconSprite('unknown', 0.62);
   private readonly still = prefersReducedMotion();
   private readonly ro: ResizeObserver;
   private raf = 0;
@@ -40,34 +140,29 @@ export class MenuScene {
     el.setAttribute('aria-hidden', 'true');
     parent.appendChild(el);
 
-    this.scene.add(new THREE.HemisphereLight('#fbf9ff', '#6f6a8c', 1.6));
-    const sun = new THREE.DirectionalLight('#fff4ea', 1.6);
-    sun.position.set(-4, 8, 6);
-    sun.target.position.set(2.5, 0, 2);
+    this.scene.add(new THREE.HemisphereLight('#f6eefe', '#5d587c', 1.9));
+    const sun = new THREE.DirectionalLight('#ffd9b8', 1.5);
+    sun.position.set(-14, 16, 18);
+    sun.target.position.set(0, 0, 2);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 24 });
-    sun.shadow.normalBias = 0.02;
-    sun.shadow.radius = 4;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 14, bottom: -12, near: 1, far: 70 });
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.radius = 3;
     this.scene.add(sun, sun.target);
     this.build();
-
-    const target = new THREE.Vector3(2.55, 0.55, 2.05);
-    const dir = new THREE.Vector3(Math.sin(AZ) * Math.cos(EL), Math.sin(EL), Math.cos(AZ) * Math.cos(EL));
-    this.camera.position.copy(target).addScaledVector(dir, 20);
-    this.camera.lookAt(target);
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(parent);
     this.resize();
-    this.raf = requestAnimationFrame(this.frame);
+    if (this.still) this.renderer.render(this.scene, this.camera);
+    else this.raf = requestAnimationFrame(this.frame);
   }
 
   destroy(): void {
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     disposeTree(this.scene);
-    this.screen.texture.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
@@ -76,38 +171,99 @@ export class MenuScene {
   private build(): void {
     const set = new THREE.Group();
     this.scene.add(set);
-    // Suelo en ajedrez sobre un zócalo y dos paredes al fondo.
-    block(set, 5.3, 0.26, 4.1, G.lavD, 2.5, -0.17, 2.1, 0.1);
-    for (let x = 0; x < 5; x++)
-      for (let z = 0; z < 4; z++)
-        block(set, 1, 0.05, 1, (x + z) % 2 ? '#bec3e2' : '#c9cdea', x + 0.5, -0.025, z + 0.6, 0);
-    block(set, 5.2, 0.95, 0.3, G.lav, 2.5, 0.47, 0.5, 0.04);
-    block(set, 5.26, 0.07, 0.36, ['#e4e2f4', '#cfcce6'], 2.5, 0.96, 0.5, 0.025);
-    block(set, 0.3, 0.95, 3.6, G.lav, 0.05, 0.47, 2.2, 0.04);
-    block(set, 0.36, 0.07, 3.66, ['#e4e2f4', '#cfcce6'], 0.05, 0.96, 2.2, 0.025);
-    headwall(set, 1.7);
-    windowPane(set, 3.1);
-    windowPane(set, 4.1);
-    dripStand(set, 2.35, 1.0);
-    plant(set, 4.65, 1.05, 0);
-    plant(set, 0.55, 3.65, 2);
+    const R = rng(7);
 
-    const bed = buildBed(
-      { id: 'a', roomId: 'menu', x: 0, y: 0, headDown: false, side: { x: 1, y: 0 }, door: null },
-      { tiles: [['floor', 'floor']] },
-      this.screen,
-    );
-    bed.root.position.set(1.7, 0, 1.35);
-    bed.root.scale.setScalar(1.25);
-    bed.monitor.rotation.y = AZ;
-    bed.vent.visible = false;
-    bed.cart.visible = false;
-    this.scene.add(bed.root);
+    // Suelo: césped, acera, calle de acceso con línea de eje, y plaza ante la entrada.
+    const slab = (x0: number, z0: number, x1: number, z1: number, gr: Grad, top = TOP, r = 0.05) => {
+      const h = top - BASE;
+      block(set, x1 - x0, h, z1 - z0, gr, (x0 + x1) / 2, BASE + h / 2, (z0 + z1) / 2, r, { shadow: false });
+    };
+    slab(-70, -40, 70, 60, ['#79bb92', '#4f9a79'], TOP - 0.03, 0);
+    slab(-40, -2.4, 40, 9, ['#8fd0a0', '#5fae86'], TOP, 0.2);
+    slab(-18, 0, 18, 6.2, ['#dcdaea', '#b3b1c9'], TOP + 0.02, 0.12);
+    slab(-70, 9, 70, 16, ['#5d5c70', '#4a4959'], TOP, 0);
+    for (let x = -66; x < 66; x += 3)
+      block(set, 1.4, 0.012, 0.12, G.yel, x, TOP + 0.006, 12.5, 0, { shadow: false });
+    slab(-70, 7.4, 70, 9, ['#d8d6e6', '#b3b1c9'], TOP + 0.02, 0.03);
+    // Camino que une la plaza con la acera.
+    slab(-2.6, 6.2, 2.6, 7.4, ['#dcdaea', '#b3b1c9'], TOP + 0.02, 0.04);
+
+    // Edificio: torre central de cuatro plantas y dos alas de tres.
+    const body = new THREE.Group();
+    set.add(body);
+    wing(body, -7, 7, 4, 3.2, WALL, (f, x) => f === 0 && Math.abs(x) < 2.9);
+    wing(body, -13.5, -7, 3, 2.8, WALL_WING);
+    wing(body, 7, 13.5, 3, 2.8, WALL_WING);
+    entrance(body);
+    crossSign(body, 0, 6.35, -1.6);
+    // Cartel horizontal sobre la entrada y bandas de color en el cuerpo central.
+    block(body, 4.4, 0.34, 0.12, BAND, 0, 2.3, 0.1, 0.03);
+    block(body, 0.8, 0.12, 0.14, G.wh, 0, 2.3, 0.14, 0.02, { shadow: false });
+    block(body, 0.12, 0.34, 0.14, G.wh, 0, 2.3, 0.14, 0.02, { shadow: false });
+    // Cajas de climatización en la cubierta.
+    for (const [x, z] of [
+      [-4.5, -1.6],
+      [4.6, -2],
+      [-10, -1.4],
+      [10.5, -1.4],
+    ] as const)
+      block(body, 1.0, 0.5, 0.8, G.silver, x, (x > -8 && x < 8 ? 6 : 4.5) + 0.4, z, 0.04);
+
+    // Ambulancia en la plaza, junto a la entrada, y coches aparcados en la calle.
+    ambulance(set, 6.4, 4.2, -Math.PI / 2 + 0.25);
+    car(set, -12, 11, Math.PI, R);
+    car(set, 18, 14.2, 0, R);
+    car(set, -26, 14.2, 0, R);
+
+    // Jardín: setos, parterres, bancos, farolas y árboles a los lados y detrás.
+    hedge(set, -14, 1.2, 6, 0.5);
+    hedge(set, 8, 1.2, 6, 0.5);
+    for (let i = 0; i < 5; i++) {
+      flowerbed(set, -10.5 + i * 1.4, 5.2 + (i % 2) * 0.2, i);
+      flowerbed(set, 4.4 + i * 1.4, 5.8 - (i % 2) * 0.2, i + 2);
+    }
+    bench(set, -5.6, 5.9, Math.PI);
+    bench(set, 3.9, 6.6, Math.PI);
+    for (const x of [-16, -9.5, -4.4, 4.4, 9.5, 16]) lampPost(set, x, 7.0);
+    for (const [x, z] of [
+      [-16, 4.6],
+      [-21, 2.5],
+      [-27, 5.5],
+      [-33, 3],
+      [-24, -4],
+      [-19, -6.5],
+      [-32, -7],
+      [16.5, 4.8],
+      [21, 2.2],
+      [27, 5.2],
+      [33, 3.2],
+      [24, -4.5],
+      [19, -6.8],
+      [32, -6],
+      [-8, -7],
+      [0, -8],
+      [8, -7.5],
+      [-13, -9],
+      [13, -9],
+    ] as const)
+      tree(set, x, z, R, 9);
+
+    // Ciudad lejana, en un arco detrás del hospital.
+    for (let i = 0; i < 46; i++) {
+      const x = -60 + R() * 120;
+      const z = -18 - R() * 26;
+      house(set, x, z, R);
+    }
+    for (const [x, z] of [
+      [-48, 26],
+      [-30, 30],
+      [30, 30],
+      [48, 26],
+    ] as const)
+      house(set, x, z, R);
+
     bake(set);
-
-    this.badge.position.set(1.7, 1.55, 1.35);
-    this.scene.add(this.badge);
-
+    bakeLit(set);
     const add = (
       role: ConstructorParameters<typeof Chibi>[0],
       variant: number,
@@ -118,14 +274,14 @@ export class MenuScene {
     ) => {
       const chibi = new Chibi(role, variant);
       chibi.root.scale.setScalar(1.45);
-      chibi.root.position.set(x, 0, z);
+      chibi.root.position.set(x, TOP + 0.02, z);
       this.scene.add(chibi.root);
       this.actors.push({ chibi, pose, yaw });
     };
-    add('nurse', 0, 2.75, 1.5, 0.35, 'rub');
-    add('doctor', 2, 0.85, 2.75, 0.8, 'stand');
-    add('cleaner', 1, 4.3, 2.75, 0.2, 'stand');
-    add('aux', 5, 2.5, 3.4, 0.5, 'stand');
+    add('doctor', 2, -2.2, 4.4, 0.55, 'stand');
+    add('nurse', 0, -0.7, 5.0, 0.15, 'rub');
+    add('aux', 5, 0.9, 4.9, -0.2, 'stand');
+    add('cleaner', 1, 2.4, 4.5, -0.55, 'stand');
   }
 
   private resize(): void {
@@ -133,9 +289,32 @@ export class MenuScene {
     const h = Math.max(1, this.parent.clientHeight);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(w, h, false);
-    const k = Math.max(VIEW_W / w, VIEW_H / h) / 2;
-    Object.assign(this.camera, { left: -w * k, right: w * k, top: h * k, bottom: -h * k });
-    this.camera.updateProjectionMatrix();
+    const aspect = w / h;
+    const cam = this.camera;
+    cam.aspect = aspect;
+    // Encuadre: en pantalla ancha, el edificio a la izquierda (la tarjeta ocupa la derecha); en vertical, arriba.
+    const wide = aspect >= 1.15;
+    const visW = wide ? Math.max(36, 17 * aspect * 1.3) : 21;
+    const dist = visW / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * aspect);
+    const az = THREE.MathUtils.degToRad(wide ? 13 : 10);
+    const el = THREE.MathUtils.degToRad(wide ? 11 : 9);
+    const target = new THREE.Vector3(0, 2.4, 1.5);
+    cam.position
+      .copy(target)
+      .add(
+        new THREE.Vector3(
+          Math.sin(az) * Math.cos(el),
+          Math.sin(el),
+          Math.cos(az) * Math.cos(el),
+        ).multiplyScalar(dist),
+      );
+    cam.lookAt(target);
+    cam.far = dist * 4 + 120;
+    const fx = wide ? 0.36 : 0.5;
+    const fy = wide ? 0.66 : 0.27;
+    cam.setViewOffset(w, h, w / 2 - fx * w, h / 2 - fy * h, w, h);
+    cam.updateProjectionMatrix();
+    if (this.still) this.renderer.render(this.scene, this.camera);
   }
 
   private readonly frame = (now: number): void => {
@@ -143,9 +322,7 @@ export class MenuScene {
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     const t = now / 1000;
-    for (const a of this.actors) a.chibi.update(a.pose, t, a.yaw, this.still ? 1 : dt, this.still);
-    this.badge.position.y = 1.55 + (this.still ? 0 : Math.sin(t * 2.4) * 0.04);
-    this.screen.draw(this.still ? 0 : t);
+    for (const a of this.actors) a.chibi.update(a.pose, t, a.yaw, dt, false);
     this.renderer.render(this.scene, this.camera);
   };
 }

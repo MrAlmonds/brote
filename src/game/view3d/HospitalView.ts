@@ -40,6 +40,7 @@ import { bedVisual, type BedVisualState } from '../logic/bedState';
 import { occupancy, transfers, type Transfer } from '../logic/transfers';
 import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 import { G, disposeTree, type Grad } from './kit';
+import { themeFor } from './themes';
 import { buildSurroundings } from './surroundings';
 import { CameraRig, PACE } from './CameraRig';
 import { Chibi, STAFF_SCALE, yawFor, type ChibiPose } from './characters';
@@ -236,11 +237,19 @@ export class HospitalView {
     this.lighting = new Lighting(this.scene, { w, d }, this.desk, this.lampSpots());
     this.ground = backdrop();
     this.scene.add(this.ground);
-    this.scene.add(buildSurroundings(this.map.width, this.map.height, this.map.entrances[0] ?? null).group);
+    this.scene.add(
+      buildSurroundings(
+        this.map.width,
+        this.map.height,
+        this.map.entrances[0] ?? null,
+        themeFor(getSession().sim.scenario.id).surroundings,
+      ).group,
+    );
     const ward = buildStatic(
       this.map,
       this.layout,
       Math.max(0, CAMPAIGN_ORDER.indexOf(getSession().sim.scenario.id)),
+      themeFor(getSession().sim.scenario.id),
     );
     this.walls = ward.walls;
     this.scene.add(ward.group);

@@ -20,8 +20,8 @@ function seedFromUrl(): string {
   }
 }
 
-/** Diorama animado del menú. Si no hay WebGL, el menú funciona igual sin él. */
-function Diorama() {
+/** Fachada del hospital al fondo del menú. Si no hay WebGL, queda el degradado del cielo y el menú funciona igual. */
+function Backdrop() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ref.current) return;
@@ -33,7 +33,7 @@ function Diorama() {
     }
     return () => scene?.destroy();
   }, []);
-  return <div class="menu-diorama" ref={ref} aria-hidden="true" />;
+  return <div class="menu-backdrop" ref={ref} aria-hidden="true" />;
 }
 
 export function Menu() {
@@ -52,6 +52,7 @@ export function Menu() {
   };
   return (
     <main class="menu">
+      <Backdrop />
       <div class="menu-inner">
         <header class="menu-hero">
           <h1 class="menu-title">
@@ -59,7 +60,7 @@ export function Menu() {
             <Logo />
           </h1>
           <p class="menu-subtitle">{t('ui.menu.subtitle')}</p>
-          <Diorama />
+          <div class="menu-diorama" aria-hidden="true" />
         </header>
         <div class="menu-card">
           <div class="menu-lang">

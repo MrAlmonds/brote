@@ -172,3 +172,16 @@ describe('cuaderno del investigador', () => {
     expect(transfers(occupancy(v), { ...gone, events: [] }).every((t) => t.to === null)).toBe(true);
   });
 });
+
+describe('temas visuales por escenario', () => {
+  it('cada escenario de la campaña tiene un aspecto propio (suelos, paredes y entorno)', async () => {
+    const { themeFor } = await import('../src/game/view3d/themes');
+    const { CAMPAIGN_ORDER } = await import('../src/scenarios');
+    const looks = CAMPAIGN_ORDER.map((id) => {
+      const th = themeFor(id);
+      return JSON.stringify([th.floors, th.wall, th.surroundings.seed]);
+    });
+    expect(new Set(looks).size).toBe(CAMPAIGN_ORDER.length);
+    expect(themeFor('cirugia-isq').theatres.length).toBeGreaterThan(0);
+  });
+});
