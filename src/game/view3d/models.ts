@@ -401,6 +401,7 @@ function dress(g: THREE.Group, map: ParsedMap, layout: Layout, theme: Theme): vo
     chair(g, room.rect.x + 2.55, room.rect.y + 2.5, G.blu, -Math.PI / 2);
     plant(g, room.rect.x + 0.35, room.rect.y + 2.6, b.x % 3);
   }
+  for (const r of map.rooms) if (r.kind === 'operating') operatingRoom(g, r.rect);
   const bay = map.rooms.find((r) => r.kind === 'bay' && r.rect.w >= 12);
   if (bay) {
     const { x, y, w, h } = bay.rect;
@@ -525,7 +526,12 @@ function signs(walls: readonly Wall[], map: ParsedMap): Taken[] {
       const nz = a?.kind === 'corridor' ? -1 : b?.kind === 'corridor' ? 1 : 0;
       if (nz === 0) return;
       const inside = nz < 0 ? b : a;
-      const pk: P.PictoKind = inside?.kind === 'support' ? 'box' : inside?.kind === 'bay' ? 'plus' : 'person';
+      const pk: P.PictoKind =
+        inside?.kind === 'support'
+          ? 'box'
+          : inside?.kind === 'bay' || inside?.kind === 'operating'
+            ? 'plus'
+            : 'person';
       // nz < 0: el pasillo queda arriba (cara norte → mira a -z).
       put(pk, x + 1.45, y + 0.5 + (nz < 0 ? -1 : 1) * (WALL_T / 2), nz < 0 ? -1 : 1);
     }),
@@ -628,6 +634,22 @@ function chair(g: THREE.Group, cx: number, cz: number, c: Grad, ry: number): voi
     block(s, 0.035, 0.17, 0.035, G.steel, x, 0.085, z, 0.01);
   block(s, 0.42, 0.08, 0.38, c, 0, 0.21, 0.01, 0.035);
   block(s, 0.42, 0.3, 0.08, c, 0, 0.37, -0.17, 0.035);
+}
+
+/** Equipamiento fijo de un quirófano: alfombra verde, lámpara, torre de anestesia y mesa de instrumental. */
+function operatingRoom(g: THREE.Group, rect: { x: number; y: number; w: number; h: number }): void {
+  const cx = rect.x + rect.w / 2;
+  const cz = rect.y + 1.55;
+  block(g, 3.3, 0.012, 2.0, G.grnD, cx, 0.006, cz, 0, { shadow: false });
+  // Lámpara cialítica sobre la mesa.
+  block(g, 0.04, 0.5, 0.04, G.steel, cx, 0.5, cz - 0.55, 0.01);
+  block(g, 0.5, 0.05, 0.5, G.wh, cx, 0.76, cz - 0.55, 0.03);
+  block(g, 0.34, 0.02, 0.34, G.yel, cx, 0.725, cz - 0.55, 0.01, { shadow: false });
+  const tower = P.monitorStand();
+  tower.position.set(rect.x + 0.95, 0, rect.y + 2.4);
+  g.add(tower);
+  trolley(g, rect.x + 3.9, rect.y + 2.35, G.sky);
+  boxes(g, rect.x + 0.5, rect.y + 0.6);
 }
 
 function trolley(g: THREE.Group, cx: number, cz: number, c: Grad): void {

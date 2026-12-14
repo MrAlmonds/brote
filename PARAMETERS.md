@@ -7,8 +7,26 @@ Todo es sintético. **REF_TODO** = valor orientativo pendiente de una referencia
 **diseño** = parámetro de diseño de juego (economía, medidores, puntuación), sin pretensión de
 realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anotar** = valor estructural
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO).
-Resumen: 469 parámetros, 294 pendientes de referencia (REF_TODO).
+Resumen: 494 parámetros, 306 pendientes de referencia (REF_TODO).
 
+
+## Todos los escenarios: deterioro clínico y causas de muerte
+
+Fichero: `src/scenarios/shared/deterioration.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `defaultDeterioration.baselineCauseWeights.cardiac` | `0.3` | REF_TODO |  |
+| `defaultDeterioration.baselineCauseWeights.respiratory` | `0.25` | REF_TODO |  |
+| `defaultDeterioration.baselineCauseWeights.postoperative` | `0.2` | REF_TODO | solo pacientes quirúrgicos |
+| `defaultDeterioration.baselineCauseWeights.multiOrgan` | `0.25` | REF_TODO |  |
+| `defaultDeterioration.warningHours` | `48` | REF_TODO | antelación de los signos de deterioro |
+| `defaultDeterioration.scareProb` | `0.4` | diseño | diseño de juego (infectados que empeoran y se recuperan) |
+| `defaultDeterioration.scareHours` | `30` | diseño | diseño de juego |
+| `defaultDeterioration.rescueInfection` | `0.5` | REF_TODO | efecto de actuar a tiempo ante una sepsis |
+| `defaultDeterioration.rescueBaseline` | `0.08` | REF_TODO |  |
+| `defaultDeterioration.bodyRemovalHours` | `4` | diseño | diseño de juego |
+| `defaultDeterioration.rescuedExtraDays` | `4` | diseño | diseño de juego |
 
 ## UCI–KPC: escenario y pacientes
 
@@ -158,6 +176,9 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciEconomy.costs.investigationPerWeek` | `{ euros: 0, hours: 3 }` | diseño |  |
 | `uciEconomy.costs.communication` | `{ euros: 0, hours: 2 }` | diseño |  |
 | `uciEconomy.costs.decolonization` | `{ euros: 200, hours: 0 }` | diseño |  |
+| `uciEconomy.costs.escalateCare` | `{ euros: 150, hours: 0.5 }` | diseño |  |
+| `uciEconomy.costs.orDeepClean` | `{ euros: 300, hours: 1 }` | diseño |  |
+| `uciEconomy.costs.orThoroughTurnoverPerCase` | `{ euros: 60, hours: 0 }` | diseño |  |
 | `uciInterventions.campaign.boost` | `0.1` | REF_TODO | mejora del cumplimiento tras una campaña multimodal |
 | `uciInterventions.campaign.delayDays` | `3` | REF_TODO |  |
 | `uciInterventions.campaign.halfLifeDays` | `14` | REF_TODO | pérdida del efecto con el tiempo |
@@ -499,6 +520,14 @@ Fichero: `src/scenarios/cirugia-isq/index.ts`
 | `cirugiaIsq.services.surgicalProb` | `0.8` | REF_TODO |  |
 | `cirugiaIsq.services.transferInProb` | `0.03` | REF_TODO |  |
 | `cirugiaIsq.pathogens` | `[staph]` | diseño | diseño de juego (estructura del escenario) |
+| `cirugiaIsq.surgery.hours` | `{ from: 8, to: 17 }` | diseño | diseño de juego |
+| `cirugiaIsq.surgery.preOpHours` | `12` | diseño | diseño de juego |
+| `cirugiaIsq.surgery.duration` | `{ medianHours: 2, sigma: 0.4 }` | REF_TODO |  |
+| `cirugiaIsq.surgery.turnoverHours` | `{ standard: 1, thorough: 2 }` | REF_TODO |  |
+| `cirugiaIsq.surgery.deepCleanHours` | `4` | diseño | diseño de juego |
+| `cirugiaIsq.surgery.shedByCarrier` | `0.35` | REF_TODO | contaminación que deja un portador |
+| `cirugiaIsq.surgery.woundSeedingPerLevel` | `0.2` | REF_TODO | siembra de la herida desde el quirófano |
+| `cirugiaIsq.surgery.postOpMinHours` | `24` | REF_TODO |  |
 | `cirugiaIsq.postDischarge.windowDays` | `21` | REF_TODO | ventana de vigilancia tras la cirugía |
 | `cirugiaIsq.postDischarge.hazardFactor` | `0.8` | REF_TODO |  |
 | `cirugiaIsq.postDischarge.passive` | `{ prob: 0.3, delayDays: { min: 7, max: 25 } }` | diseño | diseño de juego |
@@ -614,6 +643,9 @@ Fichero: `src/scenarios/cirugia-isq/rules.ts`
 | `cirugiaEconomy.costs.reinforcedCleaningPerDay` | `{ euros: 110, hours: 0 }` | diseño |  |
 | `cirugiaEconomy.costs.terminalCleaning` | `{ euros: 80, hours: 0.5 }` | diseño |  |
 | `cirugiaEconomy.costs.followUpPerWeek` | `{ euros: 120, hours: 2 }` | diseño |  |
+| `cirugiaEconomy.costs.escalateCare` | `{ euros: 100, hours: 0.5 }` | diseño |  |
+| `cirugiaEconomy.costs.orDeepClean` | `{ euros: 220, hours: 1 }` | diseño |  |
+| `cirugiaEconomy.costs.orThoroughTurnoverPerCase` | `{ euros: 20, hours: 0 }` | diseño |  |
 | `cirugiaMeters.trust` | `{ ...uciMeters.trust, perThousandEuros: 0.15, blockedBedPerDay: 0.06 }` | diseño | diseño de juego |
 | `cirugiaScoring.perLostBedDay` | `0.5` | diseño | diseño de juego |
 | `cirugiaScoring.perThousandEuros` | `3` | diseño | diseño de juego |

@@ -135,6 +135,8 @@ export function generateContacts(
   for (const bed of state.beds) {
     if (!bed.patientId) continue;
     const p = state.patients[bed.patientId]!;
+    // En quirófano no hay contactos en la planta.
+    if (p.surgery?.status === 'inOr') continue;
     const rng = streams.derive(`ct:${tick}:${bed.id}`);
     const intensity =
       st.severityFactor[p.severity - 1]! * (p.devices.mv ? st.mechanicalVentilationFactor : 1);

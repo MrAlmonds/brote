@@ -12,7 +12,15 @@ import { playStrategy } from './strategies';
 import { funnelLimit } from './surveillance';
 import { countsFor, detectedCases } from './surveillance/cases';
 import { dayOf, TICKS_PER_DAY, TICKS_PER_WEEK } from './time';
-import type { Action, Alert, DailyRecord, ResolvedDialog, ScenarioDef, TruthDailyRecord } from './types';
+import type {
+  Action,
+  Alert,
+  BaselineDeathCause,
+  DailyRecord,
+  ResolvedDialog,
+  ScenarioDef,
+  TruthDailyRecord,
+} from './types';
 
 export interface CounterfactualRun {
   summary: TruthSummary;
@@ -100,6 +108,27 @@ export interface AlertReview {
   funnelZone: 'within95' | 'between95and998' | 'beyond998';
 }
 
+/** Muertes de la partida con su causa real (verdad) y la que constó en planta. */
+export interface DeathsReview {
+  total: number;
+  byCause: Record<BaselineDeathCause | 'infection', number>;
+  /** Muertes por infección que constaron como fallo multiorgánico (el laboratorio no la había detectado). */
+  infectionUndetected: number;
+  /** Veces que se escalaron los cuidados y pacientes que se salvaron por ello (muertes evitadas). */
+  escalations: number;
+  rescued: number;
+}
+
+/** Un quirófano visto por dentro: lo que el jugador no podía saber. */
+export interface OperatingRoomReview {
+  roomId: string;
+  cases: number;
+  /** Pacientes colonizados por la contaminación de este quirófano. */
+  seeded: number;
+  /** Pacientes operados aquí que llegaron a infectarse (cualquier foco). */
+  infected: number;
+}
+
 export interface Debrief {
   result: GameResult;
   timeline: TimelineDay[];
@@ -107,6 +136,8 @@ export interface Debrief {
   detection: { realCarriers: number; detectedCarriers: number; neverDetected: number };
   decisions: { tick: number; action: Action; rejected: string | null }[];
   alerts: AlertReview[];
+  deaths: DeathsReview;
+  operatingRooms: OperatingRoomReview[];
   events: ResolvedDialog[];
   /** Resultado de la estrategia experta con la misma semilla (si se pidió). */
   expert: (TruthSummary & { spent: number }) | null;
@@ -226,6 +257,40 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     };
   });
 
+  const allPatients = [...Object.values(state.patients), ...state.departed];
+  const dead = state.departed.filter((d) => d.outcome === 'death');
+  const byCause: DeathsReview['byCause'] = {
+    cardiac: 0,
+    respiratory: 0,
+    postoperative: 0,
+    multiOrgan: 0,
+    infection: 0,
+  };
+  let infectionUndetected = 0;
+  for (const d of dead) {
+    const c = d.deathCause ?? { kind: 'multiOrgan' as const };
+    byCause[c.kind]++;
+    if (c.kind === 'infection' && state.lab.known[d.id]?.status[c.pathogen] !== 'infected')
+      infectionUndetected++;
+  }
+  const deaths: DeathsReview = {
+    total: dead.length,
+    byCause,
+    infectionUndetected,
+    escalations: state.stats.escalations,
+    rescued: state.stats.rescued,
+  };
+  const operatingRooms: OperatingRoomReview[] = state.operatingRooms.map((or) => ({
+    roomId: or.roomId,
+    cases: or.cases,
+    seeded: or.seeded,
+    infected: allPatients.filter(
+      (p) =>
+        ('surgery' in p ? p.surgery?.orId : p.orId) === or.roomId &&
+        Object.values(p.carriage).some((c) => c.infectedTick !== null),
+    ).length,
+  }));
+
   return {
     result,
     timeline,
@@ -236,6 +301,8 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     },
     decisions,
     alerts,
+    deaths,
+    operatingRooms,
     events: structuredClone(state.dialogs.resolved),
     expert: expertRun ? { ...expertRun.summary, spent: expertRun.spent } : null,
     usual: opts.withExpert ? runUsual(scenario, state.seed, state.tick) : null,

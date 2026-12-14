@@ -11,6 +11,7 @@ import {
 } from './rules';
 import { geriatriaStaffing } from './staffing';
 import { geriatriaSurveillance } from './surveillance';
+import { defaultDeterioration } from '../shared/deterioration';
 
 // Escenario 3: unidad de geriatría – Clostridioides difficile.
 // Todos los valores sin fuente verificada están marcados REF_TODO para que el autor los revise.
@@ -44,6 +45,7 @@ export const geriatriaCdiff: ScenarioDef = {
       transferInProb: 0.12, // REF_TODO: valor orientativo, verificar
     },
   ],
+  deterioration: defaultDeterioration,
   pathogens: [cdiff], // diseño de juego (estructura del escenario)
   staffing: geriatriaStaffing,
   surveillance: geriatriaSurveillance,

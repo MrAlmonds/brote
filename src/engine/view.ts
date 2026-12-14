@@ -8,11 +8,13 @@ import { dayOf, hourOf, TICKS_PER_DAY } from './time';
 import type {
   Action,
   Alert,
+  BaselineDeathCause,
   BedId,
   DailyRecord,
   Dialog,
   EventId,
   GameOutcome,
+  InfectionSite,
   LeverState,
   Meters,
   ResolvedDialog,
@@ -30,6 +32,26 @@ import type {
   StaffRole,
   TypingResult,
 } from './types';
+
+/**
+ * Causa de muerte que consta en el informe: una infección solo aparece si el laboratorio la había detectado.
+ * Si no, consta como fallo multiorgánico (como en un informe real sin filiación microbiológica).
+ */
+export type ObservedCause =
+  { kind: BaselineDeathCause } | { kind: 'infection'; site: InfectionSite; pathogen: PathogenId };
+
+export interface OperatingRoomView {
+  roomId: RoomId;
+  state: 'free' | 'busy' | 'cleaning';
+  patientId: PatientId | null;
+  /** Fin de la intervención o de la limpieza en curso. */
+  untilTick: number | null;
+  /** Intervenciones hechas en este quirófano. */
+  cases: number;
+  /** Pacientes operados aquí con colonización o infección conocidas. */
+  knownPositive: number;
+  knownInfected: number;
+}
 
 export interface PatientView {
   id: PatientId;
@@ -49,6 +71,13 @@ export interface PatientView {
   negativesSincePositive: Record<PathogenId, number>;
   /** Muestras tomadas cuyo resultado aún no ha llegado. */
   pendingSamples: number;
+  /** Signos de empeoramiento visibles en planta (constantes, conciencia). No dicen si es una infección. */
+  deteriorating: boolean;
+  deteriorationSinceTick: number | null;
+  /** Los cuidados ya se han escalado ante este empeoramiento. */
+  escalated: boolean;
+  /** Circuito quirúrgico (null si no tiene cirugía prevista). */
+  surgery: { status: 'pending' | 'inOr' | 'done'; orId: RoomId | null } | null;
 }
 
 export interface BedView {
@@ -59,12 +88,27 @@ export interface BedView {
   y: number;
   open: boolean;
   patient: PatientView | null;
+  /** El cuerpo de quien ha fallecido sigue en la cama hasta que lo retira el personal. */
+  deceased: boolean;
 }
 
 export type ObservableEvent =
   | { type: 'admission'; tick: number; patientId: PatientId; bedId: BedId }
   | { type: 'diverted'; tick: number; reason: 'closed' | 'full' }
-  | { type: 'discharge' | 'death'; tick: number; patientId: PatientId; bedId: BedId }
+  | { type: 'discharge'; tick: number; patientId: PatientId; bedId: BedId }
+  | { type: 'death'; tick: number; patientId: PatientId; bedId: BedId; cause: ObservedCause }
+  | { type: 'bodyRemoved'; tick: number; bedId: BedId }
+  | { type: 'deterioration'; tick: number; patientId: PatientId; bedId: BedId }
+  | {
+      type: 'careEscalated';
+      tick: number;
+      patientId: PatientId;
+      bedId: BedId;
+      result: 'stabilised' | 'noResponse';
+    }
+  | { type: 'surgeryStart'; tick: number; patientId: PatientId; roomId: RoomId }
+  | { type: 'surgeryEnd'; tick: number; patientId: PatientId; roomId: RoomId; bedId: BedId }
+  | { type: 'orCleaned'; tick: number; roomId: RoomId; kind: 'deep' }
   | { type: 'action'; tick: number; action: Action }
   | { type: 'actionRejected'; tick: number; action: Action; reason: string }
   | { type: 'shiftChange'; tick: number; shift: number }
@@ -127,6 +171,9 @@ export interface SimView {
   endTick: number;
   admissionsOpen: boolean;
   beds: BedView[];
+  /** Quirófanos (vacío en los escenarios sin cirugía). */
+  operatingRooms: OperatingRoomView[];
+  orTurnover: 'standard' | 'thorough';
   occupied: number;
   openBeds: number;
   patientDays: number;
@@ -150,13 +197,20 @@ export interface SimView {
 }
 
 /** Filtra los eventos: los de colonización e infección real nunca llegan a la vista. */
-function observable(e: SimEvent): ObservableEvent | null {
+function observable(e: SimEvent, state: SimState): ObservableEvent | null {
   switch (e.type) {
     case 'acquisition':
     case 'infection':
       return null;
     case 'diverted':
       return { type: 'diverted', tick: e.tick, reason: e.reason };
+    case 'death': {
+      const c = e.cause;
+      const known = c.kind === 'infection' ? state.lab.known[e.patientId]?.status[c.pathogen] : null;
+      const cause: ObservedCause =
+        c.kind !== 'infection' || known === 'infected' ? c : { kind: 'multiOrgan' };
+      return { type: 'death', tick: e.tick, patientId: e.patientId, bedId: e.bedId, cause };
+    }
     default:
       return structuredClone(e);
   }
@@ -192,12 +246,36 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
             negativeTakenTick: { ...(known?.negativeTakenTick ?? {}) },
             negativesSincePositive: { ...(known?.negativesSincePositive ?? {}) },
             pendingSamples: pendingByPatient.get(p.id) ?? 0,
+            deteriorating: p.deterioration !== null,
+            deteriorationSinceTick: p.deterioration?.sinceTick ?? null,
+            escalated: p.deterioration?.escalated ?? false,
+            surgery: p.surgery ? { status: p.surgery.status, orId: p.surgery.orId } : null,
           }
         : null,
+      deceased: b.hold !== null,
     };
   });
 
-  const events = state.events.map(observable).filter((e): e is ObservableEvent => e !== null);
+  const operatingRooms: OperatingRoomView[] = state.operatingRooms.map((or) => {
+    const here = [
+      ...Object.values(state.patients).map((p) => ({ id: p.id, orId: p.surgery?.orId ?? null })),
+      ...state.departed.map((d) => ({ id: d.id, orId: d.orId })),
+    ].filter((x) => x.orId === or.roomId);
+    const statuses = here.map((x) => Object.values(state.lab.known[x.id]?.status ?? {}));
+    return {
+      roomId: or.roomId,
+      state: or.patientId ? 'busy' : or.cleaning ? 'cleaning' : 'free',
+      patientId: or.patientId,
+      untilTick: or.patientId || or.cleaning ? or.busyUntilTick : null,
+      cases: or.cases,
+      knownPositive: statuses.filter((s) => s.some((k) => k === 'colonized' || k === 'infected')).length,
+      knownInfected: statuses.filter((s) => s.includes('infected')).length,
+    };
+  });
+
+  const events = state.events
+    .map((e) => observable(e, state))
+    .filter((e): e is ObservableEvent => e !== null);
   const staff: StaffView[] = state.staff
     .filter((s) => s.onDuty)
     .map((s) => ({ id: s.id, role: s.role, assignedBeds: [...s.assignedBeds] }));
@@ -232,6 +310,8 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     endTick: state.endTick,
     admissionsOpen: state.admissionsOpen,
     beds,
+    operatingRooms,
+    orTurnover: state.orTurnover,
     occupied: beds.filter((b) => b.patient).length,
     openBeds: beds.filter((b) => b.open).length,
     patientDays: state.stats.patientTicks / TICKS_PER_DAY,

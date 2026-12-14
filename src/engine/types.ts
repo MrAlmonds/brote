@@ -17,7 +17,7 @@ export interface MapDef {
   rooms: readonly RoomDef[];
 }
 
-export type RoomKind = 'single' | 'bay' | 'support' | 'corridor';
+export type RoomKind = 'single' | 'bay' | 'support' | 'operating' | 'corridor';
 
 export interface Rect {
   x: number;
@@ -258,6 +258,12 @@ export interface EconomyDef {
     investigationPerWeek: Cost;
     communication: Cost;
     decolonization: Cost;
+    /** Escalar los cuidados de un paciente que empeora (cultivos, antibiótico, valoración médica). */
+    escalateCare: Cost;
+    /** Limpieza profunda de un quirófano (queda fuera de servicio varias horas). */
+    orDeepClean: Cost;
+    /** Sobrecoste por intervención de la limpieza minuciosa entre casos. */
+    orThoroughTurnoverPerCase: Cost;
   };
 }
 
@@ -395,6 +401,93 @@ export interface ScenarioDef {
   initialOccupancy: number;
   /** Infecciones que aparecen después del alta (p. ej. de sitio quirúrgico). Opcional. */
   postDischarge?: PostDischargeDef;
+  /** Deterioro clínico previo a la muerte y escalada de cuidados. */
+  deterioration: DeteriorationDef;
+  /** Quirófanos: solo en los escenarios con cirugía (habitaciones de tipo `operating`). */
+  surgery?: SurgeryDef;
+}
+
+/** Causas de muerte de base (no atribuibles a infección) con su peso relativo. */
+export type BaselineDeathCause = 'cardiac' | 'respiratory' | 'postoperative' | 'multiOrgan';
+
+export interface DeteriorationDef {
+  /** Pesos de la causa de muerte de base. `postoperative` solo cuenta en pacientes quirúrgicos. */
+  baselineCauseWeights: Record<BaselineDeathCause, number>;
+  /** Horas de antelación con que se ven los signos de deterioro antes de una muerte. */
+  warningHours: number;
+  /** Probabilidad de que un infectado que sobrevive tenga un susto (empeora y se recupera). */
+  scareProb: number;
+  /** Horas que dura un susto. */
+  scareHours: number;
+  /** Probabilidad de rescate al escalar cuidados ante una muerte por infección (con tiempo suficiente). */
+  rescueInfection: number;
+  /** Ídem para una muerte de base (la escalada casi nunca la evita). */
+  rescueBaseline: number;
+  /** Horas que el cuerpo permanece en la cama antes de que se lo lleven. */
+  bodyRemovalHours: number;
+  /** Días de estancia que se añaden a un paciente rescatado. */
+  rescuedExtraDays: number;
+}
+
+/**
+ * Quirófanos y circuito quirúrgico (diseño de juego salvo indicación). La limpieza entre casos usa la eficacia
+ * del patógeno: rutinaria (política estándar) o terminal (política minuciosa).
+ */
+export interface SurgeryDef {
+  /** Horario del programa quirúrgico (hora de inicio y de fin de nuevas intervenciones). */
+  hours: { from: number; to: number };
+  /** Horas mínimas entre el ingreso y la intervención. */
+  preOpHours: number;
+  /** Duración de la intervención: mediana en horas y sigma del logaritmo. */
+  duration: { medianHours: number; sigma: number };
+  /** Horas de preparación del quirófano entre casos con cada política de limpieza. */
+  turnoverHours: { standard: number; thorough: number };
+  /** Horas que el quirófano queda fuera de servicio en una limpieza profunda. */
+  deepCleanHours: number;
+  /** Contaminación que deja un paciente portador (colonizado o infectado) en el quirófano. */
+  shedByCarrier: number;
+  /** Probabilidad de contaminar la herida por unidad de contaminación del quirófano. */
+  woundSeedingPerLevel: number;
+  /** Horas mínimas de estancia posoperatoria. */
+  postOpMinHours: number;
+}
+
+export interface OperatingRoom {
+  roomId: RoomId;
+  /** Paciente en quirófano (verdad = visible: está en la mesa). */
+  patientId: PatientId | null;
+  /** Fin de la intervención en curso o de la limpieza en curso. */
+  busyUntilTick: number;
+  /** El quirófano está en limpieza (entre casos o profunda). */
+  cleaning: boolean;
+  contamination: Record<PathogenId, Contamination>;
+  cases: number;
+  /** Solo verdad: pacientes que se han colonizado por la contaminación de este quirófano. */
+  seeded: number;
+}
+
+export interface PatientSurgery {
+  status: 'pending' | 'inOr' | 'done';
+  /** Quirófano de la intervención (cuando status != pending). */
+  orId: RoomId | null;
+  /** Inicio y fin de la intervención. */
+  startTick: number | null;
+  endTick: number | null;
+}
+
+/** Causa real de la muerte (verdad). */
+export type DeathCause =
+  { kind: BaselineDeathCause } | { kind: 'infection'; site: InfectionSite; pathogen: PathogenId };
+
+/** Empeoramiento clínico visible (constantes, diuresis...). */
+export interface Deterioration {
+  sinceTick: number;
+  /** Verdad: termina en muerte si nadie lo evita. */
+  fatal: boolean;
+  /** El jugador ha escalado los cuidados. */
+  escalated: boolean;
+  /** Fin del susto no mortal (null si es mortal). */
+  untilTick: number | null;
 }
 
 /** Infecciones tras el alta: se producen fuera de la unidad y solo se conocen si alguien las detecta. */
@@ -458,6 +551,11 @@ export interface Patient {
   /** Precauciones de contacto y aislamiento en habitación individual (el aislamiento implica precauciones). */
   precautions: { contact: boolean; isolation: boolean };
   carriage: Record<PathogenId, PathogenStatus>;
+  /** Circuito quirúrgico (null en escenarios sin quirófanos o pacientes no quirúrgicos). */
+  surgery: PatientSurgery | null;
+  /** Causa real de la muerte prevista (null si va a recibir el alta). */
+  deathCause: DeathCause | null;
+  deterioration: Deterioration | null;
 }
 
 export interface Bed {
@@ -470,6 +568,8 @@ export interface Bed {
   y: number;
   open: boolean;
   patientId: PatientId | null;
+  /** Cuerpo en la cama hasta que lo retira el personal (la cama no se puede ocupar). */
+  hold: { untilTick: number; patientId: PatientId } | null;
 }
 
 export interface Staff {
@@ -634,6 +734,9 @@ export interface DepartedPatient {
   outcome: 'discharge' | 'death';
   attributableDeath: boolean;
   carriage: Record<PathogenId, PathogenStatus>;
+  deathCause: DeathCause | null;
+  /** Quirófano en que se operó (null si no se operó). */
+  orId: RoomId | null;
 }
 
 // ─── Laboratorio y estado conocido ────────────────────────────────────────────
@@ -762,6 +865,11 @@ export type Action =
   | { type: 'startInvestigation' }
   | { type: 'communicate'; to: 'management' | 'publicHealth' }
   | { type: 'decolonize'; patientId: PatientId }
+  /** Escalar los cuidados de un paciente que empeora. */
+  | { type: 'escalateCare'; patientId: PatientId }
+  /** Política de limpieza entre casos en los quirófanos. */
+  | { type: 'setOrTurnover'; mode: 'standard' | 'thorough' }
+  | { type: 'deepCleanOr'; roomId: RoomId }
   | { type: 'resolveEvent'; dialogId: string; option: string };
 
 // ─── Vigilancia ───────────────────────────────────────────────────────────────
@@ -806,7 +914,20 @@ export type SimEvent =
   | { type: 'admission'; tick: number; patientId: PatientId; bedId: BedId }
   | { type: 'diverted'; tick: number; arrivalIndex: number; reason: 'closed' | 'full' }
   | { type: 'discharge'; tick: number; patientId: PatientId; bedId: BedId }
-  | { type: 'death'; tick: number; patientId: PatientId; bedId: BedId }
+  | { type: 'death'; tick: number; patientId: PatientId; bedId: BedId; cause: DeathCause }
+  /** El cuerpo se retira de la cama. */
+  | { type: 'bodyRemoved'; tick: number; bedId: BedId }
+  | { type: 'deterioration'; tick: number; patientId: PatientId; bedId: BedId }
+  | {
+      type: 'careEscalated';
+      tick: number;
+      patientId: PatientId;
+      bedId: BedId;
+      result: 'stabilised' | 'noResponse';
+    }
+  | { type: 'surgeryStart'; tick: number; patientId: PatientId; roomId: RoomId }
+  | { type: 'surgeryEnd'; tick: number; patientId: PatientId; roomId: RoomId; bedId: BedId }
+  | { type: 'orCleaned'; tick: number; roomId: RoomId; kind: 'deep' }
   | { type: 'action'; tick: number; action: Action }
   | { type: 'shiftChange'; tick: number; shift: number }
   | { type: 'contact'; tick: number; staffId: StaffId; bedId: BedId; order: number }
@@ -875,6 +996,11 @@ export interface SimStats {
   decolonized: number;
   /** Infecciones que han aparecido después del alta (incluidas en `infections`). */
   lateInfections: number;
+  /** Intervenciones terminadas en quirófano. */
+  surgeries: number;
+  /** Veces que el jugador ha escalado cuidados, y pacientes que se han salvado así. */
+  escalations: number;
+  rescued: number;
 }
 
 export interface SimState {
@@ -887,6 +1013,9 @@ export interface SimState {
   nextArrivalIndex: number;
   admissionsOpen: boolean;
   beds: Bed[];
+  operatingRooms: OperatingRoom[];
+  /** Política de limpieza entre casos en quirófano. */
+  orTurnover: 'standard' | 'thorough';
   patients: Record<PatientId, Patient>;
   departed: DepartedPatient[];
   lateCases: LateCase[];

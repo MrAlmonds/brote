@@ -113,7 +113,9 @@
         "cvc": "central venous catheter",
         "urinary": "urinary catheter",
         "mv": "mechanical ventilation"
-      }
+      },
+      "deceased": "Deceased",
+      "deceasedBody": "Staff will take the body away in a few hours. Until then the bed cannot be used."
     },
     "meters": {
       "short": {
@@ -158,7 +160,8 @@
         "perWeek": " per week",
         "perSample": " per sample",
         "perPatientDay": " per patient-day",
-        "perIsolate": " per isolate"
+        "perIsolate": " per isolate",
+        "perCase": " per operation"
       }
     },
     "actions": {
@@ -176,7 +179,8 @@
         "organisation": "Organisation",
         "environment": "Environment",
         "antibiotics": "Antibiotics and devices",
-        "outbreak": "Investigation and communication"
+        "outbreak": "Investigation and communication",
+        "surgery": "Operating rooms"
       },
       "items": {
         "admissionScreening": {
@@ -322,6 +326,18 @@
         "title": "No contact precautions",
         "body": "This patient has known {pathogen} and no precautions: staff can carry the organism on their hands.",
         "action": "Start contact precautions"
+      },
+      "deterioration": {
+        "title": "The patient is getting worse",
+        "body": "Abnormal vital signs and less responsive. You do not know why: it could be an infection or their underlying disease. Escalating care (cultures, antibiotics, medical review) may save them, and the sooner the better.",
+        "action": "Escalate care",
+        "done": "Care already escalated: their progress is being watched."
+      },
+      "surgery": {
+        "pending": "Waiting for surgery",
+        "inOr": "In operating room {room}",
+        "done": "Operated in {room}",
+        "doneBefore": "Operated before arriving on the ward"
       }
     },
     "alerts": {
@@ -450,7 +466,7 @@
       "time": "D{day} {hour}:00",
       "admission": "Admission to bed {bed}",
       "discharge": "Discharge from bed {bed}",
-      "death": "The patient in bed {bed} has died",
+      "death": "The patient in bed {bed} has died: {cause}",
       "diverted": {
         "closed": "Admission diverted to another hospital: admissions closed",
         "full": "Admission diverted to another hospital: {unit} full"
@@ -472,7 +488,13 @@
         "days": "Days",
         "day": "Day {day}"
       },
-      "logTitle": "Log"
+      "logTitle": "Log",
+      "deterioration": "The patient in bed {bed} is getting worse",
+      "escalated": {
+        "stabilised": "Care escalated in bed {bed}: the patient is stabilising",
+        "noResponse": "Care escalated in bed {bed}: no response to treatment"
+      },
+      "orDeep": "Deep clean of operating room {room}"
     },
     "actionNames": {
       "setAdmissionsOpen": "admissions",
@@ -499,7 +521,10 @@
       "decolonize": "decolonisation",
       "resolveEvent": "decision",
       "setSoapWater": "soap and water",
-      "setFollowUp": "post-discharge follow-up"
+      "setFollowUp": "post-discharge follow-up",
+      "escalateCare": "escalate care",
+      "setOrTurnover": "cleaning between operations",
+      "deepCleanOr": "operating room deep clean"
     },
     "levers": {
       "audit": "audit",
@@ -531,7 +556,9 @@
       "notLabAction": "unknown action",
       "bay": "not possible in the open bay",
       "single": "not possible in a single room",
-      "leverSuspended": "suspended"
+      "leverSuspended": "suspended",
+      "notDeteriorating": "the patient is not getting worse",
+      "noSurgery": "this scenario has no operating rooms"
     },
     "dialog": {
       "paused": "The game is paused until you decide.",
@@ -755,7 +782,31 @@
       "again": "Replay with the same seed",
       "starsRule": "Stars count the objectives met, but only if transmission is controlled.",
       "futures": "With no intervention, replaying the game {n} times with different chance inside the unit gives between {low} and {high} acquisitions (median {median}). You had {you}.",
-      "futuresComputing": "Replaying the game without intervention under different chance: {done} of {n}…"
+      "futuresComputing": "Replaying the game without intervention under different chance: {done} of {n}…",
+      "deaths": {
+        "title": "Why they died",
+        "summary": {
+          "one": "{count} patient died.",
+          "other": "{count} patients died."
+        },
+        "col": {
+          "cause": "Real cause",
+          "count": "Deaths"
+        },
+        "undetected": "{count} of the deaths from infection were recorded on the ward as multi-organ failure: the lab had not detected the infection. That is what happens when nobody looks.",
+        "care": "You escalated care {escalations} times and prevented {rescued} deaths. Some patients who get worse recover on their own and others cannot be saved: acting early costs resources, but it is what saves those who can be saved.",
+        "none": "No patient died."
+      },
+      "or": {
+        "title": "The operating rooms from the inside",
+        "col": {
+          "room": "Operating room",
+          "cases": "Operations",
+          "seeded": "Seeded the wound",
+          "infected": "Operated and infected"
+        },
+        "note": "An operating room badly cleaned between cases can contaminate several patients in a row. From the ward you only see the known cases of each room; this is what really happened."
+      }
     },
     "tutorial": {
       "next": "Got it",
@@ -864,6 +915,48 @@
         "earlyDetection": "Detect the outbreak within {days} days of it entering the unit.",
         "noClosure": "Do not close admissions."
       }
+    },
+    "death": {
+      "cause": {
+        "cardiac": "cardiac cause",
+        "respiratory": "respiratory failure",
+        "postoperative": "postoperative complication",
+        "multiOrgan": "multi-organ failure",
+        "infection": "infection ({site})",
+        "infectionAny": "acquired infection"
+      },
+      "site": {
+        "bloodstream": "bloodstream infection",
+        "pneumonia": "pneumonia",
+        "urinary": "urinary tract infection",
+        "surgicalSite": "surgical site infection",
+        "other": "other source"
+      }
+    },
+    "or": {
+      "title": "Operating rooms",
+      "name": "Operating room {n}",
+      "state": {
+        "free": "Free",
+        "busy": "Operating",
+        "cleaning": "Being cleaned"
+      },
+      "until": "until D{day} {hour}:00",
+      "cases": {
+        "one": "{count} operation",
+        "other": "{count} operations"
+      },
+      "positives": "Operated here with known colonisation or infection: {count}",
+      "hint": "Every operation can leave contamination in the room. If a carrier goes through and cleaning is poor, the next patient may have their wound seeded. If cases cluster in one operating room, deep clean it.",
+      "turnover": {
+        "title": "Cleaning between operations",
+        "standard": "Routine",
+        "standardHint": "Quick: 1 h between cases",
+        "thorough": "Thorough",
+        "thoroughHint": "2 h between cases and a higher cost, but leaves the room much cleaner"
+      },
+      "deepClean": "Deep clean",
+      "deepCleanHint": "Takes the room out of service for a few hours"
     }
   },
   "events": {

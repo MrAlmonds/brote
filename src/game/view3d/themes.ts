@@ -11,7 +11,8 @@ type FloorPair = readonly [string, string];
 export interface Theme {
   kind: WardKind;
   /** Suelo en ajedrez por tipo de sala. */
-  floors: Record<'single' | 'bay' | 'corridor' | 'support' | 'none', FloorPair>;
+  floors: Record<'single' | 'bay' | 'corridor' | 'support' | 'none', FloorPair> &
+    Partial<Record<'operating', FloorPair>>;
   /** Cuerpo y remate de los tabiques. */
   wall: Grad;
   cap: Grad;
@@ -90,6 +91,7 @@ const THEMES: Record<WardKind, Theme> = {
       bay: ['#c9e6dc', '#bbddd1'],
       corridor: ['#e3f1ed', '#d4e7e1'],
       support: ['#a9d9d0', '#9bcdc4'],
+      operating: ['#c4e8de', '#b5ddd2'],
       none: ['#8fb9b0', '#8fb9b0'],
     },
     wall: ['#bfe4dc', '#84bfb2'],

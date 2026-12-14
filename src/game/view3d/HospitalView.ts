@@ -81,7 +81,6 @@ const WARM_ROLES = ['nurse', 'doctor', 'aux'] as const;
 /** Distancia mínima (casillas) entre dos personas del personal en la vista. */
 const STAFF_GAP = 0.55;
 /** Segundos reales que la cama queda cubierta tras un fallecimiento. */
-const MOURNING_S = 8;
 const LANDSCAPE = { az: rad(24), el: rad(42) };
 const PORTRAIT = { az: rad(79), el: rad(52) };
 /** El investigador mira desde más arriba: los vínculos se leen como un mapa. */
@@ -161,8 +160,8 @@ export class HospitalView {
   private readonly layout: Layout;
   private readonly ctx: AgentContext;
   private readonly screens = Array.from({ length: MONITOR_LEVELS }, (_, l) => new MonitorScreen(l));
-  /** Camas con un fallecimiento reciente y los segundos reales que queda cubierta. */
-  private readonly mourning = new Map<BedId, number>();
+  /** Mesa de cada quirófano (con el paciente cuando se está operando). */
+  private readonly orTables = new Map<string, { patient: THREE.Object3D; look: number }>();
   private readonly staff = new Map<string, StaffModel>();
   private readonly leaving: { chibi: Chibi; t: number }[] = [];
   private readonly parked = new Map<string, Chibi[]>();
@@ -254,6 +253,7 @@ export class HospitalView {
     this.walls = ward.walls;
     this.scene.add(ward.group);
     for (const b of this.layout.beds) this.createBed(b);
+    this.createOperatingRooms();
     this.clues = new DetectiveLayer(this.layout);
     this.scene.add(this.clues.group);
     this.selection = frameRing(1.22, 1.22, 0.1, G.yel);
@@ -408,6 +408,21 @@ export class HospitalView {
     this.beds.set(b.id, { model, rings, heat, badge, pending, letter, blanket, occupied: false });
   }
 
+  /** Mesa quirúrgica de cada quirófano: con el paciente tumbado mientras se opera. */
+  private createOperatingRooms(): void {
+    for (const room of this.map.rooms) {
+      if (room.kind !== 'operating') continue;
+      const table = buildGurney(0);
+      table.position.set(room.rect.x + 2.5, 0.08, room.rect.y + 1.55);
+      table.rotation.y = Math.PI / 2;
+      table.scale.setScalar(1.25);
+      const patient = table.children.find((c) => c.type === 'Group')!;
+      patient.visible = false;
+      this.scene.add(table);
+      this.orTables.set(room.id, { patient, look: 0 });
+    }
+  }
+
   // ── Bucle ─────────────────────────────────────────────────────────────────
 
   private readonly frame = (now: number): void => {
@@ -441,7 +456,6 @@ export class HospitalView {
       this.updateOverlays(v, now);
       this.updateParticles(delta);
       this.updateWorld(v, delta);
-      this.updateMourning(v, delta);
       this.screenTimer -= dt;
       if (this.screenTimer <= 0) {
         for (const sc of this.screens) sc.draw(this.reduceMotion ? 0 : this.time0);
@@ -560,8 +574,8 @@ export class HospitalView {
         if (b && e.kind === 'uv') this.ultraviolet(b);
         else if (b && e.kind !== 'routine') this.sparkle(b.x + 0.5, 0.6, b.y + 0.5, 9, 0.9);
       }
-    for (const e of v.events) if (e.type === 'death') this.mourning.set(e.bedId, MOURNING_S);
     this.refreshBeds(v);
+    this.refreshOperatingRooms(v);
   }
 
   // ── Traslados en camilla ──────────────────────────────────────────────────
@@ -600,6 +614,21 @@ export class HospitalView {
       b.model.patient.visible = b.occupied && (id === open || !this.transports.some((t) => t.bedId === id));
   }
 
+  private refreshOperatingRooms(v: SimView): void {
+    for (const or of v.operatingRooms) {
+      const table = this.orTables.get(or.roomId);
+      if (!table) continue;
+      table.patient.visible = or.patientId !== null;
+      if (or.patientId) {
+        const look = hashId(or.patientId) % PATIENT_LOOKS;
+        if (look !== table.look) {
+          table.look = look;
+          table.patient.children.slice(0, PATIENT_LOOKS).forEach((g, i) => (g.visible = i === look));
+        }
+      }
+    }
+  }
+
   private refreshBeds(v: SimView): void {
     const pathogen = getSession().sim.scenario.pathogens[0]!.id;
     for (const bv of v.beds) {
@@ -608,16 +637,20 @@ export class HospitalView {
       const vis = bedVisual(bv, pathogen);
       const m = b.model;
       const p = bv.patient;
-      b.occupied = p !== null;
+      // En quirófano, la cama queda sin su paciente (está en la mesa quirúrgica).
+      const away = p?.surgery?.status === 'inOr';
+      b.occupied = p !== null && !away;
       if (p) m.looks.forEach((g, i) => (g.visible = i === hashId(p.id) % PATIENT_LOOKS));
-      const mourning = !p && this.mourning.has(bv.id);
+      // Un fallecido sigue en la cama, tapado, hasta que el personal se lo lleva.
+      const mourning = !p && bv.deceased;
       m.shroud.visible = mourning;
-      m.monitor.visible = p !== null || mourning;
-      m.iv.visible = p !== null;
-      const level = mourning ? 4 : !p ? 0 : vis.state === 'infected' ? 3 : p.severity - 1;
+      m.monitor.visible = (p !== null && !away) || mourning;
+      m.iv.visible = p !== null && !away;
+      // Un monitor rojo y rápido es visible en planta: también cuando el paciente empeora (sin decir por qué).
+      const level = mourning ? 4 : !p ? 0 : vis.state === 'infected' || p.deteriorating ? 3 : p.severity - 1;
       const scr = m.monitor.getObjectByName('screen') as THREE.Mesh | undefined;
       if (scr) scr.material = this.screens[level]!.material;
-      m.vent.visible = p?.devices.mv ?? false;
+      m.vent.visible = (p?.devices.mv ?? false) && !away;
       m.cart.visible = p?.precautions.contact ?? false;
       if (m.sign) m.sign.visible = p?.precautions.isolation ?? false;
       m.frame.scale.y = bv.open ? 1 : 0.92;
@@ -700,20 +733,6 @@ export class HospitalView {
       s.chibi.root.position.x += s.sep.x;
       s.chibi.root.position.z += s.sep.z;
     }
-  }
-
-  /** Los segundos de duelo se cuentan en tiempo real; al acabar, la cama se queda vacía. */
-  private updateMourning(v: SimView, realDt: number): void {
-    if (this.mourning.size === 0) return;
-    let done = false;
-    for (const [id, left] of this.mourning) {
-      if (left - realDt > 0) this.mourning.set(id, left - realDt);
-      else {
-        this.mourning.delete(id);
-        done = true;
-      }
-    }
-    if (done) this.refreshBeds(v);
   }
 
   private blocksStage(x: number, z: number): boolean {

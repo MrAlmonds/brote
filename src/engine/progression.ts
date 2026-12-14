@@ -28,7 +28,9 @@ export function infectionHazardPerDay(patient: Patient, p: PathogenDef, m?: Modi
   if (patient.devices.mv) h *= adj(rr.mv, 'mv');
   if (patient.devices.urinary) h *= adj(rr.urinary, 'urinary');
   if (patient.abx.active && patient.abx.broad) h *= rr.broadAbx;
-  if (patient.surgical) h *= adj(rr.surgical, 'ssi');
+  // Con quirófanos, la herida existe desde la intervención (antes de operar no hay riesgo de ISQ).
+  if (patient.surgical && (!patient.surgery || patient.surgery.status === 'done'))
+    h *= adj(rr.surgical, 'ssi');
   h *= rr.severity[patient.severity - 1]!;
   return clamp(p.progression.infectionPerDay * Math.min(h, p.progression.maxRelativeRisk), 0, 0.99);
 }
@@ -38,7 +40,8 @@ function infectionSite(patient: Patient, u: number): InfectionSite {
   if (patient.devices.cvc) options.push(['bloodstream', 1]);
   if (patient.devices.mv) options.push(['pneumonia', 1.2]);
   if (patient.devices.urinary) options.push(['urinary', 0.8]);
-  if (patient.surgical) options.push(['surgicalSite', 0.8]);
+  if (patient.surgical && (!patient.surgery || patient.surgery.status === 'done'))
+    options.push(['surgicalSite', 0.8]);
   const total = options.reduce((s, [, w]) => s + w, 0);
   let x = u * total;
   for (const [site, w] of options) {
@@ -77,6 +80,7 @@ export function progressionHour(
         if (patient.outcome !== 'death' && r.bernoulli(p.progression.attributableMortality)) {
           patient.outcome = 'death';
           patient.attributableDeath = true;
+          patient.deathCause = { kind: 'infection', site: ps.site, pathogen: p.id };
         }
       } else if (r.bernoulli(perDayToPerTick(p.progression.clearancePerDay, TICKS_PER_DAY))) {
         ps.status = 'S';

@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const FILES = [
+  ['src/scenarios/shared/deterioration.ts', 'Todos los escenarios: deterioro clínico y causas de muerte'],
   ['src/scenarios/uci-kpc/index.ts', 'UCI–KPC: escenario y pacientes'],
   ['src/scenarios/uci-kpc/pathogen-kpc.ts', 'UCI–KPC: patógeno (EPC tipo KPC) y laboratorio'],
   ['src/scenarios/uci-kpc/staffing.ts', 'UCI–KPC: plantilla y conducta asistencial'],

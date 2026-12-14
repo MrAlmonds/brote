@@ -39,6 +39,9 @@ export const uciEconomy: EconomyDef = {
     investigationPerWeek: { euros: 0, hours: 3 },
     communication: { euros: 0, hours: 2 },
     decolonization: { euros: 200, hours: 0 },
+    escalateCare: { euros: 150, hours: 0.5 },
+    orDeepClean: { euros: 300, hours: 1 },
+    orThoroughTurnoverPerCase: { euros: 60, hours: 0 },
   },
 };
 

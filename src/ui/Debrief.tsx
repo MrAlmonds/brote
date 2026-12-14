@@ -6,6 +6,7 @@ import { summarizeFutures } from '../engine';
 import { LineChart } from './charts/LineChart';
 import { CARD_IDS, EXPORT_VERSION, exportSummary, pickLessons, usedCards, type Lesson } from './debriefData';
 import { downloadJson, downloadPng, SERIES_COLORS } from './exporting';
+import { orName } from './feedLine';
 import { formatNumber, leverLabel } from './format';
 import { ICON } from './glyphs';
 import { Icon, Logo, Stars, StatusBadge } from './Icon';
@@ -114,6 +115,84 @@ function Compare({ d }: { d: DebriefData }) {
           : t('ui.debrief.futuresComputing', { done: futures.value.length, n: FUTURES })}
       </p>
       <p class="muted small">{t('ui.debrief.compareNote')}</p>
+    </section>
+  );
+}
+
+/** Por qué murieron los pacientes (verdad) y lo que se hizo para evitarlo. */
+function Deaths({ d }: { d: DebriefData }) {
+  const { deaths } = d;
+  const rows = (Object.keys(deaths.byCause) as (keyof typeof deaths.byCause)[]).filter(
+    (k) => deaths.byCause[k] > 0,
+  );
+  return (
+    <section class="db-section">
+      <h2>{t('ui.debrief.deaths.title')}</h2>
+      {deaths.total === 0 ? (
+        <p>{t('ui.debrief.deaths.none')}</p>
+      ) : (
+        <>
+          <p>{t('ui.debrief.deaths.summary', { count: deaths.total })}</p>
+          <table class="db-table">
+            <thead>
+              <tr>
+                <th scope="col">{t('ui.debrief.deaths.col.cause')}</th>
+                <th scope="col">{t('ui.debrief.deaths.col.count')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((k) => (
+                <tr key={k}>
+                  <th scope="row">
+                    {t(k === 'infection' ? 'ui.death.cause.infectionAny' : `ui.death.cause.${k}`)}
+                  </th>
+                  <td>{deaths.byCause[k]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {deaths.infectionUndetected > 0 && (
+            <p class="note note-yellow">
+              <Icon name="warning" size={20} />
+              {t('ui.debrief.deaths.undetected', { count: deaths.infectionUndetected })}
+            </p>
+          )}
+        </>
+      )}
+      {deaths.escalations > 0 && (
+        <p>{t('ui.debrief.deaths.care', { escalations: deaths.escalations, rescued: deaths.rescued })}</p>
+      )}
+    </section>
+  );
+}
+
+/** Los quirófanos por dentro: cuántos pacientes sembró cada uno y cuántos se infectaron. */
+function OperatingRoomsReview({ d }: { d: DebriefData }) {
+  if (d.operatingRooms.length === 0) return null;
+  return (
+    <section class="db-section">
+      <h2>{t('ui.debrief.or.title')}</h2>
+      <table class="db-table">
+        <thead>
+          <tr>
+            <th scope="col">{t('ui.debrief.or.col.room')}</th>
+            <th scope="col">{t('ui.debrief.or.col.cases')}</th>
+            <th scope="col">{t('ui.debrief.or.col.seeded')}</th>
+            <th scope="col">{t('ui.debrief.or.col.infected')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {d.operatingRooms.map((o) => (
+            <tr key={o.roomId}>
+              <th scope="row">{orName(o.roomId)}</th>
+              <td>{o.cases}</td>
+              <td>{o.seeded}</td>
+              <td>{o.infected}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="muted small">{t('ui.debrief.or.note')}</p>
     </section>
   );
 }
@@ -357,6 +436,8 @@ export function Debrief() {
 
         <Compare d={d} />
         <Reality d={d} />
+        <Deaths d={d} />
+        <OperatingRoomsReview d={d} />
         <Alerts d={d} />
 
         <section class="db-section">

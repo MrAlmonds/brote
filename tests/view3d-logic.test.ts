@@ -166,6 +166,7 @@ describe('cuaderno del investigador', () => {
         tick: v.tick,
         patientId,
         bedId,
+        cause: { kind: 'multiOrgan' },
       })),
     };
     expect(transfers(occupancy(v), gone)).toEqual([]);

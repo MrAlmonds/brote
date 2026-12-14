@@ -4,8 +4,10 @@ import type { Action, BundleId, Cost, SimView } from '../../engine';
 import { locale, t } from '../../app/i18n';
 import { dispatch, getSession, isPending, pendingActions } from '../../app/store';
 import { formatCost, type CostUnit } from '../format';
+import { orName } from '../feedLine';
 import { Icon } from '../Icon';
 
+const TURNOVER_MODES = ['standard', 'thorough'] as const;
 const BUNDLE_IDS: readonly BundleId[] = ['cvc', 'urinary', 'mv', 'ssi'];
 
 interface RowProps {
@@ -19,7 +21,7 @@ interface RowProps {
   children: ComponentChildren;
 }
 
-function Row({ label, hint, cost, unit, status, on = false, children }: RowProps) {
+export function Row({ label, hint, cost, unit, status, on = false, children }: RowProps) {
   return (
     <li class={`action-row${on ? ' action-on' : ''}`}>
       <div class="action-text">
@@ -54,7 +56,7 @@ function Toggle({ on, action, label }: { on: boolean; action: (enabled: boolean)
   );
 }
 
-function Run({
+export function Run({
   action,
   label,
   name,
@@ -88,6 +90,7 @@ const SECTION_ICON = {
   environment: 'environment',
   antibiotics: 'antibiotics',
   outbreak: 'outbreak',
+  surgery: 'surgical',
 } as const;
 
 function Section({ id, children }: { id: keyof typeof SECTION_ICON; children: ComponentChildren }) {
@@ -292,6 +295,8 @@ export function ActionsTab({ view: v }: { view: SimView }) {
         ))}
       </Section>
 
+      {v.operatingRooms.length > 0 && <OperatingRooms view={v} />}
+
       <Section id="outbreak">
         <Row
           {...I.investigation}
@@ -341,5 +346,57 @@ export function ActionsTab({ view: v }: { view: SimView }) {
         })}
       </Section>
     </div>
+  );
+}
+
+/** Quirófanos: estado de cada sala, limpieza entre intervenciones y limpieza profunda. */
+function OperatingRooms({ view: v }: { view: SimView }) {
+  const c = getSession().sim.scenario.economy.costs;
+  const hour = (tick: number) => String(tick % 24).padStart(2, '0');
+  return (
+    <Section id="surgery">
+      <li class="action-hint">{t('ui.or.hint')}</li>
+      <Row
+        label={t('ui.or.turnover.title')}
+        hint={t(`ui.or.turnover.${v.orTurnover}Hint`)}
+        cost={c.orThoroughTurnoverPerCase}
+        unit="perCase"
+        on={v.orTurnover === 'thorough'}
+      >
+        {TURNOVER_MODES.map((mode) => (
+          <Run
+            key={mode}
+            action={{ type: 'setOrTurnover', mode }}
+            label={t(`ui.or.turnover.${mode}`)}
+            name={t('ui.or.turnover.title')}
+            disabled={v.orTurnover === mode}
+          />
+        ))}
+      </Row>
+      {v.operatingRooms.map((or) => (
+        <Row
+          key={or.roomId}
+          label={orName(or.roomId)}
+          hint={[
+            t(`ui.or.state.${or.state}`) +
+              (or.untilTick !== null
+                ? ` · ${t('ui.or.until', { day: Math.floor(or.untilTick / 24) + 1, hour: hour(or.untilTick) })}`
+                : ''),
+            t('ui.or.cases', { count: or.cases }),
+            t('ui.or.positives', { count: or.knownPositive }),
+          ].join(' · ')}
+          cost={c.orDeepClean}
+          on={or.state === 'cleaning'}
+        >
+          <Run
+            action={{ type: 'deepCleanOr', roomId: or.roomId }}
+            label={t('ui.or.deepClean')}
+            name={orName(or.roomId)}
+            disabled={or.state === 'busy'}
+          />
+        </Row>
+      ))}
+      <li class="muted small">{t('ui.or.deepCleanHint')}</li>
+    </Section>
   );
 }

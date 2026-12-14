@@ -3,6 +3,7 @@ import type { Action, SimView } from '../engine';
 import { locale, t } from '../app/i18n';
 import { dispatch, getSession, isPending, selectedBed } from '../app/store';
 import { bedVisual } from '../game/logic/bedState';
+import { orName } from './feedLine';
 import { formatCost } from './format';
 import { Icon, StatusBadge, type IconName } from './Icon';
 import { IconButton } from './IconButton';
@@ -71,6 +72,7 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
   const freeBeds = v.beds.filter((b) => b.open && !b.patient && b.id !== bed.id);
   const knownPositive = vis.state === 'colonized' || vis.state === 'infected';
   const moveCost = cost('movePatient');
+  const escalateCost = cost('escalateCare');
   const roomKind = (k: string) => t(`ui.patient.room.${k === 'single' ? 'single' : 'bay'}`);
   const roomEmpty = v.beds.filter((b) => b.roomId === bed.roomId).every((b) => !b.patient);
 
@@ -82,7 +84,13 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
           <h2 id="sheet-title">{t('ui.bed.title', { id: bed.id })}</h2>
           <p class="sheet-state">
             <strong class={`state-${vis.state}`}>
-              {p ? t(`ui.map.legend.${vis.state}`) : bed.open ? t('ui.bed.empty') : t('ui.bed.closed')}
+              {p
+                ? t(`ui.map.legend.${vis.state}`)
+                : bed.deceased
+                  ? t('ui.bed.deceased')
+                  : bed.open
+                    ? t('ui.bed.empty')
+                    : t('ui.bed.closed')}
             </strong>
             <span class="muted">{t(`ui.bed.room.${bed.roomKind === 'single' ? 'single' : 'bay'}`)}</span>
           </p>
@@ -95,8 +103,40 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
         />
       </header>
 
+      {bed.deceased && (
+        <div class="note" role="status">
+          <Icon name="severity" size={20} />
+          <p>{t('ui.bed.deceasedBody')}</p>
+        </div>
+      )}
+
       {p && (
         <>
+          {p.deteriorating && (
+            <div class="note note-yellow" role="alert">
+              <Icon name="warning" size={20} />
+              <div>
+                <strong>{t('ui.patient.deterioration.title')}</strong>
+                <p>{t('ui.patient.deterioration.body')}</p>
+                {p.escalated ? (
+                  <p class="muted">{t('ui.patient.deterioration.done')}</p>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-primary"
+                      disabled={isPending((a) => a.type === 'escalateCare' && a.patientId === p.id)}
+                      onClick={() => dispatch({ type: 'escalateCare', patientId: p.id })}
+                    >
+                      <Icon name="severity" size={18} />
+                      {t('ui.patient.deterioration.action')}
+                    </button>{' '}
+                    <span class="order-cost">{escalateCost}</span>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
           {(p.precautions.contact || p.precautions.isolation || p.pendingSamples > 0) && (
             <ul class="chips">
               {p.precautions.contact && (
@@ -151,6 +191,15 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
                 : t('ui.bed.noDevices')}
             </Fact>
             {p.surgical && <Fact icon="surgical">{t('ui.patient.surgical')}</Fact>}
+            {p.surgery && (
+              <Fact icon="surgical">
+                {p.surgery.orId
+                  ? t(`ui.patient.surgery.${p.surgery.status === 'inOr' ? 'inOr' : 'done'}`, {
+                      room: orName(p.surgery.orId),
+                    })
+                  : t(`ui.patient.surgery.${p.surgery.status === 'pending' ? 'pending' : 'doneBefore'}`)}
+              </Fact>
+            )}
             {p.transferIn && <Fact icon="transfer">{t('ui.patient.transferIn')}</Fact>}
           </ul>
 

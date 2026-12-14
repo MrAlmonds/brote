@@ -11,6 +11,7 @@ import {
 } from './rules';
 import { cirugiaStaffing } from './staffing';
 import { cirugiaSurveillance } from './surveillance';
+import { defaultDeterioration } from '../shared/deterioration';
 
 // Escenario 4: planta de cirugía – infección de sitio quirúrgico (ISQ).
 // Todos los valores sin fuente verificada están marcados REF_TODO para que el autor los revise.
@@ -44,6 +45,7 @@ export const cirugiaIsq: ScenarioDef = {
       transferInProb: 0.03, // REF_TODO: valor orientativo, verificar
     },
   ],
+  deterioration: defaultDeterioration,
   pathogens: [staph], // diseño de juego (estructura del escenario)
   staffing: cirugiaStaffing,
   surveillance: cirugiaSurveillance,
@@ -53,6 +55,17 @@ export const cirugiaIsq: ScenarioDef = {
   events: cirugiaEvents,
   scoring: cirugiaScoring,
   objectives: cirugiaObjectives,
+  // Quirófanos (diseño de juego): programa de mañana, dos salas, limpieza entre casos a elección del jugador.
+  surgery: {
+    hours: { from: 8, to: 17 }, // diseño de juego
+    preOpHours: 12, // diseño de juego
+    duration: { medianHours: 2, sigma: 0.4 }, // REF_TODO: valor orientativo, verificar
+    turnoverHours: { standard: 1, thorough: 2 }, // REF_TODO: valor orientativo, verificar
+    deepCleanHours: 4, // diseño de juego
+    shedByCarrier: 0.35, // REF_TODO: valor orientativo, verificar (contaminación que deja un portador)
+    woundSeedingPerLevel: 0.2, // REF_TODO: valor orientativo, verificar (siembra de la herida desde el quirófano)
+    postOpMinHours: 24, // REF_TODO: valor orientativo, verificar
+  },
   // Infecciones que aparecen en casa tras el alta (diseño de juego).
   postDischarge: {
     windowDays: 21, // REF_TODO: valor orientativo, verificar (ventana de vigilancia tras la cirugía)
