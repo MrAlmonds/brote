@@ -20,12 +20,30 @@ let game: { destroy(): void } | null = null;
 
 /** Sin WebGL la partida sigue: la planta se sustituye por un aviso y se juega con la tabla de camas. */
 function tryStartGame(el: HTMLElement): { destroy(): void } | null {
+  noWebGL.value = false;
   try {
-    noWebGL.value = false;
     return startGame(el);
-  } catch {
+  } catch (err) {
+    // Un fallo al montar la escena no siempre es falta de WebGL: se deja constancia en la consola.
+    if (hasWebGL()) console.error('BROTE: no se pudo montar la vista 3D', err);
+    // El constructor puede haber dejado un canvas (y su contexto) a medias.
+    for (const c of Array.from(el.querySelectorAll('canvas'))) {
+      c.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+      c.remove();
+    }
     noWebGL.value = true;
     return null;
+  }
+}
+
+function hasWebGL(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') ?? c.getContext('webgl');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return gl !== null;
+  } catch {
+    return false;
   }
 }
 
