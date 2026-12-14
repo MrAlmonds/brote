@@ -197,7 +197,7 @@ describe('estado visible de la cama', () => {
 });
 
 describe('reloj de juego', () => {
-  it('a ×1 un día dura ~10 s; ×4 va cuatro veces más rápido; la pausa detiene', () => {
+  it('a ×1 un día dura ~24 s; ×4 va cuatro veces más rápido; la pausa detiene', () => {
     let ticks = 0;
     const c = new GameClock(() => {
       ticks++;
@@ -208,18 +208,18 @@ describe('reloj de juego', () => {
       for (let t = 0; t < ms; t += 16) c.frame((now += 16));
     };
     c.frame(now);
-    run(10_000);
+    run(24_000);
     expect(ticks).toBeGreaterThanOrEqual(23);
     expect(ticks).toBeLessThanOrEqual(25);
     ticks = 0;
     c.setSpeed(4);
-    run(10_000);
+    run(24_000);
     expect(ticks).toBeGreaterThanOrEqual(94);
     ticks = 0;
     c.togglePause();
     run(5_000);
     expect(ticks).toBe(0);
-    expect(MS_PER_TICK).toBeCloseTo(10_000 / 24);
+    expect(MS_PER_TICK).toBeCloseTo(1_000);
   });
 
   it('se para sola cuando la partida termina', () => {
