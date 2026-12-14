@@ -18,7 +18,7 @@ const ramp = (a: number, b: number, x: number): number => {
 export const NOON: Daylight = { day: 1, warm: 0, sweep: 0 };
 
 /**
- * A ×1 un día dura 10 s. A más velocidad el ciclo sería un parpadeo, así que se atenúa: a ×2 la noche
+ * A ×1 un día dura 24 s. A más velocidad el ciclo sería un parpadeo, así que se atenúa: a ×2 la noche
  * es más clara y a ×4 la luz se queda fija.
  */
 const AMPLITUDE: Record<number, number> = { 1: 1, 2: 0.55, 4: 0 };

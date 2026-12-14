@@ -1,11 +1,11 @@
 // Reloj de juego en tiempo real: convierte el tiempo real en ticks del motor (1 tick = 1 hora).
-// SPEC §2: a ×1 un día dura unos 10 s reales. La animación interpola entre ticks; el motor no ve el reloj.
+// SPEC §2: a ×1 un día dura unos 24 s reales (1 s por hora de juego). La animación interpola entre ticks; el motor no ve el reloj.
 
 export const SPEEDS = [1, 2, 4] as const;
 export type Speed = (typeof SPEEDS)[number];
 
-/** Milisegundos reales por tick a ×1 (24 ticks ≈ 10 s). */
-export const MS_PER_TICK = 10_000 / 24;
+/** Milisegundos reales por tick a ×1 (24 ticks ≈ 24 s). Solo cambia el ritmo de la vista: el motor no ve el reloj. */
+export const MS_PER_TICK = 1_000;
 
 /** Como máximo se avanzan tantos ticks por fotograma (si la pestaña estuvo en segundo plano, no se recupera todo). */
 const MAX_TICKS_PER_FRAME = 4;
