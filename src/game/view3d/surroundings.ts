@@ -138,7 +138,9 @@ export function buildSurroundings(
     if (x > W + 0.1 && x < W + 2.9 && z > ez - 2.4 && z < ez + 5.2) return false;
     return true;
   };
-  for (const [x, z] of spots) if (around(x, z)) tree(g, x, z, rand);
+  // Junto al edificio los árboles se quedan algo más bajos para no tapar la fachada sur desde la cámara.
+  const front = (x: number, z: number): boolean => z > H && z < H + 6 && x > -2 && x < W + 2;
+  for (const [x, z] of spots) if (around(x, z)) tree(g, x, z, rand, front(x, z) ? 1.45 : 9);
 
   // Ciudad lejana: bloques bajos y torres en un anillo, para que el diorama no flote en el vacío.
   const R = rng(W * 7 + 3);
@@ -196,8 +198,9 @@ function ambulance(g: THREE.Group, x: number, z: number, rot: number): void {
   g.add(a);
 }
 
-function tree(g: THREE.Group, x: number, z: number, rand: () => number): void {
-  const s = 1 + rand() * 0.8;
+function tree(g: THREE.Group, x: number, z: number, rand: () => number, max = 9): void {
+  // Más altos que el edificio (muros de 1,05): con el tamaño anterior se leían como arbustos.
+  const s = Math.min(max, 1.3 + rand() * 0.8);
   const kind = rand();
   const leaf = LEAF[Math.floor(rand() * LEAF.length)]!;
   cyl(g, 0.07 * s, 0.1 * s, 0.7 * s, TRUNK, x, BASE + 0.35 * s + 0.2, z, { sides: 6 });
