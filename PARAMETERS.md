@@ -6,8 +6,10 @@
 Todo es sintético. **REF_TODO** = valor orientativo pendiente de una referencia verificada;
 **diseño** = parámetro de diseño de juego (economía, medidores, puntuación), sin pretensión de
 realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anotar** = valor estructural
-o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO).
-Resumen: 494 parámetros, 306 pendientes de referencia (REF_TODO).
+o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO); **calibrado** = valor
+tomado de una fuente comprobada en PubMed o ajustado para reproducir una cifra publicada (la nota
+explica la conversión; ver REFERENCES.md y reports/calibration.md). Pendiente de revisión del autor.
+Resumen: 517 parámetros, 13 calibrados con fuente, 305 pendientes de referencia (REF_TODO).
 
 
 ## Todos los escenarios: deterioro clínico y causas de muerte
@@ -63,11 +65,11 @@ Fichero: `src/scenarios/uci-kpc/pathogen-kpc.ts`
 
 | Parámetro | Valor | Tipo | Nota |
 |---|---|---|---|
-| `kpc.importPrevalence` | `0.01` | REF_TODO | colonización por EPC al ingreso en UCI |
+| `kpc.importPrevalence` | `0.01` | calibrado | validado): da un 1,4 % de colonizados al ingreso, por debajo del 2,9 % de BGN multirresistentes de MURAN-UCI, que incluye microorganismos no productores de carbapenemasa (PMID 41451987 |
 | `kpc.transferMultiplier` | `5` | REF_TODO | riesgo relativo en traslados interhospitalarios |
-| `kpc.transmission.patientToHands` | `0.07` | REF_TODO | por contacto con paciente colonizado |
+| `kpc.transmission.patientToHands` | `0.1` | calibrado | : guantes o bata contaminados en el 10 % de las interacciones con portadores de EPC (PMID 33358930). |
 | `kpc.transmission.infectedMultiplier` | `1.5` | REF_TODO |  |
-| `kpc.transmission.handsToPatient` | `0.045` | REF_TODO | por contacto con manos contaminadas |
+| `kpc.transmission.handsToPatient` | `0.02` | calibrado | (ajuste a diana): elegido para que la adquisición sin intervenir caiga en 5–13 por 1.000 pacientes-día (PMID 41451987, 25537877). No hay medida directa por contacto. |
 | `kpc.transmission.environmentToHands` | `0.15` | REF_TODO | × nivel de contaminación |
 | `kpc.transmission.environmentToPatientPerDay` | `0.5` | REF_TODO | × nivel de contaminación |
 | `kpc.transmission.sheddingPerDay` | `0.6` | REF_TODO |  |
@@ -83,7 +85,7 @@ Fichero: `src/scenarios/uci-kpc/pathogen-kpc.ts`
 | `kpc.cleaningEfficacy.reinforced` | `0.8` | REF_TODO |  |
 | `kpc.cleaningEfficacy.terminal` | `0.9` | REF_TODO |  |
 | `kpc.cleaningEfficacy.uv` | `0.98` | REF_TODO |  |
-| `kpc.progression.infectionPerDay` | `0.012` | REF_TODO | colonizado → infección clínica |
+| `kpc.progression.infectionPerDay` | `0.012` | calibrado | validado): con los factores de riesgo de la UCI, el 19 % de los colonizados se infecta durante el ingreso (diana 16,5 %, PMID 26899297; 21 % de bacteriemias en UCI, PMID 30688629) y la mediana de colonización a infección es de 3 días (4 días en PMID 30688629 |
 | `kpc.progression.relativeRisk.cvc` | `2` | REF_TODO |  |
 | `kpc.progression.relativeRisk.mv` | `2.5` | REF_TODO |  |
 | `kpc.progression.relativeRisk.urinary` | `1.5` | REF_TODO |  |
@@ -91,9 +93,9 @@ Fichero: `src/scenarios/uci-kpc/pathogen-kpc.ts`
 | `kpc.progression.relativeRisk.surgical` | `1.5` | REF_TODO |  |
 | `kpc.progression.relativeRisk.severity` | `[0.7, 1, 1.5]` | REF_TODO |  |
 | `kpc.progression.maxRelativeRisk` | `6` | REF_TODO | tope conjunto de los factores de riesgo |
-| `kpc.progression.attributableMortality` | `0.25` | REF_TODO | mortalidad atribuible de la infección por EPC |
+| `kpc.progression.attributableMortality` | `0.26` | calibrado | : entre el 26 % y el 44 % de las muertes se atribuyen a la resistencia (PMID 24959688); se toma el extremo inferior para no exagerar. |
 | `kpc.progression.extraLos` | `{ medianDays: 7, sigma: 0.6 }` | REF_TODO | prolongación de estancia |
-| `kpc.progression.clearancePerDay` | `0.003` | REF_TODO | pérdida espontánea de la colonización |
+| `kpc.progression.clearancePerDay` | `0.0077` | calibrado | : el 50 % se descoloniza en 3 meses (PMID 29111353) → 1 − 0,5^(1/90) ≈ 0,0077 al día. Coherente con Lübbert 2014 (41 % negativo a los 3 meses, PMID 24679563). |
 | `kpc.decolonization.successProb` | `0.1` | REF_TODO | eficacia baja: no es una práctica habitual en EPC |
 | `kpc.decolonization.delayDays` | `7` | REF_TODO |  |
 | `kpc.lab.clinical.requestProbOnInfection` | `0.85` | REF_TODO |  |
@@ -218,10 +220,10 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciMeters.trust.perKnownInfectedDeath` | `3` | diseño |  |
 | `uciMeters.leak` | `{ perRecentInfection: 0.01, perRecentDeath: 0.04, windowDays: 28 }` | diseño |  |
 | `uciScoring.base` | `500` | diseño |  |
-| `uciScoring.perAvoidedAcquisition` | `40` | diseño |  |
+| `uciScoring.perAvoidedAcquisition` | `80` | diseño |  |
 | `uciScoring.perAvoidedInfection` | `60` | diseño |  |
 | `uciScoring.perAttributableDeath` | `120` | diseño |  |
-| `uciScoring.perThousandEuros` | `5` | diseño |  |
+| `uciScoring.perThousandEuros` | `3` | diseño |  |
 | `uciScoring.perLostBedDay` | `4` | diseño |  |
 | `uciScoring.perTrustPoint` | `1` | diseño |  |
 | `uciScoring.perMoralePoint` | `1` | diseño |  |
@@ -265,7 +267,7 @@ Fichero: `src/scenarios/medicina-sarm/pathogen-mrsa.ts`
 | `mrsa.transferMultiplier` | `3` | REF_TODO | riesgo relativo en traslados desde residencias |
 | `mrsa.transmission.patientToHands` | `0.1` | REF_TODO | por contacto con paciente colonizado |
 | `mrsa.transmission.infectedMultiplier` | `1.6` | REF_TODO |  |
-| `mrsa.transmission.handsToPatient` | `0.035` | REF_TODO | por contacto con manos contaminadas |
+| `mrsa.transmission.handsToPatient` | `0.015` | calibrado | (ajuste a diana): sin intervenir da ≈ 3,7 adquisiciones por 1.000 pacientes-día, del orden de las 2,6–2,8 publicadas en plantas con SARM endémico (PMID 24836438). No hay medida directa por contacto. |
 | `mrsa.transmission.environmentToHands` | `0.08` | REF_TODO | × nivel de contaminación |
 | `mrsa.transmission.environmentToPatientPerDay` | `0.1` | REF_TODO | × nivel de contaminación |
 | `mrsa.transmission.sheddingPerDay` | `0.4` | REF_TODO |  |
@@ -281,7 +283,7 @@ Fichero: `src/scenarios/medicina-sarm/pathogen-mrsa.ts`
 | `mrsa.cleaningEfficacy.reinforced` | `0.8` | REF_TODO |  |
 | `mrsa.cleaningEfficacy.terminal` | `0.9` | REF_TODO |  |
 | `mrsa.cleaningEfficacy.uv` | `0.98` | REF_TODO |  |
-| `mrsa.progression.infectionPerDay` | `0.008` | REF_TODO | colonizado → infección clínica |
+| `mrsa.progression.infectionPerDay` | `0.005` | calibrado | (ajuste a diana): el 3,7 % de los colonizados se infecta durante el ingreso. Fuera de UCI, el 5,5–7 % se infecta antes del alta o en 180 días y ≈ 61–64 % de esas infecciones son tras el alta (PMID 30107401) → ≈ 2–3 % durante el ingreso. |
 | `mrsa.progression.relativeRisk.cvc` | `3` | REF_TODO |  |
 | `mrsa.progression.relativeRisk.mv` | `1` | fuente | diseño del escenario (en planta no hay ventilación mecánica) |
 | `mrsa.progression.relativeRisk.urinary` | `1.5` | REF_TODO |  |
@@ -292,7 +294,7 @@ Fichero: `src/scenarios/medicina-sarm/pathogen-mrsa.ts`
 | `mrsa.progression.attributableMortality` | `0.12` | REF_TODO | mortalidad atribuible de la infección por SARM |
 | `mrsa.progression.extraLos` | `{ medianDays: 6, sigma: 0.6 }` | REF_TODO | prolongación de estancia |
 | `mrsa.progression.clearancePerDay` | `0.005` | REF_TODO | pérdida espontánea de la colonización |
-| `mrsa.decolonization.successProb` | `0.6` | REF_TODO | mupirocina nasal y clorhexidina en portadores |
+| `mrsa.decolonization.successProb` | `0.45` | calibrado | : la mupirocina nasal en portadores reduce las infecciones por S. aureus con RR 0,55 (PMID 18843708); si los descolonizados no se infectan, RR ≈ 1 − éxito → éxito ≈ 0,45. |
 | `mrsa.decolonization.delayDays` | `5` | REF_TODO |  |
 | `mrsa.lab.clinical.requestProbOnInfection` | `0.85` | REF_TODO |  |
 | `mrsa.lab.clinical.collectionDelay` | `{ min: 0, max: 12 }` | REF_TODO | horas. |
@@ -396,7 +398,7 @@ Fichero: `src/scenarios/geriatria-cdiff/pathogen-cdiff.ts`
 
 | Parámetro | Valor | Tipo | Nota |
 |---|---|---|---|
-| `cdiff.importPrevalence` | `0.06` | REF_TODO | portadores asintomáticos al ingreso en mayores |
+| `cdiff.importPrevalence` | `0.06` | calibrado | (validado): da un 7,5 % de portadores al ingreso; metaanálisis 8,1 % (IC 95 % 5,7–11,1 %), PMID 25732416. |
 | `cdiff.transferMultiplier` | `3` | REF_TODO | riesgo relativo en traslados desde residencias |
 | `cdiff.transmission.patientToHands` | `0.03` | REF_TODO | por contacto con paciente portador |
 | `cdiff.transmission.infectedMultiplier` | `3` | REF_TODO | la diarrea multiplica la excreción de esporas |
@@ -416,7 +418,7 @@ Fichero: `src/scenarios/geriatria-cdiff/pathogen-cdiff.ts`
 | `cdiff.cleaningEfficacy.reinforced` | `0.8` | REF_TODO | cloro o esporicida |
 | `cdiff.cleaningEfficacy.terminal` | `0.9` | REF_TODO |  |
 | `cdiff.cleaningEfficacy.uv` | `0.9` | REF_TODO |  |
-| `cdiff.progression.infectionPerDay` | `0.03` | REF_TODO | portador → infección clínica con diarrea |
+| `cdiff.progression.infectionPerDay` | `0.03` | calibrado | (validado): el 29 % de los portadores desarrolla infección; metaanálisis 21,8 % (IC 95 % 7,9–40,1 %), PMID 25732416. |
 | `cdiff.progression.relativeRisk.cvc` | `1` | fuente | diseño del escenario (sin efecto) |
 | `cdiff.progression.relativeRisk.mv` | `1` | fuente | diseño del escenario (sin efecto) |
 | `cdiff.progression.relativeRisk.urinary` | `1` | fuente | diseño del escenario (sin efecto) |
@@ -496,6 +498,9 @@ Fichero: `src/scenarios/geriatria-cdiff/rules.ts`
 | `geriatriaEconomy.costs.terminalCleaning` | `{ euros: 90, hours: 0.5 }` | diseño |  |
 | `geriatriaEconomy.costs.soapWaterPerWeek` | `{ euros: 40, hours: 1 }` | diseño |  |
 | `geriatriaMeters.trust` | `{ ...uciMeters.trust, perThousandEuros: 0.3, blockedBedPerDay: 0.15 }` | diseño | diseño de juego |
+| `geriatriaScoring.perAvoidedAcquisition` | `40` | diseño | diseño de juego |
+| `geriatriaScoring.perThousandEuros` | `5` | diseño | diseño de juego |
+| `geriatriaScoring.perLostBedDay` | `1` | diseño | diseño de juego |
 
 ## Cirugía–ISQ: escenario y pacientes
 
@@ -564,7 +569,7 @@ Fichero: `src/scenarios/cirugia-isq/pathogen-staph.ts`
 | `staph.cleaningEfficacy.reinforced` | `0.8` | REF_TODO |  |
 | `staph.cleaningEfficacy.terminal` | `0.9` | REF_TODO |  |
 | `staph.cleaningEfficacy.uv` | `0.98` | REF_TODO |  |
-| `staph.progression.infectionPerDay` | `0.012` | REF_TODO | colonizado → infección clínica |
+| `staph.progression.infectionPerDay` | `0.006` | calibrado | ajuste a diana): da ≈ 3,7 ISQ por S. aureus por 100 ingresos, por debajo del 9,9 % de ISQ por cualquier microorganismo (PMID 27463235), y un 78 % de ellas tras el alta (60,1 %, rango 13,5–94,8 % |
 | `staph.progression.relativeRisk.cvc` | `3` | REF_TODO |  |
 | `staph.progression.relativeRisk.mv` | `1` | fuente | diseño del escenario (en planta no hay ventilación mecánica) |
 | `staph.progression.relativeRisk.urinary` | `1.5` | REF_TODO |  |
@@ -575,7 +580,7 @@ Fichero: `src/scenarios/cirugia-isq/pathogen-staph.ts`
 | `staph.progression.attributableMortality` | `0.04` | REF_TODO | mortalidad atribuible de la ISQ |
 | `staph.progression.extraLos` | `{ medianDays: 6, sigma: 0.6 }` | REF_TODO | prolongación de estancia |
 | `staph.progression.clearancePerDay` | `0.005` | REF_TODO | pérdida espontánea de la colonización |
-| `staph.decolonization.successProb` | `0.7` | REF_TODO | mupirocina nasal y clorhexidina antes de la cirugía |
+| `staph.decolonization.successProb` | `0.45` | calibrado | : la mupirocina nasal en portadores reduce las infecciones por S. aureus con RR 0,55 (PMID 18843708); si los descolonizados no se infectan, RR ≈ 1 − éxito → éxito ≈ 0,45. |
 | `staph.decolonization.delayDays` | `2` | REF_TODO |  |
 | `staph.lab.clinical.requestProbOnInfection` | `0.85` | REF_TODO |  |
 | `staph.lab.clinical.collectionDelay` | `{ min: 0, max: 12 }` | REF_TODO | horas. |
@@ -647,6 +652,33 @@ Fichero: `src/scenarios/cirugia-isq/rules.ts`
 | `cirugiaEconomy.costs.orDeepClean` | `{ euros: 220, hours: 1 }` | diseño |  |
 | `cirugiaEconomy.costs.orThoroughTurnoverPerCase` | `{ euros: 20, hours: 0 }` | diseño |  |
 | `cirugiaMeters.trust` | `{ ...uciMeters.trust, perThousandEuros: 0.15, blockedBedPerDay: 0.06 }` | diseño | diseño de juego |
+| `cirugiaScoring.perAvoidedAcquisition` | `40` | diseño | diseño de juego |
 | `cirugiaScoring.perLostBedDay` | `0.5` | diseño | diseño de juego |
 | `cirugiaScoring.perThousandEuros` | `3` | diseño | diseño de juego |
 | `cirugiaScoring.perAvoidedInfection` | `80` | diseño | diseño de juego |
+
+## Hospital: plantas, traslados, reingresos, material compartido y gripe del personal
+
+Fichero: `src/scenarios/hospital.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `hospital.transferWaitHours` | `24` | diseño | diseño de juego |
+| `hospital.readmission.prob` | `0.12` | REF_TODO | reingreso en 30 días |
+| `hospital.readmission.days` | `{ min: 3, max: 30 }` | REF_TODO |  |
+| `hospital.equipment.devices` | `['ultrasound', 'xray', 'ecg']` | diseño | diseño de juego |
+| `hospital.equipment.visitsPerHour` | `0.6` | REF_TODO | exploraciones por aparato y hora en todo el hospital |
+| `hospital.equipment.contaminationProb` | `0.2` | REF_TODO | el aparato se contamina al explorar a un portador |
+| `hospital.equipment.transferProb` | `0.03` | REF_TODO | coloniza al siguiente paciente si no se limpió |
+| `hospital.equipment.disinfection` | `{ routine: 0.4, reinforced: 0.85 }` | REF_TODO | limpieza entre pacientes |
+| `hospital.equipment.reinforcedCostPerWeek` | `{ euros: 200, hours: 1 }` | diseño | diseño de juego |
+| `hospital.flu.startDay` | `30` | diseño | diseño de juego (la temporada empieza a mitad de partida) |
+| `hospital.flu.seasonDays` | `35` | diseño | diseño de juego |
+| `hospital.flu.transmissionPerDay` | `0.6` | REF_TODO | contagio entre el personal, sobre todo en la cafetería |
+| `hospital.flu.seedCases` | `3` | diseño | diseño de juego |
+| `hospital.flu.infectiousDays` | `3` | REF_TODO |  |
+| `hospital.flu.absenceDays` | `4` | REF_TODO | días de baja |
+| `hospital.flu.vaccinatedFraction` | `0.35` | REF_TODO | cobertura vacunal basal del personal |
+| `hospital.flu.vaccineEffectiveness` | `0.5` | REF_TODO |  |
+| `hospital.flu.campaignCoverage` | `0.6` | REF_TODO | cobertura tras una campaña de vacunación |
+| `hospital.flu.campaignCost` | `{ euros: 1200, hours: 6 }` | diseño | diseño de juego |

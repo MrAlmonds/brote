@@ -118,10 +118,11 @@ export const uciEvents: readonly ScenarioEventDef[] = [
 // Diseño de juego.
 export const uciScoring: ScoringDef = {
   base: 500,
-  perAvoidedAcquisition: 40,
+  // Con las tasas calibradas hay menos adquisiciones por partida: cada una evitada pesa más (diseño de juego).
+  perAvoidedAcquisition: 80,
   perAvoidedInfection: 60,
   perAttributableDeath: 120,
-  perThousandEuros: 5,
+  perThousandEuros: 3,
   perLostBedDay: 4,
   perTrustPoint: 1,
   perMoralePoint: 1,

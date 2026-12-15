@@ -148,7 +148,7 @@ export function recordDay(state: SimState, tick: number): void {
     day,
     colonized: patients.filter((p) => Object.values(p.carriage).some((c) => c.status === 'C')).length,
     infected: patients.filter((p) => Object.values(p.carriage).some((c) => c.status === 'I')).length,
-    cumAcquired: a.hands + a.environment + a.sink,
+    cumAcquired: a.hands + a.environment + a.sink + a.equipment,
     cumInfections: state.stats.infections,
     cumAttributableDeaths: state.stats.attributableDeaths,
   };

@@ -596,7 +596,7 @@
       "seedHint": "With the same seed, the whole class plays the same game.",
       "tutorial": "Guided tutorial (days 1 to 3)",
       "play": "Start",
-      "synthetic": "All data, patients and hospitals are synthetic. Some parameters are indicative and pending verification. The outbreak runs faster than in real life so that it fits in twelve weeks.",
+      "synthetic": "All data, patients and hospitals are synthetic. Some parameters are indicative and pending verification. The main rates are calibrated against published studies.",
       "invalidSeed": "The seed must be a whole number between 0 and 4,294,967,295.",
       "cast": "Characters",
       "continue": "Continue game · day {day}",

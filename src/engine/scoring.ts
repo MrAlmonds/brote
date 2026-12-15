@@ -17,7 +17,7 @@ export interface TruthSummary {
 export function truthSummary(state: Readonly<SimState>): TruthSummary {
   const a = state.stats.acquisitions;
   return {
-    acquired: a.hands + a.environment + a.sink,
+    acquired: a.hands + a.environment + a.sink + a.equipment,
     infections: state.stats.infections,
     attributableDeaths: state.stats.attributableDeaths,
   };

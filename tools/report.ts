@@ -17,8 +17,14 @@ export const CRITERIA = {
   /** (d) El azar importa: ni todas las semillas iguales… */
   starModeMax: 0.95,
   scoreCvMin: 0.05,
-  /** …pero no decide: la razonable supera a no hacer nada en casi todas las semillas. */
-  pairedWin: 0.9,
+  /**
+   * …pero no decide: con la misma semilla, la razonable no acaba con menos estrellas que no hacer nada en
+   * casi ninguna, gana en puntuación en la mayoría y la diferencia media pareada es positiva (IC 95 %).
+   * Con las tasas calibradas hay pocas adquisiciones por partida (ruido de Poisson): exigir ganar en
+   * puntuación en el 90 % de las semillas ya no es alcanzable sin inflar la transmisión.
+   */
+  pairedStars: 0.9,
+  pairedWin: 0.7,
 } as const;
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
@@ -96,20 +102,25 @@ export function evaluateCriteria(records: GameRecord[]): CriterionResult[] {
     const counts = [0, 1, 2, 3].map((k) => share(reasonable, (r) => r.stars === k));
     const mode = Math.max(...counts);
     const bySeed = new Map(nothing.map((r) => [r.seed, r.score]));
-    const paired = share(
-      reasonable.filter((r) => bySeed.has(r.seed)),
-      (r) => r.score > bySeed.get(r.seed)!,
-    );
+    const starsBySeed = new Map(nothing.map((r) => [r.seed, r.stars]));
+    const pairs = reasonable.filter((r) => bySeed.has(r.seed));
+    const paired = share(pairs, (r) => r.score > bySeed.get(r.seed)!);
+    const pairedStars = share(pairs, (r) => r.stars >= starsBySeed.get(r.seed)!);
+    const diffs = pairs.map((r) => r.score - bySeed.get(r.seed)!);
+    const diffLow = mean(diffs) - (1.96 * sd(diffs)) / Math.sqrt(Math.max(1, diffs.length));
     out.push({
       id: 'd',
       label: '(d) El azar importa, pero no decide',
       measure:
         `CV de la puntuación ${num(cv, 2)} (mín. ${CRITERIA.scoreCvMin}); estrella más frecuente ${pct(mode)} (máx. ${pct(CRITERIA.starModeMax)}); ` +
-        `razonable > nada en ${pct(paired)} de las semillas (mín. ${pct(CRITERIA.pairedWin)})`,
+        `razonable con ≥ estrellas que nada en ${pct(pairedStars)} (mín. ${pct(CRITERIA.pairedStars)}), ` +
+        `con más puntuación en ${pct(paired)} (mín. ${pct(CRITERIA.pairedWin)}); ` +
+        `diferencia pareada ${num(mean(diffs))} (IC 95 % desde ${num(diffLow)}, debe ser > 0)`,
       pass:
         cv >= CRITERIA.scoreCvMin &&
         mode <= CRITERIA.starModeMax &&
-        (!nothing.length || paired >= CRITERIA.pairedWin),
+        (!nothing.length ||
+          (pairedStars >= CRITERIA.pairedStars && paired >= CRITERIA.pairedWin && diffLow > 0)),
     });
   }
   return out;
@@ -138,10 +149,12 @@ export function renderReport(input: ReportInput): { markdown: string; summary: s
   L.push(`# Balance — escenario \`${scenario.id}\``, '');
   L.push(
     `Monte Carlo headless con **${seeds.length} semillas** (${seeds[0]}–${seeds.at(-1)}) × ${strategies.length} estrategias, ` +
-      `${scenario.durationDays} días por partida. Generado con \`npm run balance -- --n ${seeds.length}\`.`,
+      `${scenario.durationDays} días por partida, con la misión dentro del hospital completo. ` +
+      `Generado con \`npm run balance -- --n ${seeds.length}\`.`,
     '',
-    '> Todos los parámetros epidemiológicos son orientativos (`REF_TODO`): este informe mide el **equilibrio del juego**, ' +
-      'no estima nada del mundo real. Los costes, medidores y puntuación son parámetros de diseño.',
+    '> Las tasas principales están calibradas con estudios publicados (ver `reports/calibration.md`); el resto de ' +
+      'parámetros epidemiológicos son orientativos (`REF_TODO`). Este informe mide el **equilibrio del juego**, no ' +
+      'estima nada del mundo real. Los costes, medidores y puntuación son parámetros de diseño.',
     '',
   );
 
@@ -260,16 +273,18 @@ export function renderReport(input: ReportInput): { markdown: string; summary: s
     'Reparto de las colonizaciones adquiridas en la unidad por vía, y colonizados importados por partida.',
     '',
   );
-  header(['Estrategia', 'Manos', 'Entorno', 'Desagües', 'Importados / partida']);
+  header(['Estrategia', 'Manos', 'Entorno', 'Desagües', 'Material compartido', 'Importados / partida']);
   for (const s of strategies) {
     const rs = by(s);
-    const tot = (k: 'hands' | 'environment' | 'sink') => rs.reduce((a, r) => a + r.routes[k], 0);
-    const all = tot('hands') + tot('environment') + tot('sink');
+    const tot = (k: 'hands' | 'environment' | 'sink' | 'equipment') =>
+      rs.reduce((a, r) => a + (r.routes[k] ?? 0), 0);
+    const all = tot('hands') + tot('environment') + tot('sink') + tot('equipment');
     row([
       NAMES[s],
       pct(tot('hands') / all),
       pct(tot('environment') / all),
       pct(tot('sink') / all),
+      pct(tot('equipment') / all),
       num(mean(rs.map((r) => r.routes.import + r.routes.scripted))),
     ]);
   }

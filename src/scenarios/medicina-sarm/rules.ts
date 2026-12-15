@@ -24,7 +24,7 @@ export const medicinaMeters: MetersDef = {
   ...uciMeters,
   trust: { ...uciMeters.trust, perThousandEuros: 0.25, blockedBedPerDay: 0.12 }, // diseño de juego
 };
-export const medicinaScoring = { ...uciScoring, perLostBedDay: 1 };
+export const medicinaScoring = { ...uciScoring, perLostBedDay: 0.5 }; // diseño de juego
 
 export const medicinaEvents: readonly ScenarioEventDef[] = [
   { id: 'mrsaTransfer', trigger: { kind: 'scripted', fromDay: 5, toDay: 12 } },

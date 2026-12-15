@@ -105,7 +105,7 @@ describe('informe de balance', () => {
     detectedCarriers: 3,
     alerts: 1,
     falseAlerts: 0,
-    routes: { import: 2, hands: 8, environment: 0, sink: 2, scripted: 1 },
+    routes: { import: 2, hands: 8, environment: 0, sink: 2, equipment: 0, scripted: 1 },
     detectionDay: 12,
     ms: 1,
     ...p,

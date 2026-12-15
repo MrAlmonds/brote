@@ -18,6 +18,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "balance": "tsx tools/balance.ts",
+    "calibrate": "tsx tools/calibrate.ts",
     "parameters": "tsx tools/parameters.ts"
   },
   "dependencies": {

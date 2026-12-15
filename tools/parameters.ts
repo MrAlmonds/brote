@@ -28,12 +28,16 @@ const FILES = [
   ['src/scenarios/cirugia-isq/staffing.ts', 'Cirugía–ISQ: plantilla y conducta asistencial'],
   ['src/scenarios/cirugia-isq/surveillance.ts', 'Cirugía–ISQ: vigilancia y referencia'],
   ['src/scenarios/cirugia-isq/rules.ts', 'Cirugía–ISQ: economía, medidores y puntuación'],
+  [
+    'src/scenarios/hospital.ts',
+    'Hospital: plantas, traslados, reingresos, material compartido y gripe del personal',
+  ],
 ] as const;
 
 export interface ParamRow {
   path: string;
   value: string;
-  kind: 'REF_TODO' | 'diseño' | 'fuente' | 'sin anotar';
+  kind: 'REF_TODO' | 'calibrado' | 'diseño' | 'fuente' | 'sin anotar';
   note: string;
 }
 
@@ -42,9 +46,14 @@ export function extractParams(source: string): ParamRow[] {
   const rows: ParamRow[] = [];
   const stack: { key: string; design: boolean }[] = [];
   let pendingDesign = false;
+  // Comentario `// CALIBRADO: …` (puede seguir en varias líneas) que precede al parámetro.
+  let calibrated: string[] | null = null;
   for (const raw of source.split('\n')) {
     const line = raw.trim();
     if (/^\/\/.*diseño de juego/i.test(line)) pendingDesign = true;
+    if (/^\/\/\s*CALIBRADO/.test(line)) calibrated = [];
+    if (calibrated && line.startsWith('//')) calibrated.push(line.replace(/^\/\/\s*/, ''));
+    else if (!line.startsWith('//') && !/^(\w+):\s*[-\d[{]/.test(line)) calibrated = null;
     if (line.startsWith('//') || line === '') continue;
     const open = /^(?:export const (\w+)[^=]*=\s*|(\w+):\s*)?(\{|\[)\s*$/.exec(line);
     if (open) {
@@ -58,14 +67,16 @@ export function extractParams(source: string): ParamRow[] {
     if (m && !/^['"]/.test(m[2]!) && /[-\d[{]/.test(m[2]![0]!)) {
       const comment = m[3] ?? '';
       const inherited = stack.some((s) => s.design) || pendingDesign;
-      const kind: ParamRow['kind'] = /REF_TODO/.test(comment)
-        ? 'REF_TODO'
-        : /diseño de juego/i.test(comment) || inherited
-          ? 'diseño'
-          : comment === ''
-            ? 'sin anotar'
-            : 'fuente';
-      const note = comment
+      const kind: ParamRow['kind'] = calibrated
+        ? 'calibrado'
+        : /REF_TODO/.test(comment)
+          ? 'REF_TODO'
+          : /diseño de juego/i.test(comment) || inherited
+            ? 'diseño'
+            : comment === ''
+              ? 'sin anotar'
+              : 'fuente';
+      const note = (calibrated ? calibrated.join(' ').replace(/^CALIBRADO\s*/, '') : comment)
         .replace(/REF_TODO:\s*valor orientativo, verificar\.?\s*/, '')
         .replace(/^horas\.\s*/, 'horas. ')
         .replace(/^\((.*)\)\.?$/, '$1')
@@ -77,6 +88,7 @@ export function extractParams(source: string): ParamRow[] {
         note,
       });
       pendingDesign = false;
+      calibrated = null;
     }
     const closes = (line.match(/^[}\]]/g) ?? []).length;
     for (let i = 0; i < closes; i++) stack.pop();
@@ -94,15 +106,19 @@ export function renderParameters(): string {
     'Todo es sintético. **REF_TODO** = valor orientativo pendiente de una referencia verificada;',
     '**diseño** = parámetro de diseño de juego (economía, medidores, puntuación), sin pretensión de',
     'realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anotar** = valor estructural',
-    'o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO).',
+    'o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO); **calibrado** = valor',
+    'tomado de una fuente comprobada en PubMed o ajustado para reproducir una cifra publicada (la nota',
+    'explica la conversión; ver REFERENCES.md y reports/calibration.md). Pendiente de revisión del autor.',
     '',
   ];
   let total = 0;
   let todo = 0;
+  let calibrated = 0;
   for (const [file, title] of FILES) {
     const rows = extractParams(readFileSync(file, 'utf8'));
     total += rows.length;
     todo += rows.filter((r) => r.kind === 'REF_TODO').length;
+    calibrated += rows.filter((r) => r.kind === 'calibrado').length;
     out.push(
       `## ${title}`,
       '',
@@ -115,7 +131,12 @@ export function renderParameters(): string {
       out.push(`| \`${r.path}\` | \`${r.value}\` | ${r.kind} | ${r.note.replace(/\|/g, '\\|')} |`);
     out.push('');
   }
-  out.splice(9, 0, `Resumen: ${total} parámetros, ${todo} pendientes de referencia (REF_TODO).`, '');
+  out.splice(
+    11,
+    0,
+    `Resumen: ${total} parámetros, ${calibrated} calibrados con fuente, ${todo} pendientes de referencia (REF_TODO).`,
+    '',
+  );
   return out.join('\n');
 }
 

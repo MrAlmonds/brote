@@ -6,17 +6,18 @@ import { signal } from '@preact/signals';
 import {
   buildDebrief,
   runFuture,
-  createSim,
   type Action,
   type Debrief,
   type GameResult,
-  type LoggedAction,
+  type HospitalAction,
+  type HospitalLogged,
+  type HospitalSim,
+  type HospitalView,
   type ObservableEvent,
   type ParsedMap,
-  type Sim,
   type SimView,
 } from '../engine';
-import { scenarios } from '../scenarios';
+import { createGame, scenarios } from '../scenarios';
 import { GameClock, type Speed } from './clock';
 import { pushFeed } from './feed';
 import { InvestigationLog } from '../game/logic/investigation';
@@ -28,7 +29,7 @@ import type { DebriefReply, DebriefRequest } from './debrief.worker';
 import { loadJSON, saveJSON } from './storage';
 
 export interface Session {
-  sim: Sim;
+  sim: HospitalSim;
   map: ParsedMap;
   clock: GameClock;
   /** Contactos, estancias y tipado observados desde el principio de la partida. */
@@ -42,7 +43,7 @@ export type Screen = 'menu' | 'game' | 'debrief';
 export const screen = signal<Screen>('menu');
 /** Repeticiones sin intervenir con otro azar (adquisiciones de cada una), para el rango del informe. */
 export const futures = signal<number[]>([]);
-export const FUTURES = 40;
+export const FUTURES = 20;
 /** Informe final (se calcula una vez terminada la partida; incluye contrafactual y experta). */
 export const debrief = signal<Debrief | null>(null);
 /** Paso del tutorial que se está mostrando (null = ninguno) y si el tutorial está activo. */
@@ -52,8 +53,14 @@ export const tutorial = signal<{ active: boolean; step: number; showing: boolean
   showing: false,
 });
 
-/** Vista observable de la hora actual. */
+/** Vista observable de la hora actual (planta de la misión: medidores, avisos y final de partida). */
 export const view = signal<SimView | null>(null);
+/** Planta que se está mirando (id de la unidad); por defecto, la de la misión. */
+export const floor = signal<string | null>(null);
+/** Vista observable de la planta que se está mirando (igual a `view` si es la de la misión). */
+export const floorView = signal<SimView | null>(null);
+/** Resumen del edificio: plantas, bajas, traslados (solo lo conocido). */
+export const hospitalView = signal<HospitalView | null>(null);
 /** Cama seleccionada en el plano. */
 export const selectedBed = signal<string | null>(null);
 /** Capa de mapa de calor del estado conocido por cama. */
@@ -93,7 +100,7 @@ let session: Session | null = null;
 const seenDialogs = new Set<string>();
 /** Pacientes con algún positivo ya comunicado: la pausa automática salta solo con el primero. */
 const knownPositives = new Set<string>();
-let debriefFor: Sim | null = null;
+let debriefFor: HospitalSim | null = null;
 
 function randomSeed(): number {
   const a = new Uint32Array(1);
@@ -106,14 +113,14 @@ function randomSeed(): number {
 // exacta. La huella del estado comprueba al cargar que el motor no ha cambiado entre versiones.
 
 const SAVE_KEY = 'save';
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2; // 2: hospital multiplanta (registro con planta)
 
 export interface SaveData {
   v: number;
   scenarioId: string;
   seed: number;
   tick: number;
-  log: LoggedAction[];
+  log: HospitalLogged[];
   hash: string;
   seenAlerts: number;
 }
@@ -139,7 +146,7 @@ export function saveGame(): void {
     scenarioId: sim.scenario.id,
     seed: sim.state.seed,
     tick: sim.state.tick,
-    log: sim.state.actionLog,
+    log: [...sim.log],
     hash: sim.hash(),
     seenAlerts: seenAlerts.value,
   } satisfies SaveData);
@@ -158,13 +165,16 @@ if (typeof window !== 'undefined') {
  */
 export function restoreSession(save: SaveData): boolean {
   const scenario = scenarios[save.scenarioId]!;
-  const sim = createSim(scenario, save.seed);
+  const sim = createGame(scenario, save.seed);
   const log = new InvestigationLog();
   log.record(sim.getView());
   let events: ObservableEvent[] = [];
   let i = 0;
   while (sim.state.status === 'running' && sim.state.tick < save.tick) {
-    while (i < save.log.length && save.log[i]!.tick === sim.state.tick) sim.dispatch(save.log[i++]!.action);
+    while (i < save.log.length && save.log[i]!.tick === sim.state.tick) {
+      const l = save.log[i++]!;
+      sim.dispatchTo(l.unitId, l.action);
+    }
     sim.step();
     const v = sim.getView();
     log.record(v);
@@ -178,7 +188,7 @@ export function restoreSession(save: SaveData): boolean {
 }
 
 interface Restored {
-  sim: Sim;
+  sim: HospitalSim;
   log: InvestigationLog;
   feed: ObservableEvent[];
   seenAlerts: number;
@@ -188,7 +198,7 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restor
   session?.clock.stop();
   const scenario = scenarios[scenarioId];
   if (!scenario) throw new Error(`Escenario desconocido: ${scenarioId}`);
-  const sim = restored?.sim ?? createSim(scenario, seed);
+  const sim = restored?.sim ?? createGame(scenario, seed);
   activeScenario.value = scenario.id;
   seenDialogs.clear();
   // Los avisos que ya estaban abiertos en una partida recuperada no vuelven a parar el reloj.
@@ -224,16 +234,22 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restor
   activeTab.value = 'actions';
   screen.value = 'game';
   view.value = sim.getView();
+  floor.value = sim.focus;
+  floorView.value = view.value;
+  hospitalView.value = sim.hospitalView();
   if (!restored) log.record(view.value);
   clockState.value = { paused: clock.paused, speed: clock.speed };
   clock.start();
   return session;
 }
 
-function publish(sim: Sim, clock: GameClock, log: InvestigationLog): void {
+function publish(sim: HospitalSim, clock: GameClock, log: InvestigationLog): void {
   const v = sim.getView();
   log.record(v);
   view.value = v;
+  const f = floor.value;
+  floorView.value = f && f !== sim.focus && sim.units[f] ? sim.unitView(f) : v;
+  hospitalView.value = sim.hospitalView();
   pendingActions.value = [];
   feed.value = pushFeed(feed.value, v.events);
   // Lo importante para el reloj si el jugador lo ha pedido: primer positivo, alerta o muerte.
@@ -274,7 +290,7 @@ let worker: Worker | null = null;
  * El contrafactual, la atención habitual, la experta y las repeticiones con otro azar son decenas de
  * partidas completas: van a un Web Worker. Sin él, se calculan a trozos en este hilo.
  */
-function computeDebrief(sim: Sim): void {
+function computeDebrief(sim: HospitalSim): void {
   worker?.terminate();
   worker = null;
   const done = (d: Debrief) => {
@@ -299,7 +315,7 @@ function computeDebrief(sim: Sim): void {
     w.postMessage({
       scenarioId: sim.scenario.id,
       seed: sim.state.seed,
-      log: sim.state.actionLog,
+      log: [...sim.log],
       tick: sim.state.tick,
       futures: FUTURES,
     } satisfies DebriefRequest);
@@ -308,14 +324,17 @@ function computeDebrief(sim: Sim): void {
   }
 }
 
-function inThisThread(sim: Sim, done: (d: Debrief) => void): void {
+function inThisThread(sim: HospitalSim, done: (d: Debrief) => void): void {
   setTimeout(() => {
     if (session?.sim !== sim) return;
-    done(buildDebrief(sim, { withExpert: true }));
+    done(buildDebrief(sim, { withExpert: true, factory: createGame }));
     let k = 0;
     const next = () => {
       if (session?.sim !== sim || ++k > FUTURES) return;
-      futures.value = [...futures.value, runFuture(sim.scenario, sim.state.seed, sim.state.tick, k)];
+      futures.value = [
+        ...futures.value,
+        runFuture(sim.scenario, sim.state.seed, sim.state.tick, k, createGame),
+      ];
       setTimeout(next, 0);
     };
     setTimeout(next, 0);
@@ -339,10 +358,37 @@ export function getSession(): Session {
   return session;
 }
 
-/** Envía una orden al motor (se aplica en el siguiente tick). */
+/** Órdenes que siempre son de la planta de la misión (avisos, reglas de alerta, comunicación). */
+const FOCUS_ACTIONS = new Set<Action['type']>([
+  'resolveEvent',
+  'setAlertRule',
+  'communicate',
+  'startInvestigation',
+]);
+
+/**
+ * Envía una orden al motor (se aplica en el siguiente tick). Las órdenes de planta van a la planta que se
+ * está mirando; las de la misión, a la planta de la misión.
+ */
 export function dispatch(action: Action): void {
-  getSession().sim.dispatch(action);
+  const { sim } = getSession();
+  const f = floor.value;
+  if (f && f !== sim.focus && !FOCUS_ACTIONS.has(action.type)) sim.dispatchTo(f, action);
+  else sim.dispatch(action);
   pendingActions.value = [...pendingActions.value, action];
+}
+
+/** Orden para todo el hospital (material compartido, vacunación del personal). */
+export function dispatchHospital(action: HospitalAction): void {
+  getSession().sim.dispatchTo(null, action);
+}
+
+/** Cambia la planta que se está mirando (la vista y las órdenes de planta pasan a esa planta). */
+export function goToFloor(unitId: string): void {
+  if (!session || !session.sim.units[unitId]) return;
+  floor.value = unitId;
+  selectedBed.value = null;
+  floorView.value = unitId === session.sim.focus ? view.value : session.sim.unitView(unitId);
 }
 
 /** El aviso que toca mostrar: abierto, sin respuesta enviada y no dejado para luego. */

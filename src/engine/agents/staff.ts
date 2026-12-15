@@ -50,7 +50,9 @@ export function shiftAt(staffing: StaffingDef, hour: number): number {
 export function startShift(state: SimState, shift: number): void {
   state.activeShift = shift;
   for (const s of state.staff) {
-    s.onDuty = s.shift === shift;
+    // De baja (gripe del personal): no viene; su turno se queda con una persona menos.
+    const absent = (state.absentStaff[s.id] ?? -1) > state.tick;
+    s.onDuty = s.shift === shift && !absent;
     s.assignedBeds = [];
     if (!s.onDuty) for (const k of Object.keys(s.hands)) s.hands[k] = null;
   }

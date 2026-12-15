@@ -7,7 +7,7 @@
 
 import { computeResult, truthSummary, type GameResult, type TruthSummary } from './scoring';
 import { TRANSFER_EVENTS } from './events';
-import { createSim, type Sim } from './sim';
+import { createSim, type Sim, type SimFactory } from './sim';
 import { playStrategy } from './strategies';
 import { funnelLimit } from './surveillance';
 import { countsFor, detectedCases } from './surveillance/cases';
@@ -27,15 +27,26 @@ export interface CounterfactualRun {
   truthHistory: TruthDailyRecord[];
 }
 
-export function runCounterfactual(scenario: ScenarioDef, seed: number, untilTick: number): CounterfactualRun {
-  const sim = createSim(scenario, seed, { ignoreGameOver: true });
+export function runCounterfactual(
+  scenario: ScenarioDef,
+  seed: number,
+  untilTick: number,
+  factory: SimFactory = createSim,
+): CounterfactualRun {
+  const sim = factory(scenario, seed, { ignoreGameOver: true });
   while (sim.state.status === 'running' && sim.state.tick < untilTick) sim.step();
   return { summary: truthSummary(sim.state), truthHistory: structuredClone(sim.state.truthHistory) };
 }
 
 /** Adquisiciones sin intervenir si se repite con los mismos pacientes y otro azar (n.º `chance` ≥ 1). */
-export function runFuture(scenario: ScenarioDef, seed: number, untilTick: number, chance: number): number {
-  const sim = createSim(scenario, seed, { ignoreGameOver: true, chance });
+export function runFuture(
+  scenario: ScenarioDef,
+  seed: number,
+  untilTick: number,
+  chance: number,
+  factory: SimFactory = createSim,
+): number {
+  const sim = factory(scenario, seed, { ignoreGameOver: true, chance });
   while (sim.state.status === 'running' && sim.state.tick < untilTick) sim.step();
   return truthSummary(sim.state).acquired;
 }
@@ -61,8 +72,9 @@ export function runUsual(
   scenario: ScenarioDef,
   seed: number,
   untilTick: number,
+  factory: SimFactory = createSim,
 ): TruthSummary & { spent: number } {
-  const sim = playStrategy(scenario, seed, 'usual', untilTick);
+  const sim = playStrategy(scenario, seed, 'usual', untilTick, factory);
   return { ...truthSummary(sim.state), spent: sim.state.ledger.spent };
 }
 
@@ -70,8 +82,13 @@ export function runUsual(
  * Referencia experta (SPEC §3.10): la misma semilla jugada por la estrategia experta, que solo ve
  * lo mismo que el jugador. Sirve para comparar "lo que se podía conseguir" con la misma suerte.
  */
-export function runExpert(scenario: ScenarioDef, seed: number, untilTick: number): ExpertRun {
-  const sim = playStrategy(scenario, seed, 'expert', untilTick);
+export function runExpert(
+  scenario: ScenarioDef,
+  seed: number,
+  untilTick: number,
+  factory: SimFactory = createSim,
+): ExpertRun {
+  const sim = playStrategy(scenario, seed, 'expert', untilTick, factory);
   return {
     summary: truthSummary(sim.state),
     truthHistory: structuredClone(sim.state.truthHistory),
@@ -153,6 +170,8 @@ export interface DebriefOptions {
   withExpert?: boolean;
   /** Referencia experta ya calculada (p. ej. en otro hilo). */
   expert?: ExpertRun;
+  /** Cómo se crean las partidas de referencia (por defecto, una planta suelta). */
+  factory?: SimFactory;
 }
 
 export type ExpertRun = CounterfactualRun & { spent: number };
@@ -174,8 +193,9 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
   const opts: DebriefOptions = 'summary' in options ? { counterfactual: options } : options;
   const state = sim.state;
   const scenario = sim.scenario;
-  const counterfactual = opts.counterfactual ?? runCounterfactual(scenario, state.seed, state.tick);
-  const expertRun = opts.expert ?? (opts.withExpert ? runExpert(scenario, state.seed, state.tick) : null);
+  const f = opts.factory ?? createSim;
+  const counterfactual = opts.counterfactual ?? runCounterfactual(scenario, state.seed, state.tick, f);
+  const expertRun = opts.expert ?? (opts.withExpert ? runExpert(scenario, state.seed, state.tick, f) : null);
   const result = computeResult(state, scenario, counterfactual.summary);
 
   const timeline: TimelineDay[] = state.truthHistory.map((real, i) => ({
@@ -305,7 +325,7 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     operatingRooms,
     events: structuredClone(state.dialogs.resolved),
     expert: expertRun ? { ...expertRun.summary, spent: expertRun.spent } : null,
-    usual: opts.withExpert ? runUsual(scenario, state.seed, state.tick) : null,
+    usual: opts.withExpert ? runUsual(scenario, state.seed, state.tick, f) : null,
     refusedReturnDay: refusedReturn(sim),
   };
 }

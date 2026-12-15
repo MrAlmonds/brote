@@ -202,7 +202,7 @@ Al terminar (por victoria o game over):
 `tools/balance.ts` debe:
 - ejecutar cada escenario con N semillas (p. ej. 500) y varias **estrategias automáticas** (no hacer nada, todo al máximo, respuesta razonable rápida, respuesta tardía, ciega a la vigilancia);
 - informar de la distribución de casos, SIR final, coste, probabilidad de game over y estrellas obtenidas;
-- servir para comprobar que: (a) no hacer nada pierde casi siempre, (b) hacerlo todo al máximo **también** sale mal (te quedas sin presupuesto o Dirección te cesa), (c) la estrategia "razonable" gana con 2–3 estrellas en la mayoría de las semillas, y (d) **el azar importa, pero no decide**. Además se juega la "atención habitual" como referencia.
+- servir para comprobar que: (a) no hacer nada pierde casi siempre, (b) hacerlo todo al máximo **también** sale mal (te quedas sin presupuesto o Dirección te cesa), (c) la estrategia "razonable" gana con 2–3 estrellas en la mayoría de las semillas, y (d) **el azar importa, pero no decide** (con la misma semilla, la razonable no acaba con menos estrellas que no hacer nada en ≥ 90 % de las semillas, gana en puntuación en ≥ 70 % y la diferencia media pareada es positiva con IC 95 %; con las tasas calibradas hay pocas adquisiciones por partida y el ruido de Poisson impide exigir más). Además se juega la "atención habitual" como referencia.
 
 El ritmo de transmisión está **acelerado a propósito** para que un brote quepa en doce semanas (sin intervenir, unas 25 adquisiciones por 1.000 pacientes-día, por encima de lo publicado en brotes reales). El menú lo avisa y los parámetros afectados siguen marcados `REF_TODO`.
 

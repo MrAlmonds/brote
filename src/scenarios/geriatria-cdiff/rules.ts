@@ -24,7 +24,12 @@ export const geriatriaMeters: MetersDef = {
   ...uciMeters,
   trust: { ...uciMeters.trust, perThousandEuros: 0.3, blockedBedPerDay: 0.15 }, // diseño de juego
 };
-export const geriatriaScoring = { ...uciScoring, perLostBedDay: 1 };
+export const geriatriaScoring = {
+  ...uciScoring,
+  perAvoidedAcquisition: 40, // diseño de juego
+  perThousandEuros: 5, // diseño de juego
+  perLostBedDay: 1, // diseño de juego
+};
 
 export const geriatriaEvents: readonly ScenarioEventDef[] = [
   { id: 'cdiffTransfer', trigger: { kind: 'scripted', fromDay: 5, toDay: 12 } },

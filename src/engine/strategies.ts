@@ -5,7 +5,7 @@
 
 import type { BedView, PatientView, SimView } from './view';
 import { TRANSFER_EVENTS } from './events';
-import { createSim, type Sim } from './sim';
+import { createSim, type Sim, type SimFactory } from './sim';
 import { TICKS_PER_DAY } from './time';
 import type { Action, BundleId, EventId, ScenarioDef } from './types';
 
@@ -347,8 +347,14 @@ export function newMemory(scenario?: ScenarioDef): StrategyMemory {
 }
 
 /** Juega una partida completa con una estrategia. */
-export function playStrategy(scenario: ScenarioDef, seed: number, id: StrategyId, untilTick = Infinity): Sim {
-  const sim = createSim(scenario, seed, { ignoreGameOver: untilTick !== Infinity });
+export function playStrategy(
+  scenario: ScenarioDef,
+  seed: number,
+  id: StrategyId,
+  untilTick = Infinity,
+  factory: SimFactory = createSim,
+): Sim {
+  const sim = factory(scenario, seed, { ignoreGameOver: untilTick !== Infinity });
   const strategy = STRATEGY_BY_ID[id];
   const mem = newMemory(scenario);
   let answered = '';

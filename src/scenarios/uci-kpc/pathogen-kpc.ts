@@ -2,22 +2,28 @@ import type { PathogenDef } from '../../engine/types';
 
 // Enterobacteria productora de carbapenemasa (KPC) en UCI.
 //
-// ⚠️ Ningún valor de este fichero tiene todavía una fuente bibliográfica verificada.
-// Son valores orientativos para que el modelo se comporte de forma plausible ("brote lento con
-// transmisión cruzada y reservorio en desagües"); se calibran en el H6 con el Monte Carlo.
-// El ritmo está ACELERADO a propósito para que un brote quepa en doce semanas: sin intervenir salen unas
-// 25 adquisiciones por 1.000 pacientes-día, más de lo que se publica en brotes reales. El juego lo avisa.
-// El autor debe revisarlos y sustituir cada REF_TODO por su referencia.
+// Calibración (diciembre de 2026, `npm run calibrate`, informe en reports/calibration.md):
+//   - Los valores marcados CALIBRADO salen de una fuente comprobada en PubMed (REFERENCES.md) o se han
+//     ajustado para que el modelo sin intervenir reproduzca una cifra publicada. Cada uno explica la
+//     conversión. El autor debe revisarlos.
+//   - Los REF_TODO siguen sin fuente.
+// Sin intervenir, el modelo da unas 11–12 adquisiciones por 1.000 pacientes-día (diana 5–13, PMID 41451987,
+// 25537877) y un 19 % de colonizados que se infectan (diana 12–22 %, PMID 26899297, 30688629).
 
 export const kpc: PathogenDef = {
   id: 'kpc',
-  importPrevalence: 0.01, // REF_TODO: valor orientativo, verificar (colonización por EPC al ingreso en UCI)
+  // CALIBRADO (validado): da un 1,4 % de colonizados al ingreso, por debajo del 2,9 % de BGN multirresistentes
+  // de MURAN-UCI, que incluye microorganismos no productores de carbapenemasa (PMID 41451987).
+  importPrevalence: 0.01,
   transferMultiplier: 5, // REF_TODO: valor orientativo, verificar (riesgo relativo en traslados interhospitalarios)
 
   transmission: {
-    patientToHands: 0.07, // REF_TODO: valor orientativo, verificar (por contacto con paciente colonizado)
+    // CALIBRADO: guantes o bata contaminados en el 10 % de las interacciones con portadores de EPC (PMID 33358930).
+    patientToHands: 0.1,
     infectedMultiplier: 1.5, // REF_TODO: valor orientativo, verificar
-    handsToPatient: 0.045, // REF_TODO: valor orientativo, verificar (por contacto con manos contaminadas)
+    // CALIBRADO (ajuste a diana): elegido para que la adquisición sin intervenir caiga en 5–13 por 1.000
+    // pacientes-día (PMID 41451987, 25537877). No hay medida directa por contacto.
+    handsToPatient: 0.02,
     environmentToHands: 0.15, // REF_TODO: valor orientativo, verificar (× nivel de contaminación)
     environmentToPatientPerDay: 0.5, // REF_TODO: valor orientativo, verificar (× nivel de contaminación)
     sheddingPerDay: 0.6, // REF_TODO: valor orientativo, verificar
@@ -42,7 +48,10 @@ export const kpc: PathogenDef = {
   },
 
   progression: {
-    infectionPerDay: 0.012, // REF_TODO: valor orientativo, verificar (colonizado → infección clínica)
+    // CALIBRADO (validado): con los factores de riesgo de la UCI, el 19 % de los colonizados se infecta durante
+    // el ingreso (diana 16,5 %, PMID 26899297; 21 % de bacteriemias en UCI, PMID 30688629) y la mediana de
+    // colonización a infección es de 3 días (4 días en PMID 30688629).
+    infectionPerDay: 0.012,
     relativeRisk: {
       cvc: 2, // REF_TODO: valor orientativo, verificar
       mv: 2.5, // REF_TODO: valor orientativo, verificar
@@ -52,9 +61,13 @@ export const kpc: PathogenDef = {
       severity: [0.7, 1, 1.5], // REF_TODO: valor orientativo, verificar
     },
     maxRelativeRisk: 6, // REF_TODO: valor orientativo, verificar (tope conjunto de los factores de riesgo)
-    attributableMortality: 0.25, // REF_TODO: valor orientativo, verificar (mortalidad atribuible de la infección por EPC)
+    // CALIBRADO: entre el 26 % y el 44 % de las muertes se atribuyen a la resistencia (PMID 24959688);
+    // se toma el extremo inferior para no exagerar.
+    attributableMortality: 0.26,
     extraLos: { medianDays: 7, sigma: 0.6 }, // REF_TODO: valor orientativo, verificar (prolongación de estancia)
-    clearancePerDay: 0.003, // REF_TODO: valor orientativo, verificar (pérdida espontánea de la colonización)
+    // CALIBRADO: el 50 % se descoloniza en 3 meses (PMID 29111353) → 1 − 0,5^(1/90) ≈ 0,0077 al día.
+    // Coherente con Lübbert 2014 (41 % negativo a los 3 meses, PMID 24679563).
+    clearancePerDay: 0.0077,
   },
 
   decolonization: {

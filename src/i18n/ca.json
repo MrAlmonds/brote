@@ -596,7 +596,7 @@
       "seedHint": "Amb la mateixa llavor, tota la classe juga la mateixa partida.",
       "tutorial": "Amb tutorial guiat (dies 1 a 3)",
       "play": "Començar",
-      "synthetic": "Totes les dades, pacients i hospitals són sintètics. Alguns paràmetres són orientatius i estan pendents de verificar. El ritme del brot està accelerat perquè càpiga en dotze setmanes.",
+      "synthetic": "Totes les dades, pacients i hospitals són sintètics. Alguns paràmetres són orientatius i estan pendents de verificar. Les taxes principals estan calibrades amb estudis publicats.",
       "invalidSeed": "La llavor ha de ser un nombre enter entre 0 i 4.294.967.295.",
       "cast": "Personatges",
       "continue": "Continuar la partida · dia {day}",

@@ -519,7 +519,8 @@ export interface LateCase {
 /** S: susceptible, C: colonizado, I: infectado, D: descolonizado. */
 export type CarriageStatus = 'S' | 'C' | 'I' | 'D';
 
-export type AcquisitionRoute = 'import' | 'hands' | 'environment' | 'sink' | 'scripted';
+/** equipment: material móvil compartido entre plantas (ecógrafo, radiología portátil, electrocardiógrafo). */
+export type AcquisitionRoute = 'import' | 'hands' | 'environment' | 'sink' | 'equipment' | 'scripted';
 
 export interface PathogenStatus {
   status: CarriageStatus;
@@ -821,6 +822,8 @@ export interface KnownPatient {
   negativeTakenTick: Record<PathogenId, number | null>;
   /** Frotis negativos desde el último positivo: no cambian el estado, pero el equipo los ve. */
   negativesSincePositive: Record<PathogenId, number>;
+  /** Alerta en la historia clínica: portador conocido de un ingreso anterior o de otra planta. */
+  alert?: PathogenId[];
 }
 
 export interface LabState {
@@ -928,6 +931,19 @@ export type SimEvent =
   | { type: 'surgeryStart'; tick: number; patientId: PatientId; roomId: RoomId }
   | { type: 'surgeryEnd'; tick: number; patientId: PatientId; roomId: RoomId; bedId: BedId }
   | { type: 'orCleaned'; tick: number; roomId: RoomId; kind: 'deep' }
+  /** Traslado a otra planta del hospital (sale por el ascensor). */
+  | { type: 'transferOut'; tick: number; patientId: PatientId; bedId: BedId; to: string }
+  /** Llega de otra planta (traslado) o de casa (reingreso). */
+  | {
+      type: 'transferIn';
+      tick: number;
+      patientId: PatientId;
+      bedId: BedId;
+      from: string;
+      kind: 'transfer' | 'readmission';
+    }
+  /** Baja del personal (gripe): no viene a trabajar hasta `untilTick`. */
+  | { type: 'staffAbsent'; tick: number; staffId: StaffId; untilTick: number }
   | { type: 'action'; tick: number; action: Action }
   | { type: 'shiftChange'; tick: number; shift: number }
   | { type: 'contact'; tick: number; staffId: StaffId; bedId: BedId; order: number }
@@ -1001,6 +1017,22 @@ export interface SimStats {
   /** Veces que el jugador ha escalado cuidados, y pacientes que se han salvado así. */
   escalations: number;
   rescued: number;
+  /** Pacientes que se van a otra planta y que llegan de otra planta o de casa (reingresos). */
+  transfersOut: number;
+  transfersIn: number;
+  readmissions: number;
+}
+
+/** Paciente que espera cama en esta planta: viene de otra planta o reingresa desde casa. */
+export interface InboundPatient {
+  patient: Patient;
+  /** Planta de origen ('home' en los reingresos). */
+  from: string;
+  kind: 'transfer' | 'readmission';
+  /** Microorganismos de los que la historia clínica avisa (portador conocido). */
+  alert: PathogenId[];
+  /** Si no hay cama antes de este tick, se pierde (se queda en Urgencias o en su planta). */
+  untilTick: number;
 }
 
 export interface SimState {
@@ -1037,4 +1069,8 @@ export interface SimState {
   /** Eventos del último tick (la vista filtra los que no son observables). */
   events: SimEvent[];
   stats: SimStats;
+  /** Pacientes que esperan cama desde otra planta o desde casa (hospital multiplanta). */
+  inbound: InboundPatient[];
+  /** Personal de baja hasta el tick indicado (gripe entre el personal). */
+  absentStaff: Record<StaffId, number>;
 }

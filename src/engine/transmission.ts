@@ -91,7 +91,7 @@ function cleanHands(
   staff: Staff,
   pathogens: readonly PathogenDef[],
   rub: boolean,
-  u: readonly number[],
+  u: ArrayLike<number>,
 ): void {
   pathogens.forEach((p, k) => {
     const eff = rub ? p.handHygieneEfficacy.alcoholRub : p.handHygieneEfficacy.soapAndWater;
@@ -129,6 +129,9 @@ export function processContacts(
   };
   const perBed = new Map<string, number>();
   const np = scenario.pathogens.length;
+  const uBeforeEff = new Float64Array(np);
+  const uAfterEff = new Float64Array(np);
+  const uPath = new Float64Array(np * 3);
 
   contacts.forEach((c, order) => {
     const staff = staffById.get(c.staffId);
@@ -139,12 +142,13 @@ export function processContacts(
     perBed.set(bed.id, k + 1);
     const rng = streams.deriveChance(`tx:${tick}:${bed.id}:${k}`);
     // Sorteos fijos: antes, eficacia antes (×np), EPI, 3 por microorganismo, después, eficacia después (×np).
+    // (Mismo orden de sorteos de siempre, en búferes reutilizados para no crear arrays en cada contacto.)
     const uBefore = rng.next();
-    const uBeforeEff = Array.from({ length: np }, () => rng.next());
+    for (let i = 0; i < np; i++) uBeforeEff[i] = rng.next();
     const uPpe = rng.next();
-    const uPath = Array.from({ length: np }, () => [rng.next(), rng.next(), rng.next()] as const);
+    for (let i = 0; i < np * 3; i++) uPath[i] = rng.next();
     const uAfter = rng.next();
-    const uAfterEff = Array.from({ length: np }, () => rng.next());
+    for (let i = 0; i < np; i++) uAfterEff[i] = rng.next();
 
     const role = staff.role;
     // Entrar en una habitación de aislamiento recuerda la higiene de manos.
@@ -166,7 +170,9 @@ export function processContacts(
     const ppe = patient.precautions.contact && uPpe < ppeP;
 
     scenario.pathogens.forEach((p, pi) => {
-      const [uHP, uPH, uEH] = uPath[pi]!;
+      const uHP = uPath[pi * 3]!;
+      const uPH = uPath[pi * 3 + 1]!;
+      const uEH = uPath[pi * 3 + 2]!;
       const tr = p.transmission;
       const barrier = ppe ? 1 - p.ppeEfficacy : 1;
       const carried = staff.hands[p.id] ?? null;

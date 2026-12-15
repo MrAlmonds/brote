@@ -1,11 +1,12 @@
 import type { PathogenDef } from '../../engine/types';
 
 // Staphylococcus aureus y la infección de sitio quirúrgico (ISQ) en una planta de cirugía.
+// Rasgos del modelo: la mayoría de las ISQ parten de la flora nasal del propio paciente; la transmisión cruzada es secundaria.
 //
-// ⚠️ Ningún valor de este fichero tiene todavía una fuente bibliográfica verificada: son valores
-// orientativos para que el modelo se comporte de forma plausible (la mayoría de las ISQ parten de la flora
-// nasal del propio paciente; la transmisión cruzada es secundaria) y se calibran con el Monte Carlo (npm run balance).
-// El ritmo está ACELERADO a propósito para que un brote quepa en doce semanas. El autor debe revisarlos.
+// Calibración (diciembre de 2026, `npm run calibrate`, informe en reports/calibration.md): los valores
+// marcados CALIBRADO salen de una fuente comprobada en PubMed (REFERENCES.md) o se han ajustado para que el
+// modelo sin intervenir reproduzca una cifra publicada; cada uno explica la conversión. El autor debe
+// revisarlos. Los REF_TODO siguen sin fuente.
 
 export const staph: PathogenDef = {
   id: 'staph',
@@ -40,7 +41,9 @@ export const staph: PathogenDef = {
   },
 
   progression: {
-    infectionPerDay: 0.012, // REF_TODO: valor orientativo, verificar (colonizado → infección clínica)
+    // CALIBRADO (ajuste a diana): da ≈ 3,7 ISQ por S. aureus por 100 ingresos, por debajo del 9,9 % de ISQ por
+    // cualquier microorganismo (PMID 27463235), y un 78 % de ellas tras el alta (60,1 %, rango 13,5–94,8 %).
+    infectionPerDay: 0.006,
     relativeRisk: {
       cvc: 3, // REF_TODO: valor orientativo, verificar
       mv: 1, // diseño del escenario (en planta no hay ventilación mecánica)
@@ -56,7 +59,9 @@ export const staph: PathogenDef = {
   },
 
   decolonization: {
-    successProb: 0.7, // REF_TODO: valor orientativo, verificar (mupirocina nasal y clorhexidina antes de la cirugía)
+    // CALIBRADO: la mupirocina nasal en portadores reduce las infecciones por S. aureus con RR 0,55 (PMID 18843708);
+    // si los descolonizados no se infectan, RR ≈ 1 − éxito → éxito ≈ 0,45.
+    successProb: 0.45,
     delayDays: 2, // REF_TODO: valor orientativo, verificar
   },
 

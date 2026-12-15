@@ -596,7 +596,7 @@
       "seedHint": "Con la misma semilla, toda la clase juega la misma partida.",
       "tutorial": "Con tutorial guiado (días 1 a 3)",
       "play": "Empezar",
-      "synthetic": "Todos los datos, pacientes y hospitales son sintéticos. Algunos parámetros son orientativos y están pendientes de verificar. El ritmo del brote está acelerado para que quepa en doce semanas.",
+      "synthetic": "Todos los datos, pacientes y hospitales son sintéticos. Algunos parámetros son orientativos y están pendientes de verificar. Las tasas principales están calibradas con estudios publicados.",
       "invalidSeed": "La semilla debe ser un número entero entre 0 y 4.294.967.295.",
       "cast": "Personajes",
       "continue": "Continuar partida · día {day}",

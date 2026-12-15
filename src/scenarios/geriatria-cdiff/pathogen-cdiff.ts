@@ -1,15 +1,18 @@
 import type { PathogenDef } from '../../engine/types';
 
 // Clostridioides difficile (infección por C. difficile, ICD) en una unidad de geriatría.
+// Rasgos del modelo: esporas que resisten la solución hidroalcohólica y persisten en el entorno; riesgo muy ligado al
+// antibiótico de amplio espectro.
 //
-// ⚠️ Ningún valor de este fichero tiene todavía una fuente bibliográfica verificada: son valores
-// orientativos para que el modelo se comporte de forma plausible (esporas que resisten la solución
-// hidroalcohólica y persisten en el entorno, riesgo muy ligado al antibiótico de amplio espectro) y se
-// calibran con el Monte Carlo (npm run balance). El ritmo está ACELERADO a propósito. El autor debe revisarlos.
+// Calibración (diciembre de 2026, `npm run calibrate`, informe en reports/calibration.md): los valores
+// marcados CALIBRADO salen de una fuente comprobada en PubMed (REFERENCES.md) o se han ajustado para que el
+// modelo sin intervenir reproduzca una cifra publicada; cada uno explica la conversión. El autor debe
+// revisarlos. Los REF_TODO siguen sin fuente.
 
 export const cdiff: PathogenDef = {
   id: 'cdiff',
-  importPrevalence: 0.06, // REF_TODO: valor orientativo, verificar (portadores asintomáticos al ingreso en mayores)
+  // CALIBRADO (validado): da un 7,5 % de portadores al ingreso; metaanálisis 8,1 % (IC 95 % 5,7–11,1 %), PMID 25732416.
+  importPrevalence: 0.06,
   transferMultiplier: 3, // REF_TODO: valor orientativo, verificar (riesgo relativo en traslados desde residencias)
 
   transmission: {
@@ -40,7 +43,9 @@ export const cdiff: PathogenDef = {
   },
 
   progression: {
-    infectionPerDay: 0.03, // REF_TODO: valor orientativo, verificar (portador → infección clínica con diarrea)
+    // CALIBRADO (validado): el 29 % de los portadores desarrolla infección; metaanálisis 21,8 %
+    // (IC 95 % 7,9–40,1 %), PMID 25732416.
+    infectionPerDay: 0.03,
     relativeRisk: {
       cvc: 1, // diseño del escenario (sin efecto)
       mv: 1, // diseño del escenario (sin efecto)

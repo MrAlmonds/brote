@@ -1,6 +1,9 @@
 // Balance headless (SPEC §7): Monte Carlo de un escenario con varias estrategias automáticas.
 //
-//   npm run balance -- --n 500 [--scenario uci-kpc] [--seed 1] [--strategies nothing,reasonable] [--threads 8]
+//   npm run balance -- --n 500 [--scenario uci-kpc] [--seed 1] [--strategies nothing,reasonable] [--threads 8] [--unit]
+//
+// Por defecto cada partida es la misión dentro del hospital completo (las demás plantas vivas, traslados,
+// reingresos, material compartido y gripe del personal); con --unit, la planta suelta.
 //
 // Escribe reports/balance-<escenario>.md y comprueba los criterios (a)–(d).
 // Para cada semilla el contrafactual (sin acciones) se calcula una sola vez y lo comparten las estrategias.
@@ -13,7 +16,8 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 import { buildDebrief, runCounterfactual } from '../src/engine/debrief';
 import { playStrategy, STRATEGIES, type StrategyId } from '../src/engine/strategies';
 import { TICKS_PER_DAY } from '../src/engine/time';
-import { scenarios as SCENARIOS } from '../src/scenarios';
+import { createSim, type SimFactory } from '../src/engine/sim';
+import { createGame, scenarios as SCENARIOS } from '../src/scenarios';
 import { renderReport } from './report';
 
 export interface GameRecord {
@@ -43,7 +47,14 @@ export interface GameRecord {
   detectedCarriers: number;
   alerts: number;
   falseAlerts: number;
-  routes: { import: number; hands: number; environment: number; sink: number; scripted: number };
+  routes: {
+    import: number;
+    hands: number;
+    environment: number;
+    sink: number;
+    equipment: number;
+    scripted: number;
+  };
   detectionDay: number | null;
   ms: number;
 }
@@ -52,18 +63,25 @@ interface Job {
   scenario: string;
   seeds: number[];
   strategies: StrategyId[];
+  unit: boolean;
 }
 
-function runSeed(scenarioId: string, seed: number, strategies: readonly StrategyId[]): GameRecord[] {
+function runSeed(
+  scenarioId: string,
+  seed: number,
+  strategies: readonly StrategyId[],
+  factory: SimFactory,
+): GameRecord[] {
   const scenario = SCENARIOS[scenarioId];
   if (!scenario) throw new Error(`Escenario desconocido: ${scenarioId}`);
   const fullEnd = scenario.durationDays * TICKS_PER_DAY;
-  const fullCf = runCounterfactual(scenario, seed, fullEnd);
+  const fullCf = runCounterfactual(scenario, seed, fullEnd, factory);
   return strategies.map((strategy) => {
     const t0 = performance.now();
-    const sim = playStrategy(scenario, seed, strategy);
+    const sim = playStrategy(scenario, seed, strategy, Infinity, factory);
     // Si te cesan, se compara con el contrafactual hasta ese mismo momento.
-    const cf = sim.state.tick === fullEnd ? fullCf : runCounterfactual(scenario, seed, sim.state.tick);
+    const cf =
+      sim.state.tick === fullEnd ? fullCf : runCounterfactual(scenario, seed, sim.state.tick, factory);
     const d = buildDebrief(sim, cf);
     const r = d.result;
     const s = sim.state;
@@ -133,7 +151,7 @@ async function main(): Promise<void> {
     chunks.map(
       (chunk) =>
         new Promise<GameRecord[]>((resolve, reject) => {
-          const job: Job = { scenario, seeds: chunk, strategies };
+          const job: Job = { scenario, seeds: chunk, strategies, unit: 'unit' in args };
           const w = new Worker(new URL(import.meta.url), { workerData: job, execArgv: ['--import', 'tsx'] });
           const records: GameRecord[] = [];
           w.on('message', (m: GameRecord[]) => {
@@ -175,5 +193,6 @@ if (isMainThread) {
   });
 } else {
   const job = workerData as Job;
-  for (const seed of job.seeds) parentPort!.postMessage(runSeed(job.scenario, seed, job.strategies));
+  const factory = job.unit ? createSim : createGame;
+  for (const seed of job.seeds) parentPort!.postMessage(runSeed(job.scenario, seed, job.strategies, factory));
 }

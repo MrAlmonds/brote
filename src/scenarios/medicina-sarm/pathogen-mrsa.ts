@@ -1,11 +1,12 @@
 import type { PathogenDef } from '../../engine/types';
 
 // SARM (Staphylococcus aureus resistente a meticilina) en una planta de medicina.
+// Rasgos del modelo: transmisión sobre todo por las manos, reservorio nasal, sin reservorio en los desagües.
 //
-// ⚠️ Ningún valor de este fichero tiene todavía una fuente bibliográfica verificada: son valores
-// orientativos para que el modelo se comporte de forma plausible (transmisión sobre todo por las manos,
-// reservorio nasal, sin reservorio en los desagües) y se calibran con el Monte Carlo (npm run balance).
-// El ritmo está ACELERADO a propósito para que un brote quepa en doce semanas. El autor debe revisarlos.
+// Calibración (diciembre de 2026, `npm run calibrate`, informe en reports/calibration.md): los valores
+// marcados CALIBRADO salen de una fuente comprobada en PubMed (REFERENCES.md) o se han ajustado para que el
+// modelo sin intervenir reproduzca una cifra publicada; cada uno explica la conversión. El autor debe
+// revisarlos. Los REF_TODO siguen sin fuente.
 
 export const mrsa: PathogenDef = {
   id: 'mrsa',
@@ -15,7 +16,9 @@ export const mrsa: PathogenDef = {
   transmission: {
     patientToHands: 0.1, // REF_TODO: valor orientativo, verificar (por contacto con paciente colonizado)
     infectedMultiplier: 1.6, // REF_TODO: valor orientativo, verificar
-    handsToPatient: 0.035, // REF_TODO: valor orientativo, verificar (por contacto con manos contaminadas)
+    // CALIBRADO (ajuste a diana): sin intervenir da ≈ 3,7 adquisiciones por 1.000 pacientes-día, del orden de
+    // las 2,6–2,8 publicadas en plantas con SARM endémico (PMID 24836438). No hay medida directa por contacto.
+    handsToPatient: 0.015,
     environmentToHands: 0.08, // REF_TODO: valor orientativo, verificar (× nivel de contaminación)
     environmentToPatientPerDay: 0.1, // REF_TODO: valor orientativo, verificar (× nivel de contaminación)
     sheddingPerDay: 0.4, // REF_TODO: valor orientativo, verificar
@@ -40,7 +43,10 @@ export const mrsa: PathogenDef = {
   },
 
   progression: {
-    infectionPerDay: 0.008, // REF_TODO: valor orientativo, verificar (colonizado → infección clínica)
+    // CALIBRADO (ajuste a diana): el 3,7 % de los colonizados se infecta durante el ingreso. Fuera de UCI, el
+    // 5,5–7 % se infecta antes del alta o en 180 días y ≈ 61–64 % de esas infecciones son tras el alta
+    // (PMID 30107401) → ≈ 2–3 % durante el ingreso.
+    infectionPerDay: 0.005,
     relativeRisk: {
       cvc: 3, // REF_TODO: valor orientativo, verificar
       mv: 1, // diseño del escenario (en planta no hay ventilación mecánica)
@@ -56,7 +62,9 @@ export const mrsa: PathogenDef = {
   },
 
   decolonization: {
-    successProb: 0.6, // REF_TODO: valor orientativo, verificar (mupirocina nasal y clorhexidina en portadores)
+    // CALIBRADO: la mupirocina nasal en portadores reduce las infecciones por S. aureus con RR 0,55 (PMID 18843708);
+    // si los descolonizados no se infectan, RR ≈ 1 − éxito → éxito ≈ 0,45.
+    successProb: 0.45,
     delayDays: 5, // REF_TODO: valor orientativo, verificar
   },
 

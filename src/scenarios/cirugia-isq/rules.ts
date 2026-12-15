@@ -29,6 +29,7 @@ export const cirugiaMeters: MetersDef = {
 };
 export const cirugiaScoring = {
   ...uciScoring,
+  perAvoidedAcquisition: 40, // diseño de juego
   perLostBedDay: 0.5, // diseño de juego
   perThousandEuros: 3, // diseño de juego
   perAvoidedInfection: 80, // diseño de juego

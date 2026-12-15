@@ -68,7 +68,17 @@ import { RngStreams, type RngState } from './rng';
 import { applySurveillanceAction, createSurveillanceState, evaluateAlerts } from './surveillance';
 import { hourOf, TICKS_PER_DAY, weekOf } from './time';
 import { environmentHour, processContacts, terminalCleaning } from './transmission';
-import type { Action, LoggedAction, Patient, ScenarioDef, ServiceDef, SimEvent, SimState } from './types';
+import type {
+  Action,
+  InboundPatient,
+  LoggedAction,
+  Meters,
+  Patient,
+  ScenarioDef,
+  ServiceDef,
+  SimEvent,
+  SimState,
+} from './types';
 import { buildView, type SimView } from './view';
 
 export interface Sim {
@@ -84,13 +94,27 @@ export interface Sim {
   getView(): SimView;
   getTruth(): Readonly<SimState>;
   hash(): string;
+  /** Paciente que llega de otra planta o reingresa desde casa: entra en cuanto haya cama libre. */
+  receive(inbound: InboundPatient): void;
 }
+
+/** Crea una partida: una planta suelta (createSim) o la planta de una misión dentro del hospital. */
+export type SimFactory = (scenario: ScenarioDef, seed: number, options?: SimOptions) => Sim;
 
 export interface SimOptions {
   /** El contrafactual sigue hasta el final aunque los medidores lleguen a 0. */
   ignoreGameOver?: boolean;
   /** Repite la partida con los mismos pacientes y otro azar dentro de la unidad (para el informe final). */
   chance?: number;
+  /**
+   * Planta de fondo de un hospital multiplanta: no lleva medidores propios (los del hospital se mueven
+   * en la planta de la misión), no abre diálogos ni termina la partida por su cuenta.
+   */
+  background?: boolean;
+  /** Presupuesto, horas y medidores compartidos por todo el hospital (mismo objeto en todas las plantas). */
+  shared?: { meters: Meters; ledger: SimState['ledger'] };
+  /** Antes de cada alta: si devuelve el nombre de otra planta, el paciente se traslada allí en vez de irse. */
+  onDischarge?: (patient: Patient, tick: number) => string | null;
 }
 
 function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimState {
@@ -190,7 +214,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       died: 0,
       attributableDeaths: 0,
       patientTicks: 0,
-      acquisitions: { import: 0, hands: 0, environment: 0, sink: 0, scripted: 0 },
+      acquisitions: { import: 0, hands: 0, environment: 0, sink: 0, equipment: 0, scripted: 0 },
       transmittedStrains: {},
       outbreakStartTick: null,
       infections: 0,
@@ -205,7 +229,12 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       surgeries: 0,
       escalations: 0,
       rescued: 0,
+      transfersOut: 0,
+      transfersIn: 0,
+      readmissions: 0,
     },
+    inbound: [],
+    absentStaff: {},
   };
 }
 
@@ -253,6 +282,11 @@ function countImports(state: SimState, patient: Patient): void {
 export function createSim(scenario: ScenarioDef, seed: number, options: SimOptions = {}): Sim {
   const map = parseMap(scenario.map);
   const state = initialState(scenario, map, seed);
+  if (options.shared) {
+    state.meters = options.shared.meters;
+    state.ledger = options.shared.ledger;
+  }
+  const bg = options.background === true;
   const streams = new RngStreams(state.seed, state.rng, options.chance);
   const firstService = scenario.services[0];
   if (!firstService) throw new Error(`El escenario ${scenario.id} no define servicios`);
@@ -280,7 +314,38 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     }
   }
   startShift(state, shiftAt(scenario.staffing, hourOf(0)));
-  initDialogs(state, scenario, streams);
+  if (!bg) initDialogs(state, scenario, streams);
+
+  /** Llegadas desde otra planta o desde casa: primero las más antiguas, si hay cama abierta y libre. */
+  function admitInbound(tick: number, events: SimEvent[]): void {
+    state.inbound = state.inbound.filter((ib) => {
+      if (tick > ib.untilTick) return false;
+      const free = admissionBeds(state);
+      if (free.length === 0) return true;
+      const p = ib.patient;
+      p.bedId = free[0]!;
+      p.admittedTick = tick;
+      admit(state, p);
+      registerKnown(state, scenario, p.id, tick);
+      const known = state.lab.known[p.id]!;
+      if (ib.alert.length > 0) {
+        known.alert = [...ib.alert];
+        for (const id of ib.alert) if (id in known.status) known.status[id] = 'colonized';
+      }
+      state.stats.transfersIn++;
+      if (ib.kind === 'readmission') state.stats.readmissions++;
+      events.push({
+        type: 'transferIn',
+        tick,
+        patientId: p.id,
+        bedId: p.bedId,
+        from: ib.from,
+        kind: ib.kind,
+      });
+      if (state.lab.screening.onAdmission) orderScreening(state, scenario, p, 'admission', tick);
+      return false;
+    });
+  }
 
   /** Ingreso por la puerta normal o por un evento (con cama ya elegida). */
   function admitNew(patient: Patient, tick: number, events: SimEvent[]): void {
@@ -387,8 +452,8 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     const events: SimEvent[] = [];
     const ctx = { state, scenario, tick, events };
 
-    // 0. Nueva semana: horas de PCI y reserva de las palancas continuas.
-    if (isWeekStart(tick)) weeklyRenewal(state, scenario, tick, events);
+    // 0. Nueva semana: horas de PCI y reserva de las palancas continuas (una sola vez por hospital).
+    if (!bg && isWeekStart(tick)) weeklyRenewal(state, scenario, tick, events);
 
     // 1. Acciones del jugador y diálogos caducados.
     for (const action of state.pendingActions) {
@@ -424,6 +489,14 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
         tick - p.admittedTick < 7 * TICKS_PER_DAY
       )
         continue;
+      const to = p.outcome !== 'death' && options.onDischarge ? options.onDischarge(p, tick) : null;
+      if (to) {
+        release(state, p, tick);
+        state.stats.transfersOut++;
+        events.push({ type: 'transferOut', tick, patientId: p.id, bedId: p.bedId, to });
+        terminalCleaning(state, scenario, p.bedId, cleaningRng, tick, events);
+        continue;
+      }
       if (p.outcome !== 'death') scheduleLate(state, scenario, streams, p, tick);
       release(state, p, tick, scenario.deterioration.bodyRemovalHours);
       if (p.outcome === 'death') {
@@ -463,6 +536,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
         events,
       );
     admitTransfers(tick, events);
+    admitInbound(tick, events);
 
     // 4. Relevo de turno.
     const shift = shiftAt(scenario.staffing, hour);
@@ -512,21 +586,21 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     const weekly = state.surveillance.weeklyPatientTicks;
     while (weekly.length <= week) weekly.push(0);
     weekly[week]! += census;
-    hourlyMeters(state);
-    if (hour === 0 && tick > 0) dailyMeters(state, scenario, tick, events);
+    if (!bg) hourlyMeters(state);
+    if (!bg && hour === 0 && tick > 0) dailyMeters(state, scenario, tick, events);
     if (isEndOfWeek(tick)) {
       evaluateAlerts(state, scenario, week, tick, events);
-      weeklyTrust(state, scenario, week, tick, events);
+      if (!bg) weeklyTrust(state, scenario, week, tick, events);
     }
     applyDeferred(ctx);
 
     // 10. Eventos con diálogo (9:00) y filtraciones a la prensa (12:00).
-    checkTriggers(ctx, streams);
+    if (!bg) checkTriggers(ctx, streams);
 
     if (hour === 23) recordDay(state, tick);
     state.events = events;
     state.tick = tick + 1;
-    if (!options.ignoreGameOver && checkGameOver(state, tick, events)) state.status = 'ended';
+    if (!bg && !options.ignoreGameOver && checkGameOver(state, tick, events)) state.status = 'ended';
     else if (state.tick >= state.endTick) {
       state.status = 'ended';
       state.outcome = { reason: 'completed', cause: null, tick: state.tick };
@@ -550,6 +624,9 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     getView: () => buildView(state, scenario, map),
     getTruth: () => state,
     hash: () => hashState(state),
+    receive(inbound) {
+      state.inbound.push(inbound);
+    },
   };
   return sim;
 }

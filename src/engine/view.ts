@@ -109,6 +109,16 @@ export type ObservableEvent =
   | { type: 'surgeryStart'; tick: number; patientId: PatientId; roomId: RoomId }
   | { type: 'surgeryEnd'; tick: number; patientId: PatientId; roomId: RoomId; bedId: BedId }
   | { type: 'orCleaned'; tick: number; roomId: RoomId; kind: 'deep' }
+  | { type: 'transferOut'; tick: number; patientId: PatientId; bedId: BedId; to: string }
+  | {
+      type: 'transferIn';
+      tick: number;
+      patientId: PatientId;
+      bedId: BedId;
+      from: string;
+      kind: 'transfer' | 'readmission';
+    }
+  | { type: 'staffAbsent'; tick: number; staffId: StaffId; untilTick: number }
   | { type: 'action'; tick: number; action: Action }
   | { type: 'actionRejected'; tick: number; action: Action; reason: string }
   | { type: 'shiftChange'; tick: number; shift: number }
