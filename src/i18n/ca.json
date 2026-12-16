@@ -658,7 +658,9 @@
         "other": "{count} estrelles de 3"
       },
       "noStars": "Sense jugar",
-      "selected": "Seleccionat"
+      "selected": "Seleccionat",
+      "rookie": "Primer dia? Visita guiada",
+      "rookieHint": "Recorre l'UCI sense presses abans de posar-te a treballar. No toca la partida desada."
     },
     "debrief": {
       "title": "Informe final",
@@ -1083,6 +1085,68 @@
         "lobby": "Vestíbul",
         "emergency": "Urgències",
         "cafeteria": "Cafeteria"
+      }
+    },
+    "rookie": {
+      "exit": "Surt",
+      "back": "Enrere",
+      "skipStep": "Salta el pas",
+      "start": "Comença el meu primer torn",
+      "done": "Fet! Ja ho has provat.",
+      "steps": {
+        "welcome": {
+          "text": "Hola! Soc la Pilar. Acabes d'arribar, així que avui encara no portes el control d'infeccions: t'ensenyo la casa. El rellotge està aturat."
+        },
+        "box": {
+          "text": "Aquesta planta té {boxes} boxs individuals, amb un sol pacient cadascun.",
+          "task": "Entra en un: toca un llit d'un box."
+        },
+        "boxClean": {
+          "text": "En un box pots fer la neteja terminal del llit i desinfectar el desguàs en qualsevol moment, hi hagi pacient o no. La llum ultraviolada, només amb el box buit.",
+          "task": "Demana una neteja terminal o la desinfecció del desguàs, al final de la fitxa."
+        },
+        "boxPrecautions": {
+          "text": "Per evitar contagis tens les precaucions de contacte (bata i guants) i, en un box, també l'aïllament. Les ordres s'apliquen a l'hora següent.",
+          "task": "Posa precaucions de contacte o aïlla el box."
+        },
+        "bay": {
+          "text": "A més dels boxs hi ha una sala oberta amb {bay} llits.",
+          "task": "Entra-hi: toca un llit de la sala oberta."
+        },
+        "bayRules": {
+          "text": "Funciona com els boxs, amb dues diferències: per a la llum ultraviolada han d'estar buits els {bay} llits, i pots posar precaucions de contacte però no aïllar."
+        },
+        "flow": {
+          "text": "Cada dia entren i surten pacients. Alguns ja arriben amb el bacteri i, a simple vista, no es nota."
+        },
+        "screening": {
+          "text": "Per saber qui el porta es fa cribratge: a l'ingrés, cada setmana o puntualment, a tota la planta o a un pacient des de la seva fitxa.",
+          "task": "Activa el cribratge a l'ingrés."
+        },
+        "samples": {
+          "text": "El resultat no és immediat: el cultiu triga entre {min} i {max} hores, i la PCR entre {pcrMin} i {pcrMax}, tot i que és més cara. I un negatiu no ho descarta del tot."
+        },
+        "symbols": {
+          "text": "Cada llit porta un símbol segons el que sabem, no segons la veritat."
+        },
+        "definitions": {
+          "text": "Un pacient colonitzat porta el microorganisme sense que li causi malaltia, però el pot transmetre. Un d'infectat està malalt per culpa seva."
+        },
+        "hygiene": {
+          "text": "La higiene de mans és la mesura que més pesa. Des d'Accions pots fer campanyes i auditories, i la resta de mesures. Tot costa euros, hores o totes dues coses."
+        },
+        "surveillance": {
+          "text": "A Vigilància veus les taxes i la corba de casos, per saber si alguna cosa va a més."
+        },
+        "alerts": {
+          "text": "A Alertes arriben els avisos quan les xifres surten del que s'espera."
+        },
+        "floors": {
+          "text": "L'hospital té més plantes. Amb l'ascensor les pots visitar: els trasllats i el material compartit les connecten."
+        },
+        "done": {
+          "text": "Ja coneixes la casa. Quan vulguis, comença el teu primer torn: direcció et donarà l'encàrrec."
+        }
       }
     }
   },

@@ -3455,3 +3455,45 @@ button.lift-floor:hover:not(:disabled) {
   vertical-align: -2px;
   color: var(--ora-3);
 }
+
+/* Visita guiada del primer día */
+.rookie-balloon {
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+}
+.rookie-task {
+  margin-top: var(--s2);
+}
+.rookie-symbols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s1);
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+.rookie-symbols li {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.rookie-count {
+  margin-right: auto;
+}
+.menu-rookie {
+  margin-bottom: var(--s3);
+  text-align: center;
+}
+.menu-rookie .btn {
+  width: 100%;
+}
+/* En el móvil, lo que señala la visita no puede quedar debajo de la barra de pestañas. */
+@media (max-width: 767px) {
+  .overlay:has(.rookie-balloon) .sheet {
+    padding-bottom: 140px;
+  }
+  .sheet .orders {
+    scroll-margin-bottom: 140px;
+  }
+}

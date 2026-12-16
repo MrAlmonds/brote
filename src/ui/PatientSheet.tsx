@@ -231,7 +231,7 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
           )}
 
           <h3>{t('ui.patient.actions')}</h3>
-          <ul class="orders">
+          <ul class="orders orders-patient">
             <Order
               action={{ type: 'screenPatient', patientId: p.id }}
               icon="screening"
@@ -300,7 +300,7 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
       )}
 
       <h3>{t('ui.patient.roomActions')}</h3>
-      <ul class="orders">
+      <ul class="orders orders-room">
         <Order
           action={{ type: 'terminalClean', bedId: bed.id }}
           icon="clean"

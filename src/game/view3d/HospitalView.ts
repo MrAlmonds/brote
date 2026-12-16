@@ -16,6 +16,7 @@ import {
   missionPathogen,
   moveCamera,
   nextDialog,
+  rookie,
   screen,
   selectedBed,
   view,
@@ -561,8 +562,9 @@ export class HospitalView {
   private updateWorld(v: SimView, dt: number): void {
     const { speed } = clockState.value;
     const { az } = this.rig.shot;
+    // La visita guiada (reloj parado a medianoche) y el sótano se ven con luz fija.
     const light =
-      dayNight.value && !(this.area !== null && this.area < 0)
+      dayNight.value && rookie.value === null && !(this.area !== null && this.area < 0)
         ? daylight(v.hour + getSession().clock.fraction, speed)
         : NOON;
     const pathogen = missionPathogen();

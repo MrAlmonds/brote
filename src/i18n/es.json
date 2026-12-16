@@ -658,7 +658,9 @@
         "other": "{count} estrellas de 3"
       },
       "noStars": "Sin jugar",
-      "selected": "Seleccionado"
+      "selected": "Seleccionado",
+      "rookie": "¿Primer día? Visita guiada",
+      "rookieHint": "Recorre la UCI sin prisas antes de ponerte a trabajar. No toca tu partida guardada."
     },
     "debrief": {
       "title": "Informe final",
@@ -1083,6 +1085,68 @@
         "lobby": "Vestíbulo",
         "emergency": "Urgencias",
         "cafeteria": "Cafetería"
+      }
+    },
+    "rookie": {
+      "exit": "Salir",
+      "back": "Atrás",
+      "skipStep": "Saltar paso",
+      "start": "Empezar mi primer turno",
+      "done": "¡Hecho! Lo has probado.",
+      "steps": {
+        "welcome": {
+          "text": "¡Hola! Soy Pilar. Acabas de llegar, así que hoy no llevas todavía el control de infecciones: te enseño la casa. El reloj está parado."
+        },
+        "box": {
+          "text": "Esta planta tiene {boxes} boxes individuales, con un solo paciente cada uno.",
+          "task": "Entra en uno: toca una cama de un box."
+        },
+        "boxClean": {
+          "text": "En un box puedes hacer la limpieza terminal de la cama y desinfectar el desagüe en cualquier momento, haya paciente o no. La luz ultravioleta, solo con el box vacío.",
+          "task": "Pide una limpieza terminal o la desinfección del desagüe, al final de la ficha."
+        },
+        "boxPrecautions": {
+          "text": "Para evitar contagios tienes las precauciones de contacto (bata y guantes) y, en un box, además el aislamiento. Las órdenes se aplican en la hora siguiente.",
+          "task": "Pon precauciones de contacto o aísla el box."
+        },
+        "bay": {
+          "text": "Además de los boxes hay una sala abierta con {bay} camas.",
+          "task": "Entra: toca una cama de la sala abierta."
+        },
+        "bayRules": {
+          "text": "Funciona como los boxes, con dos diferencias: para la luz ultravioleta tienen que estar las {bay} camas vacías, y puedes poner precauciones de contacto pero no aislar."
+        },
+        "flow": {
+          "text": "Cada día entran y salen pacientes. Algunos llegan ya con la bacteria y, a simple vista, no se nota."
+        },
+        "screening": {
+          "text": "Para saber quién la lleva se criba: al ingreso, cada semana o de forma puntual, a toda la planta o a un paciente desde su ficha.",
+          "task": "Activa el cribado al ingreso."
+        },
+        "samples": {
+          "text": "El resultado no es inmediato: el cultivo tarda entre {min} y {max} horas, y la PCR entre {pcrMin} y {pcrMax}, aunque cuesta más. Y un negativo no lo descarta del todo."
+        },
+        "symbols": {
+          "text": "Cada cama lleva un símbolo según lo que sabemos, no según la verdad."
+        },
+        "definitions": {
+          "text": "Un paciente colonizado lleva el microorganismo sin que le cause enfermedad, pero puede transmitirlo. Uno infectado está enfermo por su culpa."
+        },
+        "hygiene": {
+          "text": "La higiene de manos es la medida que más pesa. Desde Acciones puedes lanzar campañas y hacer auditorías, junto con el resto de medidas. Todo cuesta euros, horas o ambas cosas."
+        },
+        "surveillance": {
+          "text": "En Vigilancia ves las tasas y la curva de casos, para saber si algo va a más."
+        },
+        "alerts": {
+          "text": "En Alertas llegan los avisos cuando las cifras se salen de lo esperado."
+        },
+        "floors": {
+          "text": "El hospital tiene más plantas. Con el ascensor puedes visitarlas: los traslados y el material compartido las conectan."
+        },
+        "done": {
+          "text": "Ya conoces la casa. Cuando quieras, empieza tu primer turno: dirección te dará el encargo."
+        }
       }
     }
   },

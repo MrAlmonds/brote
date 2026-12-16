@@ -17,6 +17,7 @@ import {
   lift,
   noWebGL,
   restoreSession,
+  rookie,
   savedGame,
   screen,
   startSession,
@@ -68,12 +69,27 @@ export interface NewGameOptions {
 export function newGame(opts: NewGameOptions): void {
   if (!container) throw new Error('initLaunch() no se ha llamado');
   game?.destroy();
+  rookie.value = null;
   startSession(opts.scenarioId ?? 'uci-kpc', opts.seed);
   // Antes de que corra el reloj, dirección presenta el encargo y los objetivos.
   const clock = getSession().clock;
   if (!clock.paused) clock.togglePause();
   briefing.value = true;
   tutorial.value = { active: opts.tutorial, step: 0, showing: false };
+  game = tryStartGame(container);
+}
+
+/** Visita guiada del primer día: la UCI con el reloj parado, sin encargo, sin objetivos y sin guardar. */
+export function startRookie(): void {
+  if (!container) throw new Error('initLaunch() no se ha llamado');
+  game?.destroy();
+  // Antes de crear la sesión: así no se pisa la partida guardada.
+  rookie.value = 0;
+  startSession('uci-kpc', 1);
+  const clock = getSession().clock;
+  if (!clock.paused) clock.togglePause();
+  briefing.value = false;
+  tutorial.value = { active: false, step: 0, showing: false };
   game = tryStartGame(container);
 }
 
@@ -84,6 +100,7 @@ export function continueGame(): boolean {
   if (!save) return false;
   game?.destroy();
   game = null;
+  rookie.value = null;
   if (!restoreSession(save)) return false;
   tutorial.value = { active: false, step: 0, showing: false };
   game = tryStartGame(container);
@@ -124,6 +141,7 @@ export function changeFloor(id: string): void {
 export function toMenu(): void {
   lift.value = null;
   endSession();
+  rookie.value = null;
   game?.destroy();
   game = null;
   tutorial.value = { active: false, step: 0, showing: false };

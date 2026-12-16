@@ -61,6 +61,8 @@ export const floor = signal<string | null>(null);
 export const floorView = signal<SimView | null>(null);
 /** Nivel de las zonas comunes que se están mirando (null en una planta con camas). */
 export const commonFloor = signal<number | null>(null);
+/** Paso de la visita guiada del primer día (null = partida normal). La visita no se guarda. */
+export const rookie = signal<number | null>(null);
 /** Ascensor entre plantas: las puertas se cierran, cambia la planta y se abren (null = sin viaje). */
 export const lift = signal<{ to: string; phase: 'closing' | 'opening' } | null>(null);
 /** Resumen del edificio: plantas, bajas, traslados (solo lo conocido). */
@@ -144,7 +146,7 @@ export function clearSave(): void {
 /** Guarda la partida en curso (si sigue en marcha). */
 export function saveGame(): void {
   const sim = session?.sim;
-  if (!sim || sim.state.status !== 'running') return;
+  if (!sim || sim.state.status !== 'running' || rookie.value !== null) return;
   saveJSON(SAVE_KEY, {
     v: SAVE_VERSION,
     scenarioId: sim.scenario.id,

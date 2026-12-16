@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { campaignStars, isUnlocked, requiredScenario } from '../app/campaign';
 import { t } from '../app/i18n';
-import { continueGame, newGame, tutorialSeen } from '../app/launch';
+import { continueGame, newGame, startRookie, tutorialSeen } from '../app/launch';
 import { clearSave, savedGame } from '../app/store';
 import { MenuScene } from '../game/view3d/MenuScene';
 import { CHARACTER_IDS } from '../scenarios/uci-kpc/characters';
@@ -131,6 +131,13 @@ export function Menu() {
               {t('ui.menu.restoreFailed')}
             </p>
           )}
+          <div class="menu-rookie">
+            <button type="button" class="btn btn-lg" onClick={startRookie}>
+              <Icon name="screening" />
+              {t('ui.menu.rookie')}
+            </button>
+            <p class="muted small">{t('ui.menu.rookieHint')}</p>
+          </div>
           <form
             class="menu-form"
             onSubmit={(e) => {

@@ -658,7 +658,9 @@
         "other": "{count} stars out of 3"
       },
       "noStars": "Not played",
-      "selected": "Selected"
+      "selected": "Selected",
+      "rookie": "First day? Guided tour",
+      "rookieHint": "Walk around the ICU at your own pace before you start working. Your saved game is left untouched."
     },
     "debrief": {
       "title": "Final report",
@@ -1083,6 +1085,68 @@
         "lobby": "Lobby",
         "emergency": "Emergency",
         "cafeteria": "Cafeteria"
+      }
+    },
+    "rookie": {
+      "exit": "Leave",
+      "back": "Back",
+      "skipStep": "Skip step",
+      "start": "Start my first shift",
+      "done": "Done! You have tried it.",
+      "steps": {
+        "welcome": {
+          "text": "Hi! I am Pilar. You have just arrived, so you are not running infection control yet: let me show you around. The clock is stopped."
+        },
+        "box": {
+          "text": "This ward has {boxes} single rooms, each with one patient.",
+          "task": "Step into one: tap a bed in a single room."
+        },
+        "boxClean": {
+          "text": "In a single room you can order a terminal clean of the bed space and disinfect the drain at any time, with or without a patient. Ultraviolet light only when the room is empty.",
+          "task": "Order a terminal clean or a drain disinfection, at the bottom of the patient sheet."
+        },
+        "boxPrecautions": {
+          "text": "To stop transmission you have contact precautions (gown and gloves) and, in a single room, isolation too. Orders take effect in the next hour.",
+          "task": "Set contact precautions or isolate the room."
+        },
+        "bay": {
+          "text": "Besides the single rooms there is an open bay with {bay} beds.",
+          "task": "Go in: tap a bed in the open bay."
+        },
+        "bayRules": {
+          "text": "It works like the single rooms, with two differences: ultraviolet light needs all {bay} beds empty, and you can set contact precautions but not isolate."
+        },
+        "flow": {
+          "text": "Patients come and go every day. Some arrive already carrying the bacterium, and you cannot tell by looking."
+        },
+        "screening": {
+          "text": "To find out who carries it you screen: on admission, weekly or as a one-off, for the whole ward or for one patient from their sheet.",
+          "task": "Turn on admission screening."
+        },
+        "samples": {
+          "text": "Results are not immediate: culture takes {min} to {max} hours and PCR {pcrMin} to {pcrMax}, though it costs more. And a negative result does not fully rule it out."
+        },
+        "symbols": {
+          "text": "Each bed has a symbol based on what we know, not on the truth."
+        },
+        "definitions": {
+          "text": "A colonised patient carries the organism without being ill from it, but can pass it on. An infected patient is ill because of it."
+        },
+        "hygiene": {
+          "text": "Hand hygiene is the measure that weighs the most. From Actions you can run campaigns and audits, along with the other measures. Everything costs euros, hours or both."
+        },
+        "surveillance": {
+          "text": "Surveillance shows the rates and the case curve, so you can see whether something is growing."
+        },
+        "alerts": {
+          "text": "Alerts arrive when the figures move outside what is expected."
+        },
+        "floors": {
+          "text": "The hospital has more floors. You can visit them with the lift: transfers and shared equipment connect them."
+        },
+        "done": {
+          "text": "Now you know your way around. Start your first shift whenever you like: management will brief you."
+        }
       }
     }
   },

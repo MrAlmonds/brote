@@ -21,6 +21,7 @@ import { Icon } from './Icon';
 import { Briefing } from './Briefing';
 import { DeferredDialogs } from './DeferredDialogs';
 import { Menu } from './Menu';
+import { RookieTour } from './RookieTour';
 import { PauseMenu } from './PauseMenu';
 import { SidePanel } from './SidePanel';
 import { Toasts } from './Toasts';
@@ -80,6 +81,7 @@ export function App() {
         dialog && <EventDialog dialog={dialog} />
       )}
       <Tutorial />
+      <RookieTour />
     </div>
   );
 }
