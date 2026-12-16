@@ -184,6 +184,7 @@ export function Menu() {
             </details>
           </form>
           <p class="muted small menu-note">{t('ui.menu.synthetic')}</p>
+          <p class="muted small menu-note">{t('ui.menu.copyright')}</p>
         </div>
       </div>
     </main>

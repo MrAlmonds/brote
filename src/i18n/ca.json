@@ -664,7 +664,8 @@
       "noStars": "Sense jugar",
       "selected": "Seleccionat",
       "rookie": "Primer dia? Visita guiada",
-      "rookieHint": "Recorre la planta triada sense presses abans de posar-te a treballar. No toca la partida desada."
+      "rookieHint": "Recorre la planta triada sense presses abans de posar-te a treballar. No toca la partida desada.",
+      "copyright": "© 2026 Alexander Almendral González. Tots els drets reservats."
     },
     "debrief": {
       "title": "Informe final",

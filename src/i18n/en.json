@@ -664,7 +664,8 @@
       "noStars": "Not played",
       "selected": "Selected",
       "rookie": "First day? Guided tour",
-      "rookieHint": "Walk around the chosen ward at your own pace before you start working. Your saved game is left untouched."
+      "rookieHint": "Walk around the chosen ward at your own pace before you start working. Your saved game is left untouched.",
+      "copyright": "© 2026 Alexander Almendral González. All rights reserved."
     },
     "debrief": {
       "title": "Final report",

@@ -36,3 +36,7 @@ npm run parameters   # regenera PARAMETERS.md
 El motor (`src/engine`) es TypeScript puro y determinista: misma semilla y mismas acciones, mismo
 resultado. La vista 3D (Three.js) y los paneles (Preact) solo leen lo que la vigilancia conoce; la verdad
 solo aparece en el informe final.
+
+## Derechos
+
+© 2026 Alexander Almendral González. Todos los derechos reservados: ver [LICENSE](LICENSE).

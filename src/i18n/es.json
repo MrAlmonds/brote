@@ -664,7 +664,8 @@
       "noStars": "Sin jugar",
       "selected": "Seleccionado",
       "rookie": "¿Primer día? Visita guiada",
-      "rookieHint": "Recorre la planta elegida sin prisas antes de ponerte a trabajar. No toca tu partida guardada."
+      "rookieHint": "Recorre la planta elegida sin prisas antes de ponerte a trabajar. No toca tu partida guardada.",
+      "copyright": "© 2026 Alexander Almendral González. Todos los derechos reservados."
     },
     "debrief": {
       "title": "Informe final",
