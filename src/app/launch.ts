@@ -79,13 +79,13 @@ export function newGame(opts: NewGameOptions): void {
   game = tryStartGame(container);
 }
 
-/** Visita guiada del primer día: la UCI con el reloj parado, sin encargo, sin objetivos y sin guardar. */
-export function startRookie(): void {
+/** Visita guiada del primer día: la planta elegida con el reloj parado, sin encargo, sin objetivos y sin guardar. */
+export function startRookie(scenarioId = 'uci-kpc'): void {
   if (!container) throw new Error('initLaunch() no se ha llamado');
   game?.destroy();
   // Antes de crear la sesión: así no se pisa la partida guardada.
   rookie.value = 0;
-  startSession('uci-kpc', 1);
+  startSession(scenarioId, 1);
   const clock = getSession().clock;
   if (!clock.paused) clock.togglePause();
   briefing.value = false;

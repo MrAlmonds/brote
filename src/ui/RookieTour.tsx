@@ -1,12 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { locale, t } from '../app/i18n';
 import { newGame, toMenu } from '../app/launch';
-import { activeTab, getSession, pendingActions, rookie, selectedBed, sheetOpen, view } from '../app/store';
+import {
+  activeTab,
+  getSession,
+  pendingActions,
+  rookie,
+  selectedBed,
+  sheetOpen,
+  view,
+  savedGame,
+} from '../app/store';
 import { formatNumber } from './format';
 import { StatusBadge } from './Icon';
 import { Portrait } from './Portrait';
 import { useFocusTrap } from './focusTrap';
-import { ROOKIE_STEPS, taskDone } from './rookieSteps';
+import { ROOKIE_TOURS, stepKey, taskDone } from './rookieSteps';
 
 const SYMBOLS = ['unknown', 'negative', 'colonized', 'infected', 'pending'] as const;
 
@@ -14,7 +23,8 @@ const SYMBOLS = ['unknown', 'negative', 'colonized', 'infected', 'pending'] as c
 export function RookieTour() {
   const index = rookie.value;
   const v = view.value;
-  const step = index === null ? undefined : ROOKIE_STEPS[index];
+  const steps = index === null ? [] : (ROOKIE_TOURS[getSession().sim.scenario.id] ?? []);
+  const step = index === null ? undefined : steps[index];
   const balloon = useRef<HTMLDivElement>(null);
   // Lo que se pide probar queda hecho aunque después se cambie de pantalla.
   const [done, setDone] = useState(-1);
@@ -83,12 +93,21 @@ export function RookieTour() {
 
   if (index === null || !step || !v) return null;
 
-  const last = index === ROOKIE_STEPS.length - 1;
+  const last = index === steps.length - 1;
+  // Con una partida guardada no se empieza otra desde aquí: el inicio avisa de que la sustituiría.
+  const keepSave = last && savedGame() !== null;
   const pending = Boolean(step.task) && !now && done !== index;
   const scenario = getSession().sim.scenario;
   const lab = scenario.pathogens[0]!.lab.screening;
   const n = (x: number) => formatNumber(locale.value, x);
+  const sizes = new Map<string, number>();
+  for (const b of v.beds) sizes.set(b.roomId, (sizes.get(b.roomId) ?? 0) + 1);
+  const rooms = (n: number) => [...sizes.values()].filter((s) => s === n).length;
   const params = {
+    singles: rooms(1),
+    doubles: rooms(2),
+    wards: rooms(4),
+    theatres: v.operatingRooms.length,
     boxes: v.beds.filter((b) => b.roomKind === 'single').length,
     bay: v.beds.filter((b) => b.roomKind !== 'single').length,
     beds: v.beds.length,
@@ -125,7 +144,7 @@ export function RookieTour() {
           <Portrait id="mentor" size={72} />
           <div>
             <strong>{t('characters.mentor.name')}</strong>
-            <p id="rookie-text">{t(`ui.rookie.steps.${step.id}.text`, params)}</p>
+            <p id="rookie-text">{t(`${stepKey(scenario.id, step.id)}.text`, params)}</p>
           </div>
         </div>
         {step.symbols && (
@@ -140,12 +159,12 @@ export function RookieTour() {
         )}
         {step.task && (
           <p class={`note rookie-task${pending ? ' note-yellow' : ''}`} role="status">
-            {t(pending ? `ui.rookie.steps.${step.id}.task` : 'ui.rookie.done')}
+            {t(pending ? `${stepKey(scenario.id, step.id)}.task` : 'ui.rookie.done')}
           </p>
         )}
         <div class="tutorial-actions">
           <span class="muted small rookie-count">
-            {t('ui.tutorial.progress', { step: index + 1, total: ROOKIE_STEPS.length })}
+            {t('ui.tutorial.progress', { step: index + 1, total: steps.length })}
           </span>
           <button type="button" class="btn btn-ghost" onClick={toMenu}>
             {t('ui.rookie.exit')}
@@ -161,10 +180,19 @@ export function RookieTour() {
             data-autofocus
             onClick={() => {
               if (!last) rookie.value = index + 1;
+              else if (keepSave) toMenu();
               else newGame({ scenarioId: scenario.id, tutorial: false });
             }}
           >
-            {t(last ? 'ui.rookie.start' : pending ? 'ui.rookie.skipStep' : 'ui.tutorial.next')}
+            {t(
+              last
+                ? keepSave
+                  ? 'ui.rookie.finish'
+                  : 'ui.rookie.start'
+                : pending
+                  ? 'ui.rookie.skipStep'
+                  : 'ui.tutorial.next',
+            )}
           </button>
         </div>
       </div>

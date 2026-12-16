@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import es from '../src/i18n/es.json';
-import { ROOKIE_STEPS, taskDone } from '../src/ui/rookieSteps';
+import { CAMPAIGN_ORDER } from '../src/scenarios';
+import { ROOKIE_TOURS, stepKey, taskDone } from '../src/ui/rookieSteps';
 
 describe('visita guiada del primer día', () => {
-  it('tiene texto para cada paso y enunciado para cada tarea', () => {
-    const texts = es.ui.rookie.steps as Record<string, { text: string; task?: string }>;
-    for (const s of ROOKIE_STEPS) {
-      expect(texts[s.id]?.text, s.id).toBeTruthy();
-      expect(Boolean(texts[s.id]?.task), s.id).toBe(Boolean(s.task));
-    }
+  it('tiene texto para cada paso de cada planta y enunciado para cada tarea', () => {
+    for (const [scenario, steps] of Object.entries(ROOKIE_TOURS))
+      for (const s of steps) {
+        const node = stepKey(scenario, s.id)
+          .split('.')
+          .reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], es);
+        const text = node as { text?: string; task?: string } | undefined;
+        expect(text?.text, `${scenario}.${s.id}`).toBeTruthy();
+        expect(Boolean(text?.task), `${scenario}.${s.id}`).toBe(Boolean(s.task));
+      }
+    expect(Object.keys(ROOKIE_TOURS)).toEqual(CAMPAIGN_ORDER);
   });
 
   it('da una tarea por hecha al entrar en la sala pedida o al dar la orden', () => {

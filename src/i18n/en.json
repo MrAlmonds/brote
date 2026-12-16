@@ -660,7 +660,7 @@
       "noStars": "Not played",
       "selected": "Selected",
       "rookie": "First day? Guided tour",
-      "rookieHint": "Walk around the ICU at your own pace before you start working. Your saved game is left untouched."
+      "rookieHint": "Walk around the chosen ward at your own pace before you start working. Your saved game is left untouched."
     },
     "debrief": {
       "title": "Final report",
@@ -1147,7 +1147,92 @@
         "done": {
           "text": "Now you know your way around. Start your first shift whenever you like: management will brief you."
         }
-      }
+      },
+      "medicina-sarm": {
+        "welcome": {
+          "text": "This is Internal Medicine, and here we worry about MRSA. You know the orders from the ICU, so I will only tell you what changes. The clock is stopped."
+        },
+        "single": {
+          "text": "Single rooms are scarce here: there are only {singles}. They are the only ones where you can isolate.",
+          "task": "Step into one: tap a bed in a single room."
+        },
+        "double": {
+          "text": "Most are the {doubles} double rooms, plus {wards} four-bed bays. You cannot isolate in them, and ultraviolet light needs the room empty.",
+          "task": "Tap a bed in a shared room."
+        },
+        "hands": {
+          "text": "MRSA travels mostly on hands, so hand hygiene is your best lever here.",
+          "task": "Run a campaign or turn on the audit."
+        },
+        "nasal": {
+          "text": "Screening is a nasal swab. Culture takes {min} to {max} hours and PCR {pcrMin} to {pcrMax}.",
+          "task": "Turn on admission screening."
+        },
+        "decolonize": {
+          "text": "A known carrier can be decolonised from their sheet. It does not always work, but it lowers the risk."
+        },
+        "cohort": {
+          "text": "If positives pile up, you can give them an open bay and dedicated staff: that is cohorting. It helps separate, but tires the team."
+        },
+        "done": {
+          "text": "That is what is particular to Medicine. Start your shift whenever you like."
+        }
+      },
+      "geriatria-cdiff": {
+        "welcome": {
+          "text": "This is Geriatrics, and the problem is Clostridioides difficile. I will tell you what changes from the ICU. The clock is stopped."
+        },
+        "rooms": {
+          "text": "There are {doubles} double rooms, {wards} four-bed bay and {singles} single rooms with their own toilet, very valuable against spores.",
+          "task": "Step into one: tap a bed in a single room."
+        },
+        "spores": {
+          "text": "Its spores survive alcohol hand rub. With contact precautions, staff need soap and water, which washes them off.",
+          "task": "Turn on soap and water."
+        },
+        "cleaning": {
+          "text": "Spores linger on surfaces and ordinary detergents do not kill them. Enhanced cleaning uses a sporicide.",
+          "task": "Turn on enhanced cleaning."
+        },
+        "antibiotics": {
+          "text": "Broad-spectrum antibiotics disturb the gut flora and open the door to infection. The stewardship programme helps de-escalate them.",
+          "task": "Turn on antimicrobial stewardship."
+        },
+        "samples": {
+          "text": "Results take {min} to {max} hours, and PCR {pcrMin} to {pcrMax}. There is no decolonisation here: you have to stop it happening."
+        },
+        "done": {
+          "text": "That is what is particular to Geriatrics. Start your shift whenever you like."
+        }
+      },
+      "cirugia-isq": {
+        "welcome": {
+          "text": "This is Surgery, and we watch for surgical site infection. I will tell you what changes from the ICU. The clock is stopped."
+        },
+        "flora": {
+          "text": "Many of these infections come from the patient's own flora, not from someone else. That is why what happens before, during and after surgery matters so much."
+        },
+        "theatres": {
+          "text": "There are {theatres} operating theatres. Between cases you can choose a more thorough clean, which takes longer, and you can also order a deep clean.",
+          "task": "Change the cleaning between cases or order a deep clean."
+        },
+        "wound": {
+          "text": "A care bundle is a set of practices done together. The one that matters here is for the surgical wound.",
+          "task": "Turn on a care bundle."
+        },
+        "nasal": {
+          "text": "S. aureus is looked for with a nasal swab. A known carrier can be decolonised from their sheet.",
+          "task": "Turn on admission screening."
+        },
+        "followUp": {
+          "text": "Many infections show up at home, weeks after discharge. If you do not call, you never find out.",
+          "task": "Turn on post-discharge follow-up."
+        },
+        "done": {
+          "text": "That is what is particular to Surgery. Start your shift whenever you like."
+        }
+      },
+      "finish": "Back to the start"
     }
   },
   "events": {

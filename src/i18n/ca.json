@@ -660,7 +660,7 @@
       "noStars": "Sense jugar",
       "selected": "Seleccionat",
       "rookie": "Primer dia? Visita guiada",
-      "rookieHint": "Recorre l'UCI sense presses abans de posar-te a treballar. No toca la partida desada."
+      "rookieHint": "Recorre la planta triada sense presses abans de posar-te a treballar. No toca la partida desada."
     },
     "debrief": {
       "title": "Informe final",
@@ -1147,7 +1147,92 @@
         "done": {
           "text": "Ja coneixes la casa. Quan vulguis, comença el teu primer torn: direcció et donarà l'encàrrec."
         }
-      }
+      },
+      "medicina-sarm": {
+        "welcome": {
+          "text": "Això és Medicina interna i aquí ens preocupa el SARM. Ja coneixes les ordres de l'UCI, així que només t'explico el que canvia. El rellotge està aturat."
+        },
+        "single": {
+          "text": "Aquí les habitacions individuals escassegen: només n'hi ha {singles}. Són les úniques on pots aïllar.",
+          "task": "Entra en una: toca un llit d'una habitació individual."
+        },
+        "double": {
+          "text": "El més habitual són les {doubles} habitacions dobles, més {wards} sales de 4 llits. No s'hi pot aïllar, i la llum ultraviolada demana l'habitació buida.",
+          "task": "Toca un llit d'una habitació compartida."
+        },
+        "hands": {
+          "text": "El SARM passa sobretot per les mans, així que la higiene de mans és aquí la teva millor palanca.",
+          "task": "Llança una campanya o activa l'auditoria."
+        },
+        "nasal": {
+          "text": "El cribratge és un frotis nasal. El cultiu triga entre {min} i {max} hores, i la PCR entre {pcrMin} i {pcrMax}.",
+          "task": "Activa el cribratge a l'ingrés."
+        },
+        "decolonize": {
+          "text": "Un portador conegut es pot descolonitzar des de la seva fitxa. No sempre funciona, però redueix el risc."
+        },
+        "cohort": {
+          "text": "Si s'acumulen positius, pots dedicar-los una sala oberta i personal: és la cohort. Ajuda a separar, però cansa l'equip."
+        },
+        "done": {
+          "text": "Això és el que és propi de Medicina. Quan vulguis, comença el teu torn."
+        }
+      },
+      "geriatria-cdiff": {
+        "welcome": {
+          "text": "Això és Geriatria i el problema és Clostridioides difficile. T'explico el que canvia respecte de l'UCI. El rellotge està aturat."
+        },
+        "rooms": {
+          "text": "Hi ha {doubles} habitacions dobles, {wards} sala de 4 llits i {singles} individuals amb lavabo propi, molt valuoses davant les espores.",
+          "task": "Entra en una: toca un llit d'una habitació individual."
+        },
+        "spores": {
+          "text": "Les seves espores resisteixen la solució hidroalcohòlica. Amb precaucions de contacte cal rentar-se amb aigua i sabó, que les arrossega.",
+          "task": "Activa l'aigua i sabó."
+        },
+        "cleaning": {
+          "text": "Les espores aguanten a les superfícies i els detergents habituals no les maten. La neteja reforçada fa servir esporicida.",
+          "task": "Activa la neteja reforçada."
+        },
+        "antibiotics": {
+          "text": "Els antibiòtics d'ampli espectre alteren la flora intestinal i obren la porta a la infecció. El programa d'optimització ajuda a desescalar-los.",
+          "task": "Activa el PROA."
+        },
+        "samples": {
+          "text": "El resultat triga entre {min} i {max} hores, i la PCR entre {pcrMin} i {pcrMax}. Aquí no hi ha descolonització: cal evitar que passi."
+        },
+        "done": {
+          "text": "Això és el que és propi de Geriatria. Quan vulguis, comença el teu torn."
+        }
+      },
+      "cirugia-isq": {
+        "welcome": {
+          "text": "Això és Cirurgia i vigilem la infecció de localització quirúrgica. T'explico el que canvia respecte de l'UCI. El rellotge està aturat."
+        },
+        "flora": {
+          "text": "Moltes d'aquestes infeccions surten de la flora del mateix pacient, no d'un altre. Per això compta tant el que es fa abans, durant i després d'operar."
+        },
+        "theatres": {
+          "text": "Hi ha {theatres} quiròfans. Entre intervenció i intervenció pots triar una neteja més a fons, que triga més, i també demanar una neteja profunda.",
+          "task": "Canvia la neteja entre intervencions o demana una neteja profunda."
+        },
+        "wound": {
+          "text": "Els paquets de mesures són diverses pràctiques que es compleixen juntes. Aquí importa el de la ferida quirúrgica.",
+          "task": "Activa un paquet de mesures."
+        },
+        "nasal": {
+          "text": "El S. aureus es busca amb un frotis nasal. Un portador conegut es pot descolonitzar des de la seva fitxa.",
+          "task": "Activa el cribratge a l'ingrés."
+        },
+        "followUp": {
+          "text": "Moltes infeccions apareixen a casa, setmanes després de l'alta. Si no truques, no te n'assabentes.",
+          "task": "Activa el seguiment després de l'alta."
+        },
+        "done": {
+          "text": "Això és el que és propi de Cirurgia. Quan vulguis, comença el teu torn."
+        }
+      },
+      "finish": "Torna a l'inici"
     }
   },
   "events": {

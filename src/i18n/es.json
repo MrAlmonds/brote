@@ -660,7 +660,7 @@
       "noStars": "Sin jugar",
       "selected": "Seleccionado",
       "rookie": "¿Primer día? Visita guiada",
-      "rookieHint": "Recorre la UCI sin prisas antes de ponerte a trabajar. No toca tu partida guardada."
+      "rookieHint": "Recorre la planta elegida sin prisas antes de ponerte a trabajar. No toca tu partida guardada."
     },
     "debrief": {
       "title": "Informe final",
@@ -1147,7 +1147,92 @@
         "done": {
           "text": "Ya conoces la casa. Cuando quieras, empieza tu primer turno: dirección te dará el encargo."
         }
-      }
+      },
+      "medicina-sarm": {
+        "welcome": {
+          "text": "Esto es Medicina interna y aquí nos preocupa el SARM. Ya conoces las órdenes de la UCI, así que te cuento solo lo que cambia. El reloj está parado."
+        },
+        "single": {
+          "text": "Aquí las habitaciones individuales escasean: solo hay {singles}. Son las únicas donde puedes aislar.",
+          "task": "Entra en una: toca una cama de una habitación individual."
+        },
+        "double": {
+          "text": "Lo habitual son las {doubles} habitaciones dobles, más {wards} salas de 4 camas. En ellas no se puede aislar, y la luz ultravioleta pide la habitación vacía.",
+          "task": "Toca una cama de una habitación compartida."
+        },
+        "hands": {
+          "text": "El SARM pasa sobre todo por las manos, así que la higiene de manos es aquí tu mejor palanca.",
+          "task": "Lanza una campaña o activa la auditoría."
+        },
+        "nasal": {
+          "text": "El cribado es un frotis nasal. El cultivo tarda entre {min} y {max} horas, y la PCR entre {pcrMin} y {pcrMax}.",
+          "task": "Activa el cribado al ingreso."
+        },
+        "decolonize": {
+          "text": "A un portador conocido se le puede descolonizar desde su ficha. No siempre funciona, pero reduce el riesgo."
+        },
+        "cohort": {
+          "text": "Si se acumulan positivos, puedes dedicar una sala abierta y personal a ellos: es la cohorte. Ayuda a separar, pero cansa al equipo."
+        },
+        "done": {
+          "text": "Eso es lo propio de Medicina. Cuando quieras, empieza tu turno."
+        }
+      },
+      "geriatria-cdiff": {
+        "welcome": {
+          "text": "Esto es Geriatría y el problema es Clostridioides difficile. Te cuento lo que cambia respecto a la UCI. El reloj está parado."
+        },
+        "rooms": {
+          "text": "Hay {doubles} habitaciones dobles, {wards} sala de 4 camas y {singles} individuales con aseo propio, muy valiosas frente a las esporas.",
+          "task": "Entra en una: toca una cama de una habitación individual."
+        },
+        "spores": {
+          "text": "Sus esporas resisten la solución hidroalcohólica. Con precauciones de contacto hay que lavarse con agua y jabón, que las arrastra.",
+          "task": "Activa el agua y jabón."
+        },
+        "cleaning": {
+          "text": "Las esporas aguantan en las superficies y los detergentes habituales no las matan. La limpieza reforzada usa esporicida.",
+          "task": "Activa la limpieza reforzada."
+        },
+        "antibiotics": {
+          "text": "Los antibióticos de amplio espectro alteran la flora intestinal y abren la puerta a la infección. El programa de optimización ayuda a desescalarlos.",
+          "task": "Activa el PROA."
+        },
+        "samples": {
+          "text": "El resultado tarda entre {min} y {max} horas, y la PCR entre {pcrMin} y {pcrMax}. Aquí no existe una descolonización: hay que evitar que pase."
+        },
+        "done": {
+          "text": "Eso es lo propio de Geriatría. Cuando quieras, empieza tu turno."
+        }
+      },
+      "cirugia-isq": {
+        "welcome": {
+          "text": "Esto es Cirugía y vigilamos la infección de sitio quirúrgico. Te cuento lo que cambia respecto a la UCI. El reloj está parado."
+        },
+        "flora": {
+          "text": "Muchas de estas infecciones salen de la flora del propio paciente, no de otro. Por eso cuenta tanto lo que se hace antes, durante y después de operar."
+        },
+        "theatres": {
+          "text": "Hay {theatres} quirófanos. Entre intervención e intervención puedes elegir una limpieza más a fondo, que tarda más, y también pedir una limpieza profunda.",
+          "task": "Cambia la limpieza entre intervenciones o pide una limpieza profunda."
+        },
+        "wound": {
+          "text": "Los paquetes de medidas son varias prácticas que se cumplen juntas. Aquí importa el de la herida quirúrgica.",
+          "task": "Activa un paquete de medidas."
+        },
+        "nasal": {
+          "text": "El S. aureus se busca con un frotis nasal. A un portador conocido se le puede descolonizar desde su ficha.",
+          "task": "Activa el cribado al ingreso."
+        },
+        "followUp": {
+          "text": "Muchas infecciones aparecen en casa, semanas después del alta. Si no llamas, no te enteras.",
+          "task": "Activa el seguimiento tras el alta."
+        },
+        "done": {
+          "text": "Eso es lo propio de Cirugía. Cuando quieras, empieza tu turno."
+        }
+      },
+      "finish": "Volver al inicio"
     }
   },
   "events": {

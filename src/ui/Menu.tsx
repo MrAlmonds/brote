@@ -132,7 +132,7 @@ export function Menu() {
             </p>
           )}
           <div class="menu-rookie">
-            <button type="button" class="btn btn-lg" onClick={startRookie}>
+            <button type="button" class="btn btn-lg" onClick={() => startRookie(scenarioId)}>
               <Icon name="screening" />
               {t('ui.menu.rookie')}
             </button>

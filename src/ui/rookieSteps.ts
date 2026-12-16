@@ -48,6 +48,53 @@ export const ROOKIE_STEPS: readonly RookieStep[] = [
   { id: 'done' },
 ];
 
+const section = (id: string) => `section[aria-labelledby="sec-${id}"]`;
+const actions = (id: string, sec: string, order?: Action['type'][]): RookieStep => ({
+  id,
+  tab: 'actions',
+  target: section(sec),
+  ...(order ? { task: { order } } : {}),
+});
+
+/**
+ * Las visitas de las demás plantas suponen hecha la de la UCI: solo cuentan lo que cambia en cada una.
+ */
+export const ROOKIE_TOURS: Record<string, readonly RookieStep[]> = {
+  'uci-kpc': ROOKIE_STEPS,
+  'medicina-sarm': [
+    { id: 'welcome' },
+    { id: 'single', task: { enter: 'single' } },
+    { id: 'double', task: { enter: 'bay' } },
+    actions('hands', 'hygiene', ['hygieneCampaign', 'setAudit']),
+    actions('nasal', 'screening', ['setAdmissionScreening']),
+    { id: 'decolonize' },
+    actions('cohort', 'organisation'),
+    { id: 'done' },
+  ],
+  'geriatria-cdiff': [
+    { id: 'welcome' },
+    { id: 'rooms', task: { enter: 'single' } },
+    actions('spores', 'hygiene', ['setSoapWater']),
+    actions('cleaning', 'environment', ['setReinforcedCleaning']),
+    actions('antibiotics', 'antibiotics', ['setStewardship']),
+    actions('samples', 'screening'),
+    { id: 'done' },
+  ],
+  'cirugia-isq': [
+    { id: 'welcome' },
+    { id: 'flora' },
+    actions('theatres', 'surgery', ['setOrTurnover', 'deepCleanOr']),
+    actions('wound', 'antibiotics', ['setBundle']),
+    actions('nasal', 'screening', ['setAdmissionScreening']),
+    actions('followUp', 'screening', ['setFollowUp']),
+    { id: 'done' },
+  ],
+};
+
+/** Clave de los textos de un paso. */
+export const stepKey = (scenarioId: string, stepId: string): string =>
+  scenarioId === 'uci-kpc' ? `ui.rookie.steps.${stepId}` : `ui.rookie.${scenarioId}.${stepId}`;
+
 /** ¿Se ha hecho ya lo que pide el paso? */
 export function taskDone(
   task: RookieTask,
