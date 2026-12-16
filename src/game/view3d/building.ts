@@ -10,6 +10,11 @@ const FACADE: Grad = ['#dcd9ec', '#b1adcb'];
 const SLAB: Grad = ['#8f8cae', '#6f6c8f'];
 const FRAME: Grad = ['#f3f2fa', '#cfcde2'];
 const PANE: Grad = ['#cfe6fb', '#86b3e0'];
+/**
+ * El bloque acaba dentro del zócalo de la planta que se mira. Si llegara a y = 0 quedaría a la misma altura
+ * que las baldosas y las dos caras se pelearían por cada píxel (z-fighting: vetas dentadas en el suelo).
+ */
+const ROOF = -0.12;
 
 /**
  * Bloque de `levels` plantas bajo la planta que se mira (de y = -levels·STOREY a 0) con la huella del plano
@@ -25,13 +30,14 @@ export function buildLowerStoreys(
   if (levels <= 0) return g;
   const H = levels * STOREY;
   const m = 0.12; // la fachada sobresale un poco del plano
-  block(g, w + 2 * m, H, d + 2 * m, FACADE, w / 2, -H / 2, d / 2, 0.06, { shadow: false });
+  block(g, w + 2 * m, H + ROOF, d + 2 * m, FACADE, w / 2, (ROOF - H) / 2, d / 2, 0.06, { shadow: false });
   for (let i = 0; i < levels; i++) {
     const top = -i * STOREY;
-    // Forjado: una banda oscura en cada planta.
-    block(g, w + 2 * m + 0.06, 0.14, d + 2 * m + 0.06, SLAB, w / 2, top - 0.07, d / 2, 0.03, {
-      shadow: false,
-    });
+    // Forjado: una banda oscura entre plantas. El de arriba es el zócalo de la planta que se mira.
+    if (i > 0)
+      block(g, w + 2 * m + 0.06, 0.14, d + 2 * m + 0.06, SLAB, w / 2, top - 0.07, d / 2, 0.03, {
+        shadow: false,
+      });
     const y = top - STOREY * 0.52;
     const ground = i === levels - 1;
     // Ventanas a lo largo de las cuatro fachadas.
