@@ -123,6 +123,12 @@ const GLYPHS = {
   },
   info: { soft: DISC, line: `${DISC}M12 11.5V16M12 8v.01` },
   warning: { soft: 'M12 4.5l8.5 15h-17z', line: 'M12 4.5l8.5 15h-17zM12 10v4M12 16.8v.01' },
+  up: { line: 'M7 14.5l5-5 5 5' },
+  down: { line: 'M7 9.5l5 5 5-5' },
+  lift: {
+    soft: 'M5.5 3.5h13v17h-13z',
+    line: 'M5.5 3.5h13v17h-13zM12 3.5v17M8 9.5l1.5-1.5 1.5 1.5M13 14.5l1.5 1.5 1.5-1.5',
+  },
 } as const satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof GLYPHS;

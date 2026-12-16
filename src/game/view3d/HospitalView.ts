@@ -8,13 +8,17 @@ import {
   cameraCommand,
   clockState,
   detective,
+  floorView,
   getSession,
   heatLayer,
+  hospitalView,
+  missionPathogen,
   moveCamera,
   nextDialog,
   screen,
   selectedBed,
   view,
+  viewedUnit,
 } from '../../app/store';
 import { autoLevel, cinematic, dayNight, graphics } from '../../app/settings';
 import { SPEEDS } from '../../app/clock';
@@ -42,6 +46,8 @@ import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 import { G, disposeTree, type Grad } from './kit';
 import { themeFor } from './themes';
 import { buildSurroundings } from './surroundings';
+import { buildLowerStoreys } from './building';
+import { groundDrop, levelOf } from '../logic/floors';
 import { CameraRig, PACE } from './CameraRig';
 import { Chibi, STAFF_SCALE, yawFor, type ChibiPose } from './characters';
 import { DetectiveLayer } from './DetectiveLayer';
@@ -211,9 +217,17 @@ export class HospitalView {
   private pinch: { dist: number; angle: number; mid: { x: number; y: number } } | null = null;
   private readonly cleanups: (() => void)[] = [];
 
+  /** Planta (unidad) que dibuja esta vista: cada cambio de planta crea una vista nueva. */
+  private readonly unitId: string;
+  private readonly isMission: boolean;
+
   constructor(private readonly parent: HTMLElement) {
     const session = getSession();
-    this.map = session.map;
+    this.unitId = viewedUnit();
+    this.isMission = this.unitId === session.sim.focus;
+    const unit = session.sim.units[this.unitId]!;
+    const scenarioId = unit.scenario.id;
+    this.map = unit.map;
     this.layout = buildLayout(this.map);
     this.ctx = { layout: this.layout, paths: new PathCache(this.layout.walkable) };
     const { width: w, height: d } = this.map;
@@ -236,19 +250,26 @@ export class HospitalView {
     this.lighting = new Lighting(this.scene, { w, d }, this.desk, this.lampSpots());
     this.ground = backdrop();
     this.scene.add(this.ground);
-    this.scene.add(
-      buildSurroundings(
-        this.map.width,
-        this.map.height,
-        this.map.entrances[0] ?? null,
-        themeFor(getSession().sim.scenario.id).surroundings,
-      ).group,
-    );
+    const surroundings = buildSurroundings(
+      this.map.width,
+      this.map.height,
+      this.map.entrances[0] ?? null,
+      themeFor(scenarioId).surroundings,
+    ).group;
+    this.scene.add(surroundings);
+    // La planta se ve a su altura: la calle queda abajo y debajo están las plantas inferiores.
+    const level = levelOf(hospitalView.value, this.unitId);
+    const drop = groundDrop(level);
+    if (drop > 0) {
+      this.ground.position.y -= drop;
+      surroundings.position.y = -drop;
+      this.scene.add(buildLowerStoreys(w, d, level, this.map.entrances[0] ?? null));
+    }
     const ward = buildStatic(
       this.map,
       this.layout,
-      Math.max(0, CAMPAIGN_ORDER.indexOf(getSession().sim.scenario.id)),
-      themeFor(getSession().sim.scenario.id),
+      Math.max(0, CAMPAIGN_ORDER.indexOf(scenarioId)),
+      themeFor(scenarioId),
     );
     this.walls = ward.walls;
     this.scene.add(ward.group);
@@ -436,7 +457,8 @@ export class HospitalView {
     const delta = THREE.MathUtils.clamp(raw / 1000, 0, 0.1);
     this.lastFrame = now;
     this.watchPace(raw);
-    const v = view.value;
+    const v = floorView.value ?? view.value;
+    const mission = view.value;
     let focus: number | null = null;
     if (v) {
       if (v.tick !== this.lastTick) {
@@ -446,7 +468,8 @@ export class HospitalView {
       const { paused, speed } = clockState.value;
       const dt = paused ? 0 : delta * (VISUAL_SPEED[speed] ?? 1);
       this.time0 += dt;
-      const dialog = this.openDialog(v);
+      // Quien presenta un aviso viene a la planta de la misión; en las demás plantas no aparece nadie.
+      const dialog = this.isMission && mission ? this.openDialog(mission) : null;
       this.updateGuest(dialog, now / 1000, delta);
       this.updateCamera(dialog, delta);
       this.updateStaff(v, dt, delta);
@@ -476,7 +499,7 @@ export class HospitalView {
     const { speed } = clockState.value;
     const { az } = this.rig.shot;
     const light = dayNight.value ? daylight(v.hour + getSession().clock.fraction, speed) : NOON;
-    const pathogen = getSession().sim.scenario.pathogens[0]!.id;
+    const pathogen = missionPathogen();
     // Solo cuentan los positivos conocidos: el ambiente no delata lo que el jugador no ha detectado.
     let known = 0;
     for (const b of v.beds) {
@@ -630,7 +653,7 @@ export class HospitalView {
   }
 
   private refreshBeds(v: SimView): void {
-    const pathogen = getSession().sim.scenario.pathogens[0]!.id;
+    const pathogen = missionPathogen();
     for (const bv of v.beds) {
       const b = this.beds.get(bv.id);
       if (!b) continue;

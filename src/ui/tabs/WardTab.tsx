@@ -2,7 +2,7 @@ import type { SimView } from '../../engine';
 import { t } from '../../app/i18n';
 import { feed, selectedBed } from '../../app/store';
 import { feedBed, feedLine, feedStyle } from '../feedLine';
-import { getSession } from '../../app/store';
+import { missionPathogen } from '../../app/store';
 import { bedVisual } from '../../game/logic/bedState';
 import { ICON } from '../glyphs';
 import { Icon, StatusBadge } from '../Icon';
@@ -10,7 +10,7 @@ import { Legend } from '../Legend';
 
 /** Camas de un vistazo: estado conocido, cribado vigente, precauciones y días; un toque abre la ficha. */
 function BedTable({ view: v }: { view: SimView }) {
-  const pathogen = getSession().sim.scenario.pathogens[0]!.id;
+  const pathogen = missionPathogen();
   const day = (tick: number | null | undefined) =>
     tick === null || tick === undefined
       ? ICON.dash

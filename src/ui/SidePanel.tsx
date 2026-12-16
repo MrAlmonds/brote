@@ -16,10 +16,12 @@ const TABS: readonly Tab[] = ['surveillance', 'actions', 'alerts', 'ward'];
  * Escritorio: panel lateral derecho con pestañas. Móvil: barra de pestañas abajo y hoja inferior.
  * La ficha del paciente sustituye al contenido mientras hay una cama seleccionada.
  */
-export function SidePanel({ view: v }: { view: SimView }) {
+export function SidePanel({ view: v, missionView }: { view: SimView; missionView: SimView }) {
   const tab = activeTab.value;
   const bed = selectedBed.value;
-  const alerts = Math.max(0, v.surveillance.alerts.length - seenAlerts.value);
+  // El globo cuenta las alertas nuevas de la planta de la misión (en otra planta no hay globo).
+  const alerts =
+    v === missionView ? Math.max(0, missionView.surveillance.alerts.length - seenAlerts.value) : 0;
   const body = useRef<HTMLDivElement>(null);
   // Al cambiar de pestaña o de cama el contenido se rehace: si el foco se ha quedado sin dueño, va al panel.
   useEffect(() => {

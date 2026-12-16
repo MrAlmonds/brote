@@ -184,7 +184,8 @@
         "environment": "Entorn",
         "antibiotics": "Antibiòtics i dispositius",
         "outbreak": "Investigació i comunicació",
-        "surgery": "Quiròfans"
+        "surgery": "Quiròfans",
+        "hospital": "Tot l'hospital"
       },
       "items": {
         "admissionScreening": {
@@ -254,6 +255,14 @@
         "screeningMethod": {
           "label": "Cribratge per PCR",
           "hint": "Resultat en hores, també en cap de setmana. El cultiu és més barat, però té un límit diari i no es llegeix en cap de setmana."
+        },
+        "equipment": {
+          "label": "Desinfecció reforçada del material compartit",
+          "hint": "L'ecògraf, la radiografia portàtil i l'electrocardiògraf passen per totes les plantes. Netejar-los bé entre pacients talla aquesta via."
+        },
+        "vaccination": {
+          "label": "Vacunació de la grip del personal",
+          "hint": "Menys baixes quan la grip arribi a la cafeteria i als vestidors. Es fa una sola vegada."
         }
       },
       "bundle": {
@@ -281,7 +290,8 @@
         "open": "Obre",
         "type": "Tipa",
         "management": "Informa",
-        "publicHealth": "Notifica"
+        "publicHealth": "Notifica",
+        "vaccinate": "Vacunar"
       },
       "auditResult": "Observat: {pct} % ({n} oportunitats, setmana {week})",
       "notification": {
@@ -300,7 +310,9 @@
           "one": "{count} frotis espera pel límit diari del laboratori",
           "other": "{count} frotis esperen pel límit diari del laboratori"
         }
-      }
+      },
+      "vaccinated": "{count} de {staff} persones vacunades",
+      "done": "Feta"
     },
     "patient": {
       "severity": {
@@ -1001,6 +1013,42 @@
       "doctor": "medicina",
       "aux": "auxiliar",
       "cleaner": "neteja"
+    },
+    "floors": {
+      "label": "Plantes de l'hospital",
+      "up": "Pujar una planta",
+      "down": "Baixar una planta",
+      "keys": "Plantes de l'hospital (RePàg i AvPàg per pujar i baixar)",
+      "mission": "Planta de la teva missió",
+      "occupancy": "{occupied}/{beds} llits",
+      "positives": {
+        "one": "{count} positiu",
+        "other": "{count} positius"
+      },
+      "alerts": {
+        "one": "{count} alerta",
+        "other": "{count} alertes"
+      },
+      "absent": {
+        "one": "{count} de baixa",
+        "other": "{count} de baixa"
+      },
+      "banner": "Ets a {here}. La teva missió és a {mission}.",
+      "back": "Tornar a la missió",
+      "ordersHere": "Ets a {floor}: les mesures de planta que activis aquí s'apliquen a aquesta planta. El pressupost i les hores són els de l'hospital.",
+      "names": {
+        "uci-kpc": "UCI",
+        "medicina-sarm": "Medicina interna",
+        "geriatria-cdiff": "Geriatria",
+        "cirugia-isq": "Cirurgia"
+      },
+      "areas": {
+        "lab": "Laboratori",
+        "pharmacy": "Farmàcia",
+        "lobby": "Vestíbul",
+        "emergency": "Urgències",
+        "cafeteria": "Cafeteria"
+      }
     }
   },
   "events": {

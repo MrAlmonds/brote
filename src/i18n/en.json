@@ -184,7 +184,8 @@
         "environment": "Environment",
         "antibiotics": "Antibiotics and devices",
         "outbreak": "Investigation and communication",
-        "surgery": "Operating rooms"
+        "surgery": "Operating rooms",
+        "hospital": "Whole hospital"
       },
       "items": {
         "admissionScreening": {
@@ -254,6 +255,14 @@
         "screeningMethod": {
           "label": "PCR screening",
           "hint": "Results within hours, even at weekends. Culture is cheaper, but has a daily cap and isn't read at weekends."
+        },
+        "equipment": {
+          "label": "Enhanced disinfection of shared equipment",
+          "hint": "The ultrasound, portable X-ray and ECG machines go to every floor. Cleaning them properly between patients cuts off that route."
+        },
+        "vaccination": {
+          "label": "Staff flu vaccination",
+          "hint": "Fewer staff off sick when flu reaches the cafeteria and changing rooms. It can only be run once."
         }
       },
       "bundle": {
@@ -281,7 +290,8 @@
         "open": "Open",
         "type": "Type",
         "management": "Inform",
-        "publicHealth": "Notify"
+        "publicHealth": "Notify",
+        "vaccinate": "Vaccinate"
       },
       "auditResult": "Observed: {pct}% ({n} opportunities, week {week})",
       "notification": {
@@ -300,7 +310,9 @@
           "one": "{count} swab waiting for the lab's daily cap",
           "other": "{count} swabs waiting for the lab's daily cap"
         }
-      }
+      },
+      "vaccinated": "{count} of {staff} staff vaccinated",
+      "done": "Done"
     },
     "patient": {
       "severity": {
@@ -1001,6 +1013,42 @@
       "doctor": "medical",
       "aux": "nursing assistant",
       "cleaner": "cleaning"
+    },
+    "floors": {
+      "label": "Hospital floors",
+      "up": "Go up a floor",
+      "down": "Go down a floor",
+      "keys": "Hospital floors (Page Up and Page Down to move between them)",
+      "mission": "Your mission floor",
+      "occupancy": "{occupied}/{beds} beds",
+      "positives": {
+        "one": "{count} positive",
+        "other": "{count} positives"
+      },
+      "alerts": {
+        "one": "{count} alert",
+        "other": "{count} alerts"
+      },
+      "absent": {
+        "one": "{count} off sick",
+        "other": "{count} off sick"
+      },
+      "banner": "You are on {here}. Your mission is on {mission}.",
+      "back": "Back to the mission",
+      "ordersHere": "You are on {floor}: ward measures you switch on here apply to this floor. The budget and hours are the hospital's.",
+      "names": {
+        "uci-kpc": "ICU",
+        "medicina-sarm": "Internal medicine",
+        "geriatria-cdiff": "Geriatrics",
+        "cirugia-isq": "Surgery"
+      },
+      "areas": {
+        "lab": "Laboratory",
+        "pharmacy": "Pharmacy",
+        "lobby": "Lobby",
+        "emergency": "Emergency",
+        "cafeteria": "Cafeteria"
+      }
     }
   },
   "events": {

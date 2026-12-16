@@ -2,11 +2,16 @@
 // Cada partida nueva crea su propia vista: así la escena no arrastra estado de la anterior.
 
 import { startGame } from '../game/startGame';
+import { prefersReducedMotion } from '../game/keyboard';
 import { loadJSON, saveJSON } from './storage';
 import {
   briefing,
   endSession,
+  floor,
   getSession,
+  goToFloor,
+  hasSession,
+  lift,
   noWebGL,
   restoreSession,
   savedGame,
@@ -82,7 +87,35 @@ export function continueGame(): boolean {
   return true;
 }
 
+/** Duración (ms) de cada mitad del viaje en ascensor: puertas que se cierran y que se abren. */
+export const LIFT_MS = 380;
+
+/**
+ * Cambia de planta: se cierran las puertas del ascensor, se monta la vista de la otra planta y se abren.
+ * Con movimiento reducido el cambio es inmediato. La simulación sigue igual: solo cambia lo que se mira.
+ */
+export function changeFloor(unitId: string): void {
+  if (!container || !hasSession() || floor.value === unitId || lift.value) return;
+  if (!getSession().sim.units[unitId]) return;
+  const swap = () => {
+    goToFloor(unitId);
+    game?.destroy();
+    game = tryStartGame(container!);
+  };
+  if (prefersReducedMotion()) {
+    swap();
+    return;
+  }
+  lift.value = { to: unitId, phase: 'closing' };
+  setTimeout(() => {
+    swap();
+    lift.value = { to: unitId, phase: 'opening' };
+    setTimeout(() => (lift.value = null), LIFT_MS);
+  }, LIFT_MS);
+}
+
 export function toMenu(): void {
+  lift.value = null;
   endSession();
   game?.destroy();
   game = null;

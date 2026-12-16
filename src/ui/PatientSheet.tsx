@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Action, SimView } from '../engine';
 import { locale, t } from '../app/i18n';
-import { dispatch, getSession, isPending, selectedBed } from '../app/store';
+import { dispatch, isPending, missionPathogen, selectedBed, viewedScenario } from '../app/store';
 import { bedVisual } from '../game/logic/bedState';
 import { orName } from './feedLine';
 import { formatCost } from './format';
@@ -59,11 +59,11 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
   const [moveTo, setMoveTo] = useState('');
   const bed = v.beds.find((b) => b.id === bedId);
   if (!bed) return null;
-  const scenario = getSession().sim.scenario;
+  const scenario = viewedScenario();
   const c = scenario.economy.costs;
   const loc = locale.value;
   const cost = (k: keyof typeof c) => formatCost(t, loc, c[k]);
-  const vis = bedVisual(bed, scenario.pathogens[0]!.id);
+  const vis = bedVisual(bed, missionPathogen());
   const p = bed.patient;
   const devices = p ? (['cvc', 'urinary', 'mv'] as const).filter((d) => p.devices[d]) : [];
   const results = p

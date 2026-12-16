@@ -168,6 +168,7 @@ Al terminar (por victoria o game over):
   - Animación de higiene de manos cuando un sprite pasa por un dispensador y la usa.
 - Al hacer clic o tocar una cama se abre la ficha del paciente con lo conocido: días de ingreso, dispositivos, antibióticos, resultados y precauciones, y las acciones disponibles.
 - Cámara con zoom (rueda o pellizco) y desplazamiento (arrastrar).
+- **Edificio con varias plantas** (bloque E del hospital multiplanta): un ascensor (lista de plantas en escritorio y control compacto en móvil, con Re Pág/Av Pág) lleva a cualquier planta con camas. Cada fila muestra lo que se sabe de la planta: ocupación, positivos conocidos, alertas abiertas y bajas del personal. Al cambiar de planta se cierran y se abren las puertas del ascensor (sin animación con movimiento reducido), la planta se monta sobre los pisos inferiores del edificio y la calle baja a su altura. Fuera de la planta de la misión, un aviso recuerda dónde está la misión, y las medidas de planta se aplican a la planta que se mira; el presupuesto, las horas y las medidas de todo el hospital (desinfección de equipos compartidos, vacunación del personal) son comunes. Las zonas comunes (sótano: laboratorio y farmacia; planta baja: vestíbulo, urgencias y cafetería) aparecen en el ascensor como resumen, aún sin planta propia en 3D.
 
 ### Assets
 - **Fase 1: genera los sprites por código** (matrices de píxeles en TS → texturas en Phaser) con una paleta coherente de 16–32 colores. Así no dependemos de assets externos y todo es original.

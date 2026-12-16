@@ -1,5 +1,16 @@
 import { t } from '../app/i18n';
-import { activeTab, briefing, nextDialog, noWebGL, pauseMenu, screen, sheetOpen, view } from '../app/store';
+import {
+  activeTab,
+  briefing,
+  floorView,
+  nextDialog,
+  noWebGL,
+  pauseMenu,
+  screen,
+  sheetOpen,
+  view,
+} from '../app/store';
+import { FloorBanner, FloorPanel, LiftDoors } from './FloorPanel';
 import { Debrief } from './Debrief';
 import { DetectivePanel } from './DetectivePanel';
 import { EndScreen } from './EndScreen';
@@ -22,6 +33,8 @@ export function App() {
   if (s === 'debrief') return <Debrief />;
   const v = view.value;
   if (!v) return null;
+  // La planta que se mira (para el plano y los paneles); los avisos y el final son de la misión.
+  const fv = floorView.value ?? v;
   const dialog = nextDialog(v);
   return (
     <div class="overlay">
@@ -49,10 +62,13 @@ export function App() {
             </div>
           )}
           <DeferredDialogs view={v} />
+          <FloorBanner />
+          <FloorPanel />
           {!noWebGL.value && <MapControls />}
           <Legend compact />
+          <LiftDoors />
         </div>
-        <SidePanel view={v} />
+        <SidePanel view={fv} missionView={v} />
       </main>
       {pauseMenu.value ? (
         <PauseMenu />

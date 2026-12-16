@@ -59,6 +59,8 @@ export const view = signal<SimView | null>(null);
 export const floor = signal<string | null>(null);
 /** Vista observable de la planta que se está mirando (igual a `view` si es la de la misión). */
 export const floorView = signal<SimView | null>(null);
+/** Ascensor entre plantas: las puertas se cierran, cambia la planta y se abren (null = sin viaje). */
+export const lift = signal<{ to: string; phase: 'closing' | 'opening' } | null>(null);
 /** Resumen del edificio: plantas, bajas, traslados (solo lo conocido). */
 export const hospitalView = signal<HospitalView | null>(null);
 /** Cama seleccionada en el plano. */
@@ -388,7 +390,41 @@ export function goToFloor(unitId: string): void {
   if (!session || !session.sim.units[unitId]) return;
   floor.value = unitId;
   selectedBed.value = null;
+  // El cuaderno del investigador es de la planta de la misión.
+  if (unitId !== session.sim.focus) detective.value = false;
   floorView.value = unitId === session.sim.focus ? view.value : session.sim.unitView(unitId);
+}
+
+/** Id de la planta que se está mirando (la de la misión si no se ha cambiado). */
+export function viewedUnit(): string {
+  const { sim } = getSession();
+  const f = floor.value;
+  return f && sim.units[f] ? f : sim.focus;
+}
+
+/** ¿Se está mirando la planta de la misión? */
+export function onMissionFloor(): boolean {
+  return viewedUnit() === getSession().sim.focus;
+}
+
+/** Escenario (unidad) de la planta que se está mirando: costes, plano, microorganismos. */
+export function viewedScenario(): HospitalSim['scenario'] {
+  const { sim } = getSession();
+  return sim.units[viewedUnit()]!.scenario;
+}
+
+/** Plano de la planta que se está mirando. */
+export function viewedMap(): ParsedMap {
+  const { sim } = getSession();
+  return sim.units[viewedUnit()]!.map;
+}
+
+/**
+ * Microorganismo que se sigue en todas las plantas: el del brote de la misión. Todas las plantas lo tienen
+ * (el brote puede saltar de planta), así que el estado de las camas se lee igual en todo el edificio.
+ */
+export function missionPathogen(): string {
+  return getSession().sim.scenario.pathogens[0]!.id;
 }
 
 /** El aviso que toca mostrar: abierto, sin respuesta enviada y no dejado para luego. */

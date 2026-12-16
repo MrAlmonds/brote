@@ -3129,3 +3129,313 @@ ol.db-list {
     outline: 2px solid Highlight;
   }
 }
+
+/* ── Ascensor: plantas del hospital ─────────────────────────────────────── */
+
+.lift-panel {
+  position: absolute;
+  left: 12px;
+  top: 64px;
+  z-index: 2;
+  display: grid;
+  gap: var(--s2);
+  width: 15.5rem;
+  pointer-events: auto;
+}
+.lift-compact {
+  display: none;
+}
+.lift-list {
+  display: grid;
+  gap: 3px;
+  padding: var(--s1);
+  border-radius: var(--r-lg);
+  background: rgba(247, 245, 253, 0.94);
+  box-shadow: var(--sh-card);
+  list-style: none;
+  margin: 0;
+}
+.lift-floor {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  grid-template-areas: 'key name' 'key stats';
+  align-items: center;
+  column-gap: var(--s2);
+  width: 100%;
+  min-height: var(--touch);
+  padding: 5px var(--s2) 5px 5px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+button.lift-floor {
+  cursor: pointer;
+}
+button.lift-floor:hover:not(:disabled) {
+  background: var(--paper-2);
+}
+.lift-floor.current {
+  background: var(--info-bg);
+  box-shadow: inset 0 0 0 2px var(--blu-2);
+}
+.lift-floor > .lift-key {
+  grid-area: key;
+}
+.lift-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: linear-gradient(var(--paper), var(--paper-3));
+  box-shadow: inset 0 -2px 0 var(--line);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+.lift-floor.current .lift-key {
+  background: linear-gradient(var(--blu-1), var(--blu-2));
+  box-shadow: inset 0 -2px 0 var(--blu-3);
+  color: var(--white);
+}
+.lift-floor.mission:not(.current) .lift-key {
+  box-shadow:
+    inset 0 -2px 0 var(--line),
+    0 0 0 2px var(--ora-2);
+}
+.lift-name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.lift-mission {
+  display: inline-flex;
+  color: var(--ora-3);
+}
+.lift-stats {
+  grid-area: stats;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--s1);
+}
+.lift-common {
+  color: var(--ink-2);
+}
+.lift-common .lift-key {
+  opacity: 0.7;
+}
+.lift-chip {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.lift-chip-pos {
+  background: #ffe4d2;
+  color: var(--ora-3);
+}
+.lift-chip-alert {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.lift-chip-absent {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.floor-banner {
+  position: absolute;
+  left: 12px;
+  top: 6px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  max-width: min(34rem, calc(100% - 24px));
+  padding: var(--s1) var(--s1) var(--s1) var(--s3);
+  border-radius: var(--r-md);
+  background: var(--info-bg);
+  box-shadow: 0 3px 0 var(--edge);
+  color: var(--info);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  pointer-events: auto;
+}
+.floor-banner .btn {
+  flex: none;
+}
+
+/* Puertas del ascensor: se cierran sobre la planta y se abren en la nueva. */
+.lift-doors {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.lift-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.08)), linear-gradient(#cfccdf, #9d99b8);
+  box-shadow: inset 0 0 0 1px rgba(46, 43, 69, 0.25);
+}
+.lift-door.left {
+  left: 0;
+}
+.lift-door.right {
+  right: 0;
+}
+.lift-doors.closing .lift-door.left {
+  animation: lift-in-left 0.38s ease-in both;
+}
+.lift-doors.closing .lift-door.right {
+  animation: lift-in-right 0.38s ease-in both;
+}
+.lift-doors.opening .lift-door.left {
+  animation: lift-in-left 0.38s ease-out reverse both;
+}
+.lift-doors.opening .lift-door.right {
+  animation: lift-in-right 0.38s ease-out reverse both;
+}
+@keyframes lift-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes lift-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.lift-sign {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s4) var(--s2) var(--s2);
+  border-radius: 999px;
+  background: var(--plum-2);
+  color: var(--white);
+  font-weight: 700;
+  transform: translate(-50%, -50%);
+  animation: lift-sign 0.76s ease both;
+}
+.lift-doors.opening .lift-sign {
+  animation: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.lift-sign .lift-key {
+  background: linear-gradient(var(--ora-1), var(--ora-2));
+  box-shadow: inset 0 -2px 0 var(--ora-3);
+  color: var(--white);
+}
+@keyframes lift-sign {
+  from {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Tableta y móvil: el ascensor se pliega en las flechas y la planta actual; la lista se abre hacia arriba. */
+@media (max-width: 1099px) {
+  .lift-panel {
+    top: auto;
+    bottom: 12px;
+    width: auto;
+    max-width: min(16rem, calc(100% - 80px));
+  }
+  .lift-compact {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--r-lg);
+    background: rgba(247, 245, 253, 0.94);
+    box-shadow: var(--sh-card);
+  }
+  .lift-list {
+    display: none;
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + var(--s2));
+    width: 15.5rem;
+    max-height: calc(100dvh - 9rem);
+    overflow-y: auto;
+  }
+  .lift-panel.open .lift-list {
+    display: grid;
+  }
+  .lift-arrow,
+  .lift-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s1);
+    min-width: var(--touch);
+    min-height: var(--touch);
+    border: 0;
+    border-radius: var(--r-md);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .lift-arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .lift-toggle {
+    min-width: 0;
+    padding: 0 var(--s2);
+    overflow: hidden;
+  }
+  .lift-here {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--fs-sm);
+  }
+  .lift-toggle .lift-key {
+    min-width: 1.75rem;
+    height: 1.75rem;
+    background: linear-gradient(var(--blu-1), var(--blu-2));
+    box-shadow: inset 0 -2px 0 var(--blu-3);
+    color: var(--white);
+  }
+  /* Los controles del plano dejan sitio al ascensor a la izquierda. */
+  .map-controls {
+    left: auto;
+    right: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lift-door,
+  .lift-sign {
+    animation: none !important;
+  }
+}

@@ -1,5 +1,5 @@
 import { t } from '../app/i18n';
-import { detective, heatLayer, moveCamera } from '../app/store';
+import { detective, heatLayer, moveCamera, onMissionFloor } from '../app/store';
 import { IconButton } from './IconButton';
 
 /** Botones sobre la planta: zoom, giro, vista general, mapa de calor y visión de investigador. */
@@ -19,12 +19,14 @@ export function MapControls() {
         pressed={heat}
         onClick={() => (heatLayer.value = !heat)}
       />
-      <IconButton
-        icon="detective"
-        label={t('ui.map.detective')}
-        pressed={investigating}
-        onClick={() => (detective.value = !investigating)}
-      />
+      {onMissionFloor() && (
+        <IconButton
+          icon="detective"
+          label={t('ui.map.detective')}
+          pressed={investigating}
+          onClick={() => (detective.value = !investigating)}
+        />
+      )}
     </div>
   );
 }

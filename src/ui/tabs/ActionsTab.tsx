@@ -2,7 +2,17 @@ import type { ComponentChildren } from 'preact';
 import { openBriefing } from '../Briefing';
 import type { Action, BundleId, Cost, SimView } from '../../engine';
 import { locale, t } from '../../app/i18n';
-import { dispatch, getSession, isPending, pendingActions } from '../../app/store';
+import {
+  dispatch,
+  dispatchHospital,
+  getSession,
+  hospitalView,
+  isPending,
+  onMissionFloor,
+  pendingActions,
+  viewedScenario,
+} from '../../app/store';
+import { floorName } from '../FloorPanel';
 import { formatCost, type CostUnit } from '../format';
 import { orName } from '../feedLine';
 import { Icon } from '../Icon';
@@ -91,6 +101,7 @@ const SECTION_ICON = {
   antibiotics: 'antibiotics',
   outbreak: 'outbreak',
   surgery: 'surgical',
+  hospital: 'transfer',
 } as const;
 
 function Section({ id, children }: { id: keyof typeof SECTION_ICON; children: ComponentChildren }) {
@@ -125,6 +136,8 @@ const ITEM_IDS = [
   'typing',
   'management',
   'publicHealth',
+  'equipment',
+  'vaccination',
 ] as const;
 type ItemId = (typeof ITEM_IDS)[number];
 const COMMS = ['management', 'publicHealth'] as const;
@@ -171,7 +184,11 @@ function items(): Record<ItemId, { label: string; hint: string }> {
 }
 
 export function ActionsTab({ view: v }: { view: SimView }) {
-  const scenario = getSession().sim.scenario;
+  const scenario = viewedScenario();
+  // Las órdenes de planta van a la planta que se mira; investigar, comunicar y notificar son de la misión.
+  const mission = onMissionFloor();
+  const hv = hospitalView.value;
+  const here = hv?.floors.find((f) => f.unitId === scenario.id);
   const c = scenario.economy.costs;
   const hand = scenario.pathogens[0]!.handHygieneEfficacy;
   // El agua y jabón solo tiene sentido si la solución hidroalcohólica falla frente al microorganismo (esporas).
@@ -180,7 +197,7 @@ export function ActionsTab({ view: v }: { view: SimView }) {
   const L = v.levers;
   const pcr = v.lab.screening.method === 'pcr';
   const sampleCost = pcr ? c.screeningPcrSample : c.screeningSample;
-  const notice = notificationStatus(v);
+  const notice = mission ? notificationStatus(v) : null;
   const lastCampaign = L.campaigns.at(-1);
   const untyped = v.lab.isolates.filter(
     (i) =>
@@ -199,6 +216,12 @@ export function ActionsTab({ view: v }: { view: SimView }) {
         <p class="note note-yellow" role="status">
           <Icon name="wait" size={18} />
           {t('ui.actions.pending', { count: pending })}
+        </p>
+      )}
+      {!mission && here && (
+        <p class="note" role="status">
+          <Icon name="lift" size={18} />
+          {t('ui.floors.ordersHere', { floor: floorName(here) })}
         </p>
       )}
       {notice && (
@@ -347,22 +370,24 @@ export function ActionsTab({ view: v }: { view: SimView }) {
       {v.operatingRooms.length > 0 && <OperatingRooms view={v} />}
 
       <Section id="outbreak">
-        <Row
-          {...I.investigation}
-          cost={c.investigation}
-          status={
-            L.investigationTick !== null
-              ? t('ui.actions.investigationOpen', { day: day(L.investigationTick) })
-              : undefined
-          }
-        >
-          <Run
-            action={{ type: 'startInvestigation' }}
-            label={t('ui.actions.verb.open')}
-            name={I.investigation.label}
-            disabled={L.investigationTick !== null}
-          />
-        </Row>
+        {mission && (
+          <Row
+            {...I.investigation}
+            cost={c.investigation}
+            status={
+              L.investigationTick !== null
+                ? t('ui.actions.investigationOpen', { day: day(L.investigationTick) })
+                : undefined
+            }
+          >
+            <Run
+              action={{ type: 'startInvestigation' }}
+              label={t('ui.actions.verb.open')}
+              name={I.investigation.label}
+              disabled={L.investigationTick !== null}
+            />
+          </Row>
+        )}
         <Row
           {...I.typing}
           cost={c.typingPerIsolate}
@@ -376,34 +401,76 @@ export function ActionsTab({ view: v }: { view: SimView }) {
             disabled={untyped.length < 2}
           />
         </Row>
-        {COMMS.map((to) => {
-          const last = L.communications[to];
-          const due = to === 'publicHealth' ? notice?.text : undefined;
-          return (
-            <Row
-              key={to}
-              {...I[to]}
-              cost={c.communication}
-              status={
-                due ?? (last !== null ? t('ui.actions.lastCommunication', { day: day(last) }) : undefined)
-              }
-            >
-              <Run
-                action={{ type: 'communicate', to }}
-                label={t(`ui.actions.verb.${to}`)}
-                name={I[to].label}
-              />
-            </Row>
-          );
-        })}
+        {mission &&
+          COMMS.map((to) => {
+            const last = L.communications[to];
+            const due = to === 'publicHealth' ? notice?.text : undefined;
+            return (
+              <Row
+                key={to}
+                {...I[to]}
+                cost={c.communication}
+                status={
+                  due ?? (last !== null ? t('ui.actions.lastCommunication', { day: day(last) }) : undefined)
+                }
+              >
+                <Run
+                  action={{ type: 'communicate', to }}
+                  label={t(`ui.actions.verb.${to}`)}
+                  name={I[to].label}
+                />
+              </Row>
+            );
+          })}
       </Section>
+      {hv && <HospitalActions vaccinated={hv.flu.vaccinated} staff={hv.flu.staff} />}
     </div>
+  );
+}
+
+/** Medidas de todo el edificio: material móvil compartido y vacunación del personal. */
+function HospitalActions({ vaccinated, staff }: { vaccinated: number; staff: number }) {
+  const def = getSession().sim.hospital;
+  const hv = hospitalView.value!;
+  const I = items();
+  const on = hv.equipmentReinforced;
+  const done = hv.vaccinationCampaign !== null;
+  return (
+    <Section id="hospital">
+      <Row {...I.equipment} on={on} cost={def.equipment.reinforcedCostPerWeek} unit="perWeek">
+        <button
+          type="button"
+          class="switch"
+          role="switch"
+          aria-checked={on}
+          aria-label={I.equipment.label}
+          title={on ? t('ui.actions.on') : t('ui.actions.off')}
+          onClick={() => dispatchHospital({ type: 'setEquipmentDisinfection', enabled: !on })}
+        />
+      </Row>
+      <Row
+        {...I.vaccination}
+        on={done}
+        cost={def.flu.campaignCost}
+        status={t('ui.actions.vaccinated', { count: vaccinated, staff })}
+      >
+        <button
+          type="button"
+          class="btn btn-sm"
+          disabled={done}
+          aria-label={`${t('ui.actions.verb.vaccinate')}: ${I.vaccination.label}`}
+          onClick={() => dispatchHospital({ type: 'staffVaccination' })}
+        >
+          {done ? t('ui.actions.done') : t('ui.actions.verb.vaccinate')}
+        </button>
+      </Row>
+    </Section>
   );
 }
 
 /** Quirófanos: estado de cada sala, limpieza entre intervenciones y limpieza profunda. */
 function OperatingRooms({ view: v }: { view: SimView }) {
-  const c = getSession().sim.scenario.economy.costs;
+  const c = viewedScenario().economy.costs;
   const hour = (tick: number) => String(tick % 24).padStart(2, '0');
   return (
     <Section id="surgery">

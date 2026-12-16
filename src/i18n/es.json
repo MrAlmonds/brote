@@ -184,7 +184,8 @@
         "environment": "Entorno",
         "antibiotics": "Antibióticos y dispositivos",
         "outbreak": "Investigación y comunicación",
-        "surgery": "Quirófanos"
+        "surgery": "Quirófanos",
+        "hospital": "Todo el hospital"
       },
       "items": {
         "admissionScreening": {
@@ -254,6 +255,14 @@
         "screeningMethod": {
           "label": "Cribado por PCR",
           "hint": "Resultado en horas, también en fin de semana. El cultivo es más barato, pero tiene un cupo diario y no se lee en fin de semana."
+        },
+        "equipment": {
+          "label": "Desinfección reforzada del material compartido",
+          "hint": "El ecógrafo, la radiografía portátil y el electrocardiógrafo pasan por todas las plantas. Limpiarlos bien entre pacientes corta esa vía."
+        },
+        "vaccination": {
+          "label": "Vacunación de la gripe del personal",
+          "hint": "Menos bajas cuando la gripe llegue a la cafetería y a los vestuarios. Se hace una sola vez."
         }
       },
       "bundle": {
@@ -281,7 +290,8 @@
         "open": "Abrir",
         "type": "Tipar",
         "management": "Informar",
-        "publicHealth": "Notificar"
+        "publicHealth": "Notificar",
+        "vaccinate": "Vacunar"
       },
       "auditResult": "Observado: {pct} % ({n} oportunidades, semana {week})",
       "notification": {
@@ -300,7 +310,9 @@
           "one": "{count} frotis espera por el cupo del laboratorio",
           "other": "{count} frotis esperan por el cupo del laboratorio"
         }
-      }
+      },
+      "vaccinated": "{count} de {staff} personas vacunadas",
+      "done": "Hecha"
     },
     "patient": {
       "severity": {
@@ -1001,6 +1013,42 @@
       "doctor": "medicina",
       "aux": "auxiliar",
       "cleaner": "limpieza"
+    },
+    "floors": {
+      "label": "Plantas del hospital",
+      "up": "Subir una planta",
+      "down": "Bajar una planta",
+      "keys": "Plantas del hospital (RePág y AvPág para subir y bajar)",
+      "mission": "Planta de tu misión",
+      "occupancy": "{occupied}/{beds} camas",
+      "positives": {
+        "one": "{count} positivo",
+        "other": "{count} positivos"
+      },
+      "alerts": {
+        "one": "{count} alerta",
+        "other": "{count} alertas"
+      },
+      "absent": {
+        "one": "{count} de baja",
+        "other": "{count} de baja"
+      },
+      "banner": "Estás en {here}. Tu misión está en {mission}.",
+      "back": "Volver a la misión",
+      "ordersHere": "Estás en {floor}: las medidas de planta que actives aquí se aplican a esta planta. El presupuesto y las horas son los del hospital.",
+      "names": {
+        "uci-kpc": "UCI",
+        "medicina-sarm": "Medicina interna",
+        "geriatria-cdiff": "Geriatría",
+        "cirugia-isq": "Cirugía"
+      },
+      "areas": {
+        "lab": "Laboratorio",
+        "pharmacy": "Farmacia",
+        "lobby": "Vestíbulo",
+        "emergency": "Urgencias",
+        "cafeteria": "Cafetería"
+      }
     }
   },
   "events": {
