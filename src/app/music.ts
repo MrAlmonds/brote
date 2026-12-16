@@ -12,7 +12,7 @@ const BAR = EIGHTH * 8;
 const LOOP_STEPS = 32; // cuatro compases de corcheas
 const LOOKAHEAD = 0.15; // s de audio programado por adelantado
 const TICK_MS = 40;
-const VOLUME = 0.5;
+const VOLUME = 0.8;
 
 const N = {
   A2: 110.0,
@@ -120,16 +120,16 @@ function schedule(a: AudioContext, out: AudioNode, step: number, t: number): voi
   const i = step % 8;
   if (i === 0) {
     // Cuerdas: tres notas del acorde que se solapan con el siguiente compás.
-    for (const f of [chord.root, chord.third, chord.fifth]) note(a, out, 'sine', f, t, BAR + 0.6, 0.03, 0.6);
+    for (const f of [chord.root, chord.third, chord.fifth]) note(a, out, 'sine', f, t, BAR + 0.6, 0.06, 0.6);
   }
-  if (i === 0 || i === 4) note(a, out, 'triangle', chord.bass, t, EIGHTH * 4, 0.09, 0.02);
+  if (i === 0 || i === 4) note(a, out, 'triangle', chord.bass, t, EIGHTH * 4, 0.16, 0.02);
   if (i % 2 === 0) {
     // Arpegio en negras: raíz, tercera, quinta, tercera (una octava arriba, muy bajo).
     const tones = [chord.root, chord.third, chord.fifth, chord.third];
-    note(a, out, 'triangle', (tones[(step >> 1) % 4] ?? chord.root) * 2, t, 0.6, 0.012, 0.005);
+    note(a, out, 'triangle', (tones[(step >> 1) % 4] ?? chord.root) * 2, t, 0.6, 0.025, 0.005);
   }
   const m = melodyAt.get(step);
-  if (m) note(a, out, 'triangle', m.freq, t, m.len * EIGHTH * 0.92, 0.05, 0.04);
+  if (m) note(a, out, 'triangle', m.freq, t, m.len * EIGHTH * 0.92, 0.11, 0.04);
 }
 
 let master: GainNode | null = null;
@@ -188,13 +188,15 @@ export function initMusic(): void {
     else if (unlocked) start();
   });
   if (typeof window === 'undefined') return;
+  // En captura: ningún elemento puede tragarse el gesto antes de que llegue aquí. Sigue escuchando para
+  // reanudar el contexto si el navegador lo suspende (p. ej. al cambiar de pestaña).
+  const onGesture = (): void => {
+    unlocked = true;
+    if (!music.value) return;
+    const a = audioContext();
+    if (a?.state === 'suspended') void a.resume().catch(() => undefined);
+    start();
+  };
   for (const ev of ['pointerdown', 'keydown'] as const)
-    window.addEventListener(
-      ev,
-      () => {
-        unlocked = true;
-        if (music.value) start();
-      },
-      { once: true, passive: true },
-    );
+    window.addEventListener(ev, onGesture, { capture: true, passive: true });
 }
