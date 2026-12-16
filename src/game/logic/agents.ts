@@ -76,13 +76,19 @@ export function visitsFromEvents(
 export type Facing = 'down' | 'up' | 'side';
 export type Pose = 'walk' | 'stand' | 'rub' | 'care' | 'dress' | 'mop' | 'wipe';
 
-/** Duraciones en segundos de animación (a ×1). */
+/**
+ * Duraciones en segundos de animación (a ×1). El tiempo está comprimido (una hora dura ~0,4 s), pero se
+ * guarda la proporción entre gestos: la fricción con solución hidroalcohólica dura 20–30 s (OMS, WHO
+ * Guidelines on Hand Hygiene in Health Care, 2009) y ponerse bata y guantes lleva algo más; la limpieza
+ * terminal de una habitación, mucho más que una limpieza de rutina. // diseño de juego
+ */
 export const TIMING = {
   speedTilesPerSecond: 6,
-  rub: 0.6,
-  dress: 0.4,
+  rub: 1.2,
+  dress: 1.4,
   care: 0.9,
   clean: 1.8,
+  terminalClean: 3.6,
   idleBeforeReturn: 1.5,
   maxQueue: 2,
 };
@@ -158,6 +164,30 @@ export class StaffAgent {
 
   get queued(): number {
     return this.queue.length;
+  }
+
+  /** Avance de la fase en curso (0–1): marca el paso de la técnica de fricción que se ve. */
+  get phaseProgress(): number {
+    const t = this.task;
+    return t ? Math.min(1, t.timer / this.phaseDuration()) : 0;
+  }
+
+  /** Limpieza en curso y su cama (para el carro y el equipo de luz ultravioleta); null si no limpia. */
+  get cleaningJob(): { bedId: string; kind: NonNullable<Visit['cleaning']> } | null {
+    const t = this.task;
+    if (!t || t.visit.kind !== 'clean') return null;
+    return { bedId: t.visit.bedId, kind: t.visit.cleaning ?? 'routine' };
+  }
+
+  private phaseDuration(): number {
+    const task = this.task!;
+    const phase = task.phases[0]!;
+    if (phase === 'care') {
+      if (task.visit.kind !== 'clean') return TIMING.care;
+      const c = task.visit.cleaning;
+      return c === 'terminal' || c === 'uv' ? TIMING.terminalClean : TIMING.clean;
+    }
+    return phase === 'dress' || phase === 'undress' ? TIMING.dress : TIMING.rub;
   }
 
   update(dt: number, ctx: AgentContext): void {
@@ -307,14 +337,7 @@ export class StaffAgent {
     const task = this.task!;
     task.timer += dt;
     const phase = task.phases[0]!;
-    const dur =
-      phase === 'care'
-        ? task.visit.kind === 'clean'
-          ? TIMING.clean
-          : TIMING.care
-        : phase === 'dress' || phase === 'undress'
-          ? TIMING.dress
-          : TIMING.rub;
+    const dur = this.phaseDuration();
     const k = Math.min(1, task.timer / dur);
     if (phase === 'dress') this.gownAmount = k;
     else if (phase === 'undress') this.gownAmount = 1 - k;

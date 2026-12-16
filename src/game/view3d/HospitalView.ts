@@ -40,10 +40,11 @@ import {
   type Vec3,
 } from '../logic/orbit';
 import { PathCache } from '../logic/pathfinding';
-import { bedVisual, type BedVisualState } from '../logic/bedState';
+import { bedVisual, bundleVisual, type BedVisualState } from '../logic/bedState';
 import { occupancy, transfers, type Transfer } from '../logic/transfers';
 import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
-import { G, disposeTree, type Grad } from './kit';
+import { G, SCREEN_GLOW_MAT, bake, disposeTree, type Grad } from './kit';
+import * as P from './props';
 import { themeFor } from './themes';
 import { buildSurroundings } from './surroundings';
 import { buildLowerStoreys } from './building';
@@ -59,6 +60,8 @@ import {
   MONITOR_LEVELS,
   MonitorScreen,
   PATIENT_LOOKS,
+  HEAD_OF_BED,
+  showLook,
   buildGurney,
   blob,
   buildBed,
@@ -169,6 +172,8 @@ export class HospitalView {
   /** Mesa de cada quirófano (con el paciente cuando se está operando). */
   private readonly orTables = new Map<string, { patient: THREE.Object3D; look: number }>();
   private readonly staff = new Map<string, StaffModel>();
+  /** Carro de limpieza y equipo de luz ultravioleta de cada limpiadora con una limpieza en curso. */
+  private readonly cleaningKit = new Map<string, { cart: THREE.Group; uv: THREE.Group }>();
   private readonly leaving: { chibi: Chibi; t: number }[] = [];
   private readonly parked = new Map<string, Chibi[]>();
   private warm = 0;
@@ -387,6 +392,46 @@ export class HospitalView {
   }
 
   /** Retira un personaje de la planta y lo guarda: construirlo de nuevo en cada relevo daba tirones. */
+  /**
+   * Mientras limpia, la limpiadora tiene su carro detrás; en la desinfección con luz ultravioleta, el
+   * equipo queda a los pies de la cama.
+   */
+  private updateKit(id: string, s: StaffModel): void {
+    const job = s.agent.cleaningJob;
+    let kit = this.cleaningKit.get(id);
+    if (!job) {
+      if (kit) kit.cart.visible = kit.uv.visible = false;
+      return;
+    }
+    if (!kit) {
+      kit = { cart: P.cleaningCart(), uv: P.uvTower() };
+      bake(kit.cart);
+      bake(kit.uv);
+      kit.cart.add(blob(0.65, 0.45));
+      kit.uv.add(blob(0.4, 0.4));
+      this.scene.add(kit.cart, kit.uv);
+      this.cleaningKit.set(id, kit);
+    }
+    const root = s.chibi.root;
+    const yaw = root.rotation.y;
+    kit.cart.visible = root.visible;
+    kit.cart.position.set(root.position.x - Math.sin(yaw) * 0.5, 0, root.position.z - Math.cos(yaw) * 0.5);
+    kit.cart.rotation.y = yaw + Math.PI / 2;
+    const bed = job.kind === 'uv' ? this.beds.get(job.bedId) : undefined;
+    kit.uv.visible = !!bed;
+    if (bed) {
+      const foot = bed.model.frame.localToWorld(new THREE.Vector3(0, 0, 0.85));
+      kit.uv.position.set(foot.x, 0, foot.z);
+    }
+  }
+
+  private dropKit(id: string): void {
+    const kit = this.cleaningKit.get(id);
+    if (!kit) return;
+    this.scene.remove(kit.cart, kit.uv);
+    this.cleaningKit.delete(id);
+  }
+
   private park(chibi: Chibi): void {
     this.scene.remove(chibi.root);
     const key = this.poolKey.get(chibi)!;
@@ -514,12 +559,19 @@ export class HospitalView {
       this.reduceMotion,
     );
     this.lighting.tint(this.ground.material.color);
+    // El halo de las pantallas es un adorno: con calidad baja no se dibuja.
+    if (this.level === 0) SCREEN_GLOW_MAT.visible = false;
     const k = this.reduceMotion ? 1 : 1 - Math.exp(-dt * 8);
     for (const w of this.walls) {
       const goal = wallGoal(w, az);
       if (w.h !== goal) setWallHeight(w, Math.abs(goal - w.h) < 0.004 ? goal : w.h + (goal - w.h) * k);
     }
     for (const b of this.beds.values()) {
+      const back = b.model.back;
+      const goal = (back.userData.goal as number | undefined) ?? 0;
+      if (back.rotation.x !== goal)
+        back.rotation.x =
+          Math.abs(goal - back.rotation.x) < 0.002 ? goal : back.rotation.x + (goal - back.rotation.x) * k;
       b.model.monitor.rotation.y = az + 0.12;
       if (b.model.sign) b.model.sign.rotation.y = az;
       b.letter.rotation.y = az;
@@ -571,6 +623,7 @@ export class HospitalView {
       if (!onDuty.has(id)) {
         (handover[s.agent.role] ??= []).push(s.agent.tile);
         this.staff.delete(id);
+        this.dropKit(id);
         this.scene.remove(s.missed);
         this.leaving.push({ chibi: s.chibi, t: 0 });
       }
@@ -663,7 +716,7 @@ export class HospitalView {
       // En quirófano, la cama queda sin su paciente (está en la mesa quirúrgica).
       const away = p?.surgery?.status === 'inOr';
       b.occupied = p !== null && !away;
-      if (p) m.looks.forEach((g, i) => (g.visible = i === hashId(p.id) % PATIENT_LOOKS));
+      if (p) showLook(m.looks, hashId(p.id) % PATIENT_LOOKS);
       // Un fallecido sigue en la cama, tapado, hasta que el personal se lo lleva.
       const mourning = !p && bv.deceased;
       m.shroud.visible = mourning;
@@ -674,6 +727,16 @@ export class HospitalView {
       const scr = m.monitor.getObjectByName('screen') as THREE.Mesh | undefined;
       if (scr) scr.material = this.screens[level]!.material;
       m.vent.visible = (p?.devices.mv ?? false) && !away;
+      // Bundles: dispositivos conocidos y lo que ha decidido el jugador (nunca el riesgo real).
+      const bundle = bundleVisual(p && !away ? p.devices : null, v.levers.bundles);
+      m.back.userData.goal = bundle.headOfBed === 'raised' ? HEAD_OF_BED : 0;
+      if (this.reduceMotion) m.back.rotation.x = m.back.userData.goal as number;
+      m.circuit.raised.visible = bundle.headOfBed === 'raised';
+      m.circuit.flat.visible = !m.circuit.raised.visible;
+      m.urineBag.hung.visible = bundle.urineBag === 'hung';
+      m.urineBag.floor.visible = bundle.urineBag === 'floor';
+      m.dressing.clean.visible = bundle.cvcDressing === 'clean';
+      m.dressing.worn.visible = bundle.cvcDressing === 'worn';
       m.cart.visible = p?.precautions.contact ?? false;
       if (m.sign) m.sign.visible = p?.precautions.isolation ?? false;
       m.frame.scale.y = bv.open ? 1 : 0.92;
@@ -699,6 +762,7 @@ export class HospitalView {
         this.scene.remove(s.missed);
         this.park(s.chibi);
         this.staff.delete(id);
+        this.dropKit(id);
         continue;
       }
       s.chibi.root.position.set(a.x + 0.5, 0, a.y + 0.5);
@@ -712,11 +776,12 @@ export class HospitalView {
         pose = v.meters.morale < (a.variant % 2 ? TIRED_AT : TIRED_AT / 2) ? 'tired' : 'write';
         yaw = Math.atan2(this.deskX(a.x + 0.5) - a.x - 0.5, this.desk.z - a.y - 0.5);
       }
-      s.chibi.update(pose, this.time0, yaw, dt > 0 ? realDt : 0, still || dt === 0);
+      s.chibi.update(pose, this.time0, yaw, dt > 0 ? realDt : 0, still || dt === 0, a.phaseProgress);
       if (a.rubCount !== s.rubSeen) {
         s.rubSeen = a.rubCount;
         if (!still) this.sparkle(a.x + 0.5, 0.55, a.y + 0.5);
       }
+      this.updateKit(id, s);
       // Higiene omitida: solo visible con auditoría activa (observación directa del cumplimiento).
       s.missed.visible = a.missedHygiene && v.levers.audit.active;
       s.missed.position.set(a.x + 0.5, 1.2, a.y + 0.5);

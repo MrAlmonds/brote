@@ -118,6 +118,44 @@ export const LAMP_MAT = new THREE.MeshStandardMaterial({
   emissiveIntensity: 0.2,
 });
 
+/**
+ * Halo de las pantallas de los monitores: aditivo, sin textura (un rectángulo de bordes suaves sale de la
+ * geometría con color por vértice). Lighting gobierna la opacidad: se nota de noche y desaparece de día.
+ */
+export const SCREEN_GLOW_MAT = new THREE.MeshBasicMaterial({
+  color: '#8fd8ff',
+  vertexColors: true,
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+});
+
+/** Plano del halo: centro brillante y borde a negro (en aditivo, el negro no suma nada). */
+export function screenGlowGeometry(w: number, h: number): THREE.BufferGeometry {
+  const xs = [-w / 2, -w / 4, w / 4, w / 2];
+  const ys = [-h / 2, -h / 4, h / 4, h / 2];
+  const pos: number[] = [];
+  const col: number[] = [];
+  for (const y of ys)
+    for (const x of xs) {
+      pos.push(x, y, 0);
+      const inner = Math.abs(x) < w / 2 && Math.abs(y) < h / 2 ? 1 : 0;
+      col.push(inner, inner, inner);
+    }
+  const idx: number[] = [];
+  for (let j = 0; j < 3; j++)
+    for (let i = 0; i < 3; i++) {
+      const a = j * 4 + i;
+      idx.push(a, a + 1, a + 5, a, a + 5, a + 4);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  return g;
+}
+
 /** Hojas de cristal de las puertas correderas: translúcidas y compartidas (se funden en una sola malla). */
 export const GLASS_MAT = new THREE.MeshStandardMaterial({
   vertexColors: true,

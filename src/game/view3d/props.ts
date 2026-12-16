@@ -264,6 +264,64 @@ export function contactCart(): THREE.Group {
   return g;
 }
 
+/** Contenedor de residuos biosanitarios con tapa de pedal y pictograma de riesgo: donde se tira el EPI. */
+export function biohazardBin(): THREE.Group {
+  const g = new THREE.Group();
+  block(g, 0.2, 0.28, 0.18, G.yel, 0, 0.155, 0, 0.03);
+  block(g, 0.21, 0.035, 0.19, G.red, 0, 0.31, 0, 0.012);
+  block(g, 0.07, 0.014, 0.05, G.ink, 0, 0.012, 0.11, 0.005, NS);
+  const p = pictogram('hazard', 0.09);
+  p.position.set(0, 0.17, 0.092);
+  g.add(p);
+  return g;
+}
+
+/**
+ * Carro de limpieza: cubos azul (agua limpia) y rojo (agua sucia) con escurridor, pulverizadores, bayetas
+ * y bolsa de residuos colgada.
+ */
+export function cleaningCart(): THREE.Group {
+  const g = new THREE.Group();
+  for (const x of [-0.2, 0.2]) for (const z of [-0.12, 0.12]) wheel(g, x, 0.025, z, 0.024);
+  block(g, 0.48, 0.03, 0.3, G.slate, 0, 0.06, 0, 0.012);
+  cyl(g, 0.085, 0.075, 0.14, G.blu, -0.12, 0.15, 0.02, { sides: 9, shadow: true });
+  cyl(g, 0.085, 0.075, 0.14, G.red, 0.06, 0.15, 0.02, { sides: 9, shadow: true });
+  block(g, 0.1, 0.08, 0.1, G.steel, 0.06, 0.25, 0.02, 0.015);
+  // Mástil con balda: pulverizadores y bayetas de colores.
+  block(g, 0.03, 0.5, 0.03, G.steel, 0.2, 0.31, -0.1, 0.008, NS);
+  block(g, 0.18, 0.02, 0.14, G.slate, 0.16, 0.5, -0.06, 0.008);
+  for (const [i, c] of [G.grn, G.sky].entries()) {
+    cyl(g, 0.022, 0.022, 0.09, c, 0.1 + i * 0.06, 0.555, -0.06, { sides: 7, shadow: true });
+    block(g, 0.02, 0.03, 0.035, G.wh, 0.1 + i * 0.06, 0.615, -0.05, 0.005, NS);
+  }
+  for (const [i, c] of [G.blu, G.yel, G.red].entries())
+    block(g, 0.07, 0.012, 0.06, c, 0.15 + (i - 1) * 0.02, 0.52 + i * 0.012, 0.03, 0.004, NS);
+  // Bolsa de residuos en el aro del costado.
+  block(g, 0.03, 0.03, 0.2, G.steel, -0.25, 0.36, 0, 0.006, NS);
+  block(g, 0.04, 0.26, 0.18, G.ink, -0.27, 0.22, 0, 0.04);
+  return g;
+}
+
+let uvMat: THREE.MeshBasicMaterial | null = null;
+
+/** Equipo de desinfección por luz ultravioleta: columna con tubos que brillan y base con ruedas. */
+export function uvTower(): THREE.Group {
+  const g = new THREE.Group();
+  star(g, 0.14, true);
+  block(g, 0.16, 0.08, 0.16, G.slate, 0, 0.1, 0, 0.03);
+  block(g, 0.05, 0.62, 0.05, G.steel, 0, 0.45, 0, 0.012);
+  block(g, 0.14, 0.04, 0.14, G.slate, 0, 0.78, 0, 0.02);
+  uvMat ??= new THREE.MeshBasicMaterial({ color: '#c9b8ff' });
+  const tubeGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.56, 6);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const m = new THREE.Mesh(tubeGeo, uvMat);
+    m.position.set(Math.cos(a) * 0.055, 0.46, Math.sin(a) * 0.055);
+    g.add(m);
+  }
+  return g;
+}
+
 /** Carro de paros: cajones rojos con tiradores, desfibrilador encima y bala de oxígeno. */
 export function crashCart(): THREE.Group {
   const g = new THREE.Group();

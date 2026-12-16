@@ -475,6 +475,20 @@ export class Chibi {
     this.setGown(0);
   }
 
+  private rub(t: number, still: boolean, progress?: number): void {
+    const n = RUB_STEPS.length;
+    const i = Math.min(n - 1, Math.floor((progress ?? (t * 0.8) % 1) * n));
+    const st = RUB_STEPS[i]!;
+    const w = still ? 0 : t * 16;
+    const r = Math.sin(w) * 0.15;
+    const [cx, cz] = [Math.sin(w) * 0.1, Math.cos(w) * 0.12];
+    const [lx, lz] = st.circle === -1 ? [cx, cz] : st.circle === 0 ? [0, r] : [0, 0];
+    const [rx, rz] = st.circle === 1 ? [cx, -cz] : st.circle === 0 ? [0, -r] : [0, 0];
+    this.armL.rotation.set(st.l[0] + (still ? 0 : lx), 0, st.l[1] + (still ? 0 : lz));
+    this.armR.rotation.set(st.r[0] + (still ? 0 : rx), 0, st.r[1] + (still ? 0 : rz));
+    this.head.rotation.x = HEAD_TILT + 0.12;
+  }
+
   /** Cuánto lleva puesta la bata: 0 nada, 1 del todo (al ponérsela crece desde los hombros). */
   setGown(k: number): void {
     this.gown.visible = k > 0.02;
@@ -484,8 +498,11 @@ export class Chibi {
     this.mask.visible = k > 0.6;
   }
 
-  /** Coloca el personaje y lo anima. `targetYaw` en radianes (0 = mirando a +z). */
-  update(pose: ChibiPose, t: number, targetYaw: number, dt: number, still: boolean): void {
+  /**
+   * Coloca el personaje y lo anima. `targetYaw` en radianes (0 = mirando a +z). `progress` (0–1) es el
+   * avance del gesto en curso: en la fricción de manos marca cuál de los seis pasos se ve.
+   */
+  update(pose: ChibiPose, t: number, targetYaw: number, dt: number, still: boolean, progress?: number): void {
     const k = 1 - Math.exp(-dt * 14);
     let d = targetYaw - this.yaw;
     d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -517,9 +534,7 @@ export class Chibi {
         this.armR.rotation.set(-1.15, 0, 0);
       }
     } else if (pose === 'rub') {
-      const r = still ? 0 : Math.sin(t * 16) * 0.15;
-      this.armL.rotation.set(-1.3, 0, -0.45 + r);
-      this.armR.rotation.set(-1.3, 0, 0.45 - r);
+      this.rub(t, still, progress);
     } else if (pose === 'care') {
       const r = still ? 0 : Math.sin(t * 5) * 0.12;
       this.body.rotation.x = 0.12;
@@ -576,6 +591,20 @@ export class Chibi {
     for (const e of this.eyes) e.scale.y = Math.min(blink, lids);
   }
 }
+
+/**
+ * Los seis pasos de la fricción con solución hidroalcohólica (OMS, 2009): palma con palma, palma sobre dorso
+ * con los dedos entrelazados, palma con palma entrelazados, dorso de los dedos contra la palma opuesta,
+ * rotación del pulgar y yemas en la palma. Brazos [x, z] de cada mano y qué mano frota en círculo.
+ */
+const RUB_STEPS: readonly { l: [number, number]; r: [number, number]; circle: -1 | 0 | 1 }[] = [
+  { l: [-1.3, -0.45], r: [-1.3, 0.45], circle: 0 },
+  { l: [-1.45, -0.38], r: [-1.18, 0.52], circle: 0 },
+  { l: [-1.3, -0.55], r: [-1.3, 0.55], circle: 0 },
+  { l: [-1.08, -0.32], r: [-1.12, 0.36], circle: 0 },
+  { l: [-1.25, -0.42], r: [-1.38, 0.5], circle: 1 },
+  { l: [-1.4, -0.48], r: [-1.25, 0.42], circle: -1 },
+];
 
 /** Orientación a partir de hacia dónde mira el agente de la lógica 2D (abajo = +z). */
 export function yawFor(facing: 'down' | 'up' | 'side', flip: boolean): number {

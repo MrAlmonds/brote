@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import type { Daylight } from '../logic/daylight';
-import { BG, LAMP_MAT, WINDOW_MAT } from './kit';
+import { BG, LAMP_MAT, SCREEN_GLOW_MAT, WINDOW_MAT } from './kit';
 
 const c = (hex: string) => new THREE.Color(hex);
 const SKY = { day: c('#fbf9ff'), night: c('#8fa0e6'), warm: c('#ffd9bd'), cold: c('#c3d6ff') };
@@ -12,6 +12,8 @@ const SUN = { day: c('#fff4ea'), night: c('#9fb4ff'), warm: c('#ffb27a'), cold: 
 const BACK = { day: c(BG), night: c('#23233c'), noir: c('#14152a') };
 const WINDOW = { day: c('#9cc6f2'), night: c('#1b2250'), warm: c('#ffb070') };
 const WARM_LAMP = '#ffca7a';
+/** De día, la planta se ilumina con fluorescentes fríos; de noche quedan las lámparas cálidas. */
+const FLUORESCENT = c('#e9f0ff');
 
 export interface LampSpot {
   x: number;
@@ -104,6 +106,7 @@ export class Lighting {
     const lit = 1 - noir * 0.74;
 
     this.hemi.color.lerpColors(SKY.night, SKY.day, n.day).lerp(SKY.warm, n.warm * 0.45);
+    this.hemi.color.lerp(FLUORESCENT, n.day * (1 - n.warm) * 0.5);
     this.hemi.color.lerp(SKY.cold, mood * 0.6);
     this.hemi.groundColor.lerpColors(GROUND.night, GROUND.day, n.day);
     this.hemi.intensity = (0.85 + 0.5 * n.day - mood * 0.12) * lit;
@@ -126,6 +129,9 @@ export class Lighting {
     this.lamp.position.lerp(this.lampGoal, k);
     this.pools.opacity = 0.5 * glow;
     LAMP_MAT.emissiveIntensity = 0.15 + 1.3 * glow;
+    SCREEN_GLOW_MAT.opacity = 0.5 * glow;
+    // De día no hay halo que dibujar: el material se apaga y sus mallas no cuestan nada.
+    SCREEN_GLOW_MAT.visible = glow > 0.02;
     WINDOW_MAT.emissive.lerpColors(WINDOW.night, WINDOW.day, n.day).lerp(WINDOW.warm, n.warm * 0.6);
     WINDOW_MAT.emissiveIntensity = (0.3 + 0.2 * n.warm) * (1 - noir * 0.7);
 

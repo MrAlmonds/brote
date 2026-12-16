@@ -13,12 +13,14 @@ import {
   GLASS_MAT,
   LAMP_MAT,
   MAT,
+  SCREEN_GLOW_MAT,
   WINDOW_MAT,
   bake,
   bakeGlow,
   block,
   box,
   paint,
+  screenGlowGeometry,
   tube,
   type Grad,
 } from './kit';
@@ -964,16 +966,39 @@ export interface BedModel {
   sign: THREE.Group | null;
   /** Sábana lisa que cubre la cama unos segundos tras un fallecimiento. */
   shroud: THREE.Group;
+  /** Respaldo con la almohada y la cabeza: se inclina a 30° con el bundle de ventilación. */
+  back: THREE.Group;
+  /** Circuito del respirador hasta la cara, con el respaldo plano y con el respaldo elevado. */
+  circuit: { flat: THREE.Group; raised: THREE.Group };
+  /** Bolsa de orina colgada por debajo de la cama o tirada en el suelo. */
+  urineBag: { hung: THREE.Group; floor: THREE.Group };
+  /** Apósito del catéter venoso central: limpio y fechado, o despegado. */
+  dressing: { clean: THREE.Group; worn: THREE.Group };
 }
 
-/** Paciente tumbado, en todos sus aspectos (solo el primero visible), sobre una cama o camilla. */
-function buildPatient(parent: THREE.Group): THREE.Group[] {
+/** Inclinación del cabecero con el bundle de ventilación mecánica (30°). */
+export const HEAD_OF_BED = Math.PI / 6;
+
+/**
+ * Paciente tumbado, en todos sus aspectos (solo el primero visible), sobre una cama o camilla. Con `back`
+ * (el respaldo de la cama, que se inclina) la cabeza va en el respaldo y sube con él; la cabeza de cada
+ * aspecto queda en `userData.head` de su grupo.
+ */
+function buildPatient(parent: THREE.Group, back?: THREE.Group): THREE.Group[] {
   const looks = PATIENT_FACES.map((look, v) => {
     const g = new THREE.Group();
     const head = buildHead(look, PATIENT_HEAD_SCALE).group;
-    head.position.set(0, 0.575, -0.215);
+    if (back) {
+      head.position.set(0, 0.575 - back.position.y, -0.215 - back.position.z);
+      back.add(head);
+      bake(head, new Set(), true);
+      head.visible = v === 0;
+      g.userData.head = head;
+    } else {
+      head.position.set(0, 0.575, -0.215);
+      g.add(head);
+    }
     head.rotation.x = -1.3;
-    g.add(head);
     for (const x of [-0.18, 0.18]) {
       block(g, 0.07, 0.06, 0.2, G.sky, x, 0.465, -0.04, 0.025);
       block(g, 0.073, 0.02, 0.07, G.wh, x, 0.465, 0.05, 0.008, { shadow: false });
@@ -994,6 +1019,15 @@ function buildPatient(parent: THREE.Group): THREE.Group[] {
   block(blanket, 0.58, 0.035, 0.12, G.wh, 0, 0.08, -0.18, 0.015);
   bake(blanket);
   return looks;
+}
+
+/** Enseña uno de los aspectos del paciente (y su cabeza, si va en el respaldo). */
+export function showLook(looks: readonly THREE.Group[], look: number): void {
+  looks.forEach((g, i) => {
+    g.visible = i === look;
+    const head = g.userData.head as THREE.Object3D | undefined;
+    if (head) head.visible = i === look;
+  });
 }
 
 /** Camilla de traslado con su paciente (cabecera hacia −z). */
@@ -1076,7 +1110,17 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
     for (const z of [-0.26, 0.1])
       block(frame, 0.03, 0.08, 0.03, G.steel, x, 0.37, z, 0.008, { shadow: false });
   }
-  block(frame, 0.46, 0.08, 0.26, G.wh, 0, 0.415, -0.3, 0.035);
+  // Respaldo articulado (bisagra a la altura de la cadera): colchón de la cabecera y almohada.
+  const back = new THREE.Group();
+  back.position.set(0, 0.375, -0.06);
+  frame.add(back);
+  block(back, 0.54, 0.03, 0.4, G.wh, 0, 0.008, -0.2, 0.012);
+  block(back, 0.46, 0.08, 0.26, G.wh, 0, 0.04, -0.24, 0.035);
+  // Gel en el punto de atención: frasco con dosificador sujeto al piecero.
+  block(frame, 0.05, 0.1, 0.04, G.wh, -0.2, 0.47, L / 2 + 0.055, 0.012);
+  block(frame, 0.055, 0.03, 0.045, G.grn, -0.2, 0.43, L / 2 + 0.055, 0.008, { shadow: false });
+  block(frame, 0.02, 0.03, 0.02, G.grn, -0.2, 0.535, L / 2 + 0.055, 0.006, { shadow: false });
+  block(frame, 0.03, 0.01, 0.025, G.grn, -0.2, 0.55, L / 2 + 0.045, 0.004, { shadow: false });
   // Mandos de la cama: manivela a los pies, caja de control en el lateral y mando con cable.
   block(frame, 0.03, 0.03, 0.06, G.steel, 0.22, 0.2, L / 2 + 0.06, 0.008, { shadow: false });
   block(frame, 0.05, 0.05, 0.03, G.ink, 0.22, 0.2, L / 2 + 0.1, 0.012, { shadow: false });
@@ -1098,7 +1142,7 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   // Paciente: cabeza sobre la almohada y manta gris azulada.
   const patient = new THREE.Group();
   frame.add(patient);
-  const looks = buildPatient(patient);
+  const looks = buildPatient(patient, back);
 
   // Lado libre (contrario a donde se pone el personal): monitor y respirador.
   const opposite = b.side.x > b.x ? -1 : 1;
@@ -1114,13 +1158,68 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   scr.position.set(0, 0.62, 0.04);
   scr.name = 'screen';
   monitor.add(scr);
+  const halo = new THREE.Mesh(screenGlowGeometry(0.4, 0.32), SCREEN_GLOW_MAT);
+  halo.position.set(0, 0.62, 0.035);
+  halo.name = 'halo';
+  monitor.add(halo);
 
   const vent = new THREE.Group();
   vent.position.set(sideX * 0.95, 0, footDir * (sideZ + (free ? 0.3 : 0)) + (free ? 0 : 0.28));
   root.add(vent);
   vent.add(P.ventilator());
   // Circuito hasta la cara del paciente, con su mascarilla (la cara mira hacia arriba, sobre la almohada).
-  P.ventCircuit(vent, [-vent.position.x, 0.8, -footDir * 0.215 - vent.position.z + footDir * 0.03]);
+  // Con el cabecero a 30° la cara sube y se adelanta hacia los pies: hay un circuito para cada postura.
+  const circuit = { flat: new THREE.Group(), raised: new THREE.Group() };
+  vent.add(circuit.flat, circuit.raised);
+  P.ventCircuit(circuit.flat, [-vent.position.x, 0.8, -footDir * 0.185 - vent.position.z]);
+  P.ventCircuit(circuit.raised, [-vent.position.x, 0.81, footDir * 0.044 - vent.position.z]);
+  circuit.raised.visible = false;
+
+  // Sonda vesical: bolsa en el lado del personal, hacia los pies. Bien puesta, colgada del bastidor por
+  // debajo del colchón y sin tocar el suelo; mal puesta, tirada en el suelo.
+  const staffX = -opposite * (b.headDown ? -1 : 1);
+  const urineBag = { hung: new THREE.Group(), floor: new THREE.Group() };
+  frame.add(urineBag.hung, urineBag.floor);
+  const from: [number, number, number] = [staffX * 0.2, 0.4, 0.15];
+  {
+    const h = urineBag.hung;
+    block(h, 0.05, 0.015, 0.03, G.steel, staffX * 0.31, 0.235, 0.32, 0.004, { shadow: false });
+    block(h, 0.025, 0.13, 0.11, G.wh, staffX * 0.345, 0.155, 0.32, 0.012);
+    block(h, 0.028, 0.07, 0.1, G.yel, staffX * 0.345, 0.125, 0.32, 0.01, { shadow: false });
+    tube(h, [from, [staffX * 0.3, 0.33, 0.22], [staffX * 0.345, 0.225, 0.3]], 0.006, G.wh, { segments: 10 });
+  }
+  {
+    const f = urineBag.floor;
+    block(f, 0.12, 0.025, 0.1, G.wh, staffX * 0.44, 0.013, 0.36, 0.01, { ry: 0.5 });
+    block(f, 0.1, 0.027, 0.07, G.yel, staffX * 0.44, 0.014, 0.37, 0.008, { shadow: false, ry: 0.5 });
+    tube(
+      f,
+      [from, [staffX * 0.36, 0.3, 0.25], [staffX * 0.42, 0.05, 0.33], [staffX * 0.44, 0.02, 0.35]],
+      0.006,
+      G.wh,
+      {
+        segments: 12,
+      },
+    );
+  }
+
+  // Catéter venoso central bajo la clavícula: apósito transparente limpio con su etiqueta de fecha, o
+  // amarillento y con una esquina levantada. Va en el respaldo para subir con el tórax.
+  const dressing = { clean: new THREE.Group(), worn: new THREE.Group() };
+  back.add(dressing.clean, dressing.worn);
+  for (const [g, pad] of [
+    [dressing.clean, G.wh],
+    [dressing.worn, ['#eadcae', '#d4c48e'] as Grad],
+  ] as const) {
+    block(g, 0.075, 0.012, 0.065, pad, 0.13, 0.1, -0.1, 0.004, { shadow: false });
+    for (const [i, c] of [G.red, G.blu, G.wh].entries())
+      block(g, 0.014, 0.014, 0.03, c, 0.1 + i * 0.02, 0.105, -0.04, 0.004, { shadow: false });
+  }
+  block(dressing.clean, 0.04, 0.014, 0.018, G.blu, 0.13, 0.102, -0.125, 0.003, { shadow: false });
+  block(dressing.worn, 0.035, 0.01, 0.03, ['#eadcae', '#d4c48e'], 0.16, 0.12, -0.12, 0.004, {
+    shadow: false,
+    rx: -0.6,
+  });
 
   // Soporte de suero en el lado del personal, junto al cabecero, con la línea hasta el brazo del paciente.
   const iv = new THREE.Group();
@@ -1144,6 +1243,11 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   } else cart.position.set(0.3, 0, footDir * 0.66);
   root.add(cart);
   cart.add(P.contactCart());
+  cart.add(blob(0.75, 0.4));
+  // Contenedor para tirar la bata y los guantes al salir.
+  const bin = P.biohazardBin();
+  bin.position.set(0.32, 0, 0);
+  cart.add(bin);
 
   // Cartel de aislamiento sobre la puerta.
   let sign: THREE.Group | null = null;
@@ -1156,9 +1260,19 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
     block(sign, 0.05, 0.14, 0.06, G.wh, 0, 0, 0, 0.01, { shadow: false });
     block(sign, 0.04, 0.22, 0.04, G.lavD, 0, -0.18, 0, 0.01);
   }
-  bake(frame, new Set([patient]));
+  bake(frame, new Set([patient, back, urineBag.hung, urineBag.floor]));
+  bake(
+    back,
+    new Set([...looks.map((l) => l.userData.head as THREE.Object3D), dressing.clean, dressing.worn]),
+  );
+  for (const g of [urineBag.hung, urineBag.floor, dressing.clean, dressing.worn]) {
+    bake(g, new Set(), false);
+    g.visible = false;
+  }
   bake(monitor, new Set(), false);
-  bake(vent, new Set(), true);
+  bake(vent, new Set([circuit.flat, circuit.raised]), true);
+  bake(circuit.flat, new Set(), true);
+  bake(circuit.raised, new Set(), true);
   bake(iv, new Set(), false);
   bake(cart, new Set(), false);
   if (sign) bake(sign);
@@ -1169,7 +1283,23 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   block(shroud, 0.58, 0.07, L - 0.06, G.wh, 0, 0.41, 0, 0.03);
   block(shroud, 0.3, 0.06, 0.22, G.wh, 0, 0.46, -0.3, 0.03);
   bake(shroud);
-  return { layout: b, root, frame, patient, looks, monitor, vent, iv, cart, sign, shroud };
+  return {
+    layout: b,
+    root,
+    frame,
+    patient,
+    looks,
+    monitor,
+    vent,
+    iv,
+    cart,
+    sign,
+    shroud,
+    back,
+    circuit,
+    urineBag,
+    dressing,
+  };
 }
 
 // ── Iconos (billboards) ─────────────────────────────────────────────────────
