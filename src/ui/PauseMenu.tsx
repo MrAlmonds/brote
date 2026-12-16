@@ -1,7 +1,16 @@
 import { useRef } from 'preact/hooks';
 import { t } from '../app/i18n';
 import { toMenu } from '../app/launch';
-import { GRAPHICS, autoPause, cinematic, sound, dayNight, graphics, type Graphics } from '../app/settings';
+import {
+  GRAPHICS,
+  autoPause,
+  cinematic,
+  music,
+  sound,
+  dayNight,
+  graphics,
+  type Graphics,
+} from '../app/settings';
 import { getSession, pauseMenu, saveGame } from '../app/store';
 import { openBriefing } from './Briefing';
 import { useFocusTrap } from './focusTrap';
@@ -44,6 +53,7 @@ const VIEW_SWITCHES = [
   { id: 'dayNight', value: dayNight },
   { id: 'autoPause', value: autoPause },
   { id: 'sound', value: sound },
+  { id: 'music', value: music },
 ] as const;
 
 /** Preferencias de la vista 3D: se guardan en el navegador. */

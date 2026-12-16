@@ -3,6 +3,7 @@ import { effect } from '@preact/signals';
 import { App } from './ui/App';
 import { t } from './app/i18n';
 import { initLaunch } from './app/launch';
+import { initMusic } from './app/music';
 import './styles.css';
 
 const gameEl = document.getElementById('game');
@@ -11,4 +12,5 @@ if (!gameEl || !uiEl) throw new Error('Missing #game or #ui container');
 
 effect(() => gameEl.setAttribute('aria-label', t('ui.game.canvasLabel')));
 initLaunch(gameEl);
+initMusic();
 render(<App />, uiEl);

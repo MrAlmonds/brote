@@ -16,6 +16,8 @@ interface ViewSettings {
   autoPause: boolean;
   /** Sonidos sintetizados (positivos, alertas, muertes y avisos). */
   sound: boolean;
+  /** Música de fondo tranquila, sintetizada (music.ts). */
+  music: boolean;
   /** Calidad a la que bajó la vista automática en este aparato (se recuerda para la próxima partida). */
   autoLevel?: 0 | 1 | 2;
 }
@@ -29,6 +31,7 @@ export const cinematic = signal(typeof saved.cinematic === 'boolean' ? saved.cin
 export const dayNight = signal(typeof saved.dayNight === 'boolean' ? saved.dayNight : !calm);
 export const autoPause = signal(typeof saved.autoPause === 'boolean' ? saved.autoPause : true);
 export const sound = signal(typeof saved.sound === 'boolean' ? saved.sound : true);
+export const music = signal(typeof saved.music === 'boolean' ? saved.music : true);
 export const autoLevel = signal<0 | 1 | 2 | null>(
   saved.autoLevel === 0 || saved.autoLevel === 1 || saved.autoLevel === 2 ? saved.autoLevel : null,
 );
@@ -43,6 +46,7 @@ effect(() => {
     graphics: graphics.value,
     autoPause: autoPause.value,
     sound: sound.value,
+    music: music.value,
     ...(autoLevel.value === null ? {} : { autoLevel: autoLevel.value }),
   } satisfies ViewSettings);
 });

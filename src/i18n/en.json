@@ -997,7 +997,9 @@
       "autoPause": "Pause on what matters",
       "autoPauseHint": "The game stops at a patient’s first positive result, an alert or a death.",
       "sound": "Sound",
-      "soundHint": "Short tones for a positive, an alert, a death or a notice. Everything is also shown on screen."
+      "soundHint": "Short tones for a positive, an alert, a death or a notice. Everything is also shown on screen.",
+      "music": "Background music",
+      "musicHint": "A calm, synthesized loop of strings and harp. It is ambience only: it adds no information."
     },
     "briefing": {
       "title": "Your objectives for these twelve weeks",

@@ -997,7 +997,9 @@
       "autoPause": "Pausar davant del que és important",
       "autoPauseHint": "El joc s’atura amb el primer positiu d’un pacient, una alerta o una mort.",
       "sound": "So",
-      "soundHint": "Tons breus amb un positiu, una alerta, una mort o un avís. Tot es veu també a la pantalla."
+      "soundHint": "Tons breus amb un positiu, una alerta, una mort o un avís. Tot es veu també a la pantalla.",
+      "music": "Música de fons",
+      "musicHint": "Un bucle tranquil de cordes i arpa, sintetitzat. És només ambient: no afegeix informació."
     },
     "briefing": {
       "title": "Els teus objectius per a aquestes dotze setmanes",

@@ -7,15 +7,21 @@ export type Cue = 'positive' | 'alert' | 'death' | 'notice';
 
 let ctx: AudioContext | null = null;
 
-function audio(): AudioContext | null {
-  if (!sound.value) return null;
+/** Contexto de audio compartido por los sonidos y la música de fondo (se crea al primer uso). */
+export function audioContext(): AudioContext | null {
   try {
     ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume();
     return ctx;
   } catch {
     return null;
   }
+}
+
+function audio(): AudioContext | null {
+  if (!sound.value) return null;
+  const a = audioContext();
+  if (a?.state === 'suspended') void a.resume();
+  return a;
 }
 
 /** Una nota suave: seno con ataque corto y caída exponencial. */
