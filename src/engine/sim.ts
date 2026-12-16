@@ -20,6 +20,7 @@ import {
   checkTriggers,
   EXTRA_INDEX_BASE,
   expireDialogs,
+  supplyNotices,
   broadAbxBoost,
   extraArrivalsThisHour,
   initDialogs,
@@ -470,6 +471,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     }
     state.pendingActions = [];
     expireDialogs(ctx);
+    supplyNotices(ctx);
     updateModifiers(state, scenario, tick);
 
     // 2. Altas y fallecimientos (orden estable por id), con limpieza terminal de la cama. Un fallecido se

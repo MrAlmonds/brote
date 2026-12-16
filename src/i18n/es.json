@@ -541,7 +541,11 @@
         "one": "Sospecha de brote: hay que notificarlo a Salud Pública en {count} hora",
         "other": "Sospecha de brote: hay que notificarlo a Salud Pública en {count} horas"
       },
-      "notificationOverdue": "Ha vencido el plazo para notificar el brote a Salud Pública"
+      "notificationOverdue": "Ha vencido el plazo para notificar el brote a Salud Pública",
+      "supply": {
+        "runout": "Se ha acabado el gel hidroalcohólico: solo agua y jabón.",
+        "arrived": "Ha llegado el pedido de gel hidroalcohólico."
+      }
     },
     "actionNames": {
       "setAdmissionsOpen": "ingresos",
@@ -1233,6 +1237,21 @@
         }
       },
       "finish": "Volver al inicio"
+    },
+    "scenes": {
+      "office": "Tu despacho",
+      "statement": "Lo explico con datos",
+      "boss": {
+        "alarmed": "¡¿Un brote?! ¡¿Y me entero ahora?!",
+        "annoyed": "¡¿Para esto me haces bajar?!"
+      },
+      "audit": {
+        "title": "Informe del auditor · semana {week}",
+        "body": "Higiene de manos observada: {pct} % en {n} oportunidades.",
+        "good": "Buen cumplimiento. Recuerda que el equipo sabía que le miraban.",
+        "fair": "Hay margen: conviene reforzar con una campaña.",
+        "poor": "Cumplimiento bajo: es una vía abierta a la transmisión."
+      }
     }
   },
   "events": {
@@ -1274,13 +1293,13 @@
       "quote": "Urgencias está a reventar. Necesito camas, no protocolos."
     },
     "rubStockout": {
-      "title": "Sin solución hidroalcohólica",
-      "body": "Se ha agotado la solución hidroalcohólica: {days} días solo con agua y jabón.",
+      "title": "Queda poco gel hidroalcohólico",
+      "body": "El almacén avisa: queda gel para {warn} días y el pedido normal tardará {days} días más.",
       "options": {
         "emergencyPurchase": "Compra urgente",
-        "soapAndWater": "Aguantar con agua y jabón"
+        "soapAndWater": "Esperar al pedido"
       },
-      "quote": "Se ha acabado la solución hidroalcohólica. Otra vez. No me mires así, yo solo hago los pedidos."
+      "quote": "Nos queda gel para una semana. No me mires así, yo solo hago los pedidos."
     },
     "newResident": {
       "title": "Residente nuevo",

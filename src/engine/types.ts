@@ -707,6 +707,8 @@ export interface TempEffect {
   role?: ClinicalRole;
   /** Suma (higiene, moral por día, probabilidad de amplio espectro) o llegadas extra por día. */
   amount: number;
+  /** Hora en la que empieza a notarse (si falta, desde que se crea). */
+  fromTick?: number;
   untilTick: number;
   source: EventId;
 }
@@ -1041,6 +1043,8 @@ export type SimEvent =
   /** Hay sospecha de brote: corre el plazo para notificar a Salud Pública. */
   | { type: 'notificationRequired'; tick: number; dueTick: number }
   | { type: 'notificationOverdue'; tick: number }
+  /** El gel se ha acabado, o ha llegado el pedido. */
+  | { type: 'supply'; tick: number; state: 'runout' | 'arrived' }
   | { type: 'action'; tick: number; action: Action }
   | { type: 'shiftChange'; tick: number; shift: number }
   | { type: 'contact'; tick: number; staffId: StaffId; bedId: BedId; order: number }

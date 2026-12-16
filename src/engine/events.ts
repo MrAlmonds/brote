@@ -289,20 +289,25 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
     },
   },
 
-  // Rotura de stock de solución hidroalcohólica (ya está pasando al abrir el diálogo).
+  // El gel hidroalcohólico se acaba dentro de una semana: o compra urgente, o se espera al pedido.
   rubStockout: {
     options: ['emergencyPurchase', 'soapAndWater'],
     defaultOption: 'soapAndWater',
     costs: { emergencyPurchase: { euros: 2000, hours: 0 } },
     onOpen(ctx) {
-      addEffect(ctx, { kind: 'stockout', amount: 1, untilTick: ctx.tick + days(5) }, 'rubStockout');
-      return { days: 5, euros: 2000 };
+      // diseño de juego: aviso con una semana y cinco días sin gel hasta que llega el pedido.
+      const fromTick = ctx.tick + days(7);
+      addEffect(ctx, { kind: 'stockout', amount: 1, fromTick, untilTick: fromTick + days(5) }, 'rubStockout');
+      return { warn: 7, days: 5, euros: 2000 };
     },
     resolve(ctx, option) {
       if (option === 'emergencyPurchase') {
         for (const e of ctx.state.dialogs.effects)
-          if (e.source === 'rubStockout' && e.kind === 'stockout')
+          if (e.source === 'rubStockout' && e.kind === 'stockout') {
+            // La compra urgente llega en medio día: si aún quedaba gel, no llega a faltar.
             e.untilTick = Math.min(e.untilTick, ctx.tick + 12);
+            e.fromTick = Math.min(e.fromTick ?? ctx.tick, e.untilTick);
+          }
       }
     },
   },
@@ -540,6 +545,16 @@ export function resolveDialogAction(ctx: Ctx, dialogId: string, option: string):
   if (why) return why;
   resolve(ctx, dialog, option, false);
   return null;
+}
+
+/** Avisos del almacén: la hora en que falta el gel y la hora en que llega el pedido. */
+export function supplyNotices(ctx: Ctx): void {
+  for (const e of ctx.state.dialogs.effects) {
+    if (e.kind !== 'stockout') continue;
+    if (e.fromTick === ctx.tick && e.untilTick > ctx.tick)
+      ctx.events.push({ type: 'supply', tick: ctx.tick, state: 'runout' });
+    if (e.untilTick === ctx.tick) ctx.events.push({ type: 'supply', tick: ctx.tick, state: 'arrived' });
+  }
 }
 
 /** Diálogos caducados: se aplica la opción por defecto. */

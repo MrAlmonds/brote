@@ -126,6 +126,8 @@ export class StaffAgent {
   private walkingTo: 'visit' | 'idle' | 'exit' | null = null;
   private pending: Visit | null = null;
   private idleTimer = 0;
+  /** Segundos que queda reunido (campaña de higiene de manos); null si no hay reunión. */
+  private meeting: number | null = null;
 
   constructor(
     readonly id: string,
@@ -150,6 +152,24 @@ export class StaffAgent {
     this.leaving = true;
     this.queue = [];
     if (!this.task) this.walkTo(ctx.layout.entrance, 'exit', ctx);
+  }
+
+  /** Deja lo que hace, se acerca a `spot`, escucha `seconds` segundos y vuelve a lo suyo. */
+  gather(spot: Point, seconds: number, ctx: AgentContext): void {
+    if (this.leaving) return;
+    this.queue = [];
+    this.task = null;
+    this.pending = null;
+    this.gown = false;
+    this.gownAmount = 0;
+    this.missedHygiene = false;
+    this.meeting = seconds;
+    this.pose = 'stand';
+    this.walkTo(spot, 'idle', ctx);
+  }
+
+  get gathered(): boolean {
+    return this.meeting !== null;
   }
 
   get tile(): Point {
@@ -195,6 +215,12 @@ export class StaffAgent {
     if (this.path.length > 0) {
       this.move(dt);
       if (this.path.length === 0) this.arrive(ctx);
+      return;
+    }
+    if (this.meeting !== null && !this.leaving) {
+      this.pose = 'stand';
+      this.meeting -= dt;
+      if (this.meeting <= 0) this.meeting = null;
       return;
     }
     if (this.task) {

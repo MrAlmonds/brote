@@ -541,7 +541,11 @@
         "one": "Suspected outbreak: it must be notified to Public Health within {count} hour",
         "other": "Suspected outbreak: it must be notified to Public Health within {count} hours"
       },
-      "notificationOverdue": "The deadline to notify Public Health of the outbreak has passed"
+      "notificationOverdue": "The deadline to notify Public Health of the outbreak has passed",
+      "supply": {
+        "runout": "The alcohol hand rub has run out: soap and water only.",
+        "arrived": "The hand rub order has arrived."
+      }
     },
     "actionNames": {
       "setAdmissionsOpen": "admissions",
@@ -1233,6 +1237,21 @@
         }
       },
       "finish": "Back to the start"
+    },
+    "scenes": {
+      "office": "Your office",
+      "statement": "Here are the facts",
+      "boss": {
+        "alarmed": "An outbreak?! And I hear it now?!",
+        "annoyed": "You called me down for this?!"
+      },
+      "audit": {
+        "title": "Auditor's report · week {week}",
+        "body": "Observed hand hygiene: {pct} % over {n} opportunities.",
+        "good": "Good compliance. Remember the team knew they were being watched.",
+        "fair": "There is room to improve: a campaign would help.",
+        "poor": "Low compliance: it leaves the door open to transmission."
+      }
     }
   },
   "events": {
@@ -1274,13 +1293,13 @@
       "quote": "The ED is bursting. I need beds, not protocols."
     },
     "rubStockout": {
-      "title": "Out of alcohol-based hand rub",
-      "body": "Hand rub is out of stock: {days} days with soap and water only.",
+      "title": "Hand rub is running low",
+      "body": "Stores report there is hand rub for {warn} days, and the normal order will take {days} days longer.",
       "options": {
         "emergencyPurchase": "Emergency purchase",
-        "soapAndWater": "Make do with soap and water"
+        "soapAndWater": "Wait for the order"
       },
-      "quote": "We're out of alcohol-based hand rub. Again. Don't look at me like that, I only place the orders."
+      "quote": "We have a week of hand rub left. Don't look at me like that, I only place the orders."
     },
     "newResident": {
       "title": "New resident",

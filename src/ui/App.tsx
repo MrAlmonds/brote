@@ -1,3 +1,4 @@
+import { AuditReport } from './AuditReport';
 import { t } from '../app/i18n';
 import {
   activeTab,
@@ -9,6 +10,7 @@ import {
   screen,
   sheetOpen,
   view,
+  viewedUnit,
 } from '../app/store';
 import { FloorBanner, FloorPanel, LiftDoors } from './FloorPanel';
 import { Debrief } from './Debrief';
@@ -44,6 +46,7 @@ export function App() {
         <div class="map-layer">
           <DetectivePanel view={v} />
           <Toasts view={v} />
+          <AuditReport key={viewedUnit()} view={v} />
           {noWebGL.value && (
             <div class="no-webgl note note-yellow" role="alert">
               <Icon name="warning" size={20} />

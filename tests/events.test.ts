@@ -182,3 +182,27 @@ describe('partidas con órdenes al azar', () => {
     }
   });
 });
+
+describe('pedido de gel', () => {
+  const run = (option: 'emergencyPurchase' | 'soapAndWater') => {
+    const sim = choose('rubStockout', option);
+    const seen: string[] = [];
+    let shortHours = 0;
+    for (let i = 0; i < 24 * 14; i++) {
+      sim.step();
+      for (const e of sim.getView().events) if (e.type === 'supply') seen.push(e.state);
+      if (!sim.state.modifiers.rubAvailable) shortHours++;
+    }
+    return { seen, shortHours };
+  };
+
+  it('esperando, el gel falta una semana después y luego llega el pedido', () => {
+    const r = run('soapAndWater');
+    expect(r.seen).toEqual(['runout', 'arrived']);
+    expect(r.shortHours).toBeGreaterThan(0);
+  });
+
+  it('con compra urgente llega antes de que falte', () => {
+    expect(run('emergencyPurchase')).toEqual({ seen: ['arrived'], shortHours: 0 });
+  });
+});

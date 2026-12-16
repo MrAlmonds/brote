@@ -528,7 +528,7 @@ export function updateModifiers(state: SimState, scenario: ScenarioDef, tick: nu
   const iv = scenario.interventions;
   const L = state.levers;
   const m = state.modifiers;
-  const active = state.dialogs.effects.filter((e) => e.untilTick > tick);
+  const active = state.dialogs.effects.filter((e) => e.untilTick > tick && (e.fromTick ?? 0) <= tick);
   const sumOf = (kind: string, role?: ClinicalRole) =>
     active.filter((e) => e.kind === kind && e.role === role).reduce((s, e) => s + e.amount, 0);
 

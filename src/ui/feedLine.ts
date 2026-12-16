@@ -70,6 +70,8 @@ export function feedLine(e: ObservableEvent, v: SimView): string | null {
       return t('ui.ward.notificationRequired', { count: e.dueTick - e.tick });
     case 'notificationOverdue':
       return t('ui.ward.notificationOverdue');
+    case 'supply':
+      return t(`ui.ward.supply.${e.state}`);
     default:
       return null;
   }

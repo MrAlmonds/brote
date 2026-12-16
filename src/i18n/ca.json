@@ -541,7 +541,11 @@
         "one": "Sospita de brot: cal notificar-ho a Salut Pública en {count} hora",
         "other": "Sospita de brot: cal notificar-ho a Salut Pública en {count} hores"
       },
-      "notificationOverdue": "Ha vençut el termini per notificar el brot a Salut Pública"
+      "notificationOverdue": "Ha vençut el termini per notificar el brot a Salut Pública",
+      "supply": {
+        "runout": "S'ha acabat el gel hidroalcohòlic: només aigua i sabó.",
+        "arrived": "Ha arribat la comanda de gel hidroalcohòlic."
+      }
     },
     "actionNames": {
       "setAdmissionsOpen": "ingressos",
@@ -1233,6 +1237,21 @@
         }
       },
       "finish": "Torna a l'inici"
+    },
+    "scenes": {
+      "office": "El teu despatx",
+      "statement": "Ho explico amb dades",
+      "boss": {
+        "alarmed": "Un brot?! I me n'assabento ara?!",
+        "annoyed": "Per això em fas baixar?!"
+      },
+      "audit": {
+        "title": "Informe de l'auditor · setmana {week}",
+        "body": "Higiene de mans observada: {pct} % en {n} oportunitats.",
+        "good": "Bon compliment. Recorda que l'equip sabia que el miraven.",
+        "fair": "Hi ha marge: convé reforçar-ho amb una campanya.",
+        "poor": "Compliment baix: és una via oberta a la transmissió."
+      }
     }
   },
   "events": {
@@ -1274,13 +1293,13 @@
       "quote": "Urgències és a vessar. Necessito llits, no protocols."
     },
     "rubStockout": {
-      "title": "Sense solució hidroalcohòlica",
-      "body": "S’ha esgotat la solució hidroalcohòlica: {days} dies només amb aigua i sabó.",
+      "title": "Queda poc gel hidroalcohòlic",
+      "body": "El magatzem avisa: queda gel per a {warn} dies i la comanda normal trigarà {days} dies més.",
       "options": {
         "emergencyPurchase": "Compra urgent",
-        "soapAndWater": "Aguantar amb aigua i sabó"
+        "soapAndWater": "Esperar la comanda"
       },
-      "quote": "S'ha acabat la solució hidroalcohòlica. Una altra vegada. No em miris així, jo només faig les comandes."
+      "quote": "Ens queda gel per a una setmana. No em miris així, jo només faig les comandes."
     },
     "newResident": {
       "title": "Resident nou",

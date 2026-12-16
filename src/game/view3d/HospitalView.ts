@@ -27,6 +27,8 @@ import { SPEEDS } from '../../app/clock';
 import { CAMPAIGN_ORDER } from '../../scenarios';
 import { EVENT_SPEAKERS } from '../../scenarios/uci-kpc/characters';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
+import { sceneCues, sceneState, type SceneState } from '../logic/scenes';
+import { Scenes } from './Scenes';
 import { NOON, daylight } from '../logic/daylight';
 import type { Findings } from '../logic/investigation';
 import { buildLayout, type BedLayout, type Layout } from '../logic/layout';
@@ -233,6 +235,8 @@ export class HospitalView {
   /** Nivel de las zonas comunes, si es lo que dibuja esta vista (sin camas ni personal del motor). */
   private readonly area = commonFloor.value;
   private crowd: AreaCrowd | null = null;
+  private readonly scenes: Scenes | null = null;
+  private sceneBefore: SceneState | null = null;
 
   constructor(private readonly parent: HTMLElement) {
     const session = getSession();
@@ -296,6 +300,16 @@ export class HospitalView {
       this.crowd = new AreaCrowd(this.layout, set.blocked, this.area === 0 ? 14 : 6);
       this.scene.add(set.group, this.crowd.group);
     }
+    if (this.area === null)
+      this.scenes = new Scenes(
+        this.scene,
+        this.map,
+        this.layout,
+        this.ctx.paths,
+        this.reduceMotion,
+        this.isMission,
+        { x: Math.floor(this.stage.x), y: Math.floor(this.stage.z) },
+      );
     this.clues = new DetectiveLayer(this.layout);
     this.scene.add(this.clues.group);
     this.selection = frameRing(1.22, 1.22, 0.1, G.yel);
@@ -350,6 +364,7 @@ export class HospitalView {
   destroy(): void {
     cancelAnimationFrame(this.raf);
     for (const c of this.cleanups) c();
+    this.scenes?.dispose();
     this.clues.dispose();
     this.lighting.dispose();
     this.post.dispose();
@@ -536,6 +551,7 @@ export class HospitalView {
       this.updateGuest(dialog, now / 1000, delta);
       this.updateCamera(dialog, delta);
       this.updateStaff(v, dt, delta);
+      this.updateScenes(v, dialog, delta, now / 1000);
       this.crowd?.update(dt, this.time0, this.reduceMotion);
       this.updateTransports(dt, delta);
       this.updateEffects(delta);
@@ -677,6 +693,21 @@ export class HospitalView {
     this.refreshOperatingRooms(v);
   }
 
+  // ── Escenas ───────────────────────────────────────────────────────────────
+
+  private updateScenes(v: SimView, dialog: Dialog | null, dt: number, time: number): void {
+    if (!this.scenes) return;
+    const cues = this.sceneBefore ? sceneCues(this.sceneBefore, v) : null;
+    this.sceneBefore = sceneState(v);
+    if (cues?.huddle) {
+      // Todo el equipo de turno, en corro alrededor del control.
+      const spots = this.layout.idleSpots;
+      let i = 0;
+      for (const s of this.staff.values()) s.agent.gather(spots[i++ % spots.length]!, 6, this.ctx);
+    }
+    this.scenes.update(v, cues, dialog?.eventId === 'journalist', dt, time);
+  }
+
   // ── Traslados en camilla ──────────────────────────────────────────────────
 
   private startTransport(t: Transfer): void {
@@ -794,7 +825,11 @@ export class HospitalView {
       s.chibi.setGown(a.gownAmount);
       let pose: ChibiPose = a.pose;
       let yaw = yawFor(a.facing, a.flip);
-      if (a.idle && pose === 'stand') {
+      if (a.gathered && pose === 'stand') {
+        // En la reunión de la campaña todos miran al control.
+        pose = 'rub';
+        yaw = Math.atan2(this.deskX(a.x + 0.5) - a.x - 0.5, this.desk.z - a.y - 0.5);
+      } else if (a.idle && pose === 'stand') {
         // En el control: quien puede escribe la historia; con la moral por los suelos, se apaga.
         pose = v.meters.morale < (a.variant % 2 ? TIRED_AT : TIRED_AT / 2) ? 'tired' : 'write';
         yaw = Math.atan2(this.deskX(a.x + 0.5) - a.x - 0.5, this.desk.z - a.y - 0.5);

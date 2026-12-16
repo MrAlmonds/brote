@@ -13,6 +13,7 @@ const SHOWN: ReadonlySet<ObservableEvent['type']> = new Set([
   'typingResult',
   'actionRejected',
   'leverSuspended',
+  'supply',
 ]);
 const VISIBLE_MS = 6000;
 const MAX = 3;

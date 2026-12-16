@@ -122,6 +122,7 @@ export type ObservableEvent =
   | { type: 'staffAbsent'; tick: number; staffId: StaffId; untilTick: number }
   | { type: 'notificationRequired'; tick: number; dueTick: number }
   | { type: 'notificationOverdue'; tick: number }
+  | { type: 'supply'; tick: number; state: 'runout' | 'arrived' }
   | { type: 'action'; tick: number; action: Action }
   | { type: 'actionRejected'; tick: number; action: Action; reason: string }
   | { type: 'shiftChange'; tick: number; shift: number }
