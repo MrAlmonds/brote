@@ -26,14 +26,14 @@ Una diana «en rango» indica que la media cae dentro del intervalo aceptado. Lo
 
 | Métrica | Modelo (media) | P10–P90 | Diana | Fuente | |
 |---|---|---|---|---|---|
-| Portadores al ingreso | 7.7 % | 5.0 %–10.3 % | 5.7 %–11.1 % | PMID 25732416 | en rango |
-| Portadores que desarrollan infección | 27.8 % | 21.5 %–35.0 % | 10.0 %–35.0 % | PMID 25732416 | en rango |
+| Portadores al ingreso | 7.7 % | 5.0 %–10.6 % | 5.7 %–11.1 % | PMID 25732416 | en rango |
+| Portadores que desarrollan infección | 27.7 % | 20.3 %–34.9 % | 10.0 %–35.0 % | PMID 25732416 | en rango |
 | Cumplimiento de higiene de manos | 35 % | 32 %–37 % | 30 %–50 % | PMID 20088678 | en rango |
 
 ## cirugia-isq
 
 | Métrica | Modelo (media) | P10–P90 | Diana | Fuente | |
 |---|---|---|---|---|---|
-| ISQ que aparecen tras el alta | 79 % | 64 %–94 % | 40 %–80 % | PMID 27463235 | en rango |
+| ISQ que aparecen tras el alta | 79 % | 64 %–100 % | 40 %–80 % | PMID 27463235 | en rango |
 | ISQ por S. aureus por 100 ingresos | 3.9 | 2.4–5.6 | 1.0–9.9 | PMID 27463235 | en rango |
 | Cumplimiento de higiene de manos | 35 % | 33 %–37 % | 30 %–50 % | PMID 20088678 | en rango |

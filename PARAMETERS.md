@@ -9,7 +9,7 @@ realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anota
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO); **calibrado** = valor
 tomado de una fuente comprobada en PubMed o ajustado para reproducir una cifra publicada (la nota
 explica la conversión; ver REFERENCES.md y reports/calibration.md). Pendiente de revisión del autor.
-Resumen: 525 parámetros, 14 calibrados con fuente, 308 pendientes de referencia (REF_TODO).
+Resumen: 550 parámetros, 14 calibrados con fuente, 319 pendientes de referencia (REF_TODO).
 
 
 ## Todos los escenarios: deterioro clínico y causas de muerte
@@ -108,6 +108,10 @@ Fichero: `src/scenarios/uci-kpc/pathogen-kpc.ts`
 | `kpc.lab.screening.sensitivity.colonized` | `0.8` | REF_TODO |  |
 | `kpc.lab.screening.sensitivity.infected` | `0.9` | REF_TODO |  |
 | `kpc.lab.screening.specificity` | `0.98` | REF_TODO |  |
+| `kpc.lab.screening.pcr.turnaround` | `{ min: 4, max: 24 }` | fuente | horas. PMID 22622443, 27345126 (incluye el transporte y la tanda) |
+| `kpc.lab.screening.pcr.sensitivity.colonized` | `0.94` | fuente | PMID 32142746, 22622443 |
+| `kpc.lab.screening.pcr.sensitivity.infected` | `0.97` | fuente | PMID 22622443 |
+| `kpc.lab.screening.pcr.specificity` | `0.985` | fuente | PMID 32142746 |
 | `kpc.lab.typing.turnaround` | `{ min: 5 * 24, max: 10 * 24 }` | REF_TODO | horas. |
 
 ## UCI–KPC: plantilla y conducta asistencial
@@ -164,6 +168,7 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciEconomy.costs.movePatient` | `{ euros: 0, hours: 0.5 }` | diseño |  |
 | `uciEconomy.costs.cohortPerDay` | `{ euros: 300, hours: 0 }` | diseño |  |
 | `uciEconomy.costs.screeningSample` | `{ euros: 30, hours: 0 }` | diseño |  |
+| `uciEconomy.costs.screeningPcrSample` | `{ euros: 90, hours: 0 }` | diseño | diseño de juego (la PCR cuesta más que el cultivo) |
 | `uciEconomy.costs.pointPrevalence` | `{ euros: 0, hours: 3 }` | diseño |  |
 | `uciEconomy.costs.reinforcedCleaningPerDay` | `{ euros: 150, hours: 0 }` | diseño |  |
 | `uciEconomy.costs.terminalCleaning` | `{ euros: 150, hours: 0.5 }` | diseño |  |
@@ -306,6 +311,10 @@ Fichero: `src/scenarios/medicina-sarm/pathogen-mrsa.ts`
 | `mrsa.lab.screening.sensitivity.colonized` | `0.85` | REF_TODO |  |
 | `mrsa.lab.screening.sensitivity.infected` | `0.9` | REF_TODO |  |
 | `mrsa.lab.screening.specificity` | `0.98` | REF_TODO |  |
+| `mrsa.lab.screening.pcr.turnaround` | `{ min: 6, max: 16 }` | fuente | horas. PMID 24836438 (la PCR al ingreso da el resultado en unas 11 h) |
+| `mrsa.lab.screening.pcr.sensitivity.colonized` | `0.9` | REF_TODO |  |
+| `mrsa.lab.screening.pcr.sensitivity.infected` | `0.95` | REF_TODO |  |
+| `mrsa.lab.screening.pcr.specificity` | `0.97` | REF_TODO |  |
 | `mrsa.lab.typing.turnaround` | `{ min: 4 * 24, max: 8 * 24 }` | REF_TODO | horas. |
 
 ## Medicina–SARM: plantilla y conducta asistencial
@@ -358,6 +367,7 @@ Fichero: `src/scenarios/medicina-sarm/rules.ts`
 | `medicinaEconomy.costs.contactPrecautionsPerPatientDay` | `{ euros: 8, hours: 0 }` | diseño |  |
 | `medicinaEconomy.costs.isolationPerPatientDay` | `{ euros: 8, hours: 0 }` | diseño |  |
 | `medicinaEconomy.costs.screeningSample` | `{ euros: 12, hours: 0 }` | diseño |  |
+| `medicinaEconomy.costs.screeningPcrSample` | `{ euros: 35, hours: 0 }` | diseño | diseño de juego (la PCR cuesta más que el cultivo) |
 | `medicinaEconomy.costs.cohortPerDay` | `{ euros: 150, hours: 0 }` | diseño |  |
 | `medicinaEconomy.costs.reinforcedCleaningPerDay` | `{ euros: 120, hours: 0 }` | diseño |  |
 | `medicinaEconomy.costs.terminalCleaning` | `{ euros: 80, hours: 0.5 }` | diseño |  |
@@ -441,6 +451,10 @@ Fichero: `src/scenarios/geriatria-cdiff/pathogen-cdiff.ts`
 | `cdiff.lab.screening.sensitivity.colonized` | `0.7` | REF_TODO |  |
 | `cdiff.lab.screening.sensitivity.infected` | `0.9` | REF_TODO |  |
 | `cdiff.lab.screening.specificity` | `0.97` | REF_TODO |  |
+| `cdiff.lab.screening.pcr.turnaround` | `{ min: 4, max: 16 }` | REF_TODO | horas. (PCR de toxina B) |
+| `cdiff.lab.screening.pcr.sensitivity.colonized` | `0.9` | REF_TODO |  |
+| `cdiff.lab.screening.pcr.sensitivity.infected` | `0.95` | REF_TODO |  |
+| `cdiff.lab.screening.pcr.specificity` | `0.96` | REF_TODO |  |
 | `cdiff.lab.typing.turnaround` | `{ min: 5 * 24, max: 10 * 24 }` | REF_TODO | horas. (ribotipado) |
 
 ## Geriatría–C. difficile: plantilla y conducta asistencial
@@ -493,6 +507,7 @@ Fichero: `src/scenarios/geriatria-cdiff/rules.ts`
 | `geriatriaEconomy.costs.contactPrecautionsPerPatientDay` | `{ euros: 10, hours: 0 }` | diseño |  |
 | `geriatriaEconomy.costs.isolationPerPatientDay` | `{ euros: 10, hours: 0 }` | diseño |  |
 | `geriatriaEconomy.costs.screeningSample` | `{ euros: 15, hours: 0 }` | diseño |  |
+| `geriatriaEconomy.costs.screeningPcrSample` | `{ euros: 40, hours: 0 }` | diseño | diseño de juego (la PCR cuesta más que el cultivo) |
 | `geriatriaEconomy.costs.cohortPerDay` | `{ euros: 150, hours: 0 }` | diseño |  |
 | `geriatriaEconomy.costs.reinforcedCleaningPerDay` | `{ euros: 110, hours: 0 }` | diseño |  |
 | `geriatriaEconomy.costs.terminalCleaning` | `{ euros: 90, hours: 0.5 }` | diseño |  |
@@ -592,6 +607,10 @@ Fichero: `src/scenarios/cirugia-isq/pathogen-staph.ts`
 | `staph.lab.screening.sensitivity.colonized` | `0.85` | REF_TODO |  |
 | `staph.lab.screening.sensitivity.infected` | `0.9` | REF_TODO |  |
 | `staph.lab.screening.specificity` | `0.98` | REF_TODO |  |
+| `staph.lab.screening.pcr.turnaround` | `{ min: 4, max: 16 }` | REF_TODO | horas. |
+| `staph.lab.screening.pcr.sensitivity.colonized` | `0.9` | REF_TODO |  |
+| `staph.lab.screening.pcr.sensitivity.infected` | `0.95` | REF_TODO |  |
+| `staph.lab.screening.pcr.specificity` | `0.97` | REF_TODO |  |
 | `staph.lab.typing.turnaround` | `{ min: 4 * 24, max: 8 * 24 }` | REF_TODO | horas. |
 
 ## Cirugía–ISQ: plantilla y conducta asistencial
@@ -644,6 +663,7 @@ Fichero: `src/scenarios/cirugia-isq/rules.ts`
 | `cirugiaEconomy.costs.contactPrecautionsPerPatientDay` | `{ euros: 8, hours: 0 }` | diseño |  |
 | `cirugiaEconomy.costs.isolationPerPatientDay` | `{ euros: 8, hours: 0 }` | diseño |  |
 | `cirugiaEconomy.costs.screeningSample` | `{ euros: 12, hours: 0 }` | diseño |  |
+| `cirugiaEconomy.costs.screeningPcrSample` | `{ euros: 35, hours: 0 }` | diseño | diseño de juego (la PCR cuesta más que el cultivo) |
 | `cirugiaEconomy.costs.cohortPerDay` | `{ euros: 140, hours: 0 }` | diseño |  |
 | `cirugiaEconomy.costs.reinforcedCleaningPerDay` | `{ euros: 110, hours: 0 }` | diseño |  |
 | `cirugiaEconomy.costs.terminalCleaning` | `{ euros: 80, hours: 0.5 }` | diseño |  |
@@ -671,6 +691,18 @@ Fichero: `src/scenarios/people.ts`
 | `staffPeople.fatigue.visibleAbove` | `40` | diseño | diseño de juego (el equipo nota el cansancio) |
 | `staffPeople.hawthorne.observedShare` | `0.1` | diseño | diseño de juego (contactos que ve el auditor durante la auditoría) |
 | `staffPeople.hawthorne.boost` | `0.3` | calibrado | Bruchez 2020 (PMID 34368699): en una UCI, 32 % de cumplimiento con observación encubierta frente a 68 % abierta antes de la campaña y 56 % frente a 81 % después (diferencias de 25–36 puntos); coherente con Srigley 2014 (PMID 25002555) y Hagel 2015 (PMID 25903555), unas 3 veces más higienes con el auditor a la vista. Se toma una suma de 0,3; revisar. |
+
+## Organización: laboratorio y notificación obligatoria
+
+Fichero: `src/scenarios/organization.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `labOps.cultureCapacityPerDay` | `10` | diseño |  |
+| `labOps.mondayReleaseHour` | `14` | diseño | diseño de juego |
+| `notification.deadlineHours` | `48` | sin anotar |  |
+| `notification.overdue` | `{ trust: 8, reputation: 6 }` | diseño | diseño de juego |
+| `notification.onTime` | `{ trust: 2 }` | diseño | diseño de juego |
 
 ## Hospital: plantas, traslados, reingresos, material compartido y gripe del personal
 

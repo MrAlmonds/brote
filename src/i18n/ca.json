@@ -250,6 +250,10 @@
         "publicHealth": {
           "label": "Notificar a salut pública",
           "hint": "Esmorteeix el cop si la notícia arriba a la premsa."
+        },
+        "screeningMethod": {
+          "label": "Cribratge per PCR",
+          "hint": "Resultat en hores, també en cap de setmana. El cultiu és més barat, però té un límit diari i no es llegeix en cap de setmana."
         }
       },
       "bundle": {
@@ -279,7 +283,24 @@
         "management": "Informa",
         "publicHealth": "Notifica"
       },
-      "auditResult": "Observat: {pct} % ({n} oportunitats, setmana {week})"
+      "auditResult": "Observat: {pct} % ({n} oportunitats, setmana {week})",
+      "notification": {
+        "due": {
+          "one": "Notificació obligatòria a Salut Pública: queda {count} hora",
+          "other": "Notificació obligatòria a Salut Pública: queden {count} hores"
+        },
+        "overdue": "Notificació obligatòria a Salut Pública fora de termini"
+      },
+      "held": {
+        "weekend": {
+          "one": "{count} frotis espera al dilluns",
+          "other": "{count} frotis esperen al dilluns"
+        },
+        "capacity": {
+          "one": "{count} frotis espera pel límit diari del laboratori",
+          "other": "{count} frotis esperen pel límit diari del laboratori"
+        }
+      }
     },
     "patient": {
       "severity": {
@@ -503,7 +524,12 @@
       "readmission": "Reingrés al llit {bed}",
       "transferIn": "Trasllat des de {from} al llit {bed}",
       "transferOut": "Trasllat del llit {bed} a {to}",
-      "staffAbsent": "Baixa: {name} ({role}) fins al dia {day}"
+      "staffAbsent": "Baixa: {name} ({role}) fins al dia {day}",
+      "notificationRequired": {
+        "one": "Sospita de brot: cal notificar-ho a Salut Pública en {count} hora",
+        "other": "Sospita de brot: cal notificar-ho a Salut Pública en {count} hores"
+      },
+      "notificationOverdue": "Ha vençut el termini per notificar el brot a Salut Pública"
     },
     "actionNames": {
       "setAdmissionsOpen": "ingressos",
@@ -533,7 +559,8 @@
       "setFollowUp": "seguiment després de l'alta",
       "escalateCare": "escalar cures",
       "setOrTurnover": "neteja entre intervencions",
-      "deepCleanOr": "neteja profunda del quiròfan"
+      "deepCleanOr": "neteja profunda del quiròfan",
+      "setScreeningMethod": "tècnica del cribratge"
     },
     "levers": {
       "audit": "auditoria",
@@ -1122,6 +1149,45 @@
         "accept": "Aguantar amb qui hi ha"
       },
       "quote": "Amb menys mans, cadascuna toca més llits. I les presses no es renten les mans."
+    },
+    "proaRound": {
+      "title": "Ronda del PROA",
+      "body": "Farmàcia proposa revisar cada matí, durant tres setmanes, els antibiòtics d'ampli espectre de la unitat i desescalar els que no calguin.",
+      "options": {
+        "join": "Afegir-se a la ronda cada matí",
+        "delegate": "Que la facin sense l'equip de PCI",
+        "decline": "Ara no hi ha temps"
+      },
+      "quote": "Cada dia de carbapenèmic que ens estalviem és pressió selectiva que no li donem al brot."
+    },
+    "microbiologyCall": {
+      "title": "Trucada de Microbiologia",
+      "body": "Microbiologia té {count} aïllats sense tipar amb un antibiograma semblant. Els poden enviar a tipar a càrrec del seu pressupost.",
+      "options": {
+        "typeNow": "Que els tipin ja",
+        "later": "Més endavant"
+      },
+      "quote": "Si són el mateix clon, millor saber-ho aquesta setmana que la que ve."
+    },
+    "infectionCommittee": {
+      "title": "Comissió d'infeccions",
+      "body": "La comissió d'infeccions es reuneix aquest mes i demana un informe sobre la situació de la unitat.",
+      "options": {
+        "present": "Presentar les dades en persona",
+        "sendWritten": "Enviar un informe per escrit",
+        "skip": "No presentar res"
+      },
+      "quote": "La comissió dona suport al que entén. El que no s'explica, es qüestiona."
+    },
+    "skepticalChief": {
+      "title": "Un cap de servei escèptic",
+      "body": "El cap de Medicina Interna creu que les bates i els guants endarrereixen l'atenció i que els seus metges no els faran servir amb tots els pacients.",
+      "options": {
+        "showData": "Ensenyar-li les dades de la unitat",
+        "escalate": "Portar-ho a Direcció",
+        "giveIn": "Deixar-ho estar"
+      },
+      "quote": "Fa trenta anys que passo planta i mai no he necessitat disfressar-me."
     }
   },
   "characters": {
@@ -1148,6 +1214,14 @@
     "mentor": {
       "name": "Pilar Antequera",
       "role": "Infermera de PCI veterana"
+    },
+    "pharmacist": {
+      "name": "Nerea Lasheras",
+      "role": "Farmacèutica del PROA"
+    },
+    "chief": {
+      "name": "Ramón Escalante",
+      "role": "Cap de Medicina Interna"
     }
   }
 }

@@ -250,6 +250,10 @@
         "publicHealth": {
           "label": "Notificar a salud pública",
           "hint": "Amortigua el golpe si la noticia llega a la prensa."
+        },
+        "screeningMethod": {
+          "label": "Cribado por PCR",
+          "hint": "Resultado en horas, también en fin de semana. El cultivo es más barato, pero tiene un cupo diario y no se lee en fin de semana."
         }
       },
       "bundle": {
@@ -279,7 +283,24 @@
         "management": "Informar",
         "publicHealth": "Notificar"
       },
-      "auditResult": "Observado: {pct} % ({n} oportunidades, semana {week})"
+      "auditResult": "Observado: {pct} % ({n} oportunidades, semana {week})",
+      "notification": {
+        "due": {
+          "one": "Notificación obligatoria a Salud Pública: queda {count} hora",
+          "other": "Notificación obligatoria a Salud Pública: quedan {count} horas"
+        },
+        "overdue": "Notificación obligatoria a Salud Pública fuera de plazo"
+      },
+      "held": {
+        "weekend": {
+          "one": "{count} frotis espera al lunes",
+          "other": "{count} frotis esperan al lunes"
+        },
+        "capacity": {
+          "one": "{count} frotis espera por el cupo del laboratorio",
+          "other": "{count} frotis esperan por el cupo del laboratorio"
+        }
+      }
     },
     "patient": {
       "severity": {
@@ -503,7 +524,12 @@
       "readmission": "Reingreso en la cama {bed}",
       "transferIn": "Traslado desde {from} a la cama {bed}",
       "transferOut": "Traslado de la cama {bed} a {to}",
-      "staffAbsent": "Baja: {name} ({role}) hasta el día {day}"
+      "staffAbsent": "Baja: {name} ({role}) hasta el día {day}",
+      "notificationRequired": {
+        "one": "Sospecha de brote: hay que notificarlo a Salud Pública en {count} hora",
+        "other": "Sospecha de brote: hay que notificarlo a Salud Pública en {count} horas"
+      },
+      "notificationOverdue": "Ha vencido el plazo para notificar el brote a Salud Pública"
     },
     "actionNames": {
       "setAdmissionsOpen": "ingresos",
@@ -533,7 +559,8 @@
       "setFollowUp": "seguimiento tras el alta",
       "escalateCare": "escalar cuidados",
       "setOrTurnover": "limpieza entre intervenciones",
-      "deepCleanOr": "limpieza profunda del quirófano"
+      "deepCleanOr": "limpieza profunda del quirófano",
+      "setScreeningMethod": "técnica del cribado"
     },
     "levers": {
       "audit": "auditoría",
@@ -1122,6 +1149,45 @@
         "accept": "Aguantar con quien hay"
       },
       "quote": "Con menos manos, cada una toca más camas. Y las prisas no se lavan las manos."
+    },
+    "proaRound": {
+      "title": "Ronda del PROA",
+      "body": "Farmacia propone revisar cada mañana, durante tres semanas, los antibióticos de amplio espectro de la unidad y desescalar los que no hagan falta.",
+      "options": {
+        "join": "Sumarse a la ronda cada mañana",
+        "delegate": "Que la hagan sin el equipo de PCI",
+        "decline": "Ahora no hay tiempo"
+      },
+      "quote": "Cada día de carbapenémico que nos ahorramos es presión selectiva que no le damos al brote."
+    },
+    "microbiologyCall": {
+      "title": "Llamada de Microbiología",
+      "body": "Microbiología tiene {count} aislados sin tipar con un antibiograma parecido. Pueden mandarlos a tipar a cargo de su presupuesto.",
+      "options": {
+        "typeNow": "Que los tipen ya",
+        "later": "Más adelante"
+      },
+      "quote": "Si son el mismo clon, mejor saberlo esta semana que la que viene."
+    },
+    "infectionCommittee": {
+      "title": "Comisión de infecciones",
+      "body": "La comisión de infecciones se reúne este mes y pide un informe sobre la situación de la unidad.",
+      "options": {
+        "present": "Presentar los datos en persona",
+        "sendWritten": "Enviar un informe por escrito",
+        "skip": "No presentar nada"
+      },
+      "quote": "La comisión respalda lo que entiende. Lo que no se explica, se cuestiona."
+    },
+    "skepticalChief": {
+      "title": "Un jefe de servicio escéptico",
+      "body": "El jefe de Medicina Interna cree que las batas y los guantes retrasan la atención y que sus médicos no los van a usar con todos los pacientes.",
+      "options": {
+        "showData": "Enseñarle los datos de la unidad",
+        "escalate": "Llevarlo a Dirección",
+        "giveIn": "Dejarlo estar"
+      },
+      "quote": "Llevo treinta años pasando planta y nunca he necesitado disfrazarme."
     }
   },
   "characters": {
@@ -1148,6 +1214,14 @@
     "mentor": {
       "name": "Pilar Antequera",
       "role": "Enfermera de PCI veterana"
+    },
+    "pharmacist": {
+      "name": "Nerea Lasheras",
+      "role": "Farmacéutica del PROA"
+    },
+    "chief": {
+      "name": "Ramón Escalante",
+      "role": "Jefe de Medicina Interna"
     }
   }
 }

@@ -142,6 +142,12 @@ export interface LabDef {
     turnaround: HoursRange;
     sensitivity: { colonized: number; infected: number };
     specificity: number;
+    /** Cribado por PCR: más rápido y más caro; se procesa también en fin de semana y sin cupo. */
+    pcr: {
+      turnaround: HoursRange;
+      sensitivity: { colonized: number; infected: number };
+      specificity: number;
+    };
   };
   typing: {
     turnaround: HoursRange;
@@ -272,6 +278,8 @@ export interface EconomyDef {
     movePatient: Cost;
     cohortPerDay: Cost;
     screeningSample: Cost;
+    /** Frotis de cribado por PCR (en lugar del cultivo). */
+    screeningPcrSample: Cost;
     pointPrevalence: Cost;
     reinforcedCleaningPerDay: Cost;
     terminalCleaning: Cost;
@@ -371,7 +379,11 @@ export type EventId =
   | 'erBedRequest'
   | 'familyInfo'
   | 'dischargePressure'
-  | 'staffShortage';
+  | 'staffShortage'
+  | 'proaRound'
+  | 'microbiologyCall'
+  | 'infectionCommittee'
+  | 'skepticalChief';
 
 export type EventTrigger =
   /** Ocurre una vez, en un día sorteado dentro de la ventana. */
@@ -437,6 +449,40 @@ export interface ScenarioDef {
   deterioration: DeteriorationDef;
   /** Quirófanos: solo en los escenarios con cirugía (habitaciones de tipo `operating`). */
   surgery?: SurgeryDef;
+  /** Cómo trabaja el laboratorio: cupo diario de cultivos y fin de semana. */
+  labOps: LabOpsDef;
+  /** Notificación obligatoria de un brote a Salud Pública. */
+  notification: NotificationDef;
+}
+
+export type ScreeningMethod = 'culture' | 'pcr';
+
+export interface LabOpsDef {
+  /** Frotis de cribado por cultivo que el laboratorio siembra al día para la planta; el resto espera. */
+  cultureCapacityPerDay: number;
+  /** El cultivo de cribado no se lee en fin de semana: lo que tocaba sábado o domingo sale el lunes. */
+  weekendCultureReading: boolean;
+  /** Hora del lunes a la que salen los cultivos retenidos durante el fin de semana. */
+  mondayReleaseHour: number;
+}
+
+export interface NotificationDef {
+  /** Horas desde que hay sospecha de brote (dos casos adquiridos conocidos o una alerta) hasta el plazo. */
+  deadlineHours: number;
+  /** Lo que cuesta no notificar a tiempo. */
+  overdue: { trust: number; reputation: number };
+  /** Lo que da notificar dentro de plazo (además del efecto normal de comunicar). */
+  onTime: { trust: number };
+}
+
+/** Obligación de notificar: se abre una vez por partida. */
+export interface NotificationState {
+  /** Cuándo se supo que había sospecha de brote (null = aún no). */
+  openedTick: number | null;
+  dueTick: number | null;
+  /** Cuándo se notificó (null = no se ha hecho). */
+  notifiedTick: number | null;
+  overdue: boolean;
 }
 
 /** Causas de muerte de base (no atribuibles a infección) con su peso relativo. */
@@ -689,6 +735,7 @@ export interface LeverState {
   bundles: Record<BundleId, { active: boolean; since: number | null }>;
   investigationTick: number | null;
   communications: { management: number | null; publicHealth: number | null };
+  notification: NotificationState;
   decolonizations: { patientId: PatientId; pathogen: PathogenId; dueTick: number; treatment: number }[];
   /** Tratamientos recibidos por paciente: cada intento tiene su propio sorteo. */
   decolonizationCount: Record<PatientId, number>;
@@ -803,6 +850,10 @@ export interface LabSample {
   site: InfectionSite | 'rectal' | 'nasal';
   takenTick: number;
   resultTick: number;
+  /** Técnica del cribado (null en los cultivos clínicos). */
+  method: ScreeningMethod | null;
+  /** Por qué sale más tarde de lo normal: cupo del laboratorio o fin de semana (null = a su hora). */
+  delay: 'capacity' | 'weekend' | null;
   /** Resultado por microorganismo: cepa aislada (o "fp" si es un falso positivo), null si negativo. */
   outcome: Record<PathogenId, string | null>;
 }
@@ -821,6 +872,8 @@ export interface LabResult {
   positive: boolean;
   /** Id del aislado (para pedir tipado) si es positivo. */
   isolateId: string | null;
+  method: ScreeningMethod | null;
+  delay: 'capacity' | 'weekend' | null;
 }
 
 export interface Isolate {
@@ -871,7 +924,9 @@ export interface LabState {
   isolates: Record<string, Isolate>;
   typingPending: TypingRequest[];
   typingResults: TypingResult[];
-  screening: { onAdmission: boolean; weekly: boolean };
+  screening: { onAdmission: boolean; weekly: boolean; method: ScreeningMethod };
+  /** Frotis por cultivo sembrados hoy (para el cupo diario del laboratorio). */
+  cultureDay: { day: number; count: number };
   /** Estado conocido de todos los pacientes que han pasado por la unidad (incluidos los que se fueron). */
   known: Record<PatientId, KnownPatient>;
   nextSampleId: number;
@@ -881,6 +936,7 @@ export interface LabState {
 export type Action =
   | { type: 'setAdmissionsOpen'; open: boolean }
   | { type: 'setAdmissionScreening'; enabled: boolean }
+  | { type: 'setScreeningMethod'; method: ScreeningMethod }
   | { type: 'setWeeklyScreening'; enabled: boolean }
   /** Búsqueda activa puntual: cribado de todos los pacientes presentes. */
   | { type: 'pointPrevalenceScreening' }
@@ -982,6 +1038,9 @@ export type SimEvent =
     }
   /** Baja del personal (gripe): no viene a trabajar hasta `untilTick`. */
   | { type: 'staffAbsent'; tick: number; staffId: StaffId; untilTick: number }
+  /** Hay sospecha de brote: corre el plazo para notificar a Salud Pública. */
+  | { type: 'notificationRequired'; tick: number; dueTick: number }
+  | { type: 'notificationOverdue'; tick: number }
   | { type: 'action'; tick: number; action: Action }
   | { type: 'shiftChange'; tick: number; shift: number }
   | { type: 'contact'; tick: number; staffId: StaffId; bedId: BedId; order: number }

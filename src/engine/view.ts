@@ -26,6 +26,7 @@ import type {
   RoomId,
   RoomKind,
   SampleKind,
+  ScreeningMethod,
   SimEvent,
   SimState,
   StaffId,
@@ -119,6 +120,8 @@ export type ObservableEvent =
       kind: 'transfer' | 'readmission';
     }
   | { type: 'staffAbsent'; tick: number; staffId: StaffId; untilTick: number }
+  | { type: 'notificationRequired'; tick: number; dueTick: number }
+  | { type: 'notificationOverdue'; tick: number }
   | { type: 'action'; tick: number; action: Action }
   | { type: 'actionRejected'; tick: number; action: Action; reason: string }
   | { type: 'shiftChange'; tick: number; shift: number }
@@ -177,8 +180,10 @@ export interface LabView {
   isolates: IsolateView[];
   typingResults: TypingResult[];
   typingPending: { id: string; isolateIds: string[]; requestedTick: number }[];
-  screening: { onAdmission: boolean; weekly: boolean };
+  screening: { onAdmission: boolean; weekly: boolean; method: ScreeningMethod };
   pendingSamples: number;
+  /** Frotis que el laboratorio retiene: hasta el lunes (fin de semana) o hasta mañana (cupo). */
+  heldSamples: { weekend: number; capacity: number };
   /** Estado conocido de todos los pacientes (también los ya dados de alta). */
   known: Record<PatientId, Record<PathogenId, KnownCarriage>>;
 }
@@ -338,6 +343,10 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     })),
     screening: { ...state.lab.screening },
     pendingSamples: state.lab.samples.length,
+    heldSamples: {
+      weekend: state.lab.samples.filter((s) => s.delay === 'weekend').length,
+      capacity: state.lab.samples.filter((s) => s.delay === 'capacity').length,
+    },
     known: Object.fromEntries(Object.entries(state.lab.known).map(([id, k]) => [id, { ...k.status }])),
   };
 

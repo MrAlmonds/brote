@@ -29,6 +29,7 @@ const FILES = [
   ['src/scenarios/cirugia-isq/surveillance.ts', 'Cirugía–ISQ: vigilancia y referencia'],
   ['src/scenarios/cirugia-isq/rules.ts', 'Cirugía–ISQ: economía, medidores y puntuación'],
   ['src/scenarios/people.ts', 'Personas: rasgos, fatiga y efecto Hawthorne'],
+  ['src/scenarios/organization.ts', 'Organización: laboratorio y notificación obligatoria'],
   [
     'src/scenarios/hospital.ts',
     'Hospital: plantas, traslados, reingresos, material compartido y gripe del personal',

@@ -8,6 +8,9 @@
 // - Tipado molecular: revela qué aislados pertenecen al mismo clon. Las etiquetas son globales
 //   ("A" significa el mismo clon en todos los informes).
 // - El jugador solo conoce lo que el laboratorio le ha dicho: lab.known.
+// - Organización del laboratorio: el cribado por cultivo tiene un cupo diario (lo que pasa del cupo se
+//   siembra al día siguiente) y no se lee en fin de semana (sale el lunes). La PCR es más rápida y más
+//   cara, y no depende ni del cupo ni del fin de semana. Los cultivos clínicos se procesan todos los días.
 
 import type { Rng } from './rng';
 import type {
@@ -22,6 +25,7 @@ import type {
   Patient,
   PatientId,
   ScenarioDef,
+  ScreeningMethod,
   SimEvent,
   SimState,
   TypingResult,
@@ -39,7 +43,8 @@ export function createLabState(): LabState {
     isolates: {},
     typingPending: [],
     typingResults: [],
-    screening: { onAdmission: false, weekly: false },
+    screening: { onAdmission: false, weekly: false, method: 'culture' },
+    cultureDay: { day: -1, count: 0 },
     known: {},
     nextSampleId: 1,
     nextTypingId: 1,
@@ -134,6 +139,7 @@ function decideOutcome(
   scenario: ScenarioDef,
   patient: Patient,
   order: LabOrder,
+  method: ScreeningMethod | null,
   rng: Rng,
 ): Record<string, string | null> {
   const outcome: Record<string, string | null> = {};
@@ -147,18 +153,51 @@ function decideOutcome(
       positive = carrier && rng.bernoulli(sens);
       outcome[p.id] = positive ? c.strainId : null;
     } else {
-      const sens =
-        c.status === 'I' ? p.lab.screening.sensitivity.infected : p.lab.screening.sensitivity.colonized;
+      const test = method === 'pcr' ? p.lab.screening.pcr : p.lab.screening;
+      const sens = c.status === 'I' ? test.sensitivity.infected : test.sensitivity.colonized;
       if (carrier) {
         positive = rng.bernoulli(sens);
         outcome[p.id] = positive ? c.strainId : null;
       } else {
-        positive = rng.bernoulli(1 - p.lab.screening.specificity);
+        positive = rng.bernoulli(1 - test.specificity);
         outcome[p.id] = positive ? 'fp' : null; // falso positivo
       }
     }
   }
   return outcome;
+}
+
+const isWeekend = (day: number): boolean => day % 7 >= 5;
+
+/**
+ * Cupo y fin de semana del cribado por cultivo. Cada día se siembran como mucho `cultureCapacityPerDay`
+ * frotis de la planta: los demás esperan al día siguiente (o al otro). Lo que tocaría leer en sábado o
+ * domingo sale el lunes a la hora de la tanda.
+ */
+function cultureSchedule(
+  state: SimState,
+  scenario: ScenarioDef,
+  tick: number,
+  resultTick: number,
+): { resultTick: number; delay: LabSample['delay'] } {
+  const ops = scenario.labOps;
+  const day = dayOf(tick);
+  const cd = state.lab.cultureDay;
+  if (cd.day !== day) {
+    cd.day = day;
+    cd.count = 0;
+  }
+  const waitDays = Math.floor(cd.count / Math.max(1, ops.cultureCapacityPerDay));
+  cd.count++;
+  let delay: LabSample['delay'] = waitDays > 0 ? 'capacity' : null;
+  let out = resultTick + waitDays * TICKS_PER_DAY;
+  const outDay = dayOf(out);
+  if (ops.weekendCultureReading && isWeekend(outDay)) {
+    const monday = outDay + (7 - (outDay % 7));
+    out = monday * TICKS_PER_DAY + ops.mondayReleaseHour;
+    delay ??= 'weekend';
+  }
+  return { resultTick: out, delay };
 }
 
 /** Toma las muestras cuyo momento ha llegado (si el paciente sigue ingresado). */
@@ -178,7 +217,17 @@ export function collectSamples(
     const patient = state.patients[order.patientId];
     if (!patient) continue; // se fue antes de la toma
     const p0 = scenario.pathogens[0]!;
-    const turnaround = order.kind === 'clinical' ? p0.lab.clinical.turnaround : p0.lab.screening.turnaround;
+    const method: ScreeningMethod | null = order.kind === 'screening' ? state.lab.screening.method : null;
+    const turnaround =
+      order.kind === 'clinical'
+        ? p0.lab.clinical.turnaround
+        : method === 'pcr'
+          ? p0.lab.screening.pcr.turnaround
+          : p0.lab.screening.turnaround;
+    const outcome = decideOutcome(scenario, patient, order, method, rng);
+    let resultTick = tick + between(rng, turnaround);
+    let delay: LabSample['delay'] = null;
+    if (method === 'culture') ({ resultTick, delay } = cultureSchedule(state, scenario, tick, resultTick));
     const sample: LabSample = {
       id: `S${String(state.lab.nextSampleId++).padStart(4, '0')}`,
       patientId: patient.id,
@@ -187,8 +236,10 @@ export function collectSamples(
       reason: order.reason,
       site: order.site,
       takenTick: tick,
-      resultTick: tick + between(rng, turnaround),
-      outcome: decideOutcome(scenario, patient, order, rng),
+      resultTick,
+      method,
+      delay,
+      outcome,
     };
     state.lab.samples.push(sample);
     state.stats.samples[order.kind]++;
@@ -272,6 +323,8 @@ export function deliverResults(
         pathogen: p.id,
         positive: strain !== null,
         isolateId,
+        method: s.method,
+        delay: s.delay,
       };
       state.lab.results.push(result);
       updateKnown(state, scenario, result);
@@ -352,6 +405,9 @@ export function applyLabAction(
       return null;
     case 'setWeeklyScreening':
       state.lab.screening.weekly = action.enabled;
+      return null;
+    case 'setScreeningMethod':
+      state.lab.screening.method = action.method;
       return null;
     case 'pointPrevalenceScreening':
       for (const id of Object.keys(state.patients).sort())

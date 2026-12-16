@@ -250,6 +250,10 @@
         "publicHealth": {
           "label": "Notify public health",
           "hint": "Softens the blow if the news reaches the press."
+        },
+        "screeningMethod": {
+          "label": "PCR screening",
+          "hint": "Results within hours, even at weekends. Culture is cheaper, but has a daily cap and isn't read at weekends."
         }
       },
       "bundle": {
@@ -279,7 +283,24 @@
         "management": "Inform",
         "publicHealth": "Notify"
       },
-      "auditResult": "Observed: {pct}% ({n} opportunities, week {week})"
+      "auditResult": "Observed: {pct}% ({n} opportunities, week {week})",
+      "notification": {
+        "due": {
+          "one": "Mandatory notification to Public Health: {count} hour left",
+          "other": "Mandatory notification to Public Health: {count} hours left"
+        },
+        "overdue": "Mandatory notification to Public Health is overdue"
+      },
+      "held": {
+        "weekend": {
+          "one": "{count} swab waiting until Monday",
+          "other": "{count} swabs waiting until Monday"
+        },
+        "capacity": {
+          "one": "{count} swab waiting for the lab's daily cap",
+          "other": "{count} swabs waiting for the lab's daily cap"
+        }
+      }
     },
     "patient": {
       "severity": {
@@ -503,7 +524,12 @@
       "readmission": "Readmission to bed {bed}",
       "transferIn": "Transfer from {from} to bed {bed}",
       "transferOut": "Transfer from bed {bed} to {to}",
-      "staffAbsent": "Off sick: {name} ({role}) until day {day}"
+      "staffAbsent": "Off sick: {name} ({role}) until day {day}",
+      "notificationRequired": {
+        "one": "Suspected outbreak: it must be notified to Public Health within {count} hour",
+        "other": "Suspected outbreak: it must be notified to Public Health within {count} hours"
+      },
+      "notificationOverdue": "The deadline to notify Public Health of the outbreak has passed"
     },
     "actionNames": {
       "setAdmissionsOpen": "admissions",
@@ -533,7 +559,8 @@
       "setFollowUp": "post-discharge follow-up",
       "escalateCare": "escalate care",
       "setOrTurnover": "cleaning between operations",
-      "deepCleanOr": "operating room deep clean"
+      "deepCleanOr": "operating room deep clean",
+      "setScreeningMethod": "screening method"
     },
     "levers": {
       "audit": "audit",
@@ -1122,6 +1149,45 @@
         "accept": "Make do with who is here"
       },
       "quote": "Fewer hands means each one touches more beds. And rushing never washes its hands."
+    },
+    "proaRound": {
+      "title": "Stewardship round",
+      "body": "Pharmacy proposes reviewing the unit's broad-spectrum antibiotics every morning for three weeks and de-escalating those that aren't needed.",
+      "options": {
+        "join": "Join the round every morning",
+        "delegate": "Let them do it without the IPC team",
+        "decline": "No time right now"
+      },
+      "quote": "Every day of carbapenem we save is selective pressure we don't give the outbreak."
+    },
+    "microbiologyCall": {
+      "title": "Call from Microbiology",
+      "body": "Microbiology has {count} untyped isolates with a similar susceptibility pattern. They can send them for typing out of their own budget.",
+      "options": {
+        "typeNow": "Type them now",
+        "later": "Later"
+      },
+      "quote": "If they're the same clone, better to know this week than next."
+    },
+    "infectionCommittee": {
+      "title": "Infection control committee",
+      "body": "The infection control committee meets this month and asks for a report on the situation in the unit.",
+      "options": {
+        "present": "Present the data in person",
+        "sendWritten": "Send a written report",
+        "skip": "Present nothing"
+      },
+      "quote": "The committee backs what it understands. What isn't explained gets questioned."
+    },
+    "skepticalChief": {
+      "title": "A sceptical head of department",
+      "body": "The head of Internal Medicine thinks gowns and gloves delay care and that his doctors won't wear them for every patient.",
+      "options": {
+        "showData": "Show him the unit's data",
+        "escalate": "Take it to management",
+        "giveIn": "Let it go"
+      },
+      "quote": "Thirty years doing ward rounds and I've never needed to dress up for it."
     }
   },
   "characters": {
@@ -1148,6 +1214,14 @@
     "mentor": {
       "name": "Pilar Antequera",
       "role": "Veteran IPC nurse"
+    },
+    "pharmacist": {
+      "name": "Nerea Lasheras",
+      "role": "Antimicrobial stewardship pharmacist"
+    },
+    "chief": {
+      "name": "Ramón Escalante",
+      "role": "Head of Internal Medicine"
     }
   }
 }

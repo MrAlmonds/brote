@@ -110,6 +110,7 @@ function Section({ id, children }: { id: keyof typeof SECTION_ICON; children: Co
 const ITEM_IDS = [
   'admissionScreening',
   'weeklyScreening',
+  'screeningMethod',
   'pointPrevalence',
   'followUp',
   'campaign',
@@ -127,6 +128,26 @@ const ITEM_IDS = [
 ] as const;
 type ItemId = (typeof ITEM_IDS)[number];
 const COMMS = ['management', 'publicHealth'] as const;
+
+/** Plazo de la notificación obligatoria a Salud Pública (null = no hay obligación pendiente). */
+function notificationStatus(v: SimView): { text: string; overdue: boolean } | null {
+  const n = v.levers.notification;
+  if (n.openedTick === null || n.notifiedTick !== null || n.dueTick === null) return null;
+  if (n.overdue) return { text: t('ui.actions.notification.overdue'), overdue: true };
+  return {
+    text: t('ui.actions.notification.due', { count: Math.max(0, n.dueTick - v.tick) }),
+    overdue: false,
+  };
+}
+
+/** Frotis retenidos por el laboratorio (fin de semana o cupo diario). */
+function heldStatus(v: SimView): string | undefined {
+  const h = v.lab.heldSamples;
+  const parts = [];
+  if (h.weekend > 0) parts.push(t('ui.actions.held.weekend', { count: h.weekend }));
+  if (h.capacity > 0) parts.push(t('ui.actions.held.capacity', { count: h.capacity }));
+  return parts.length > 0 ? parts.join(' · ') : undefined;
+}
 
 /** Último resultado de la auditoría: lo que vio el auditor (con el equipo sabiendo que le observaban). */
 function auditStatus(v: SimView): string | undefined {
@@ -157,6 +178,9 @@ export function ActionsTab({ view: v }: { view: SimView }) {
   const sporeFormer = hand.soapAndWater - hand.alcoholRub > 0.2;
   const I = items();
   const L = v.levers;
+  const pcr = v.lab.screening.method === 'pcr';
+  const sampleCost = pcr ? c.screeningPcrSample : c.screeningSample;
+  const notice = notificationStatus(v);
   const lastCampaign = L.campaigns.at(-1);
   const untyped = v.lab.isolates.filter(
     (i) =>
@@ -177,24 +201,38 @@ export function ActionsTab({ view: v }: { view: SimView }) {
           {t('ui.actions.pending', { count: pending })}
         </p>
       )}
+      {notice && (
+        <p class={`note ${notice.overdue ? 'note-red' : 'note-yellow'}`} role="status">
+          <Icon name="warning" size={18} />
+          {notice.text}
+        </p>
+      )}
       <Section id="screening">
-        <Row
-          {...I.admissionScreening}
-          on={v.lab.screening.onAdmission}
-          cost={c.screeningSample}
-          unit="perSample"
-        >
+        <Row {...I.admissionScreening} on={v.lab.screening.onAdmission} cost={sampleCost} unit="perSample">
           <Toggle
             on={v.lab.screening.onAdmission}
             label={I.admissionScreening.label}
             action={(enabled) => ({ type: 'setAdmissionScreening', enabled })}
           />
         </Row>
-        <Row {...I.weeklyScreening} on={v.lab.screening.weekly} cost={c.screeningSample} unit="perSample">
+        <Row {...I.weeklyScreening} on={v.lab.screening.weekly} cost={sampleCost} unit="perSample">
           <Toggle
             on={v.lab.screening.weekly}
             label={I.weeklyScreening.label}
             action={(enabled) => ({ type: 'setWeeklyScreening', enabled })}
+          />
+        </Row>
+        <Row
+          {...I.screeningMethod}
+          on={pcr}
+          cost={c.screeningPcrSample}
+          unit="perSample"
+          status={heldStatus(v)}
+        >
+          <Toggle
+            on={pcr}
+            label={I.screeningMethod.label}
+            action={(enabled) => ({ type: 'setScreeningMethod', method: enabled ? 'pcr' : 'culture' })}
           />
         </Row>
         <Row {...I.pointPrevalence} cost={c.pointPrevalence}>
@@ -340,12 +378,15 @@ export function ActionsTab({ view: v }: { view: SimView }) {
         </Row>
         {COMMS.map((to) => {
           const last = L.communications[to];
+          const due = to === 'publicHealth' ? notice?.text : undefined;
           return (
             <Row
               key={to}
               {...I[to]}
               cost={c.communication}
-              status={last !== null ? t('ui.actions.lastCommunication', { day: day(last) }) : undefined}
+              status={
+                due ?? (last !== null ? t('ui.actions.lastCommunication', { day: day(last) }) : undefined)
+              }
             >
               <Run
                 action={{ type: 'communicate', to }}

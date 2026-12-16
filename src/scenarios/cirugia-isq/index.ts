@@ -1,4 +1,5 @@
 import type { ScenarioDef } from '../../engine/types';
+import { labOps, notification } from '../organization';
 import { cirugiaMap } from './map';
 import { staph } from './pathogen-staph';
 import {
@@ -82,4 +83,6 @@ export const cirugiaIsq: ScenarioDef = {
     refusedReturnProb: 0,
     refusedReturnDays: { min: 6, max: 16 },
   },
+  labOps, // laboratorio y fin de semana (src/scenarios/organization.ts)
+  notification, // notificación obligatoria de brotes
 };

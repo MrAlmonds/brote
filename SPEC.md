@@ -101,6 +101,7 @@ Estructura orientativa:
 - **Cribado** (frotis rectal o nasal según patógeno): solo si el jugador lo activa (al ingreso, semanal, o puntual en una planta). Tiene coste, retraso y sensibilidad <1.
 - **Tipado molecular** (acción de investigación): tarda días y revela si los casos son del mismo clon. Apoya la transmisión cruzada, pero no la demuestra.
 - **Negativo conocido**: solo un frotis de cribado negativo marca al paciente como negativo, y deja de valer a los 7 días. Un cultivo clínico negativo no descarta la colonización. Los cribados tardan 24–48 h.
+- **Cultivo o PCR** (palanca del cribado): el cultivo es más barato, pero el laboratorio solo siembra un cupo diario de frotis por planta (los demás esperan al día siguiente) y no lee los cultivos de vigilancia en fin de semana (salen el lunes). La PCR da el resultado en horas, todos los días y sin cupo, con más sensibilidad y a un precio mayor. Los cultivos clínicos se procesan todos los días. La interfaz muestra cuántos frotis retiene el laboratorio y por qué.
 - El jugador **solo** ve en el panel los casos **detectados**. El estado real se guarda para el debrief.
 
 ### 3.5 Vigilancia (lo que ve el jugador)
@@ -131,11 +132,11 @@ Cada acción tiene **coste** (€ y/o horas), **retraso** hasta que hace efecto,
 8. Bundles: catéter venoso central, sonda urinaria, ventilación mecánica, infección de sitio quirúrgico (profilaxis, preparación de la piel, normotermia...).
 9. Cerrar ingresos en una planta: muy eficaz y muy caro políticamente.
 10. Investigación de brote: definición de caso, curva epidémica, tipado molecular.
-11. Comunicar a Dirección o a Salud Pública: puede proteger la reputación o gastar confianza, según el momento.
+11. Comunicar a Dirección o a Salud Pública: puede proteger la reputación o gastar confianza, según el momento. **Notificación obligatoria**: cuando lo conocido justifica sospechar un brote (dos casos adquiridos conocidos en 28 días o una alerta de vigilancia), empieza a correr un plazo para notificarlo a Salud Pública. Notificar a tiempo suma confianza; dejar vencer el plazo resta confianza y reputación. Un brote que nadie ha detectado no abre el plazo.
 12. Descolonización (cuando proceda por patógeno, p. ej. SARM).
 
 ### 3.8 Eventos
-Mezcla de eventos **guionizados por escenario** y **aleatorios**: traslado desde otro hospital con un patógeno multirresistente, auditoría externa, corte de prevalencia, ola de gripe que satura camas, rotura de stock de solución hidroalcohólica, periodista preguntando, residente nuevo que se salta todo, presión de cirugía para no cancelar quirófanos... Se presentan como **diálogos con personajes** que ofrecen 2–3 opciones con consecuencias. Las opciones con coste (€ u horas) lo cobran y no se pueden elegir sin recursos. Rechazar el traslado no elimina el riesgo: la cepa puede llegar días después con otro paciente, sin aviso. Mientras haya un aviso sin responder, el reloj no avanza.
+Mezcla de eventos **guionizados por escenario** y **aleatorios**: traslado desde otro hospital con un patógeno multirresistente, auditoría externa, corte de prevalencia, ola de gripe que satura camas, rotura de stock de solución hidroalcohólica, periodista preguntando, residente nuevo que se salta todo, presión de cirugía para no cancelar quirófanos... También hay personajes de la organización que piden y deciden: la farmacéutica del PROA propone una ronda diaria de antibióticos, Microbiología ofrece tipar aislados parecidos a su cargo, la comisión de infecciones pide un informe (con datos propios, respalda las medidas) y un jefe de servicio escéptico cuestiona las precauciones de contacto. Los avisos que dependen de lo que se sabe (aislados sin tipar, precauciones activas, portadores conocidos) solo aparecen si se cumple esa condición. Se presentan como **diálogos con personajes** que ofrecen 2–3 opciones con consecuencias. Las opciones con coste (€ u horas) lo cobran y no se pueden elegir sin recursos. Rechazar el traslado no elimina el riesgo: la cepa puede llegar días después con otro paciente, sin aviso. Mientras haya un aviso sin responder, el reloj no avanza.
 
 ### 3.9 Puntuación y estrellas
 - **Puntuación final**: combinación ponderada de infecciones evitadas (frente al contrafactual sin intervención con la misma semilla), mortalidad atribuible, coste, días-cama perdidos, confianza y moral finales.

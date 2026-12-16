@@ -44,6 +44,7 @@ import {
   canAfford,
   charge,
   chargeScreeningSamples,
+  notificationHour,
   isLeverAction,
   isWeekStart,
   processDecolonizations,
@@ -182,6 +183,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       bundles: { cvc: { ...off }, urinary: { ...off }, mv: { ...off }, ssi: { ...off } },
       investigationTick: null,
       communications: { management: null, publicHealth: null },
+      notification: { openedTick: null, dueTick: null, notifiedTick: null, overdue: false },
       decolonizations: [],
       decolonizationCount: {},
       everClosed: false,
@@ -575,7 +577,8 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     const toPay = state.lab.samples.filter(
       (s) => s.takenTick === tick && s.kind === 'screening' && s.reason !== 'survey',
     );
-    chargeScreeningSamples(state, scenario, toPay.length);
+    chargeScreeningSamples(state, scenario, toPay.filter((x) => x.method !== 'pcr').length, 'culture');
+    chargeScreeningSamples(state, scenario, toPay.filter((x) => x.method === 'pcr').length, 'pcr');
     lateHour(state, scenario, streams, tick);
     deliverResults(state, scenario, tick, events);
     deliverTyping(state, tick, events);
@@ -595,6 +598,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
       if (!bg) weeklyTrust(state, scenario, week, tick, events);
     }
     applyDeferred(ctx);
+    if (!bg) notificationHour(state, scenario, tick, events);
 
     // 10. Eventos con diálogo (9:00) y filtraciones a la prensa (12:00).
     if (!bg) checkTriggers(ctx, streams);

@@ -8,6 +8,8 @@ export const CHARACTER_IDS = [
   'journalist',
   'microbiologist',
   'mentor',
+  'pharmacist',
+  'chief',
 ] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
@@ -28,4 +30,8 @@ export const EVENT_SPEAKERS: Record<string, CharacterId> = {
   familyInfo: 'supervisor',
   dischargePressure: 'director',
   staffShortage: 'supervisor',
+  proaRound: 'pharmacist',
+  microbiologyCall: 'microbiologist',
+  infectionCommittee: 'director',
+  skepticalChief: 'chief',
 };

@@ -137,7 +137,7 @@ const LEVER_ACTIONS = new Set<Action['type']>([
 export const isLeverAction = (a: Action): boolean => LEVER_ACTIONS.has(a.type);
 
 /** Casos adquiridos conocidos recientes o alerta reciente: justifica comunicar. */
-function communicationJustified(state: SimState, scenario: ScenarioDef, tick: number): boolean {
+export function communicationJustified(state: SimState, scenario: ScenarioDef, tick: number): boolean {
   const since = tick - 28 * TICKS_PER_DAY;
   const threshold = scenario.surveillance.acquiredAfterHours;
   let recent = 0;
@@ -333,6 +333,12 @@ export function applyLeverAction(
       if (why) return why;
       L.communications[action.to] = tick;
       const justified = communicationJustified(state, scenario, tick);
+      const n = L.notification;
+      if (action.to === 'publicHealth' && n.openedTick !== null && n.notifiedTick === null) {
+        n.notifiedTick = tick;
+        if (!n.overdue)
+          adjustMeter(state, 'trust', scenario.notification.onTime.trust, 'notificationOnTime', tick, events);
+      }
       if (action.to === 'management') {
         adjustMeter(state, 'trust', justified ? 8 : -5, 'communicateManagement', tick, events);
       } else if (justified) {
@@ -443,15 +449,56 @@ export function dailyCosts(state: SimState, scenario: ScenarioDef): void {
     charge(state, scenario, c.reinforcedCleaningPerDay, 'reinforcedCleaning');
 }
 
-/** Cribados: cada muestra de cribado cuesta (se cobra al tomarla). */
-export function chargeScreeningSamples(state: SimState, scenario: ScenarioDef, n: number): void {
+/** Cribados: cada muestra de cribado cuesta (se cobra al tomarla); la PCR, más. */
+export function chargeScreeningSamples(
+  state: SimState,
+  scenario: ScenarioDef,
+  n: number,
+  method: 'culture' | 'pcr' = 'culture',
+): void {
   if (n > 0) {
-    const s = scenario.economy.costs.screeningSample;
+    const c = scenario.economy.costs;
+    const s = method === 'pcr' ? c.screeningPcrSample : c.screeningSample;
     charge(state, scenario, { euros: s.euros * n, hours: s.hours * n }, 'screening');
   }
 }
 
 export { orderScreening };
+
+// ─── Notificación obligatoria ────────────────────────────────────────────────
+
+/**
+ * Notificación de un brote a Salud Pública. En cuanto lo que se sabe justifica sospechar un brote (dos
+ * casos adquiridos conocidos en 28 días o una alerta de vigilancia), empieza a correr un plazo. Si ya se
+ * había avisado hace poco, la obligación está cumplida. Se abre una sola vez por partida y solo mira lo
+ * conocido: un brote que nadie ha detectado no obliga a nada (pero tampoco protege ante la prensa).
+ */
+export function notificationHour(
+  state: SimState,
+  scenario: ScenarioDef,
+  tick: number,
+  events: SimEvent[],
+): void {
+  const n = state.levers.notification;
+  const def = scenario.notification;
+  if (n.openedTick === null) {
+    if (!communicationJustified(state, scenario, tick)) return;
+    n.openedTick = tick;
+    n.dueTick = tick + def.deadlineHours;
+    const last = state.levers.communications.publicHealth;
+    if (last !== null && tick - last < 28 * TICKS_PER_DAY) {
+      n.notifiedTick = last;
+      return;
+    }
+    events.push({ type: 'notificationRequired', tick, dueTick: n.dueTick });
+    return;
+  }
+  if (n.notifiedTick !== null || n.overdue || n.dueTick === null || tick < n.dueTick) return;
+  n.overdue = true;
+  adjustMeter(state, 'trust', -def.overdue.trust, 'notificationOverdue', tick, events);
+  adjustMeter(state, 'reputation', -def.overdue.reputation, 'notificationOverdue', tick, events);
+  events.push({ type: 'notificationOverdue', tick });
+}
 
 // ─── Modificadores ───────────────────────────────────────────────────────────
 

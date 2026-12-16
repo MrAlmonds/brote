@@ -73,6 +73,8 @@ export function lateHour(state: SimState, scenario: ScenarioDef, streams: RngStr
         reason: 'infection',
         site: 'surgicalSite',
         takenTick: tick,
+        method: null,
+        delay: null,
         resultTick: tick,
         outcome: { [c.pathogen]: c.strainId },
       });

@@ -11,6 +11,7 @@ import {
   type SimEvent,
   type SimState,
 } from '../src/engine';
+import { EVENT_SPECS } from '../src/engine/events';
 import { weeklyRenewal } from '../src/engine/levers';
 import { infectionHazardPerDay } from '../src/engine/progression';
 import { handHygieneCompliance } from '../src/engine/transmission';
@@ -310,7 +311,8 @@ describe('eventos con diálogo', () => {
   it('los eventos aleatorios ocurren el mismo día haga lo que haga el jugador', () => {
     const days = (sim: Sim) =>
       sim.state.dialogs.resolved
-        .filter((d) => d.eventId !== 'journalist')
+        // Los que dependen de lo que se sabe (aislados sin tipar, precauciones) pueden no darse.
+        .filter((d) => d.eventId !== 'journalist' && !EVENT_SPECS[d.eventId].requires)
         .map((d) => [d.eventId, d.openedTick]);
     for (const seed of [19, 20, 21]) {
       const a = play(uciKpc, seed);

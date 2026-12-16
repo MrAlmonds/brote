@@ -495,6 +495,10 @@ input[aria-invalid='true'] {
   background: var(--good-bg);
   color: var(--good);
 }
+.note-red {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
 
 .chips {
   display: flex;
@@ -2221,9 +2225,17 @@ kbd {
 }
 
 .menu-cast {
-  display: flex;
-  justify-content: space-between;
+  /* Una fila: cada retrato ocupa una columna igual, sin salirse del panel. */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--s1);
   padding: var(--s1) 3px;
+}
+.menu-cast .portrait {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1;
 }
 
 .menu-cast li {
@@ -2816,10 +2828,6 @@ ol.db-list {
     top: calc(20px + env(safe-area-inset-top));
     right: 14px;
   }
-  .menu-cast .portrait {
-    width: 44px !important;
-    height: 44px !important;
-  }
 
   .db-inner {
     padding: 16px 10px;
@@ -3057,10 +3065,6 @@ ol.db-list {
   .clock .btn-icon {
     width: 40px;
     min-width: 40px;
-  }
-  .menu-cast .portrait {
-    width: 40px !important;
-    height: 40px !important;
   }
 }
 

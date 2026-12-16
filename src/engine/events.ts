@@ -7,8 +7,8 @@
 //   (la que corresponde a "no intervenir"): el contrafactual sin acciones usa siempre esas.
 // - El texto vive en i18n (`events.<id>.*`); aquí solo hay ids, cifras y consecuencias.
 
-import { adjustMeter, admissionBeds, charge, canAfford, isCohortBed } from './levers';
-import { orderScreening } from './lab';
+import { adjustMeter, admissionBeds, charge, canAfford, communicationJustified, isCohortBed } from './levers';
+import { orderScreening, requestTyping } from './lab';
 import type { RngStreams } from './rng';
 import { dayOf, hourOf, TICKS_PER_DAY } from './time';
 import { handHygieneCompliance } from './transmission';
@@ -61,6 +61,22 @@ function absentNow(state: SimState): string[] {
 
 const days = (n: number) => n * TICKS_PER_DAY;
 
+/** Aislados conocidos que aún no se han mandado a tipar, del microorganismo con más. */
+function untypedIsolates(state: SimState): string[] {
+  const typed = new Set<string>();
+  for (const t of [...state.lab.typingResults, ...state.lab.typingPending])
+    for (const id of t.isolateIds) typed.add(id);
+  const byPathogen: Record<string, string[]> = {};
+  for (const iso of Object.values(state.lab.isolates))
+    if (!typed.has(iso.id)) (byPathogen[iso.pathogen] ??= []).push(iso.id);
+  return Object.values(byPathogen)
+    .reduce<string[]>((a, b) => (b.length > a.length ? b : a), [])
+    .sort();
+}
+
+const anyContactPrecautions = (state: SimState): boolean =>
+  Object.values(state.patients).some((p) => p.precautions.contact);
+
 function addEffect(ctx: Ctx, e: Omit<TempEffect, 'source'>, source: EventId): void {
   ctx.state.dialogs.effects.push({ ...e, source });
 }
@@ -108,7 +124,95 @@ function transferSpec(id: EventId): EventSpec {
   };
 }
 
+// ─── Personajes de la organización (bloque D) ───────────────────────────────
+
+const ORGANIZATION_SPECS = {
+  // La farmacéutica del PROA propone revisar cada mañana los antibióticos de amplio espectro.
+  proaRound: {
+    options: ['join', 'delegate', 'decline'],
+    defaultOption: 'decline',
+    costs: { join: { euros: 0, hours: 6 }, delegate: { euros: 0, hours: 1 } },
+    resolve(ctx, option, dialog) {
+      const until = dialog.openedTick + days(21);
+      if (option === 'join') {
+        // REF_TODO: valor orientativo, verificar (menos amplio espectro con auditoría prospectiva del PROA)
+        addEffect(ctx, { kind: 'broadAbx', amount: -0.15, untilTick: until }, 'proaRound');
+        adjustMeter(ctx.state, 'trust', 2, 'proaRound', ctx.tick, ctx.events);
+      } else if (option === 'delegate') {
+        addEffect(ctx, { kind: 'broadAbx', amount: -0.05, untilTick: until }, 'proaRound'); // REF_TODO: valor orientativo, verificar
+      } else adjustMeter(ctx.state, 'trust', -2, 'proaRound', ctx.tick, ctx.events);
+    },
+  },
+
+  // Microbiología ve aislados parecidos y ofrece tiparlos con su propio presupuesto.
+  microbiologyCall: {
+    options: ['typeNow', 'later'],
+    defaultOption: 'later',
+    costs: { typeNow: { euros: 0, hours: 1 } },
+    requires: (state) => untypedIsolates(state).length >= 2,
+    onOpen(ctx) {
+      return { count: untypedIsolates(ctx.state).length };
+    },
+    resolve(ctx, option) {
+      if (option !== 'typeNow' || !ctx.streams) return;
+      const ids = untypedIsolates(ctx.state);
+      if (ids.length > 0)
+        requestTyping(ctx.state, ctx.scenario, ids, ctx.streams.stream('labActions'), ctx.tick);
+    },
+  },
+
+  // La comisión de infecciones pide un informe de la situación de la unidad.
+  infectionCommittee: {
+    options: ['present', 'sendWritten', 'skip'],
+    defaultOption: 'skip',
+    costs: { present: { euros: 0, hours: 4 }, sendWritten: { euros: 0, hours: 1 } },
+    resolve(ctx, option) {
+      const { state, scenario, tick, events } = ctx;
+      if (option === 'present') {
+        // Con datos que muestran un problema, la comisión respalda las medidas (y la moral sube).
+        const justified = communicationJustified(state, scenario, tick);
+        adjustMeter(state, 'trust', justified ? 5 : 2, 'infectionCommittee', tick, events);
+        if (justified) adjustMeter(state, 'morale', 2, 'infectionCommittee', tick, events);
+      } else if (option === 'sendWritten') adjustMeter(state, 'trust', 1, 'infectionCommittee', tick, events);
+      else adjustMeter(state, 'trust', -4, 'infectionCommittee', tick, events);
+    },
+  },
+
+  // Un jefe de servicio escéptico cuestiona las precauciones de contacto.
+  skepticalChief: {
+    options: ['showData', 'escalate', 'giveIn'],
+    defaultOption: 'giveIn',
+    costs: { showData: { euros: 0, hours: 2 } },
+    requires: anyContactPrecautions,
+    resolve(ctx, option, dialog) {
+      const { state, scenario, tick, events } = ctx;
+      const until = dialog.openedTick + days(21);
+      if (option === 'showData') {
+        // Solo convencen los datos propios: sin casos conocidos, el servicio sigue a medio gas.
+        if (communicationJustified(state, scenario, tick))
+          adjustMeter(state, 'trust', 2, 'skepticalChief', tick, events);
+        else
+          addEffect(
+            ctx,
+            { kind: 'roleHygiene', role: 'doctor', amount: -0.05, untilTick: until },
+            'skepticalChief',
+          ); // REF_TODO: valor orientativo, verificar
+      } else if (option === 'escalate') {
+        adjustMeter(state, 'trust', -3, 'skepticalChief', tick, events);
+        adjustMeter(state, 'morale', -2, 'skepticalChief', tick, events);
+      } else {
+        addEffect(
+          ctx,
+          { kind: 'roleHygiene', role: 'doctor', amount: -0.12, untilTick: until },
+          'skepticalChief',
+        ); // REF_TODO: valor orientativo, verificar
+      }
+    },
+  },
+} satisfies Partial<Record<EventId, EventSpec>>;
+
 export const EVENT_SPECS: Record<EventId, EventSpec> = {
+  ...ORGANIZATION_SPECS,
   kpcTransfer: transferSpec('kpcTransfer'),
   mrsaTransfer: transferSpec('mrsaTransfer'),
   cdiffTransfer: transferSpec('cdiffTransfer'),

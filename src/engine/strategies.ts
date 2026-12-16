@@ -82,6 +82,10 @@ const SENSIBLE: Partial<Record<EventId, string>> = {
   familyInfo: 'explain',
   dischargePressure: 'dischargeInformed',
   staffShortage: 'agency',
+  proaRound: 'join',
+  microbiologyCall: 'typeNow',
+  infectionCommittee: 'present',
+  skepticalChief: 'showData',
 };
 
 /** Precauciones, aislamiento y traslado a box de los positivos conocidos; desinfección al alta. */
@@ -162,7 +166,9 @@ function escalation(
     if (once(mem, 'commManagement', t)) out.push({ type: 'communicate', to: 'management' });
     if (!v.levers.audit.active && once(mem, 'audit', t)) out.push({ type: 'setAudit', enabled: true });
   }
-  if (acq >= opts.investigateAt + 1 && once(mem, 'commPublicHealth', t))
+  const n = v.levers.notification;
+  const mustNotify = n.openedTick !== null && n.notifiedTick === null;
+  if ((mustNotify || acq >= opts.investigateAt + 1) && once(mem, 'commPublicHealth', t))
     out.push({ type: 'communicate', to: 'publicHealth' });
   // Tipado de los aislados nuevos (como mucho cada dos semanas).
   const typed = new Set(v.lab.typingResults.flatMap((r) => r.isolateIds));

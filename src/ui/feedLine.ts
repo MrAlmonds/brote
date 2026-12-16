@@ -66,6 +66,10 @@ export function feedLine(e: ObservableEvent, v: SimView): string | null {
     }
     case 'gameOver':
       return t('ui.end.firedTitle');
+    case 'notificationRequired':
+      return t('ui.ward.notificationRequired', { count: e.dueTick - e.tick });
+    case 'notificationOverdue':
+      return t('ui.ward.notificationOverdue');
     default:
       return null;
   }
@@ -105,6 +109,8 @@ const STYLE: Partial<Record<ObservableEvent['type'], { tone: FeedTone; icon: Ico
   dialogResolved: { tone: 'neutral', icon: 'check' },
   cleaning: { tone: 'neutral', icon: 'clean' },
   gameOver: { tone: 'bad', icon: 'warning' },
+  notificationRequired: { tone: 'warn', icon: 'alerts' },
+  notificationOverdue: { tone: 'bad', icon: 'warning' },
 };
 
 export function feedStyle(e: ObservableEvent): { tone: FeedTone; icon: IconName } {

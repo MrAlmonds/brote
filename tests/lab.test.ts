@@ -102,8 +102,11 @@ describe('retrasos del laboratorio', () => {
           const tat = base.lab[r.kind === 'clinical' ? 'clinical' : 'screening'].turnaround;
           expect(taken.get(r.sampleId)).toBe(r.takenTick);
           expect(e.tick - r.takenTick).toBeGreaterThanOrEqual(tat.min);
-          expect(e.tick - r.takenTick).toBeLessThanOrEqual(tat.max);
-          checked++;
+          // Los retenidos por el fin de semana o por el cupo salen más tarde (se comprueba aparte).
+          if (r.delay === null) {
+            expect(e.tick - r.takenTick).toBeLessThanOrEqual(tat.max);
+            checked++;
+          }
         }
       }
     }

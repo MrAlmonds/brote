@@ -1,4 +1,5 @@
 import type { ScenarioDef } from '../../engine/types';
+import { labOps, notification } from '../organization';
 import { geriatriaMap } from './map';
 import { cdiff } from './pathogen-cdiff';
 import {
@@ -64,4 +65,6 @@ export const geriatriaCdiff: ScenarioDef = {
     refusedReturnProb: 0.6, // diseño de juego
     refusedReturnDays: { min: 6, max: 16 }, // diseño de juego
   },
+  labOps, // laboratorio y fin de semana (src/scenarios/organization.ts)
+  notification, // notificación obligatoria de brotes
 };

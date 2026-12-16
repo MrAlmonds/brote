@@ -85,6 +85,14 @@ export const mrsa: PathogenDef = {
         infected: 0.9, // REF_TODO: valor orientativo, verificar
       },
       specificity: 0.98, // REF_TODO: valor orientativo, verificar
+      pcr: {
+        turnaround: { min: 6, max: 16 }, // horas. PMID 24836438 (la PCR al ingreso da el resultado en unas 11 h)
+        sensitivity: {
+          colonized: 0.9, // REF_TODO: valor orientativo, verificar
+          infected: 0.95, // REF_TODO: valor orientativo, verificar
+        },
+        specificity: 0.97, // REF_TODO: valor orientativo, verificar
+      },
     },
     typing: {
       turnaround: { min: 4 * 24, max: 8 * 24 }, // horas. REF_TODO: valor orientativo, verificar

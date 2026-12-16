@@ -92,6 +92,17 @@ export const kpc: PathogenDef = {
         infected: 0.9, // REF_TODO: valor orientativo, verificar
       },
       specificity: 0.98, // REF_TODO: valor orientativo, verificar
+      // PCR de genes de carbapenemasa en el frotis rectal: PMID 22622443 (sensibilidad 97 % frente a 77 %
+      // del cultivo; unas 24 h frente a 64–72 h), 27345126 (3 h; especificidad 97 %) y 32142746
+      // (sensibilidad 94 %, especificidad 98,6 %).
+      pcr: {
+        turnaround: { min: 4, max: 24 }, // horas. PMID 22622443, 27345126 (incluye el transporte y la tanda)
+        sensitivity: {
+          colonized: 0.94, // PMID 32142746, 22622443
+          infected: 0.97, // PMID 22622443
+        },
+        specificity: 0.985, // PMID 32142746
+      },
     },
     typing: {
       turnaround: { min: 5 * 24, max: 10 * 24 }, // horas. REF_TODO: valor orientativo, verificar

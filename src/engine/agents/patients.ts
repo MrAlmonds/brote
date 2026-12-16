@@ -51,7 +51,7 @@ export function createPatient(
   };
   const surgical = r.bernoulli(s.surgicalProb);
   const onAbx = r.bernoulli(s.abxProb);
-  const broad = onAbx && r.bernoulli(Math.min(1, s.broadAbxProb + broadAbxBoost));
+  const broad = onAbx && r.bernoulli(Math.max(0, Math.min(1, s.broadAbxProb + broadAbxBoost)));
 
   const carriage: Record<string, PathogenStatus> = {};
   for (const p of scenario.pathogens) {
