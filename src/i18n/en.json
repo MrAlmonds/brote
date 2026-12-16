@@ -77,7 +77,9 @@
         "colonized": "Colonised",
         "infected": "Infected",
         "pending": "Result pending",
-        "cart": "Contact precautions"
+        "cart": "Contact precautions",
+        "empty": "Free bed",
+        "closed": "Closed bed"
       },
       "controls": "Floor plan controls",
       "zoomIn": "Zoom in",
@@ -115,7 +117,9 @@
         "mv": "mechanical ventilation"
       },
       "deceased": "Deceased",
-      "deceasedBody": "Staff will take the body away in a few hours. Until then the bed cannot be used."
+      "deceasedBody": "Staff will take the body away in a few hours. Until then the bed cannot be used.",
+      "nurse": "Nurse on shift: {name}",
+      "nurseTired": "Nurse on shift: {name} (visibly exhausted)"
     },
     "meters": {
       "short": {
@@ -274,7 +278,8 @@
         "type": "Type",
         "management": "Inform",
         "publicHealth": "Notify"
-      }
+      },
+      "auditResult": "Observed: {pct}% ({n} opportunities, week {week})"
     },
     "patient": {
       "severity": {
@@ -494,7 +499,11 @@
         "stabilised": "Care escalated in bed {bed}: the patient is stabilising",
         "noResponse": "Care escalated in bed {bed}: no response to treatment"
       },
-      "orDeep": "Deep clean of operating room {room}"
+      "orDeep": "Deep clean of operating room {room}",
+      "readmission": "Readmission to bed {bed}",
+      "transferIn": "Transfer from {from} to bed {bed}",
+      "transferOut": "Transfer from bed {bed} to {to}",
+      "staffAbsent": "Off sick: {name} ({role}) until day {day}"
     },
     "actionNames": {
       "setAdmissionsOpen": "admissions",
@@ -806,7 +815,9 @@
           "infected": "Operated and infected"
         },
         "note": "An operating room badly cleaned between cases can contaminate several patients in a row. From the ward you only see the known cases of each room; this is what really happened."
-      }
+      },
+      "hygiene": "Hand hygiene: the audit saw {observed}%, but in those same weeks real compliance was {real}% (Hawthorne effect: people comply more when watched). Over the whole game, {overall}%.",
+      "hygieneNoAudit": "Hand hygiene: real compliance was {real}%. Without an audit, nobody measured it."
     },
     "tutorial": {
       "next": "Got it",
@@ -957,6 +968,12 @@
       },
       "deepClean": "Deep clean",
       "deepCleanHint": "Takes the room out of service for a few hours"
+    },
+    "roles": {
+      "nurse": "nursing",
+      "doctor": "medical",
+      "aux": "nursing assistant",
+      "cleaner": "cleaning"
     }
   },
   "events": {
@@ -1065,6 +1082,46 @@
         "refuse": "Refuse and keep the criteria"
       },
       "quote": "Treating everyone with the strongest drug is faster. The consequences we will see later."
+    },
+    "erBedRequest": {
+      "title": "Emergency department overflowing",
+      "body": "There are patients in the emergency department corridors. Management wants the unit to take more admissions over the next few days, even if that leaves no free beds for isolation.",
+      "options": {
+        "acceptAll": "Accept every admission",
+        "negotiate": "Accept some and keep one single room",
+        "keepIsolationBeds": "Refuse: isolation beds are needed"
+      },
+      "quote": "I know single rooms are gold. But I have people on trolleys since last night."
+    },
+    "familyInfo": {
+      "title": "The family asks",
+      "body": "The family of the patient in bed {bed} has seen the contact precautions sign. They ask whether it is contagious and whether they can keep visiting.",
+      "options": {
+        "explain": "Explain it calmly (gown, gloves and hand washing)",
+        "minimal": "Tell them the bare minimum",
+        "restrictVisits": "Ban visits"
+      },
+      "quote": "The daughter is frightened. If nobody explains anything, she'll imagine the worst."
+    },
+    "dischargePressure": {
+      "title": "Pressure to discharge",
+      "body": "Management needs beds. The patient in bed {bed}, a known carrier, could go to a care home today.",
+      "options": {
+        "dischargeInformed": "Discharge with a report for the care home",
+        "keepUntilNegative": "Keep them until cultures are negative",
+        "dischargeSilent": "Discharge without telling the care home"
+      },
+      "quote": "Clinically they are ready to go. The bacteria thing… do we really have to tell everyone?"
+    },
+    "staffShortage": {
+      "title": "Short-staffed shift",
+      "body": "There are staff off sick ({count} right now). The shift is short and the nurse manager asks how to cover it.",
+      "options": {
+        "agency": "Hire agency cover",
+        "doubleShift": "Ask someone to work a double shift",
+        "accept": "Make do with who is here"
+      },
+      "quote": "Fewer hands means each one touches more beds. And rushing never washes its hands."
     }
   },
   "characters": {

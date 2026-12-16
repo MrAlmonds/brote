@@ -41,10 +41,14 @@ describe('opciones de los avisos', () => {
   it('hay opciones con coste en los avisos que lo anuncian', () => {
     expect(paid.map((p) => `${p.id}.${p.option}`).sort()).toEqual([
       'abxPressure.negotiate',
+      'dischargePressure.dischargeInformed',
+      'erBedRequest.negotiate',
       'externalAudit.prepare',
+      'familyInfo.explain',
       'newResident.training',
       'prevalenceSurvey.participate',
       'rubStockout.emergencyPurchase',
+      'staffShortage.agency',
       'surgicalPressure.negotiate',
     ]);
   });

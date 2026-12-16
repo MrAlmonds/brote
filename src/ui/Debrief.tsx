@@ -209,6 +209,15 @@ function Reality({ d }: { d: DebriefData }) {
           never: d.detection.neverDetected,
         })}
       </p>
+      <p>
+        {d.hygiene.observed === null || d.hygiene.realAuditedWeeks === null
+          ? t('ui.debrief.hygieneNoAudit', { real: Math.round(d.hygiene.real * 100) })
+          : t('ui.debrief.hygiene', {
+              observed: Math.round(d.hygiene.observed * 100),
+              real: Math.round(d.hygiene.realAuditedWeeks * 100),
+              overall: Math.round(d.hygiene.real * 100),
+            })}
+      </p>
       <div class="chart-pair">
         <LineChart
           title={t('ui.debrief.realityChart')}

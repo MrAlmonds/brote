@@ -11,7 +11,7 @@
 
 import { clamp, perDayToPerTick } from './math';
 import type { Rng, RngStreams } from './rng';
-import { TICKS_PER_DAY } from './time';
+import { TICKS_PER_DAY, TICKS_PER_WEEK } from './time';
 import type {
   AcquisitionRoute,
   ClinicalRole,
@@ -21,6 +21,7 @@ import type {
   ScenarioDef,
   SimEvent,
   SimState,
+  HygieneWeek,
   Staff,
 } from './types';
 import type { Contact } from './agents/staff';
@@ -55,6 +56,26 @@ export function handHygieneCompliance(
   const base = st.compliance[moment][role];
   const m = state.modifiers;
   return clamp(base * Math.max(0, workload) * fatigue + m.hygieneBoost + m.roleHygiene[role], 0, 0.98);
+}
+
+/**
+ * Cumplimiento de una persona: el de su estamento, su rasgo propio y su cansancio. Los rasgos están
+ * centrados en cero y la fatiga es casi nula con la plantilla completa, así que de media no cambia.
+ */
+export function personalCompliance(roleCompliance: number, staff: Staff, scenario: ScenarioDef): number {
+  const tired = 1 - (scenario.staffing.fatiguePenalty * staff.fatigue) / 100;
+  return clamp(roleCompliance * tired + staff.traits.hygiene, 0, 0.98);
+}
+
+/** Semana de higiene de manos en curso (lo observado y lo real). */
+function hygieneWeek(state: SimState, tick: number): HygieneWeek {
+  const week = Math.floor(tick / TICKS_PER_WEEK);
+  let w = state.hygieneWeeks.at(-1);
+  if (!w || w.week !== week) {
+    w = { week, observed: { opportunities: 0, actions: 0 }, real: { opportunities: 0, actions: 0 } };
+    state.hygieneWeeks.push(w);
+  }
+  return w;
 }
 
 export function ppeCompliance(state: SimState, scenario: ScenarioDef): number {
@@ -149,6 +170,8 @@ export function processContacts(
     for (let i = 0; i < np * 3; i++) uPath[i] = rng.next();
     const uAfter = rng.next();
     for (let i = 0; i < np; i++) uAfterEff[i] = rng.next();
+    // Sorteo nuevo al final: no cambia ninguno de los anteriores.
+    const uObserved = rng.next();
 
     const role = staff.role;
     // Entrar en una habitación de aislamiento recuerda la higiene de manos.
@@ -157,10 +180,26 @@ export function processContacts(
     const rub = state.modifiers.rubAvailable && !(state.levers.soapWater && patient.precautions.contact);
     state.stats.contacts++;
     events.push({ type: 'contact', tick, staffId: staff.id, bedId: bed.id, order });
+    // Efecto Hawthorne: con la auditoría en marcha, algunos contactos los ve el auditor y se cumple más.
+    const hw = scenario.staffing.people.hawthorne;
+    const observed = state.levers.audit.active && uObserved < hw.observedShare;
+    const watch = observed ? hw.boost : 0;
+    const week = hygieneWeek(state, tick);
+    const record = (done: boolean) => {
+      week.real.opportunities++;
+      if (done) week.real.actions++;
+      if (observed) {
+        week.observed.opportunities++;
+        if (done) week.observed.actions++;
+      }
+    };
 
     // 1. Antes del contacto.
     state.stats.hygieneOpportunities++;
-    if (uBefore < clamp(comp(role, 'before') + iso, 0, 0.98)) {
+    const before =
+      uBefore < clamp(personalCompliance(comp(role, 'before'), staff, scenario) + iso + watch, 0, 0.98);
+    record(before);
+    if (before) {
       state.stats.hygieneActions++;
       cleanHands(staff, scenario.pathogens, rub, uBeforeEff);
       events.push({ type: 'handHygiene', tick, staffId: staff.id, bedId: bed.id, moment: 'before' });
@@ -175,13 +214,15 @@ export function processContacts(
       const uEH = uPath[pi * 3 + 2]!;
       const tr = p.transmission;
       const barrier = ppe ? 1 - p.ppeEfficacy : 1;
+      // Quien no se cambia los guantes entre pacientes lleva al siguiente lo que tocó en el anterior.
+      const inbound = ppe && !staff.traits.gloveReuse ? barrier : 1;
       const carried = staff.hands[p.id] ?? null;
 
       // 3. Manos → paciente.
       if (
         carried &&
         isSusceptible(patient, p.id) &&
-        uHP < tr.handsToPatient * barrier * susceptibility(patient, p)
+        uHP < tr.handsToPatient * inbound * susceptibility(patient, p)
       ) {
         colonize(state, patient, p.id, carried, 'hands', tick, events);
       }
@@ -201,7 +242,10 @@ export function processContacts(
 
     // 6. Después del contacto.
     state.stats.hygieneOpportunities++;
-    if (uAfter < clamp(comp(role, 'after') + iso, 0, 0.98)) {
+    const after =
+      uAfter < clamp(personalCompliance(comp(role, 'after'), staff, scenario) + iso + watch, 0, 0.98);
+    record(after);
+    if (after) {
       state.stats.hygieneActions++;
       cleanHands(staff, scenario.pathogens, rub, uAfterEff);
       events.push({ type: 'handHygiene', tick, staffId: staff.id, bedId: bed.id, moment: 'after' });

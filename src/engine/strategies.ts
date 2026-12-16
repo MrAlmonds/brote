@@ -78,6 +78,10 @@ const SENSIBLE: Partial<Record<EventId, string>> = {
   newResident: 'training',
   surgicalPressure: 'negotiate',
   journalist: 'transparent',
+  erBedRequest: 'negotiate',
+  familyInfo: 'explain',
+  dischargePressure: 'dischargeInformed',
+  staffShortage: 'agency',
 };
 
 /** Precauciones, aislamiento y traslado a box de los positivos conocidos; desinfección al alta. */

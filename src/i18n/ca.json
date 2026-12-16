@@ -77,7 +77,9 @@
         "colonized": "Colonitzat",
         "infected": "Infectat",
         "pending": "Resultat pendent",
-        "cart": "Precaucions de contacte"
+        "cart": "Precaucions de contacte",
+        "empty": "Llit lliure",
+        "closed": "Llit tancat"
       },
       "controls": "Controls del plànol",
       "zoomIn": "Apropa",
@@ -115,7 +117,9 @@
         "mv": "ventilació mecànica"
       },
       "deceased": "Difunt",
-      "deceasedBody": "El personal retirarà el cos d'aquí a unes hores. Fins llavors el llit no es pot fer servir."
+      "deceasedBody": "El personal retirarà el cos d'aquí a unes hores. Fins llavors el llit no es pot fer servir.",
+      "nurse": "Infermeria de torn: {name}",
+      "nurseTired": "Infermeria de torn: {name} (se li nota el cansament)"
     },
     "meters": {
       "short": {
@@ -274,7 +278,8 @@
         "type": "Tipa",
         "management": "Informa",
         "publicHealth": "Notifica"
-      }
+      },
+      "auditResult": "Observat: {pct} % ({n} oportunitats, setmana {week})"
     },
     "patient": {
       "severity": {
@@ -494,7 +499,11 @@
         "stabilised": "Cures escalades al llit {bed}: el pacient s'estabilitza",
         "noResponse": "Cures escalades al llit {bed}: no respon al tractament"
       },
-      "orDeep": "Neteja profunda del quiròfan {room}"
+      "orDeep": "Neteja profunda del quiròfan {room}",
+      "readmission": "Reingrés al llit {bed}",
+      "transferIn": "Trasllat des de {from} al llit {bed}",
+      "transferOut": "Trasllat del llit {bed} a {to}",
+      "staffAbsent": "Baixa: {name} ({role}) fins al dia {day}"
     },
     "actionNames": {
       "setAdmissionsOpen": "ingressos",
@@ -806,7 +815,9 @@
           "infected": "Operats que es van infectar"
         },
         "note": "Un quiròfan mal netejat entre casos pot contaminar diversos pacients seguits. Des de la planta només veus els casos coneguts de cada sala; aquí és el que va passar de debò."
-      }
+      },
+      "hygiene": "Higiene de mans: l'auditoria va veure un {observed} %, però en aquestes mateixes setmanes el compliment real va ser del {real} % (efecte Hawthorne: es compleix més quan t'observen). En tota la partida, {overall} %.",
+      "hygieneNoAudit": "Higiene de mans: el compliment real va ser del {real} %. Sense auditoria, ningú no el va mesurar."
     },
     "tutorial": {
       "next": "Entesos",
@@ -957,6 +968,12 @@
       },
       "deepClean": "Neteja profunda",
       "deepCleanHint": "El deixa fora de servei unes hores"
+    },
+    "roles": {
+      "nurse": "infermeria",
+      "doctor": "medicina",
+      "aux": "auxiliar",
+      "cleaner": "neteja"
     }
   },
   "events": {
@@ -1065,6 +1082,46 @@
         "refuse": "Rebutjar i mantenir els criteris"
       },
       "quote": "Tractar tothom amb el més potent és més ràpid. Les conseqüències, ja les veurem."
+    },
+    "erBedRequest": {
+      "title": "Urgències, col·lapsades",
+      "body": "Hi ha pacients als passadissos d'Urgències. Direcció demana que la unitat accepti més ingressos aquests dies, encara que això deixi sense llits lliures per aïllar.",
+      "options": {
+        "acceptAll": "Acceptar tots els ingressos",
+        "negotiate": "Acceptar-ne alguns i reservar una habitació individual",
+        "keepIsolationBeds": "Negar-s'hi: calen llits per aïllar"
+      },
+      "quote": "Ja sé que les habitacions individuals són or. Però tinc gent en lliteres des d'ahir a la nit."
+    },
+    "familyInfo": {
+      "title": "La família pregunta",
+      "body": "La família del pacient del llit {bed} ha vist el cartell de precaucions de contacte. Pregunten si és contagiós i si el poden continuar visitant.",
+      "options": {
+        "explain": "Explicar-los-ho amb calma (bata, guants i rentat de mans)",
+        "minimal": "Dir-los el just",
+        "restrictVisits": "Prohibir les visites"
+      },
+      "quote": "La filla està espantada. Si ningú no li explica res, s'ho imaginarà tot."
+    },
+    "dischargePressure": {
+      "title": "Pressió per donar l'alta",
+      "body": "Gerència necessita llits. El pacient del llit {bed}, portador conegut, podria anar avui a una residència.",
+      "options": {
+        "dischargeInformed": "Donar-li l'alta amb un informe per a la residència",
+        "keepUntilNegative": "Mantenir-lo ingressat fins a tenir cultius negatius",
+        "dischargeSilent": "Donar-li l'alta sense avisar la residència"
+      },
+      "quote": "Clínicament ja pot marxar. Això dels bacteris… cal explicar-ho a tothom?"
+    },
+    "staffShortage": {
+      "title": "Torn curt",
+      "body": "Hi ha baixes a l'equip ({count} ara mateix). El torn va curt i la supervisora pregunta com cobrir-lo.",
+      "options": {
+        "agency": "Contractar reforç d'agència",
+        "doubleShift": "Demanar que algú doblegui torn",
+        "accept": "Aguantar amb qui hi ha"
+      },
+      "quote": "Amb menys mans, cadascuna toca més llits. I les presses no es renten les mans."
     }
   },
   "characters": {

@@ -28,6 +28,7 @@ const FILES = [
   ['src/scenarios/cirugia-isq/staffing.ts', 'Cirugía–ISQ: plantilla y conducta asistencial'],
   ['src/scenarios/cirugia-isq/surveillance.ts', 'Cirugía–ISQ: vigilancia y referencia'],
   ['src/scenarios/cirugia-isq/rules.ts', 'Cirugía–ISQ: economía, medidores y puntuación'],
+  ['src/scenarios/people.ts', 'Personas: rasgos, fatiga y efecto Hawthorne'],
   [
     'src/scenarios/hospital.ts',
     'Hospital: plantas, traslados, reingresos, material compartido y gripe del personal',
@@ -76,7 +77,15 @@ export function extractParams(source: string): ParamRow[] {
             : comment === ''
               ? 'sin anotar'
               : 'fuente';
-      const note = (calibrated ? calibrated.join(' ').replace(/^CALIBRADO\s*/, '') : comment)
+      const note = (
+        calibrated
+          ? calibrated
+              .join(' ')
+              .replace(/^CALIBRADO\s*(\(([^)]*)\))?:?\s*/, (_m, _p, tag: string | undefined) =>
+                tag ? `${tag}: ` : '',
+              )
+          : comment
+      )
         .replace(/REF_TODO:\s*valor orientativo, verificar\.?\s*/, '')
         .replace(/^horas\.\s*/, 'horas. ')
         .replace(/^\((.*)\)\.?$/, '$1')

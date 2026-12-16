@@ -183,6 +183,34 @@ export interface StaffingDef {
   routineCleaningHour: number;
   /** Probabilidad de que la limpieza terminal tras el alta se haga correctamente. */
   terminalCleaningCompliance: number;
+  /** Rasgos de las personas de la plantilla, fatiga individual y efecto Hawthorne. */
+  people: PeopleDef;
+}
+
+/** Cómo son las personas: no todas cumplen igual, se cansan distinto ni se cambian los guantes. */
+export interface PeopleDef {
+  /** Nombres sintéticos (sin apellidos completos: nadie identificable). */
+  names: readonly string[];
+  /** Desviación máxima (±, suma absoluta) del cumplimiento de cada persona respecto a su estamento. */
+  hygieneSpread: number;
+  /** Fracción del personal que no se cambia los guantes entre pacientes con precauciones. */
+  gloveReuseFraction: number;
+  fatigue: {
+    /** Puntos de fatiga por hora de turno con la plantilla prevista (se multiplica por la sobrecarga). */
+    perHourOnDuty: number;
+    /** Puntos que se recuperan por hora fuera de turno. */
+    recoveryPerHourOff: number;
+    /** Variación (± relativa) de lo que se cansa cada persona. */
+    proneSpread: number;
+    /** Fatiga a partir de la cual el resto del equipo lo nota (visible para el jugador). */
+    visibleAbove: number;
+  };
+  hawthorne: {
+    /** Fracción de los contactos que ve el auditor mientras la auditoría está activa. */
+    observedShare: number;
+    /** Suma al cumplimiento cuando la persona sabe que la observan. */
+    boost: number;
+  };
 }
 
 /** Indicador sobre el que se calculan SIR, funnel plot y alertas. */
@@ -339,7 +367,11 @@ export type EventId =
   | 'journalist'
   | 'newResident'
   | 'surgicalPressure'
-  | 'prevalenceSurvey';
+  | 'prevalenceSurvey'
+  | 'erBedRequest'
+  | 'familyInfo'
+  | 'dischargePressure'
+  | 'staffShortage';
 
 export type EventTrigger =
   /** Ocurre una vez, en un día sorteado dentro de la ventana. */
@@ -575,7 +607,13 @@ export interface Bed {
 
 export interface Staff {
   id: StaffId;
+  /** Nombre sintético para la interfaz. */
+  name: string;
   role: StaffRole;
+  /** Rasgos fijos de la persona. */
+  traits: { hygiene: number; fatigueProne: number; gloveReuse: boolean };
+  /** Fatiga acumulada (0–100): sube con turnos con poca gente y baja al descansar. */
+  fatigue: number;
   /** Índice del turno en StaffingDef.shifts. */
   shift: number;
   onDuty: boolean;
@@ -1073,4 +1111,15 @@ export interface SimState {
   inbound: InboundPatient[];
   /** Personal de baja hasta el tick indicado (gripe entre el personal). */
   absentStaff: Record<StaffId, number>;
+  /**
+   * Higiene de manos por semana: lo que ve el auditor (con efecto Hawthorne) y lo que pasa de verdad.
+   * Solo `observed` es conocido; `real` es verdad y solo aparece en el informe final.
+   */
+  hygieneWeeks: HygieneWeek[];
+}
+
+export interface HygieneWeek {
+  week: number;
+  observed: { opportunities: number; actions: number };
+  real: { opportunities: number; actions: number };
 }

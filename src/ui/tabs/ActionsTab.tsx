@@ -128,6 +128,17 @@ const ITEM_IDS = [
 type ItemId = (typeof ITEM_IDS)[number];
 const COMMS = ['management', 'publicHealth'] as const;
 
+/** Último resultado de la auditoría: lo que vio el auditor (con el equipo sabiendo que le observaban). */
+function auditStatus(v: SimView): string | undefined {
+  const last = v.audits.at(-1);
+  if (!last) return undefined;
+  return t('ui.actions.auditResult', {
+    pct: Math.round(last.compliance * 100),
+    n: last.opportunities,
+    week: last.week + 1,
+  });
+}
+
 /** Texto (etiqueta y explicación) de cada acción en el idioma actual. */
 function items(): Record<ItemId, { label: string; hint: string }> {
   return Object.fromEntries(
@@ -216,7 +227,7 @@ export function ActionsTab({ view: v }: { view: SimView }) {
             name={I.campaign.label}
           />
         </Row>
-        <Row {...I.audit} on={L.audit.active} cost={c.auditPerWeek} unit="perWeek">
+        <Row {...I.audit} on={L.audit.active} cost={c.auditPerWeek} unit="perWeek" status={auditStatus(v)}>
           <Toggle
             on={L.audit.active}
             label={I.audit.label}

@@ -162,6 +162,34 @@ export interface Debrief {
   usual: (TruthSummary & { spent: number }) | null;
   /** La cepa de un traslado rechazado llegó igualmente, sin aviso (día), o null. */
   refusedReturnDay: number | null;
+  /**
+   * Higiene de manos: lo que midió la auditoría (con efecto Hawthorne) frente a lo que pasó de verdad en
+   * esas mismas semanas y en toda la partida. `observed` es null si no hubo auditoría.
+   */
+  hygiene: HygieneReview;
+}
+
+export interface HygieneReview {
+  observed: number | null;
+  observedOpportunities: number;
+  /** Cumplimiento real en las semanas auditadas (todos los contactos, vistos o no). */
+  realAuditedWeeks: number | null;
+  /** Cumplimiento real en toda la partida. */
+  real: number;
+}
+
+function hygieneReview(state: Sim['state']): HygieneReview {
+  const audited = state.hygieneWeeks.filter((w) => w.observed.opportunities > 0);
+  const sum = (ws: typeof audited, k: 'observed' | 'real', f: 'opportunities' | 'actions') =>
+    ws.reduce((a, w) => a + w[k][f], 0);
+  const obsOpp = sum(audited, 'observed', 'opportunities');
+  const realOpp = sum(audited, 'real', 'opportunities');
+  return {
+    observed: obsOpp > 0 ? sum(audited, 'observed', 'actions') / obsOpp : null,
+    observedOpportunities: obsOpp,
+    realAuditedWeeks: realOpp > 0 ? sum(audited, 'real', 'actions') / realOpp : null,
+    real: state.stats.hygieneActions / Math.max(1, state.stats.hygieneOpportunities),
+  };
 }
 
 export interface DebriefOptions {
@@ -327,5 +355,6 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     expert: expertRun ? { ...expertRun.summary, spent: expertRun.spent } : null,
     usual: opts.withExpert ? runUsual(scenario, state.seed, state.tick, f) : null,
     refusedReturnDay: refusedReturn(sim),
+    hygiene: hygieneReview(state),
   };
 }

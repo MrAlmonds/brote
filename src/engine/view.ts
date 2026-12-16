@@ -151,8 +151,18 @@ export type ObservableEvent =
 
 export interface StaffView {
   id: StaffId;
+  name: string;
   role: StaffRole;
   assignedBeds: BedId[];
+  /** El equipo nota su cansancio (la cifra exacta no se conoce). */
+  tired: boolean;
+}
+
+/** Resultado semanal de la auditoría de higiene de manos: solo lo que ve el auditor. */
+export interface AuditWeekView {
+  week: number;
+  opportunities: number;
+  compliance: number;
 }
 
 export interface IsolateView {
@@ -190,6 +200,10 @@ export interface SimView {
   stats: { arrivals: number; admitted: number; diverted: number; discharged: number; died: number };
   /** Personal de turno. */
   staff: StaffView[];
+  /** Personal de baja (la supervisora lo sabe): nombre, estamento y hasta cuándo. */
+  absent: { id: StaffId; name: string; role: StaffRole; untilTick: number }[];
+  /** Auditorías de higiene de manos por semana (cumplimiento observado, con efecto Hawthorne). */
+  audits: AuditWeekView[];
   activeShift: number;
   lab: LabView;
   surveillance: SurveillanceView;
@@ -288,7 +302,23 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     .filter((e): e is ObservableEvent => e !== null);
   const staff: StaffView[] = state.staff
     .filter((s) => s.onDuty)
-    .map((s) => ({ id: s.id, role: s.role, assignedBeds: [...s.assignedBeds] }));
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      role: s.role,
+      assignedBeds: [...s.assignedBeds],
+      tired: s.fatigue >= scenario.staffing.people.fatigue.visibleAbove,
+    }));
+  const absent = state.staff
+    .filter((s) => (state.absentStaff[s.id] ?? -1) > state.tick)
+    .map((s) => ({ id: s.id, name: s.name, role: s.role, untilTick: state.absentStaff[s.id]! }));
+  const audits: AuditWeekView[] = state.hygieneWeeks
+    .filter((w) => w.observed.opportunities > 0)
+    .map((w) => ({
+      week: w.week,
+      opportunities: w.observed.opportunities,
+      compliance: w.observed.actions / w.observed.opportunities,
+    }));
 
   const lab: LabView = {
     // Los historiales solo crecen y sus entradas no cambian: basta con copiar la lista.
@@ -327,6 +357,8 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     patientDays: state.stats.patientTicks / TICKS_PER_DAY,
     stats: { arrivals, admitted, diverted, discharged, died },
     staff,
+    absent,
+    audits,
     activeShift: state.activeShift,
     lab,
     surveillance: buildSurveillanceView(state, scenario),

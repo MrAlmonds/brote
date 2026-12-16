@@ -9,7 +9,7 @@ realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anota
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO); **calibrado** = valor
 tomado de una fuente comprobada en PubMed o ajustado para reproducir una cifra publicada (la nota
 explica la conversión; ver REFERENCES.md y reports/calibration.md). Pendiente de revisión del autor.
-Resumen: 517 parámetros, 13 calibrados con fuente, 305 pendientes de referencia (REF_TODO).
+Resumen: 525 parámetros, 14 calibrados con fuente, 308 pendientes de referencia (REF_TODO).
 
 
 ## Todos los escenarios: deterioro clínico y causas de muerte
@@ -65,11 +65,11 @@ Fichero: `src/scenarios/uci-kpc/pathogen-kpc.ts`
 
 | Parámetro | Valor | Tipo | Nota |
 |---|---|---|---|
-| `kpc.importPrevalence` | `0.01` | calibrado | validado): da un 1,4 % de colonizados al ingreso, por debajo del 2,9 % de BGN multirresistentes de MURAN-UCI, que incluye microorganismos no productores de carbapenemasa (PMID 41451987 |
+| `kpc.importPrevalence` | `0.01` | calibrado | validado: da un 1,4 % de colonizados al ingreso, por debajo del 2,9 % de BGN multirresistentes de MURAN-UCI, que incluye microorganismos no productores de carbapenemasa (PMID 41451987). |
 | `kpc.transferMultiplier` | `5` | REF_TODO | riesgo relativo en traslados interhospitalarios |
-| `kpc.transmission.patientToHands` | `0.1` | calibrado | : guantes o bata contaminados en el 10 % de las interacciones con portadores de EPC (PMID 33358930). |
+| `kpc.transmission.patientToHands` | `0.1` | calibrado | guantes o bata contaminados en el 10 % de las interacciones con portadores de EPC (PMID 33358930). |
 | `kpc.transmission.infectedMultiplier` | `1.5` | REF_TODO |  |
-| `kpc.transmission.handsToPatient` | `0.02` | calibrado | (ajuste a diana): elegido para que la adquisición sin intervenir caiga en 5–13 por 1.000 pacientes-día (PMID 41451987, 25537877). No hay medida directa por contacto. |
+| `kpc.transmission.handsToPatient` | `0.0175` | calibrado | ajuste a diana: elegido para que la adquisición sin intervenir caiga en 5–13 por 1.000 pacientes-día (PMID 41451987, 25537877). No hay medida directa por contacto. |
 | `kpc.transmission.environmentToHands` | `0.15` | REF_TODO | × nivel de contaminación |
 | `kpc.transmission.environmentToPatientPerDay` | `0.5` | REF_TODO | × nivel de contaminación |
 | `kpc.transmission.sheddingPerDay` | `0.6` | REF_TODO |  |
@@ -85,7 +85,7 @@ Fichero: `src/scenarios/uci-kpc/pathogen-kpc.ts`
 | `kpc.cleaningEfficacy.reinforced` | `0.8` | REF_TODO |  |
 | `kpc.cleaningEfficacy.terminal` | `0.9` | REF_TODO |  |
 | `kpc.cleaningEfficacy.uv` | `0.98` | REF_TODO |  |
-| `kpc.progression.infectionPerDay` | `0.012` | calibrado | validado): con los factores de riesgo de la UCI, el 19 % de los colonizados se infecta durante el ingreso (diana 16,5 %, PMID 26899297; 21 % de bacteriemias en UCI, PMID 30688629) y la mediana de colonización a infección es de 3 días (4 días en PMID 30688629 |
+| `kpc.progression.infectionPerDay` | `0.012` | calibrado | validado: con los factores de riesgo de la UCI, el 19 % de los colonizados se infecta durante el ingreso (diana 16,5 %, PMID 26899297; 21 % de bacteriemias en UCI, PMID 30688629) y la mediana de colonización a infección es de 3 días (4 días en PMID 30688629). |
 | `kpc.progression.relativeRisk.cvc` | `2` | REF_TODO |  |
 | `kpc.progression.relativeRisk.mv` | `2.5` | REF_TODO |  |
 | `kpc.progression.relativeRisk.urinary` | `1.5` | REF_TODO |  |
@@ -93,9 +93,9 @@ Fichero: `src/scenarios/uci-kpc/pathogen-kpc.ts`
 | `kpc.progression.relativeRisk.surgical` | `1.5` | REF_TODO |  |
 | `kpc.progression.relativeRisk.severity` | `[0.7, 1, 1.5]` | REF_TODO |  |
 | `kpc.progression.maxRelativeRisk` | `6` | REF_TODO | tope conjunto de los factores de riesgo |
-| `kpc.progression.attributableMortality` | `0.26` | calibrado | : entre el 26 % y el 44 % de las muertes se atribuyen a la resistencia (PMID 24959688); se toma el extremo inferior para no exagerar. |
+| `kpc.progression.attributableMortality` | `0.26` | calibrado | entre el 26 % y el 44 % de las muertes se atribuyen a la resistencia (PMID 24959688); se toma el extremo inferior para no exagerar. |
 | `kpc.progression.extraLos` | `{ medianDays: 7, sigma: 0.6 }` | REF_TODO | prolongación de estancia |
-| `kpc.progression.clearancePerDay` | `0.0077` | calibrado | : el 50 % se descoloniza en 3 meses (PMID 29111353) → 1 − 0,5^(1/90) ≈ 0,0077 al día. Coherente con Lübbert 2014 (41 % negativo a los 3 meses, PMID 24679563). |
+| `kpc.progression.clearancePerDay` | `0.0077` | calibrado | el 50 % se descoloniza en 3 meses (PMID 29111353) → 1 − 0,5^(1/90) ≈ 0,0077 al día. Coherente con Lübbert 2014 (41 % negativo a los 3 meses, PMID 24679563). |
 | `kpc.decolonization.successProb` | `0.1` | REF_TODO | eficacia baja: no es una práctica habitual en EPC |
 | `kpc.decolonization.delayDays` | `7` | REF_TODO |  |
 | `kpc.lab.clinical.requestProbOnInfection` | `0.85` | REF_TODO |  |
@@ -267,7 +267,7 @@ Fichero: `src/scenarios/medicina-sarm/pathogen-mrsa.ts`
 | `mrsa.transferMultiplier` | `3` | REF_TODO | riesgo relativo en traslados desde residencias |
 | `mrsa.transmission.patientToHands` | `0.1` | REF_TODO | por contacto con paciente colonizado |
 | `mrsa.transmission.infectedMultiplier` | `1.6` | REF_TODO |  |
-| `mrsa.transmission.handsToPatient` | `0.015` | calibrado | (ajuste a diana): sin intervenir da ≈ 3,7 adquisiciones por 1.000 pacientes-día, del orden de las 2,6–2,8 publicadas en plantas con SARM endémico (PMID 24836438). No hay medida directa por contacto. |
+| `mrsa.transmission.handsToPatient` | `0.015` | calibrado | ajuste a diana: sin intervenir da ≈ 3,7 adquisiciones por 1.000 pacientes-día, del orden de las 2,6–2,8 publicadas en plantas con SARM endémico (PMID 24836438). No hay medida directa por contacto. |
 | `mrsa.transmission.environmentToHands` | `0.08` | REF_TODO | × nivel de contaminación |
 | `mrsa.transmission.environmentToPatientPerDay` | `0.1` | REF_TODO | × nivel de contaminación |
 | `mrsa.transmission.sheddingPerDay` | `0.4` | REF_TODO |  |
@@ -283,7 +283,7 @@ Fichero: `src/scenarios/medicina-sarm/pathogen-mrsa.ts`
 | `mrsa.cleaningEfficacy.reinforced` | `0.8` | REF_TODO |  |
 | `mrsa.cleaningEfficacy.terminal` | `0.9` | REF_TODO |  |
 | `mrsa.cleaningEfficacy.uv` | `0.98` | REF_TODO |  |
-| `mrsa.progression.infectionPerDay` | `0.005` | calibrado | (ajuste a diana): el 3,7 % de los colonizados se infecta durante el ingreso. Fuera de UCI, el 5,5–7 % se infecta antes del alta o en 180 días y ≈ 61–64 % de esas infecciones son tras el alta (PMID 30107401) → ≈ 2–3 % durante el ingreso. |
+| `mrsa.progression.infectionPerDay` | `0.005` | calibrado | ajuste a diana: el 3,7 % de los colonizados se infecta durante el ingreso. Fuera de UCI, el 5,5–7 % se infecta antes del alta o en 180 días y ≈ 61–64 % de esas infecciones son tras el alta (PMID 30107401) → ≈ 2–3 % durante el ingreso. |
 | `mrsa.progression.relativeRisk.cvc` | `3` | REF_TODO |  |
 | `mrsa.progression.relativeRisk.mv` | `1` | fuente | diseño del escenario (en planta no hay ventilación mecánica) |
 | `mrsa.progression.relativeRisk.urinary` | `1.5` | REF_TODO |  |
@@ -294,7 +294,7 @@ Fichero: `src/scenarios/medicina-sarm/pathogen-mrsa.ts`
 | `mrsa.progression.attributableMortality` | `0.12` | REF_TODO | mortalidad atribuible de la infección por SARM |
 | `mrsa.progression.extraLos` | `{ medianDays: 6, sigma: 0.6 }` | REF_TODO | prolongación de estancia |
 | `mrsa.progression.clearancePerDay` | `0.005` | REF_TODO | pérdida espontánea de la colonización |
-| `mrsa.decolonization.successProb` | `0.45` | calibrado | : la mupirocina nasal en portadores reduce las infecciones por S. aureus con RR 0,55 (PMID 18843708); si los descolonizados no se infectan, RR ≈ 1 − éxito → éxito ≈ 0,45. |
+| `mrsa.decolonization.successProb` | `0.45` | calibrado | la mupirocina nasal en portadores reduce las infecciones por S. aureus con RR 0,55 (PMID 18843708); si los descolonizados no se infectan, RR ≈ 1 − éxito → éxito ≈ 0,45. |
 | `mrsa.decolonization.delayDays` | `5` | REF_TODO |  |
 | `mrsa.lab.clinical.requestProbOnInfection` | `0.85` | REF_TODO |  |
 | `mrsa.lab.clinical.collectionDelay` | `{ min: 0, max: 12 }` | REF_TODO | horas. |
@@ -398,7 +398,7 @@ Fichero: `src/scenarios/geriatria-cdiff/pathogen-cdiff.ts`
 
 | Parámetro | Valor | Tipo | Nota |
 |---|---|---|---|
-| `cdiff.importPrevalence` | `0.06` | calibrado | (validado): da un 7,5 % de portadores al ingreso; metaanálisis 8,1 % (IC 95 % 5,7–11,1 %), PMID 25732416. |
+| `cdiff.importPrevalence` | `0.06` | calibrado | validado: da un 7,5 % de portadores al ingreso; metaanálisis 8,1 % (IC 95 % 5,7–11,1 %), PMID 25732416. |
 | `cdiff.transferMultiplier` | `3` | REF_TODO | riesgo relativo en traslados desde residencias |
 | `cdiff.transmission.patientToHands` | `0.03` | REF_TODO | por contacto con paciente portador |
 | `cdiff.transmission.infectedMultiplier` | `3` | REF_TODO | la diarrea multiplica la excreción de esporas |
@@ -418,7 +418,7 @@ Fichero: `src/scenarios/geriatria-cdiff/pathogen-cdiff.ts`
 | `cdiff.cleaningEfficacy.reinforced` | `0.8` | REF_TODO | cloro o esporicida |
 | `cdiff.cleaningEfficacy.terminal` | `0.9` | REF_TODO |  |
 | `cdiff.cleaningEfficacy.uv` | `0.9` | REF_TODO |  |
-| `cdiff.progression.infectionPerDay` | `0.03` | calibrado | (validado): el 29 % de los portadores desarrolla infección; metaanálisis 21,8 % (IC 95 % 7,9–40,1 %), PMID 25732416. |
+| `cdiff.progression.infectionPerDay` | `0.03` | calibrado | validado: el 29 % de los portadores desarrolla infección; metaanálisis 21,8 % (IC 95 % 7,9–40,1 %), PMID 25732416. |
 | `cdiff.progression.relativeRisk.cvc` | `1` | fuente | diseño del escenario (sin efecto) |
 | `cdiff.progression.relativeRisk.mv` | `1` | fuente | diseño del escenario (sin efecto) |
 | `cdiff.progression.relativeRisk.urinary` | `1` | fuente | diseño del escenario (sin efecto) |
@@ -569,7 +569,7 @@ Fichero: `src/scenarios/cirugia-isq/pathogen-staph.ts`
 | `staph.cleaningEfficacy.reinforced` | `0.8` | REF_TODO |  |
 | `staph.cleaningEfficacy.terminal` | `0.9` | REF_TODO |  |
 | `staph.cleaningEfficacy.uv` | `0.98` | REF_TODO |  |
-| `staph.progression.infectionPerDay` | `0.006` | calibrado | ajuste a diana): da ≈ 3,7 ISQ por S. aureus por 100 ingresos, por debajo del 9,9 % de ISQ por cualquier microorganismo (PMID 27463235), y un 78 % de ellas tras el alta (60,1 %, rango 13,5–94,8 % |
+| `staph.progression.infectionPerDay` | `0.006` | calibrado | ajuste a diana: da ≈ 3,7 ISQ por S. aureus por 100 ingresos, por debajo del 9,9 % de ISQ por cualquier microorganismo (PMID 27463235), y un 78 % de ellas tras el alta (60,1 %, rango 13,5–94,8 %). |
 | `staph.progression.relativeRisk.cvc` | `3` | REF_TODO |  |
 | `staph.progression.relativeRisk.mv` | `1` | fuente | diseño del escenario (en planta no hay ventilación mecánica) |
 | `staph.progression.relativeRisk.urinary` | `1.5` | REF_TODO |  |
@@ -580,7 +580,7 @@ Fichero: `src/scenarios/cirugia-isq/pathogen-staph.ts`
 | `staph.progression.attributableMortality` | `0.04` | REF_TODO | mortalidad atribuible de la ISQ |
 | `staph.progression.extraLos` | `{ medianDays: 6, sigma: 0.6 }` | REF_TODO | prolongación de estancia |
 | `staph.progression.clearancePerDay` | `0.005` | REF_TODO | pérdida espontánea de la colonización |
-| `staph.decolonization.successProb` | `0.45` | calibrado | : la mupirocina nasal en portadores reduce las infecciones por S. aureus con RR 0,55 (PMID 18843708); si los descolonizados no se infectan, RR ≈ 1 − éxito → éxito ≈ 0,45. |
+| `staph.decolonization.successProb` | `0.45` | calibrado | la mupirocina nasal en portadores reduce las infecciones por S. aureus con RR 0,55 (PMID 18843708); si los descolonizados no se infectan, RR ≈ 1 − éxito → éxito ≈ 0,45. |
 | `staph.decolonization.delayDays` | `2` | REF_TODO |  |
 | `staph.lab.clinical.requestProbOnInfection` | `0.85` | REF_TODO |  |
 | `staph.lab.clinical.collectionDelay` | `{ min: 0, max: 12 }` | REF_TODO | horas. |
@@ -656,6 +656,21 @@ Fichero: `src/scenarios/cirugia-isq/rules.ts`
 | `cirugiaScoring.perLostBedDay` | `0.5` | diseño | diseño de juego |
 | `cirugiaScoring.perThousandEuros` | `3` | diseño | diseño de juego |
 | `cirugiaScoring.perAvoidedInfection` | `80` | diseño | diseño de juego |
+
+## Personas: rasgos, fatiga y efecto Hawthorne
+
+Fichero: `src/scenarios/people.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `staffPeople.hygieneSpread` | `0.15` | REF_TODO | variación del cumplimiento entre profesionales |
+| `staffPeople.gloveReuseFraction` | `0.15` | REF_TODO | no se cambian los guantes entre pacientes |
+| `staffPeople.fatigue.perHourOnDuty` | `1` | diseño | diseño de juego |
+| `staffPeople.fatigue.recoveryPerHourOff` | `0.5` | diseño | diseño de juego |
+| `staffPeople.fatigue.proneSpread` | `0.3` | REF_TODO |  |
+| `staffPeople.fatigue.visibleAbove` | `40` | diseño | diseño de juego (el equipo nota el cansancio) |
+| `staffPeople.hawthorne.observedShare` | `0.1` | diseño | diseño de juego (contactos que ve el auditor durante la auditoría) |
+| `staffPeople.hawthorne.boost` | `0.3` | calibrado | Bruchez 2020 (PMID 34368699): en una UCI, 32 % de cumplimiento con observación encubierta frente a 68 % abierta antes de la campaña y 56 % frente a 81 % después (diferencias de 25–36 puntos); coherente con Srigley 2014 (PMID 25002555) y Hagel 2015 (PMID 25903555), unas 3 veces más higienes con el auditor a la vista. Se toma una suma de 0,3; revisar. |
 
 ## Hospital: plantas, traslados, reingresos, material compartido y gripe del personal
 

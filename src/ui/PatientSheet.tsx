@@ -75,6 +75,8 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
   const escalateCost = cost('escalateCare');
   const roomKind = (k: string) => t(`ui.patient.room.${k === 'single' ? 'single' : 'bay'}`);
   const roomEmpty = v.beds.filter((b) => b.roomId === bed.roomId).every((b) => !b.patient);
+  // Enfermería de turno que lleva esta cama (lo sabe cualquiera en la planta).
+  const nurse = v.staff.find((s) => s.role === 'nurse' && s.assignedBeds.includes(bed.id));
 
   return (
     <section class="sheet" aria-labelledby="sheet-title">
@@ -94,6 +96,11 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
             </strong>
             <span class="muted">{t(`ui.bed.room.${bed.roomKind === 'single' ? 'single' : 'bay'}`)}</span>
           </p>
+          {nurse && (
+            <p class="muted small">
+              {t(nurse.tired ? 'ui.bed.nurseTired' : 'ui.bed.nurse', { name: nurse.name })}
+            </p>
+          )}
         </div>
         <IconButton
           icon="close"
