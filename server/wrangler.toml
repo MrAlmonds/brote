@@ -9,4 +9,4 @@ ALLOWED_ORIGIN = "https://mralmonds.github.io"
 [[d1_databases]]
 binding = "DB"
 database_name = "brote-stats"
-database_id = "PEGAR_AQUI_EL_ID"
+database_id = "675ba967-8ed0-405b-a4c7-3e679921c966"
