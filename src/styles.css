@@ -3439,3 +3439,19 @@ button.lift-floor:hover:not(:disabled) {
     animation: none !important;
   }
 }
+
+/* Informe: la planta de la misión destaca en la tabla del hospital. */
+.db-table tr.db-mission th,
+.db-table tr.db-mission td {
+  background: var(--info-bg);
+  font-weight: 700;
+}
+.db-scroll {
+  overflow-x: auto;
+}
+.db-mission-mark {
+  display: inline-flex;
+  margin-left: var(--s1);
+  vertical-align: -2px;
+  color: var(--ora-3);
+}

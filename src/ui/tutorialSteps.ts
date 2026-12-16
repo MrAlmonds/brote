@@ -11,6 +11,8 @@ export interface TutorialStep {
   target: string | null;
   /** Pestaña que se abre para que el elemento sea visible. */
   tab?: Tab;
+  /** Cierra la hoja inferior del móvil: lo señalado está sobre el plano. */
+  closeSheet?: boolean;
 }
 
 export const TUTORIAL_STEPS: readonly TutorialStep[] = [
@@ -23,6 +25,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   { id: 'clock', tick: 6, target: '.clock' },
   { id: 'lab', tick: 32, target: '#tab-surveillance', tab: 'surveillance' },
   { id: 'alerts', tick: 44, target: '#tab-alerts', tab: 'alerts' },
+  { id: 'floors', tick: 50, target: '.lift-panel', closeSheet: true },
   { id: 'done', tick: 56, target: null },
 ];
 

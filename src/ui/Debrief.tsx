@@ -4,7 +4,15 @@ import { newGame, toMenu } from '../app/launch';
 import { debrief, futures, FUTURES, getSession, hasSession } from '../app/store';
 import { summarizeFutures } from '../engine';
 import { LineChart } from './charts/LineChart';
-import { CARD_IDS, EXPORT_VERSION, exportSummary, pickLessons, usedCards, type Lesson } from './debriefData';
+import {
+  CARD_IDS,
+  EXPORT_VERSION,
+  exportSummary,
+  floorCrossings,
+  pickLessons,
+  usedCards,
+  type Lesson,
+} from './debriefData';
 import { downloadJson, downloadPng, SERIES_COLORS } from './exporting';
 import { orName } from './feedLine';
 import { formatNumber, leverLabel } from './format';
@@ -28,6 +36,16 @@ function lessonText(l: Lesson): string {
       return t('ui.debrief.lesson.silent', { count: l.real });
     case 'smallNumbers':
       return t('ui.debrief.lesson.smallNumbers', { pd: l.pd, step: l.step });
+    case 'floors':
+      return [
+        t('ui.debrief.lesson.floors.carriers', { count: l.transfers, unflagged: l.unflagged }),
+        l.readmissions > 0 ? t('ui.debrief.lesson.floors.readmissions', { count: l.readmissions }) : '',
+        l.equipment > 0 ? t('ui.debrief.lesson.floors.equipment', { count: l.equipment }) : '',
+        l.reached > 0 ? t('ui.debrief.lesson.floors.reached', { count: l.reached }) : '',
+        t('ui.debrief.lesson.floors.barrier'),
+      ]
+        .filter(Boolean)
+        .join(' ');
   }
 }
 
@@ -162,6 +180,70 @@ function Deaths({ d }: { d: DebriefData }) {
       {deaths.escalations > 0 && (
         <p>{t('ui.debrief.deaths.care', { escalations: deaths.escalations, rescued: deaths.rescued })}</p>
       )}
+    </section>
+  );
+}
+
+/** El edificio entero: cada planta por dentro y por dónde entró el microorganismo en cada una. */
+function HospitalSection({ d }: { d: DebriefData }) {
+  const h = d.hospital;
+  if (!h) return null;
+  const c = floorCrossings(h);
+  const name = (id: string) => t(`ui.floors.names.${id}`);
+  return (
+    <section class="db-section">
+      <h2>{t('ui.debrief.hospital.title')}</h2>
+      <div class="db-scroll">
+        <table class="db-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('ui.debrief.hospital.col.floor')}</th>
+              <th scope="col">{t('ui.debrief.hospital.col.admissions')}</th>
+              <th scope="col">{t('ui.debrief.hospital.col.acquired')}</th>
+              <th scope="col">{t('ui.debrief.hospital.col.detected')}</th>
+              <th scope="col">{t('ui.debrief.hospital.col.deaths')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...h.units]
+              .sort((a, b) => b.level - a.level)
+              .map((u) => (
+                <tr key={u.unitId} class={u.mission ? 'db-mission' : undefined}>
+                  <th scope="row">
+                    {name(u.unitId)}
+                    {u.mission && (
+                      <span class="db-mission-mark" title={t('ui.floors.mission')}>
+                        <Icon name="outbreak" size={16} />
+                        <span class="sr-only">{t('ui.floors.mission')}</span>
+                      </span>
+                    )}
+                  </th>
+                  <td>{u.admissions}</td>
+                  <td>{u.acquired}</td>
+                  <td>{u.detected}</td>
+                  <td>{u.deaths}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        {h.crossings.length === 0
+          ? t('ui.debrief.hospital.noCrossings')
+          : t('ui.debrief.hospital.crossings', {
+              transfers: c.transfers,
+              unflagged: c.unflagged,
+              readmissions: c.readmissions,
+              equipment: c.equipment,
+            })}
+      </p>
+      {h.reachedFloors.length > 0 && (
+        <p class="note note-yellow">
+          <Icon name="warning" size={20} />
+          {t('ui.debrief.hospital.reached', { floors: h.reachedFloors.map(name).join(', ') })}
+        </p>
+      )}
+      <p class="muted small">{t('ui.debrief.hospital.note')}</p>
     </section>
   );
 }
@@ -447,6 +529,7 @@ export function Debrief() {
         <Reality d={d} />
         <Deaths d={d} />
         <OperatingRoomsReview d={d} />
+        <HospitalSection d={d} />
         <Alerts d={d} />
 
         <section class="db-section">

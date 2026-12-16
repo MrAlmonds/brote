@@ -767,7 +767,26 @@
         },
         "smallNumbers": "Con unos {pd} pacientes-día a la semana, un solo caso mueve la tasa en más de {step} por 1.000 pacientes-día. Por eso los IC son tan anchos.",
         "breakdown": "Sus casos: {real} adquiridos en la unidad, {imported} que ya llegaron colonizados y {false} sin colonización real.",
-        "detectionBias": "Cribar más hace ver más casos: la tasa conocida sube aunque la transmisión no cambie. Antes de comparar dos semanas, mira cuánto se cribó en cada una."
+        "detectionBias": "Cribar más hace ver más casos: la tasa conocida sube aunque la transmisión no cambie. Antes de comparar dos semanas, mira cuánto se cribó en cada una.",
+        "floors": {
+          "carriers": {
+            "one": "El brote no se queda en una planta: {count} portador se trasladó a otra ({unflagged} sin que se supiera).",
+            "other": "El brote no se queda en una planta: {count} portadores se trasladaron a otras ({unflagged} sin que se supiera)."
+          },
+          "readmissions": {
+            "one": "{count} paciente volvió a ingresar colonizado.",
+            "other": "{count} pacientes volvieron a ingresar colonizados."
+          },
+          "equipment": {
+            "one": "{count} paciente se colonizó con material compartido que venía de otra planta.",
+            "other": "{count} pacientes se colonizaron con material compartido que venía de otra planta."
+          },
+          "reached": {
+            "one": "El microorganismo de la misión se transmitió en {count} planta más.",
+            "other": "El microorganismo de la misión se transmitió en {count} plantas más."
+          },
+          "barrier": "Un portador que nadie conoce viaja sin aviso: lo frenan el cribado al ingreso en la planta que lo recibe, la alerta en la historia clínica y la limpieza del material entre pacientes."
+        }
       },
       "evidenceTitle": "Por qué funciona cada medida",
       "evidenceNote": "Resumen orientativo: las referencias bibliográficas están pendientes de verificar.",
@@ -856,7 +875,21 @@
         "note": "Un quirófano mal limpiado entre casos puede contaminar a varios pacientes seguidos. Desde la planta solo ves los casos conocidos de cada sala; aquí está lo que ocurrió de verdad."
       },
       "hygiene": "Higiene de manos: la auditoría vio un {observed} %, pero en esas mismas semanas el cumplimiento real fue del {real} % (efecto Hawthorne: se cumple más cuando te observan). En toda la partida, {overall} %.",
-      "hygieneNoAudit": "Higiene de manos: el cumplimiento real fue del {real} %. Sin auditoría, nadie lo midió."
+      "hygieneNoAudit": "Higiene de manos: el cumplimiento real fue del {real} %. Sin auditoría, nadie lo midió.",
+      "hospital": {
+        "title": "El hospital entero",
+        "col": {
+          "floor": "Planta",
+          "admissions": "Ingresos",
+          "acquired": "Adquisiciones reales",
+          "detected": "Positivos conocidos",
+          "deaths": "Fallecidos"
+        },
+        "noCrossings": "Ningún microorganismo entró en una planta desde otra durante la partida.",
+        "crossings": "Entradas desde otra planta o desde casa. Traslados de portadores: {transfers} ({unflagged} sin aviso). Reingresos de portadores: {readmissions}. Contagios por material compartido de otra planta: {equipment}.",
+        "reached": "El microorganismo de la misión también se transmitió en: {floors}.",
+        "note": "Durante la partida solo se ve lo conocido de cada planta; esta tabla es lo que pasó de verdad, incluidas las adquisiciones que nadie detectó."
+      }
     },
     "tutorial": {
       "next": "Entendido",
@@ -872,6 +905,8 @@
         "clock": "Puedes pausar con la barra espaciadora y cambiar la velocidad con 1, 2 y 3. Los avisos importantes pausan el juego solos.",
         "lab": "Ya es el día 2. Los cribados tardan entre 24 y 48 horas; los cultivos clínicos, entre 48 y 72. Mira la pestaña de vigilancia: tasas, SIR y funnel plot.",
         "alerts": "En Alertas puedes elegir la regla: umbral sobre la basal o CUSUM. Una alerta puede ser falsa: compruébala antes de actuar.",
+        "floors": "Tu misión está en esta planta, pero el hospital tiene más. Con el ascensor (o con Re Pág y Av Pág) puedes ver las otras: los traslados, los reingresos y el material compartido pueden llevar el brote de una planta a otra.",
+        "floorsTouch": "Tu misión está en esta planta, pero el hospital tiene más. Con el ascensor puedes ver las otras: los traslados, los reingresos y el material compartido pueden llevar el brote de una planta a otra.",
         "done": "Es el día 3: a partir de aquí, sigues tú. Al final verás qué pasó de verdad, incluidos los portadores que no detectaste. ¡Suerte!",
         "clockTouch": "Pausa y reanuda con el botón naranja de arriba, y cambia la velocidad con ×1, ×2 y ×4. Los avisos importantes pausan el juego solos."
       }

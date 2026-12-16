@@ -767,7 +767,26 @@
         },
         "smallNumbers": "Amb uns {pd} pacients-dia a la setmana, un sol cas mou la taxa més de {step} per 1.000 pacients-dia. Per això els IC són tan amples.",
         "breakdown": "Els seus casos: {real} adquirits a la unitat, {imported} que ja van arribar colonitzats i {false} sense colonització real.",
-        "detectionBias": "Cribrar més fa veure més casos: la taxa coneguda puja encara que la transmissió no canviï. Abans de comparar dues setmanes, mira quant s’ha cribrat en cadascuna."
+        "detectionBias": "Cribrar més fa veure més casos: la taxa coneguda puja encara que la transmissió no canviï. Abans de comparar dues setmanes, mira quant s’ha cribrat en cadascuna.",
+        "floors": {
+          "carriers": {
+            "one": "El brot no es queda en una planta: {count} portador es va traslladar a una altra ({unflagged} sense que se sabés).",
+            "other": "El brot no es queda en una planta: {count} portadors es van traslladar a altres plantes ({unflagged} sense que se sabés)."
+          },
+          "readmissions": {
+            "one": "{count} pacient va tornar a ingressar colonitzat.",
+            "other": "{count} pacients van tornar a ingressar colonitzats."
+          },
+          "equipment": {
+            "one": "{count} pacient es va colonitzar amb material compartit que venia d'una altra planta.",
+            "other": "{count} pacients es van colonitzar amb material compartit que venia d'una altra planta."
+          },
+          "reached": {
+            "one": "El microorganisme de la missió es va transmetre en {count} planta més.",
+            "other": "El microorganisme de la missió es va transmetre en {count} plantes més."
+          },
+          "barrier": "Un portador que ningú coneix viatja sense avís: el frenen el cribratge a l'ingrés a la planta que el rep, l'alerta a la història clínica i la neteja del material entre pacients."
+        }
       },
       "evidenceTitle": "Per què funciona cada mesura",
       "evidenceNote": "Resum orientatiu: les referències bibliogràfiques estan pendents de verificar.",
@@ -856,7 +875,21 @@
         "note": "Un quiròfan mal netejat entre casos pot contaminar diversos pacients seguits. Des de la planta només veus els casos coneguts de cada sala; aquí és el que va passar de debò."
       },
       "hygiene": "Higiene de mans: l'auditoria va veure un {observed} %, però en aquestes mateixes setmanes el compliment real va ser del {real} % (efecte Hawthorne: es compleix més quan t'observen). En tota la partida, {overall} %.",
-      "hygieneNoAudit": "Higiene de mans: el compliment real va ser del {real} %. Sense auditoria, ningú no el va mesurar."
+      "hygieneNoAudit": "Higiene de mans: el compliment real va ser del {real} %. Sense auditoria, ningú no el va mesurar.",
+      "hospital": {
+        "title": "Tot l'hospital",
+        "col": {
+          "floor": "Planta",
+          "admissions": "Ingressos",
+          "acquired": "Adquisicions reals",
+          "detected": "Positius coneguts",
+          "deaths": "Defuncions"
+        },
+        "noCrossings": "Cap microorganisme no va entrar en una planta des d'una altra durant la partida.",
+        "crossings": "Entrades des d'una altra planta o des de casa. Trasllats de portadors: {transfers} ({unflagged} sense avís). Reingressos de portadors: {readmissions}. Contagis per material compartit d'una altra planta: {equipment}.",
+        "reached": "El microorganisme de la missió també es va transmetre a: {floors}.",
+        "note": "Durant la partida només es veu el que se sap de cada planta; aquesta taula és el que va passar de veritat, incloses les adquisicions que ningú no va detectar."
+      }
     },
     "tutorial": {
       "next": "Entesos",
@@ -872,6 +905,8 @@
         "clock": "Pots pausar amb la barra espaiadora i canviar la velocitat amb 1, 2 i 3. Els avisos importants pausen el joc sols.",
         "lab": "Ja és el dia 2. Els cribratges triguen entre 24 i 48 hores; els cultius clínics, entre 48 i 72. Mira la pestanya de vigilància: taxes, SIR i funnel plot.",
         "alerts": "A Alertes pots triar la regla: llindar sobre la basal o CUSUM. Una alerta pot ser falsa: comprova-la abans d'actuar.",
+        "floors": "La teva missió és en aquesta planta, però l'hospital en té més. Amb l'ascensor (o amb Re Pàg i Av Pàg) pots veure les altres: els trasllats, els reingressos i el material compartit poden portar el brot d'una planta a una altra.",
+        "floorsTouch": "La teva missió és en aquesta planta, però l'hospital en té més. Amb l'ascensor pots veure les altres: els trasllats, els reingressos i el material compartit poden portar el brot d'una planta a una altra.",
         "done": "És el dia 3: a partir d'ara, continues tu. Al final veuràs què va passar de veritat, inclosos els portadors que no vas detectar. Sort!",
         "clockTouch": "Pausa i reprèn amb el botó taronja de dalt, i canvia la velocitat amb ×1, ×2 i ×4. Els avisos importants aturen el joc sols."
       }

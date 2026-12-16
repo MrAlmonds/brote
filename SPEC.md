@@ -149,7 +149,8 @@ Al terminar (por victoria o game over):
 - **Tus decisiones** en la línea temporal y su efecto estimado.
 - **Por qué funciona cada medida**: tarjetas breves con la evidencia (referencias marcadas `REF_TODO` si no están verificadas).
 - **Lección estadística**: p. ej. "Esta alerta del día 12 era un falso positivo: el funnel plot mostraba que estaba dentro de los límites del 99,8%", con el desglose de sus casos (adquiridos, importados, sin colonización real), y el sesgo de detección: cribar más hace subir la tasa conocida aunque la transmisión no cambie.
-- Exportar el resumen de la partida (JSON y/o imagen) para usarlo en clase.
+- **El hospital entero** (bloque G): tabla por planta con ingresos, adquisiciones reales, positivos conocidos y fallecidos, y por dónde entró el microorganismo en cada planta (traslados de portadores, con o sin aviso; reingresos de portadores; contagios por material compartido que venía de otra planta). Si el microorganismo de la misión se transmitió en otras plantas, se nombran. La lección «el brote no se queda en una planta» explica las barreras: cribado al ingreso en la planta que recibe, alerta en la historia clínica y limpieza del material entre pacientes.
+- Exportar el resumen de la partida (JSON y/o imagen) para usarlo en clase. El formato exportado (versión 2) incluye el resumen del hospital.
 
 ---
 
@@ -239,7 +240,7 @@ Menú de campaña con los escenarios desbloqueables y las estrellas obtenidas.
 - [ ] i18n ca/es/en completa con selector de idioma.
 - [ ] Responsive, probado a 375 px de ancho y en escritorio.
 - [ ] `tools/balance.ts` funcionando, con un informe del escenario de UCI.
-- [ ] Tutorial breve integrado (primeros 2–3 días guiados con globos de ayuda, que se pueden saltar).
+- [ ] Tutorial breve integrado (primeros 2–3 días guiados con globos de ayuda, que se pueden saltar). Incluye un paso para el ascensor: cambiar de planta y por qué el brote puede saltar entre plantas.
 
 ### Fase 2
 - [ ] Escenarios 2, 3 y 4.

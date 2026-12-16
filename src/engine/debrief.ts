@@ -8,6 +8,7 @@
 import { computeResult, truthSummary, type GameResult, type TruthSummary } from './scoring';
 import { TRANSFER_EVENTS } from './events';
 import { createSim, type Sim, type SimFactory } from './sim';
+import type { Crossing, HospitalSim } from './hospital';
 import { playStrategy } from './strategies';
 import { funnelLimit } from './surveillance';
 import { countsFor, detectedCases } from './surveillance/cases';
@@ -146,6 +147,28 @@ export interface OperatingRoomReview {
   infected: number;
 }
 
+/** Una planta del hospital al final de la partida (estado REAL, solo en el informe). */
+export interface UnitReview {
+  unitId: string;
+  level: number;
+  mission: boolean;
+  admissions: number;
+  /** Pacientes que adquirieron un microorganismo en el hospital (manos, entorno, desagüe, material). */
+  acquired: number;
+  /** Pacientes con un positivo conocido. */
+  detected: number;
+  deaths: number;
+  alerts: number;
+}
+
+export interface HospitalReview {
+  units: UnitReview[];
+  /** Entradas de un microorganismo en una planta desde otra (o desde casa), en orden. */
+  crossings: Crossing[];
+  /** Plantas distintas de la de la misión donde se transmitió el microorganismo de la misión. */
+  reachedFloors: string[];
+}
+
 export interface Debrief {
   result: GameResult;
   timeline: TimelineDay[];
@@ -167,6 +190,8 @@ export interface Debrief {
    * esas mismas semanas y en toda la partida. `observed` es null si no hubo auditoría.
    */
   hygiene: HygieneReview;
+  /** Todo el edificio (solo en las partidas de hospital). */
+  hospital: HospitalReview | null;
 }
 
 export interface HygieneReview {
@@ -190,6 +215,51 @@ function hygieneReview(state: Sim['state']): HygieneReview {
     realAuditedWeeks: realOpp > 0 ? sum(audited, 'real', 'actions') / realOpp : null,
     real: state.stats.hygieneActions / Math.max(1, state.stats.hygieneOpportunities),
   };
+}
+
+const IN_HOSPITAL = new Set(['hands', 'environment', 'sink', 'equipment']);
+
+function isHospital(sim: Sim): sim is HospitalSim {
+  return 'units' in sim && 'hstate' in sim;
+}
+
+function hospitalReview(sim: Sim): HospitalReview | null {
+  if (!isHospital(sim)) return null;
+  const outbreak = sim.scenario.pathogens[0]!.id;
+  const reached: string[] = [];
+  const units: UnitReview[] = sim.hospital.floors
+    .filter((f): f is typeof f & { unitId: string } => f.unitId !== null && !!sim.units[f.unitId])
+    .map((f) => {
+      const st = sim.units[f.unitId]!.state;
+      const all = [...Object.values(st.patients), ...st.departed];
+      const acquired = all.filter((p) =>
+        Object.values(p.carriage).some(
+          (c) => c.colonizedTick !== null && IN_HOSPITAL.has(c.acquiredBy ?? ''),
+        ),
+      ).length;
+      if (
+        f.unitId !== sim.focus &&
+        all.some((p) => {
+          const c = p.carriage[outbreak];
+          return !!c && c.colonizedTick !== null && IN_HOSPITAL.has(c.acquiredBy ?? '');
+        })
+      )
+        reached.push(f.unitId);
+      const detected = Object.values(st.lab.known).filter((k) =>
+        Object.values(k.status).some((x) => x === 'colonized' || x === 'infected'),
+      ).length;
+      return {
+        unitId: f.unitId,
+        level: f.level,
+        mission: f.unitId === sim.focus,
+        admissions: all.length,
+        acquired,
+        detected,
+        deaths: st.departed.filter((d) => d.outcome === 'death').length,
+        alerts: st.surveillance.alerts.length,
+      };
+    });
+  return { units, crossings: structuredClone(sim.hstate.crossings), reachedFloors: reached };
 }
 
 export interface DebriefOptions {
@@ -356,5 +426,6 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     usual: opts.withExpert ? runUsual(scenario, state.seed, state.tick, f) : null,
     refusedReturnDay: refusedReturn(sim),
     hygiene: hygieneReview(state),
+    hospital: hospitalReview(sim),
   };
 }

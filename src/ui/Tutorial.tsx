@@ -19,7 +19,7 @@ interface Box {
 /** En pantallas táctiles no hay barra espaciadora: el paso del reloj habla del botón. */
 function stepText(id: string): string {
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  return id === 'clock' && touch ? 'clockTouch' : id;
+  return touch && (id === 'clock' || id === 'floors') ? `${id}Touch` : id;
 }
 
 /** Globos del tutorial de los días 1–3. Pausan el juego mientras se leen y se pueden saltar. */
@@ -47,6 +47,7 @@ export function Tutorial() {
       activeTab.value = step.tab;
       sheetOpen.value = true;
     }
+    if (step.closeSheet) sheetOpen.value = false;
     tutorial.value = { ...tut, showing: true };
   }, [tut.active, tut.showing, tut.step, v?.tick, dialogOpen, briefing.value]);
 

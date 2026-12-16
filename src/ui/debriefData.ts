@@ -68,7 +68,27 @@ export type Lesson =
   | { key: 'detectionBias' }
   | { key: 'hidden'; never: number }
   | { key: 'silent'; real: number }
-  | { key: 'smallNumbers'; pd: number; step: number };
+  | { key: 'smallNumbers'; pd: number; step: number }
+  | {
+      key: 'floors';
+      transfers: number;
+      unflagged: number;
+      readmissions: number;
+      equipment: number;
+      reached: number;
+    };
+
+/** Cómo saltó el brote entre plantas: entradas por cada vía y cuántos portadores llegaron sin aviso. */
+export function floorCrossings(h: NonNullable<Debrief['hospital']>) {
+  const by = (r: string) => h.crossings.filter((c) => c.route === r);
+  const transfers = by('transfer');
+  return {
+    transfers: transfers.length,
+    unflagged: transfers.filter((c) => !c.flagged).length,
+    readmissions: by('readmission').length,
+    equipment: by('equipment').length,
+  };
+}
 
 /**
  * Lecciones estadísticas elegidas según lo que pasó: la primera alerta falsa y la primera verdadera,
@@ -101,6 +121,8 @@ export function pickLessons(d: Debrief, weeklyPatientDays: number): Lesson[] {
   if (d.detection.neverDetected > 0) out.push({ key: 'hidden', never: d.detection.neverDetected });
   if (d.alerts.length === 0 && d.result.player.acquired >= 2)
     out.push({ key: 'silent', real: d.result.player.acquired });
+  if (d.hospital && d.hospital.crossings.length > 0)
+    out.push({ key: 'floors', ...floorCrossings(d.hospital), reached: d.hospital.reachedFloors.length });
   if (weeklyPatientDays > 0) {
     const pd = Math.round(weeklyPatientDays);
     out.push({ key: 'smallNumbers', pd, step: Math.floor(1000 / pd) });
@@ -109,7 +131,7 @@ export function pickLessons(d: Debrief, weeklyPatientDays: number): Lesson[] {
 }
 
 /** Versión del formato del resumen exportado (cambia si cambian sus campos). */
-export const EXPORT_VERSION = '1';
+export const EXPORT_VERSION = '2';
 
 export interface ExportMeta {
   scenario: string;
@@ -134,6 +156,11 @@ export function exportSummary(d: Debrief, meta: ExportMeta) {
     expert: d.expert,
     usual: d.usual,
     detection: d.detection,
+    hospital: d.hospital && {
+      units: d.hospital.units,
+      crossings: floorCrossings(d.hospital),
+      reachedFloors: d.hospital.reachedFloors,
+    },
     finalMeters: last?.meters ?? null,
     alerts: d.alerts.map((a) => ({
       week: a.alert.week + 1,

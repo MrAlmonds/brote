@@ -766,8 +766,27 @@
           "other": "There were {count} real acquisitions and no alert. An insensitive rule or little screening delays the signal."
         },
         "smallNumbers": "With about {pd} patient-days a week, a single case moves the rate by more than {step} per 1,000 patient-days. That is why the CIs are so wide.",
-        "breakdown": "Its cases: {real} acquired in the unit, {imported} who arrived already colonized and {false} with no real colonisation.",
-        "detectionBias": "More screening finds more cases: the known rate rises even if transmission does not change. Before comparing two weeks, check how much screening each had."
+        "breakdown": "Its cases: {real} acquired in the unit, {imported} who arrived already colonised and {false} with no real colonisation.",
+        "detectionBias": "More screening finds more cases: the known rate rises even if transmission does not change. Before comparing two weeks, check how much screening each had.",
+        "floors": {
+          "carriers": {
+            "one": "An outbreak doesn't stay on one floor: {count} carrier was transferred to another ({unflagged} without anyone knowing).",
+            "other": "An outbreak doesn't stay on one floor: {count} carriers were transferred to other floors ({unflagged} without anyone knowing)."
+          },
+          "readmissions": {
+            "one": "{count} patient was readmitted still colonised.",
+            "other": "{count} patients were readmitted still colonised."
+          },
+          "equipment": {
+            "one": "{count} patient was colonised by shared equipment coming from another floor.",
+            "other": "{count} patients were colonised by shared equipment coming from another floor."
+          },
+          "reached": {
+            "one": "The mission's organism was transmitted on {count} more floor.",
+            "other": "The mission's organism was transmitted on {count} more floors."
+          },
+          "barrier": "A carrier nobody knows about travels without warning: what stops them is admission screening on the receiving floor, the alert in the medical record and cleaning shared equipment between patients."
+        }
       },
       "evidenceTitle": "Why each measure works",
       "evidenceNote": "An indicative summary: the bibliographic references are pending verification.",
@@ -856,7 +875,21 @@
         "note": "An operating room badly cleaned between cases can contaminate several patients in a row. From the ward you only see the known cases of each room; this is what really happened."
       },
       "hygiene": "Hand hygiene: the audit saw {observed}%, but in those same weeks real compliance was {real}% (Hawthorne effect: people comply more when watched). Over the whole game, {overall}%.",
-      "hygieneNoAudit": "Hand hygiene: real compliance was {real}%. Without an audit, nobody measured it."
+      "hygieneNoAudit": "Hand hygiene: real compliance was {real}%. Without an audit, nobody measured it.",
+      "hospital": {
+        "title": "The whole hospital",
+        "col": {
+          "floor": "Floor",
+          "admissions": "Admissions",
+          "acquired": "Real acquisitions",
+          "detected": "Known positives",
+          "deaths": "Deaths"
+        },
+        "noCrossings": "No organism entered a floor from another one during the game.",
+        "crossings": "Arrivals from another floor or from home. Carrier transfers: {transfers} ({unflagged} without warning). Carrier readmissions: {readmissions}. Acquisitions from shared equipment from another floor: {equipment}.",
+        "reached": "The mission's organism was also transmitted on: {floors}.",
+        "note": "During the game you only see what is known about each floor; this table is what really happened, including acquisitions nobody detected."
+      }
     },
     "tutorial": {
       "next": "Got it",
@@ -872,6 +905,8 @@
         "clock": "Pause with the space bar and change speed with 1, 2 and 3. Important events pause the game on their own.",
         "lab": "It’s day 2. Screening swabs take 24 to 48 hours; clinical cultures, 48 to 72. Look at the surveillance tab: rates, SIR and funnel plot.",
         "alerts": "In Alerts you choose the rule: threshold over baseline or CUSUM. An alert can be false: check it before acting.",
+        "floors": "Your mission is on this floor, but the hospital has more. Use the lift (or Page Up and Page Down) to look at the others: transfers, readmissions and shared equipment can carry the outbreak from one floor to another.",
+        "floorsTouch": "Your mission is on this floor, but the hospital has more. Use the lift to look at the others: transfers, readmissions and shared equipment can carry the outbreak from one floor to another.",
         "done": "It's day 3: from here on, you're on your own. At the end you'll see what really happened, including the carriers you missed. Good luck!",
         "clockTouch": "Pause and resume with the orange button at the top, and change speed with ×1, ×2 and ×4. Important notices pause the game on their own."
       }

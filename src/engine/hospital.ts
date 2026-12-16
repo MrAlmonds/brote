@@ -83,6 +83,8 @@ interface EquipmentState {
   id: string;
   /** Cepa que lleva el aparato por microorganismo (null = limpio). */
   contamination: Record<PathogenId, string | null>;
+  /** Planta del paciente que contaminó el aparato (para saber si el contagio cruzó de planta). */
+  source?: Record<PathogenId, string>;
 }
 
 interface FluState {
@@ -92,6 +94,20 @@ interface FluState {
   recovered: Record<string, true>;
   vaccinated: Record<string, true>;
   cases: number;
+}
+
+/**
+ * Un microorganismo que entra en una planta con un paciente o con el material (estado REAL: solo para el
+ * informe final). `flagged`: el aviso viajó con el paciente (positivo conocido o alerta en la historia).
+ */
+export interface Crossing {
+  tick: number;
+  pathogen: PathogenId;
+  /** Planta de origen; 'home' en un reingreso. */
+  from: string;
+  to: string;
+  route: 'transfer' | 'readmission' | 'equipment';
+  flagged: boolean;
 }
 
 export interface HospitalState {
@@ -115,6 +131,7 @@ export interface HospitalState {
   log: HospitalLogged[];
   pending: { unitId: string | null; action: Action | HospitalAction }[];
   stats: { transfers: number; readmissions: number; equipmentAcquisitions: number; fluCases: number };
+  crossings: Crossing[];
 }
 
 export interface FloorView {
@@ -237,6 +254,7 @@ export function createHospital(
     log: [],
     pending: [],
     stats: { transfers: 0, readmissions: 0, equipmentAcquisitions: 0, fluCases: 0 },
+    crossings: [],
   };
   const streams = new RngStreams(seed >>> 0, hs.rng, options.chance);
 
@@ -285,6 +303,18 @@ export function createHospital(
           const alert = destSc.pathogens
             .map((d) => d.id)
             .filter((id) => isPositive(known?.status[id]) || known?.alert?.includes(id));
+          for (const d of destSc.pathogens) {
+            const c = moved.carriage[d.id];
+            if (c && (c.status === 'C' || c.status === 'I'))
+              hs.crossings.push({
+                tick,
+                pathogen: d.id,
+                from: unitId,
+                to: f.to,
+                route: 'transfer',
+                flagged: alert.includes(d.id),
+              });
+          }
           dest.receive({
             patient: moved,
             from: unitId,
@@ -352,12 +382,14 @@ export function createHospital(
       const fresh = createPatient(sc, streams, { arrivalIndex: idx, service: sc.services[0]! }, '', tick);
       const rr = streams.derive(`readmit:${idx}`);
       // El estado real de colonización viene del ingreso anterior: se pierde con el tiempo en casa.
+      const carried: PathogenId[] = [];
       for (const p of sc.pathogens) {
         const prev = r.patient.carriage[p.id];
         const u = rr.next();
         if (!prev || (prev.status !== 'C' && prev.status !== 'I')) continue;
         const away = Math.max(1, Math.round((tick - r.leftTick) / TICKS_PER_DAY));
         const stays = Math.pow(1 - p.progression.clearancePerDay, away);
+        if (u < stays) carried.push(p.id);
         if (u < stays)
           fresh.carriage[p.id] = {
             status: 'C',
@@ -370,6 +402,16 @@ export function createHospital(
           };
       }
       fresh.id = `R${String(hs.nextReadmission).padStart(4, '0')}`;
+      for (const p of sc.pathogens)
+        if (carried.includes(p.id))
+          hs.crossings.push({
+            tick,
+            pathogen: p.id,
+            from: 'home',
+            to: r.unitId,
+            route: 'readmission',
+            flagged: r.alert.includes(p.id),
+          });
       units[r.unitId]!.receive({
         patient: fresh,
         from: 'home',
@@ -406,8 +448,19 @@ export function createHospital(
           if (strain && ps.status === 'S' && ut < eq.transferProb) {
             colonize(st, patient, p.id, strain, 'equipment', tick, st.events as SimEvent[]);
             hs.stats.equipmentAcquisitions++;
+            const from = dev.source?.[p.id] ?? unitId;
+            if (from !== unitId)
+              hs.crossings.push({
+                tick,
+                pathogen: p.id,
+                from,
+                to: unitId,
+                route: 'equipment',
+                flagged: false,
+              });
           } else if (!strain && (ps.status === 'C' || ps.status === 'I') && uc < eq.contaminationProb) {
             dev.contamination[p.id] = ps.strainId;
+            (dev.source ??= {})[p.id] = unitId;
           }
         }
         if (ud < clean) dev.contamination = {};

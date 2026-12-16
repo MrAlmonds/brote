@@ -11,6 +11,7 @@ export {
   type HospitalSim,
   type HospitalView,
   type FloorView,
+  type Crossing,
 } from './hospital';
 export { STRATEGIES, STRATEGY_BY_ID, playStrategy, type StrategyId } from './strategies';
 export {
@@ -25,6 +26,8 @@ export {
   type ExpertRun,
   type DebriefOptions,
   type Debrief,
+  type HospitalReview,
+  type UnitReview,
   type AlertReview,
   type DeathsReview,
   type OperatingRoomReview,
