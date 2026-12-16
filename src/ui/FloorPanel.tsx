@@ -2,8 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import type { FloorView } from '../engine';
 import { t } from '../app/i18n';
 import { changeFloor } from '../app/launch';
-import { floor, hospitalView, lift } from '../app/store';
-import { adjacentFloor, floorKey, floorsTopDown } from '../game/logic/floors';
+import { commonFloor, floor, hospitalView, lift } from '../app/store';
+import { adjacentFloor, floorId, floorKey, floorsTopDown } from '../game/logic/floors';
 import { shortcutsBlocked } from '../game/keyboard';
 import { Icon } from './Icon';
 
@@ -15,18 +15,25 @@ export function floorName(f: Pick<FloorView, 'unitId' | 'areas'>): string {
 
 /**
  * Panel del ascensor: las plantas del edificio de arriba abajo, con lo que se sabe de cada una (ocupación,
- * positivos conocidos, alertas y bajas). Las plantas con camas se pueden visitar; las zonas comunes, de
- * momento, solo se resumen. En móvil se pliega en un botón con la planta actual y las flechas.
+ * positivos conocidos, alertas y bajas). Todas se pueden visitar; las zonas comunes, solo para mirar.
+ * En móvil se pliega en un botón con la planta actual y las flechas.
  */
+/** Identificador de la planta que se está mirando. */
+function currentFloor(focus: string | undefined): string | null {
+  const area = commonFloor.value;
+  if (area !== null) return floorId({ unitId: null, level: area });
+  return floor.value ?? focus ?? null;
+}
+
 export function FloorPanel() {
   const h = hospitalView.value;
   const [open, setOpen] = useState(false);
-  const current = floor.value ?? h?.focus ?? null;
+  const current = currentFloor(h?.focus);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'PageUp' && e.key !== 'PageDown') return;
       const hv = hospitalView.value;
-      const here = floor.value ?? hv?.focus;
+      const here = currentFloor(hv?.focus);
       if (!hv || !here || shortcutsBlocked(e)) return;
       const next = adjacentFloor(hv, here, e.key === 'PageUp' ? 1 : -1);
       e.preventDefault();
@@ -37,7 +44,7 @@ export function FloorPanel() {
   }, []);
   if (!h || !current) return null;
   const floors = floorsTopDown(h);
-  const here = floors.find((f) => f.unitId === current);
+  const here = floors.find((f) => floorId(f) === current);
   const up = adjacentFloor(h, current, 1);
   const down = adjacentFloor(h, current, -1);
   const go = (id: string) => {
@@ -83,7 +90,7 @@ export function FloorPanel() {
           <li key={f.level}>
             <FloorRow
               f={f}
-              current={f.unitId === current}
+              current={floorId(f) === current}
               mission={f.unitId === h.focus}
               absentAll={f.level === 0 ? h.flu.absentNow : 0}
               busy={lift.value !== null}
@@ -114,7 +121,13 @@ function FloorRow({
   const key = <span class="lift-key">{floorKey(f.level)}</span>;
   if (!f.unitId) {
     return (
-      <div class="lift-floor lift-common">
+      <button
+        type="button"
+        class={`lift-floor lift-common${current ? ' current' : ''}`}
+        aria-current={current ? 'location' : undefined}
+        disabled={busy}
+        onClick={() => !current && onGo(floorId(f))}
+      >
         {key}
         <span class="lift-name">{floorName(f)}</span>
         {absentAll > 0 && (
@@ -122,7 +135,7 @@ function FloorRow({
             <span class="lift-chip lift-chip-absent">{t('ui.floors.absent', { count: absentAll })}</span>
           </span>
         )}
-      </div>
+      </button>
     );
   }
   const unitId = f.unitId;
@@ -168,7 +181,7 @@ export function LiftDoors() {
   const l = lift.value;
   const h = hospitalView.value;
   if (!l || !h) return null;
-  const f = h.floors.find((x) => x.unitId === l.to);
+  const f = h.floors.find((x) => floorId(x) === l.to);
   return (
     <div class={`lift-doors ${l.phase}`} aria-hidden="true">
       <div class="lift-door left" />
@@ -186,9 +199,9 @@ export function LiftDoors() {
 /** Aviso fijo cuando se mira una planta que no es la de la misión, con el atajo para volver. */
 export function FloorBanner() {
   const h = hospitalView.value;
-  const current = floor.value;
+  const current = currentFloor(h?.focus);
   if (!h || !current || current === h.focus) return null;
-  const f = h.floors.find((x) => x.unitId === current);
+  const f = h.floors.find((x) => floorId(x) === current);
   const m = h.floors.find((x) => x.unitId === h.focus);
   if (!f || !m) return null;
   return (

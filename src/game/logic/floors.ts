@@ -13,19 +13,23 @@ export function floorsTopDown(h: HospitalView): FloorView[] {
   return [...h.floors].sort((a, b) => b.level - a.level);
 }
 
-/** Plantas con camas a las que se puede ir (las zonas comunes aún no tienen planta propia en la vista). */
-export function navigable(h: HospitalView): FloorView[] {
-  return floorsTopDown(h).filter((f) => f.unitId !== null);
-}
+const AREA = 'area:';
 
-/** Planta con camas siguiente hacia arriba (+1) o hacia abajo (-1); null si no hay más. */
+/** Identificador de una planta para la vista: la unidad, o el nivel si son zonas comunes. */
+export const floorId = (f: Pick<FloorView, 'unitId' | 'level'>): string => f.unitId ?? `${AREA}${f.level}`;
+
+/** Nivel de una planta de zonas comunes a partir de su identificador; null si es una unidad. */
+export const areaLevel = (id: string): number | null =>
+  id.startsWith(AREA) ? Number(id.slice(AREA.length)) : null;
+
+/** Planta siguiente hacia arriba (+1) o hacia abajo (-1); null si no hay más. */
 export function adjacentFloor(h: HospitalView, current: string, dir: 1 | -1): string | null {
-  const here = h.floors.find((f) => f.unitId === current);
+  const here = h.floors.find((f) => floorId(f) === current);
   if (!here) return null;
-  const candidates = h.floors
-    .filter((f) => f.unitId !== null && (dir > 0 ? f.level > here.level : f.level < here.level))
-    .sort((a, b) => (dir > 0 ? a.level - b.level : b.level - a.level));
-  return candidates[0]?.unitId ?? null;
+  const next = h.floors
+    .filter((f) => (dir > 0 ? f.level > here.level : f.level < here.level))
+    .sort((a, b) => (dir > 0 ? a.level - b.level : b.level - a.level))[0];
+  return next ? floorId(next) : null;
 }
 
 /** Nivel de la planta de una unidad (0 si no está en el edificio). */

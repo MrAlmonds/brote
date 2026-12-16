@@ -1,14 +1,17 @@
 // Ciclo de vida de la partida: menú → partida (motor + vista 3D) → informe final.
 // Cada partida nueva crea su propia vista: así la escena no arrastra estado de la anterior.
 
+import { areaLevel } from '../game/logic/floors';
 import { startGame } from '../game/startGame';
 import { prefersReducedMotion } from '../game/keyboard';
 import { loadJSON, saveJSON } from './storage';
 import {
   briefing,
   endSession,
+  commonFloor,
   floor,
   getSession,
+  goToArea,
   goToFloor,
   hasSession,
   lift,
@@ -94,11 +97,15 @@ export const LIFT_MS = 380;
  * Cambia de planta: se cierran las puertas del ascensor, se monta la vista de la otra planta y se abren.
  * Con movimiento reducido el cambio es inmediato. La simulación sigue igual: solo cambia lo que se mira.
  */
-export function changeFloor(unitId: string): void {
-  if (!container || !hasSession() || floor.value === unitId || lift.value) return;
-  if (!getSession().sim.units[unitId]) return;
+export function changeFloor(id: string): void {
+  if (!container || !hasSession() || lift.value) return;
+  const level = areaLevel(id);
+  const here = commonFloor.value;
+  if (level === null ? here === null && floor.value === id : here === level) return;
+  if (level === null && !getSession().sim.units[id]) return;
   const swap = () => {
-    goToFloor(unitId);
+    if (level === null) goToFloor(id);
+    else goToArea(level);
     game?.destroy();
     game = tryStartGame(container!);
   };
@@ -106,10 +113,10 @@ export function changeFloor(unitId: string): void {
     swap();
     return;
   }
-  lift.value = { to: unitId, phase: 'closing' };
+  lift.value = { to: id, phase: 'closing' };
   setTimeout(() => {
     swap();
-    lift.value = { to: unitId, phase: 'opening' };
+    lift.value = { to: id, phase: 'opening' };
     setTimeout(() => (lift.value = null), LIFT_MS);
   }, LIFT_MS);
 }

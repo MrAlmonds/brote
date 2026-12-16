@@ -59,6 +59,8 @@ export const view = signal<SimView | null>(null);
 export const floor = signal<string | null>(null);
 /** Vista observable de la planta que se está mirando (igual a `view` si es la de la misión). */
 export const floorView = signal<SimView | null>(null);
+/** Nivel de las zonas comunes que se están mirando (null en una planta con camas). */
+export const commonFloor = signal<number | null>(null);
 /** Ascensor entre plantas: las puertas se cierran, cambia la planta y se abren (null = sin viaje). */
 export const lift = signal<{ to: string; phase: 'closing' | 'opening' } | null>(null);
 /** Resumen del edificio: plantas, bajas, traslados (solo lo conocido). */
@@ -237,6 +239,7 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restor
   screen.value = 'game';
   view.value = sim.getView();
   floor.value = sim.focus;
+  commonFloor.value = null;
   floorView.value = view.value;
   hospitalView.value = sim.hospitalView();
   if (!restored) log.record(view.value);
@@ -388,11 +391,22 @@ export function dispatchHospital(action: HospitalAction): void {
 /** Cambia la planta que se está mirando (la vista y las órdenes de planta pasan a esa planta). */
 export function goToFloor(unitId: string): void {
   if (!session || !session.sim.units[unitId]) return;
+  commonFloor.value = null;
   floor.value = unitId;
   selectedBed.value = null;
   // El cuaderno del investigador es de la planta de la misión.
   if (unitId !== session.sim.focus) detective.value = false;
   floorView.value = unitId === session.sim.focus ? view.value : session.sim.unitView(unitId);
+}
+
+/**
+ * Va a las zonas comunes: solo se miran, así que los paneles y las órdenes vuelven a la planta de la misión.
+ */
+export function goToArea(level: number): void {
+  if (!session) return;
+  goToFloor(session.sim.focus);
+  detective.value = false;
+  commonFloor.value = level;
 }
 
 /** Id de la planta que se está mirando (la de la misión si no se ha cambiado). */

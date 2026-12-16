@@ -1,5 +1,5 @@
 import { t } from '../app/i18n';
-import { detective, heatLayer, moveCamera, onMissionFloor } from '../app/store';
+import { commonFloor, detective, heatLayer, moveCamera, onMissionFloor } from '../app/store';
 import { IconButton } from './IconButton';
 
 /** Botones sobre la planta: zoom, giro, vista general, mapa de calor y visión de investigador. */
@@ -13,13 +13,15 @@ export function MapControls() {
       <IconButton icon="rotateLeft" label={t('ui.map.rotateLeft')} onClick={() => moveCamera('left')} />
       <IconButton icon="rotateRight" label={t('ui.map.rotateRight')} onClick={() => moveCamera('right')} />
       <IconButton icon="center" label={t('ui.map.center')} onClick={() => moveCamera('center')} />
-      <IconButton
-        icon="heat"
-        label={t('ui.map.heat')}
-        pressed={heat}
-        onClick={() => (heatLayer.value = !heat)}
-      />
-      {onMissionFloor() && (
+      {commonFloor.value === null && (
+        <IconButton
+          icon="heat"
+          label={t('ui.map.heat')}
+          pressed={heat}
+          onClick={() => (heatLayer.value = !heat)}
+        />
+      )}
+      {commonFloor.value === null && onMissionFloor() && (
         <IconButton
           icon="detective"
           label={t('ui.map.detective')}

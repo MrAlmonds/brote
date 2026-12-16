@@ -7,6 +7,7 @@ import type { BedId, Dialog, ParsedMap, PatientId, SimView } from '../../engine'
 import {
   cameraCommand,
   clockState,
+  commonFloor,
   detective,
   floorView,
   getSession,
@@ -47,6 +48,9 @@ import { G, SCREEN_GLOW_MAT, bake, disposeTree, type Grad } from './kit';
 import * as P from './props';
 import { themeFor } from './themes';
 import { buildSurroundings } from './surroundings';
+import { AreaCrowd, dressArea } from './areas';
+import { buildAreaMap } from '../../scenarios/common-areas';
+import { parseMap } from '../../engine';
 import { buildLowerStoreys } from './building';
 import { groundDrop, levelOf } from '../logic/floors';
 import { CameraRig, PACE } from './CameraRig';
@@ -225,14 +229,18 @@ export class HospitalView {
   /** Planta (unidad) que dibuja esta vista: cada cambio de planta crea una vista nueva. */
   private readonly unitId: string;
   private readonly isMission: boolean;
+  /** Nivel de las zonas comunes, si es lo que dibuja esta vista (sin camas ni personal del motor). */
+  private readonly area = commonFloor.value;
+  private crowd: AreaCrowd | null = null;
 
   constructor(private readonly parent: HTMLElement) {
     const session = getSession();
     this.unitId = viewedUnit();
-    this.isMission = this.unitId === session.sim.focus;
+    this.isMission = this.area === null && this.unitId === session.sim.focus;
     const unit = session.sim.units[this.unitId]!;
     const scenarioId = unit.scenario.id;
-    this.map = unit.map;
+    this.map =
+      this.area === null ? unit.map : parseMap(buildAreaMap(this.area, Math.max(31, unit.map.width)));
     this.layout = buildLayout(this.map);
     this.ctx = { layout: this.layout, paths: new PathCache(this.layout.walkable) };
     const { width: w, height: d } = this.map;
@@ -253,7 +261,8 @@ export class HospitalView {
     this.desk = { x: deskX, z: deskY + 0.5 };
     this.stage = { x: (n.length ? Math.max(...n.map((p) => p.x)) : w / 2) + 3.5, z: deskY + 0.6 };
     this.lighting = new Lighting(this.scene, { w, d }, this.desk, this.lampSpots());
-    this.ground = backdrop();
+    const basement = this.area !== null && this.area < 0;
+    this.ground = basement ? backdrop('#4a4254', '#514959') : backdrop();
     this.scene.add(this.ground);
     const surroundings = buildSurroundings(
       this.map.width,
@@ -261,9 +270,10 @@ export class HospitalView {
       this.map.entrances[0] ?? null,
       themeFor(scenarioId).surroundings,
     ).group;
-    this.scene.add(surroundings);
+    // Bajo tierra no hay calle ni jardín.
+    if (!basement) this.scene.add(surroundings);
     // La planta se ve a su altura: la calle queda abajo y debajo están las plantas inferiores.
-    const level = levelOf(hospitalView.value, this.unitId);
+    const level = this.area ?? levelOf(hospitalView.value, this.unitId);
     const drop = groundDrop(level);
     if (drop > 0) {
       this.ground.position.y -= drop;
@@ -280,6 +290,11 @@ export class HospitalView {
     this.scene.add(ward.group);
     for (const b of this.layout.beds) this.createBed(b);
     this.createOperatingRooms();
+    if (this.area !== null) {
+      const set = dressArea(this.area, this.map.width);
+      this.crowd = new AreaCrowd(this.layout, set.blocked, this.area === 0 ? 14 : 6);
+      this.scene.add(set.group, this.crowd.group);
+    }
     this.clues = new DetectiveLayer(this.layout);
     this.scene.add(this.clues.group);
     this.selection = frameRing(1.22, 1.22, 0.1, G.yel);
@@ -502,7 +517,9 @@ export class HospitalView {
     const delta = THREE.MathUtils.clamp(raw / 1000, 0, 0.1);
     this.lastFrame = now;
     this.watchPace(raw);
-    const v = floorView.value ?? view.value;
+    // En las zonas comunes solo corren la hora y la cámara: no hay camas ni personal simulado.
+    const shown = floorView.value ?? view.value;
+    const v = this.area === null || !shown ? shown : { ...shown, beds: [], staff: [] };
     const mission = view.value;
     let focus: number | null = null;
     if (v) {
@@ -518,6 +535,7 @@ export class HospitalView {
       this.updateGuest(dialog, now / 1000, delta);
       this.updateCamera(dialog, delta);
       this.updateStaff(v, dt, delta);
+      this.crowd?.update(dt, this.time0, this.reduceMotion);
       this.updateTransports(dt, delta);
       this.updateEffects(delta);
       this.updateClues(v, now / 1000);
@@ -543,7 +561,10 @@ export class HospitalView {
   private updateWorld(v: SimView, dt: number): void {
     const { speed } = clockState.value;
     const { az } = this.rig.shot;
-    const light = dayNight.value ? daylight(v.hour + getSession().clock.fraction, speed) : NOON;
+    const light =
+      dayNight.value && !(this.area !== null && this.area < 0)
+        ? daylight(v.hour + getSession().clock.fraction, speed)
+        : NOON;
     const pathogen = missionPathogen();
     // Solo cuentan los positivos conocidos: el ambiente no delata lo que el jugador no ha detectado.
     let known = 0;
@@ -1393,13 +1414,16 @@ function heatRect(b: BedLayout, map: ParsedMap): { x: number; y: number; w: numb
 }
 
 /** Fondo: rejilla de rombos oscura alrededor del diorama. */
-function backdrop(): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
+function backdrop(
+  dark = '#5d8f86',
+  light = '#639a8f',
+): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#5d8f86';
+  g.fillStyle = dark;
   g.fillRect(0, 0, 64, 64);
-  g.fillStyle = '#639a8f';
+  g.fillStyle = light;
   g.fillRect(0, 0, 32, 32);
   g.fillRect(32, 32, 32, 32);
   const tex = new THREE.CanvasTexture(c);

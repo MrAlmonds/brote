@@ -3,41 +3,36 @@ import { createGame, uciKpc } from '../src/scenarios';
 import {
   STOREY,
   adjacentFloor,
+  areaLevel,
+  floorId,
   floorKey,
   floorsTopDown,
   groundDrop,
   levelOf,
-  navigable,
 } from '../src/game/logic/floors';
 
 describe('plantas del edificio (vista)', () => {
   const h = createGame(uciKpc, 1).hospitalView();
 
-  it('ordena las plantas de arriba abajo y solo deja ir a las que tienen camas', () => {
+  it('ordena las plantas de arriba abajo', () => {
     const levels = floorsTopDown(h).map((f) => f.level);
     expect(levels).toEqual([...levels].sort((a, b) => b - a));
-    const nav = navigable(h);
-    expect(nav.length).toBeGreaterThan(1);
-    expect(nav.every((f) => f.unitId !== null)).toBe(true);
-    expect(nav.length).toBeLessThan(h.floors.length);
   });
 
-  it('sube y baja por las plantas con camas sin saltarse ninguna', () => {
-    const nav = navigable(h);
-    const top = nav[0]!.unitId!;
-    const bottom = nav[nav.length - 1]!.unitId!;
-    expect(adjacentFloor(h, top, 1)).toBeNull();
-    expect(adjacentFloor(h, bottom, -1)).toBeNull();
-    // Bajando desde arriba se recorren todas en orden.
-    const visited = [top];
-    let cur: string | null = top;
+  it('sube y baja por todas las plantas, zonas comunes incluidas, sin saltarse ninguna', () => {
+    const all = floorsTopDown(h).map(floorId);
+    expect(adjacentFloor(h, all[0]!, 1)).toBeNull();
+    expect(adjacentFloor(h, all.at(-1)!, -1)).toBeNull();
+    const visited = [all[0]!];
+    let cur: string | null = all[0]!;
     while ((cur = adjacentFloor(h, cur, -1))) visited.push(cur);
-    expect(visited).toEqual(nav.map((f) => f.unitId));
+    expect(visited).toEqual(all);
+    expect(all.map(areaLevel).filter((l) => l !== null)).toEqual([0, -1]);
     expect(adjacentFloor(h, 'no-existe', 1)).toBeNull();
   });
 
   it('da el nivel de cada unidad y baja el suelo de la calle en proporción', () => {
-    for (const f of navigable(h)) expect(levelOf(h, f.unitId!)).toBe(f.level);
+    for (const f of h.floors.filter((x) => x.unitId)) expect(levelOf(h, f.unitId!)).toBe(f.level);
     expect(levelOf(null, 'x')).toBe(0);
     expect(groundDrop(0)).toBe(0);
     expect(groundDrop(-1)).toBe(0);
