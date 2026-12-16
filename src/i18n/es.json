@@ -665,7 +665,8 @@
       "selected": "Seleccionado",
       "rookie": "¿Primer día? Visita guiada",
       "rookieHint": "Recorre la planta elegida sin prisas antes de ponerte a trabajar. No toca tu partida guardada.",
-      "copyright": "© 2026 Alexander Almendral González. Todos los derechos reservados."
+      "copyright": "© 2026 Alexander Almendral González. Todos los derechos reservados.",
+      "stats": "Compartir resultados anónimos para mejorar la docencia: planta, decisiones y resultado. Sin nombre, correo ni cookies."
     },
     "debrief": {
       "title": "Informe final",

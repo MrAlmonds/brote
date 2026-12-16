@@ -26,6 +26,7 @@ import { activeScenario } from './i18n';
 import { autoPause } from './settings';
 import { play, type Cue } from './sound';
 import type { DebriefReply, DebriefRequest } from './debrief.worker';
+import { sendReport } from './telemetry';
 import { loadJSON, saveJSON } from './storage';
 
 export interface Session {
@@ -284,11 +285,23 @@ function publish(sim: HospitalSim, clock: GameClock, log: InvestigationLog): voi
       if (!clock.paused) clock.togglePause();
     }
   if (v.ending) clearSave();
+  // Cada semana de juego, un avance anónimo: así también se ve dónde se quedan quienes no terminan.
+  if (v.tick % 168 === 0 && !v.ending) sendReport(reportOf(sim));
   else if (v.tick % 24 === 0) saveGame();
   if (v.ending && debriefFor !== sim) {
     debriefFor = sim;
     computeDebrief(sim);
   }
+}
+
+function reportOf(sim: HospitalSim) {
+  return {
+    scenarioId: sim.scenario.id,
+    seed: sim.state.seed,
+    tick: sim.state.tick,
+    log: sim.state.actionLog,
+    events: sim.state.dialogs.resolved,
+  };
 }
 
 let worker: Worker | null = null;
@@ -304,6 +317,7 @@ function computeDebrief(sim: HospitalSim): void {
     if (session?.sim !== sim) return;
     debrief.value = d;
     result.value = d.result;
+    sendReport(reportOf(sim), d);
     recordStars(sim.scenario.id, d.result.stars);
   };
   try {

@@ -1,0 +1,12 @@
+# Configuración de la función de Cloudflare. Pasos en server/README.md.
+name = "brote-stats"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://mralmonds.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "brote-stats"
+database_id = "PEGAR_AQUI_EL_ID"

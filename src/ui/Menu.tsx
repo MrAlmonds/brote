@@ -3,6 +3,7 @@ import { campaignStars, isUnlocked, requiredScenario } from '../app/campaign';
 import { t } from '../app/i18n';
 import { continueGame, newGame, startRookie, tutorialSeen } from '../app/launch';
 import { clearSave, savedGame } from '../app/store';
+import { setShareStats, shareStats, statsUrl } from '../app/telemetry';
 import { MenuScene } from '../game/view3d/MenuScene';
 import { CHARACTER_IDS } from '../scenarios/uci-kpc/characters';
 import { CAMPAIGN_ORDER } from '../scenarios';
@@ -183,6 +184,16 @@ export function Menu() {
               </p>
             </details>
           </form>
+          {statsUrl && (
+            <label class="menu-note small">
+              <input
+                type="checkbox"
+                checked={shareStats.value}
+                onChange={(e) => setShareStats(e.currentTarget.checked)}
+              />{' '}
+              {t('ui.menu.stats')}
+            </label>
+          )}
           <p class="muted small menu-note">{t('ui.menu.synthetic')}</p>
           <p class="muted small menu-note">{t('ui.menu.copyright')}</p>
         </div>
