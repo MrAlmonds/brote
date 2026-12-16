@@ -77,7 +77,9 @@
         "colonized": "Colonizado",
         "infected": "Infectado",
         "pending": "Resultado pendiente",
-        "cart": "Precauciones de contacto"
+        "cart": "Precauciones de contacto",
+        "empty": "Cama libre",
+        "closed": "Cama cerrada"
       },
       "controls": "Controles del plano",
       "zoomIn": "Acercar",
@@ -115,7 +117,9 @@
         "mv": "ventilación mecánica"
       },
       "deceased": "Fallecido",
-      "deceasedBody": "El personal retirará el cuerpo en unas horas. Hasta entonces la cama no se puede usar."
+      "deceasedBody": "El personal retirará el cuerpo en unas horas. Hasta entonces la cama no se puede usar.",
+      "nurse": "Enfermería de turno: {name}",
+      "nurseTired": "Enfermería de turno: {name} (se le nota el cansancio)"
     },
     "meters": {
       "short": {
@@ -274,7 +278,8 @@
         "type": "Tipar",
         "management": "Informar",
         "publicHealth": "Notificar"
-      }
+      },
+      "auditResult": "Observado: {pct} % ({n} oportunidades, semana {week})"
     },
     "patient": {
       "severity": {
@@ -494,7 +499,11 @@
         "stabilised": "Cuidados escalados en la cama {bed}: el paciente se estabiliza",
         "noResponse": "Cuidados escalados en la cama {bed}: no responde al tratamiento"
       },
-      "orDeep": "Limpieza profunda del quirófano {room}"
+      "orDeep": "Limpieza profunda del quirófano {room}",
+      "readmission": "Reingreso en la cama {bed}",
+      "transferIn": "Traslado desde {from} a la cama {bed}",
+      "transferOut": "Traslado de la cama {bed} a {to}",
+      "staffAbsent": "Baja: {name} ({role}) hasta el día {day}"
     },
     "actionNames": {
       "setAdmissionsOpen": "ingresos",
@@ -806,7 +815,9 @@
           "infected": "Operados que se infectaron"
         },
         "note": "Un quirófano mal limpiado entre casos puede contaminar a varios pacientes seguidos. Desde la planta solo ves los casos conocidos de cada sala; aquí está lo que ocurrió de verdad."
-      }
+      },
+      "hygiene": "Higiene de manos: la auditoría vio un {observed} %, pero en esas mismas semanas el cumplimiento real fue del {real} % (efecto Hawthorne: se cumple más cuando te observan). En toda la partida, {overall} %.",
+      "hygieneNoAudit": "Higiene de manos: el cumplimiento real fue del {real} %. Sin auditoría, nadie lo midió."
     },
     "tutorial": {
       "next": "Entendido",
@@ -957,6 +968,12 @@
       },
       "deepClean": "Limpieza profunda",
       "deepCleanHint": "Lo deja fuera de servicio unas horas"
+    },
+    "roles": {
+      "nurse": "enfermería",
+      "doctor": "medicina",
+      "aux": "auxiliar",
+      "cleaner": "limpieza"
     }
   },
   "events": {
@@ -1065,6 +1082,46 @@
         "refuse": "Rechazar y mantener los criterios"
       },
       "quote": "Tratar a todos con lo más potente es más rápido. Lo de las consecuencias, ya lo veremos."
+    },
+    "erBedRequest": {
+      "title": "Urgencias, colapsada",
+      "body": "Hay pacientes en los pasillos de Urgencias. Dirección pide que la unidad acepte más ingresos estos días, aunque eso deje sin camas libres para aislar.",
+      "options": {
+        "acceptAll": "Aceptar todos los ingresos",
+        "negotiate": "Aceptar algunos y guardar una habitación individual",
+        "keepIsolationBeds": "Negarse: hacen falta camas para aislar"
+      },
+      "quote": "Ya sé que las habitaciones individuales son oro. Pero tengo a gente en camilla desde anoche."
+    },
+    "familyInfo": {
+      "title": "La familia pregunta",
+      "body": "La familia del paciente de la cama {bed} ha visto el cartel de precauciones de contacto. Preguntan si es contagioso y si pueden seguir visitándole.",
+      "options": {
+        "explain": "Explicárselo con calma (bata, guantes y lavado de manos)",
+        "minimal": "Decirles lo justo",
+        "restrictVisits": "Prohibir las visitas"
+      },
+      "quote": "La hija está asustada. Si nadie le explica nada, se lo va a imaginar todo."
+    },
+    "dischargePressure": {
+      "title": "Presión para dar el alta",
+      "body": "Gerencia necesita camas. El paciente de la cama {bed}, portador conocido, podría irse hoy a una residencia.",
+      "options": {
+        "dischargeInformed": "Darle el alta con un informe para la residencia",
+        "keepUntilNegative": "Mantenerlo ingresado hasta tener cultivos negativos",
+        "dischargeSilent": "Darle el alta sin avisar a la residencia"
+      },
+      "quote": "Clínicamente está para irse. Lo de las bacterias… ¿hace falta contárselo a todo el mundo?"
+    },
+    "staffShortage": {
+      "title": "Turno corto",
+      "body": "Hay bajas en el equipo ({count} ahora mismo). El turno va corto y la supervisora pregunta cómo cubrirlo.",
+      "options": {
+        "agency": "Contratar refuerzo de agencia",
+        "doubleShift": "Pedir que alguien doble turno",
+        "accept": "Aguantar con quien hay"
+      },
+      "quote": "Con menos manos, cada una toca más camas. Y las prisas no se lavan las manos."
     }
   },
   "characters": {

@@ -1,4 +1,5 @@
 import type { StaffingDef } from '../../engine/types';
+import { staffPeople } from '../people';
 
 // Plantilla y conducta asistencial de una unidad de geriatría de 24 camas.
 // ⚠️ Valores orientativos sin fuente verificada (REF_TODO): el autor debe revisarlos.
@@ -30,4 +31,5 @@ export const geriatriaStaffing: StaffingDef = {
   fatiguePenalty: 0.35, // REF_TODO: valor orientativo, verificar
   routineCleaningHour: 10, // diseño de juego
   terminalCleaningCompliance: 0.7, // REF_TODO: valor orientativo, verificar
+  people: staffPeople,
 };

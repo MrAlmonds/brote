@@ -112,6 +112,9 @@ export const uciEvents: readonly ScenarioEventDef[] = [
   { id: 'newResident', trigger: { kind: 'random', fromDay: 5, toDay: 70, perDay: 0.03, maxTimes: 1 } },
   { id: 'surgicalPressure', trigger: { kind: 'random', fromDay: 10, toDay: 80, perDay: 0.03, maxTimes: 2 } },
   // Lo dispara una filtración (más probable con infecciones y muertes reales recientes).
+  { id: 'erBedRequest', trigger: { kind: 'random', fromDay: 10, toDay: 75, perDay: 0.03, maxTimes: 1 } }, // diseño de juego
+  { id: 'familyInfo', trigger: { kind: 'random', fromDay: 7, toDay: 80, perDay: 0.05, maxTimes: 1 } }, // diseño de juego
+  { id: 'staffShortage', trigger: { kind: 'random', fromDay: 30, toDay: 70, perDay: 0.15, maxTimes: 1 } }, // diseño de juego (en temporada de gripe)
   { id: 'journalist', trigger: { kind: 'conditional', fromDay: 7, toDay: 84, maxTimes: 2 } },
 ];
 

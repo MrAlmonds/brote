@@ -14,7 +14,7 @@
 //     (solo para el debrief, los tests y el balance).
 
 import { admit, createPatient, release } from './agents/patients';
-import { createRoster, generateContacts, shiftAt, startShift } from './agents/staff';
+import { createRoster, generateContacts, shiftAt, startShift, updateFatigue } from './agents/staff';
 import {
   applyDeferred,
   checkTriggers,
@@ -151,7 +151,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
     patients: {},
     departed: [],
     lateCases: [],
-    staff: createRoster(scenario),
+    staff: createRoster(scenario, new RngStreams(seed >>> 0, {})),
     activeShift: -1,
     environment: {
       surfaces: Object.fromEntries(map.beds.map((b) => [b.id, clean()])),
@@ -235,6 +235,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
     },
     inbound: [],
     absentStaff: {},
+    hygieneWeeks: [],
   };
 }
 
@@ -252,7 +253,7 @@ function applyAction(
     case 'setAlertRule':
       return applySurveillanceAction(state, action);
     case 'resolveEvent':
-      return resolveDialogAction({ state, scenario, tick, events }, action.dialogId, action.option);
+      return resolveDialogAction({ state, scenario, tick, events, streams }, action.dialogId, action.option);
     case 'pointPrevalenceScreening': {
       const why = canAfford(state, costs.pointPrevalence);
       if (why) return why;
@@ -450,7 +451,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     const tick = state.tick;
     const hour = hourOf(tick);
     const events: SimEvent[] = [];
-    const ctx = { state, scenario, tick, events };
+    const ctx = { state, scenario, tick, events, streams };
 
     // 0. Nueva semana: horas de PCI y reserva de las palancas continuas (una sola vez por hospital).
     if (!bg && isWeekStart(tick)) weeklyRenewal(state, scenario, tick, events);
@@ -556,6 +557,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     // 5. Contactos de la hora y transmisión por manos.
     const contacts = generateContacts(state, scenario, hour, streams, tick);
     processContacts(state, scenario, contacts, streams, tick, events);
+    updateFatigue(state, scenario);
 
     // 6. Entorno: excreción, persistencia, desagües, limpieza diaria.
     environmentHour(state, scenario, streams, tick, hour, events);

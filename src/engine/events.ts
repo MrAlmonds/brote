@@ -26,6 +26,7 @@ interface Ctx {
   scenario: ScenarioDef;
   tick: number;
   events: SimEvent[];
+  streams?: RngStreams;
 }
 
 interface EventSpec {
@@ -36,6 +37,26 @@ interface EventSpec {
   /** Se ejecuta al abrir el diálogo (p. ej. la rotura de stock ya está pasando). Devuelve datos para el texto. */
   onOpen?(ctx: Ctx): Record<string, number | string>;
   resolve(ctx: Ctx, option: string, dialog: Dialog): void;
+  /** Solo puede aparecer si se cumple (p. ej. hay un portador conocido). Se mira con lo que sabe la unidad. */
+  requires?(state: SimState): boolean;
+}
+
+/** Primera cama (por orden) con un portador conocido ingresado: lo que sabe la unidad, no la verdad. */
+function knownCarrierBed(state: SimState): { bedId: string; patientId: string } | null {
+  for (const b of state.beds) {
+    if (!b.patientId) continue;
+    const k = state.lab.known[b.patientId];
+    if (k && Object.values(k.status).some((x) => x === 'colonized' || x === 'infected'))
+      return { bedId: b.id, patientId: b.patientId };
+  }
+  return null;
+}
+
+/** Personal de baja ahora mismo (gripe). */
+function absentNow(state: SimState): string[] {
+  return Object.entries(state.absentStaff)
+    .filter(([, until]) => until > state.tick)
+    .map(([id]) => id);
 }
 
 const days = (n: number) => n * TICKS_PER_DAY;
@@ -227,6 +248,103 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
     },
   },
 
+  // Urgencias colapsada: Dirección pide más ingresos aunque la unidad se quede sin camas para aislar.
+  erBedRequest: {
+    options: ['acceptAll', 'negotiate', 'keepIsolationBeds'],
+    defaultOption: 'acceptAll',
+    costs: { negotiate: { euros: 0, hours: 2 } },
+    resolve(ctx, option, dialog) {
+      const until = dialog.openedTick + days(4);
+      if (option === 'acceptAll') {
+        ctx.state.admissionsOpen = true;
+        adjustMeter(ctx.state, 'trust', 3, 'erBedRequest', ctx.tick, ctx.events);
+        addEffect(ctx, { kind: 'extraArrivals', amount: 1.5, untilTick: until }, 'erBedRequest');
+      } else if (option === 'negotiate') {
+        adjustMeter(ctx.state, 'trust', -1, 'erBedRequest', ctx.tick, ctx.events);
+        addEffect(ctx, { kind: 'extraArrivals', amount: 0.75, untilTick: until }, 'erBedRequest');
+      } else {
+        adjustMeter(ctx.state, 'trust', -6, 'erBedRequest', ctx.tick, ctx.events);
+        adjustMeter(ctx.state, 'reputation', -1, 'erBedRequest', ctx.tick, ctx.events);
+      }
+    },
+  },
+
+  // La familia de un portador ve el cartel de aislamiento y pregunta si es contagioso y si puede visitarle.
+  familyInfo: {
+    options: ['explain', 'minimal', 'restrictVisits'],
+    defaultOption: 'minimal',
+    costs: { explain: { euros: 0, hours: 1 } },
+    requires: (state) => knownCarrierBed(state) !== null,
+    onOpen(ctx) {
+      return { bed: knownCarrierBed(ctx.state)?.bedId ?? '' };
+    },
+    resolve(ctx, option) {
+      const { state, tick, events } = ctx;
+      if (option === 'explain') {
+        adjustMeter(state, 'reputation', 3, 'familyInfo', tick, events);
+        adjustMeter(state, 'morale', 1, 'familyInfo', tick, events);
+      } else if (option === 'minimal') adjustMeter(state, 'reputation', -2, 'familyInfo', tick, events);
+      else {
+        // Prohibir las visitas no está indicado con precauciones de contacto: la familia lo vive como un castigo.
+        adjustMeter(state, 'reputation', -5, 'familyInfo', tick, events);
+        adjustMeter(state, 'morale', -1, 'familyInfo', tick, events);
+      }
+    },
+  },
+
+  // Gerencia quiere liberar camas: un portador conocido puede irse ya a una residencia.
+  dischargePressure: {
+    options: ['dischargeInformed', 'keepUntilNegative', 'dischargeSilent'],
+    defaultOption: 'dischargeSilent',
+    costs: { dischargeInformed: { euros: 0, hours: 1 } },
+    requires: (state) => knownCarrierBed(state) !== null,
+    onOpen(ctx) {
+      const c = knownCarrierBed(ctx.state);
+      return { bed: c?.bedId ?? '', patient: c?.patientId ?? '' };
+    },
+    resolve(ctx, option, dialog) {
+      const { state, tick, events } = ctx;
+      const p = state.patients[String(dialog.data.patient)];
+      if (option === 'keepUntilNegative') {
+        adjustMeter(state, 'trust', -5, 'dischargePressure', tick, events);
+        return;
+      }
+      if (p && p.outcome !== 'death') p.plannedLeaveTick = Math.min(p.plannedLeaveTick, tick + 1);
+      if (option === 'dischargeInformed') {
+        adjustMeter(state, 'trust', 2, 'dischargePressure', tick, events);
+        adjustMeter(state, 'reputation', 1, 'dischargePressure', tick, events);
+      } else {
+        adjustMeter(state, 'trust', 3, 'dischargePressure', tick, events);
+        // La residencia se entera por su cuenta (o no): un sorteo fijo por aviso.
+        if (ctx.streams?.derive(`silent:${dialog.id}`).bernoulli(0.5) ?? true)
+          // REF_TODO: valor orientativo, verificar
+          state.dialogs.deferredReputation.push({ tick: tick + days(14), amount: -8 });
+      }
+    },
+  },
+
+  // Bajas en el equipo: el turno va corto y la supervisora pregunta cómo cubrirlo.
+  staffShortage: {
+    options: ['agency', 'doubleShift', 'accept'],
+    defaultOption: 'accept',
+    costs: { agency: { euros: 900, hours: 0 } },
+    requires: (state) => absentNow(state).length > 0,
+    onOpen(ctx) {
+      return { count: absentNow(ctx.state).length };
+    },
+    resolve(ctx, option) {
+      const { state, tick, events } = ctx;
+      const absent = absentNow(state);
+      if (option === 'accept' || absent.length === 0) return;
+      // Se cubren las bajas: entra alguien de refuerzo (agencia) o se doblan turnos.
+      for (const id of absent) delete state.absentStaff[id];
+      if (option === 'doubleShift') {
+        adjustMeter(state, 'morale', -4, 'staffShortage', tick, events);
+        for (const s of state.staff) if (s.onDuty) s.fatigue = Math.min(100, s.fatigue + 25);
+      }
+    },
+  },
+
   // Un periodista pregunta (lo dispara una filtración). Haber avisado a Salud Pública amortigua el golpe.
   journalist: {
     options: ['transparent', 'noComment', 'deny'],
@@ -344,7 +462,9 @@ export function checkTriggers(ctx: Ctx, streams: RngStreams): void {
         openDialog(ctx, ev.id);
     } else if (t.kind === 'random') {
       if (hour !== EVENT_CHECK_HOUR || count >= t.maxTimes) continue;
-      if (streams.derive(`ev:${ev.id}:${day}`).bernoulli(t.perDay)) openDialog(ctx, ev.id);
+      if (!streams.derive(`ev:${ev.id}:${day}`).bernoulli(t.perDay)) continue;
+      const requires = EVENT_SPECS[ev.id].requires;
+      if (!requires || requires(state)) openDialog(ctx, ev.id);
     } else if (ev.id === 'journalist') {
       if (hour !== LEAK_CHECK_HOUR || count >= t.maxTimes) continue;
       if (streams.derive(`leak:${day}`).bernoulli(leakProbability(state, scenario))) openDialog(ctx, ev.id);

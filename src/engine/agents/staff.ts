@@ -17,14 +17,38 @@ const ROLE_PREFIX: Record<StaffRole, string> = { nurse: 'N', doctor: 'M', aux: '
 const ROLES: readonly StaffRole[] = ['nurse', 'doctor', 'aux', 'cleaner'];
 export const CLINICAL_ROLES: readonly ClinicalRole[] = ['nurse', 'aux', 'doctor'];
 
-export function createRoster(scenario: ScenarioDef): Staff[] {
+/**
+ * Plantilla con nombre y rasgos propios. Los rasgos salen de generadores derivados de (semilla, persona):
+ * no consumen números de ningún otro flujo, así que no cambian la partida de nadie más.
+ */
+export function createRoster(scenario: ScenarioDef, streams: RngStreams): Staff[] {
   const staff: Staff[] = [];
+  const people = scenario.staffing.people;
+  // Nombres barajados por planta (sin repetir dentro de la planta).
+  const names = [...people.names];
+  const shuffle = streams.derive('roster:names');
+  for (let i = names.length - 1; i > 0; i--) {
+    const j = shuffle.int(i + 1);
+    [names[i], names[j]] = [names[j]!, names[i]!];
+  }
   scenario.staffing.shifts.forEach((shift, s) => {
     for (const role of ROLES) {
       for (let k = 0; k < shift[role]; k++) {
+        const id = `${ROLE_PREFIX[role]}${s + 1}-${k + 1}`;
+        const r = streams.derive(`roster:${id}`);
+        const [uh, uf, ug] = [r.next(), r.next(), r.next()];
+        const n = staff.length;
         staff.push({
-          id: `${ROLE_PREFIX[role]}${s + 1}-${k + 1}`,
+          id,
+          name: names[n % names.length]! + (n >= names.length ? ` ${Math.floor(n / names.length) + 1}` : ''),
           role,
+          // Rasgos centrados en cero: de media, el estamento cumple lo mismo que antes.
+          traits: {
+            hygiene: (2 * uh - 1) * people.hygieneSpread,
+            fatigueProne: 1 + (2 * uf - 1) * people.fatigue.proneSpread,
+            gloveReuse: ug < people.gloveReuseFraction,
+          },
+          fatigue: 0,
           shift: s,
           onDuty: false,
           hands: Object.fromEntries(scenario.pathogens.map((p) => [p.id, null])),
@@ -35,6 +59,25 @@ export function createRoster(scenario: ScenarioDef): Staff[] {
     }
   });
   return staff;
+}
+
+/**
+ * Fatiga de cada persona, cada hora: sube en el turno según la sobrecarga (gente prevista frente a gente
+ * que ha venido) y baja al descansar. Con la plantilla completa, un turno y su descanso se compensan.
+ */
+export function updateFatigue(state: SimState, scenario: ScenarioDef): void {
+  const f = scenario.staffing.people.fatigue;
+  const planned = scenario.staffing.shifts[state.activeShift]!;
+  const present = (role: StaffRole) => state.staff.filter((s) => s.onDuty && s.role === role).length;
+  const load: Partial<Record<StaffRole, number>> = {};
+  for (const role of ROLES) load[role] = planned[role] / Math.max(1, present(role));
+  for (const s of state.staff) {
+    // La propensión de cada persona solo actúa sobre la sobrecarga: con la plantilla completa, nadie acumula.
+    const overload = Math.max(0, load[s.role]! - 1);
+    if (s.onDuty)
+      s.fatigue = Math.min(100, s.fatigue + f.perHourOnDuty * (1 + s.traits.fatigueProne * overload));
+    else s.fatigue = Math.max(0, s.fatigue - f.recoveryPerHourOff);
+  }
 }
 
 /** Índice del turno vigente a una hora del día. */

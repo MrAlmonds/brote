@@ -48,6 +48,22 @@ export function feedLine(e: ObservableEvent, v: SimView): string | null {
     }
     case 'cleaning':
       return t('ui.ward.terminal', { bed: e.bedId });
+    case 'transferIn':
+      return e.kind === 'readmission'
+        ? t('ui.ward.readmission', { bed: e.bedId })
+        : t('ui.ward.transferIn', { bed: e.bedId, from: t(`scenarios.${e.from}.unit`) });
+    case 'transferOut':
+      return t('ui.ward.transferOut', { bed: e.bedId, to: t(`scenarios.${e.to}.unit`) });
+    case 'staffAbsent': {
+      const s = v.absent.find((x) => x.id === e.staffId);
+      return s
+        ? t('ui.ward.staffAbsent', {
+            name: s.name,
+            role: t(`ui.roles.${s.role}`),
+            day: Math.floor(e.untilTick / 24) + 1,
+          })
+        : null;
+    }
     case 'gameOver':
       return t('ui.end.firedTitle');
     default:

@@ -1,4 +1,5 @@
 import type { StaffingDef } from '../../engine/types';
+import { staffPeople } from '../people';
 
 // Plantilla y conducta asistencial de una planta de cirugía de 30 camas.
 // ⚠️ Valores orientativos sin fuente verificada (REF_TODO): el autor debe revisarlos.
@@ -30,4 +31,5 @@ export const cirugiaStaffing: StaffingDef = {
   fatiguePenalty: 0.35, // REF_TODO: valor orientativo, verificar
   routineCleaningHour: 10, // diseño de juego
   terminalCleaningCompliance: 0.75, // REF_TODO: valor orientativo, verificar
+  people: staffPeople,
 };

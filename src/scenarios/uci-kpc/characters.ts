@@ -24,4 +24,8 @@ export const EVENT_SPEAKERS: Record<string, CharacterId> = {
   newResident: 'supervisor',
   surgicalPressure: 'surgeon',
   journalist: 'journalist',
+  erBedRequest: 'director',
+  familyInfo: 'supervisor',
+  dischargePressure: 'director',
+  staffShortage: 'supervisor',
 };

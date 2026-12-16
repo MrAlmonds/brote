@@ -23,7 +23,7 @@ export const kpc: PathogenDef = {
     infectedMultiplier: 1.5, // REF_TODO: valor orientativo, verificar
     // CALIBRADO (ajuste a diana): elegido para que la adquisición sin intervenir caiga en 5–13 por 1.000
     // pacientes-día (PMID 41451987, 25537877). No hay medida directa por contacto.
-    handsToPatient: 0.02,
+    handsToPatient: 0.0175,
     environmentToHands: 0.15, // REF_TODO: valor orientativo, verificar (× nivel de contaminación)
     environmentToPatientPerDay: 0.5, // REF_TODO: valor orientativo, verificar (× nivel de contaminación)
     sheddingPerDay: 0.6, // REF_TODO: valor orientativo, verificar
