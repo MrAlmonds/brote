@@ -60,7 +60,11 @@ export function dailyMeters(state: SimState, scenario: ScenarioDef, tick: number
 
   // Confianza de Dirección.
   let trust = 0;
-  if (!state.admissionsOpen) trust -= mt.trust.closedAdmissionsPerDay;
+  // Cada cierre anterior hace más caro el siguiente: «otra vez cerráis».
+  if (!state.admissionsOpen)
+    trust -=
+      mt.trust.closedAdmissionsPerDay *
+      (1 + mt.memory.repeatClosureFactor * Math.max(0, L.memory.closures - 1));
   trust -= mt.trust.blockedBedPerDay * (state.admissionsOpen ? lostBeds(state) : 0);
   if (state.meters.budget < 0) trust -= mt.trust.negativeBudgetPerDay;
   if (trust !== 0) adjustMeter(state, 'trust', trust, 'daily', tick, events);

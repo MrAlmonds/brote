@@ -188,6 +188,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       decolonizations: [],
       decolonizationCount: {},
       everClosed: false,
+      memory: { closures: 0, unjustifiedClosures: 0 },
     },
     dialogs: {
       open: [],

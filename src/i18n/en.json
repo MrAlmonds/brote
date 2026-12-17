@@ -583,7 +583,10 @@
       "audit": "audit",
       "stewardship": "stewardship",
       "investigation": "outbreak investigation",
-      "bundle": "care bundle"
+      "bundle": "care bundle",
+      "weeklyScreening": "weekly screening",
+      "admissionScreening": "admission screening",
+      "reinforcedCleaning": "reinforced cleaning"
     },
     "reasons": {
       "noBudget": "not enough budget",
@@ -683,7 +686,8 @@
         "earlyDetection": "Detect the outbreak within {target} days of its arrival: {value}",
         "earlyDetectionNone": "Detect the outbreak within {target} days of its arrival: not detected",
         "earlyDetectionNoOutbreak": "Detect the outbreak within {target} days of its arrival: there was no outbreak",
-        "noClosure": "Keep admissions open: {value} days closed"
+        "noClosure": "Keep admissions open: {value} days closed",
+        "sustainableCare": "Care without paralysing the hospital: {value} bed-days lost (maximum {target})"
       },
       "met": "Met",
       "unmet": "Not met",
@@ -696,7 +700,8 @@
         "cost": "Spending: €{value}",
         "lostBedDays": "Bed-days lost: {value}",
         "trust": "Final management trust: {value}",
-        "morale": "Final morale: {value}"
+        "morale": "Final morale: {value}",
+        "detection": "Delay in detecting the outbreak: {value} days"
       },
       "points": "{points} pts",
       "compareTitle": "Counterfactual: same seed, same patients",
@@ -1009,7 +1014,8 @@
       "goal": {
         "controlTransmission": "Control transmission: at most half the acquisitions there would be with no action ({percent}%; at least {min} are allowed).",
         "earlyDetection": "Detect the outbreak within {days} days of it entering the unit.",
-        "noClosure": "Do not close admissions."
+        "noClosure": "Do not close admissions.",
+        "sustainableCare": "Care without paralysing the hospital: at most {bedDays} bed-days lost, staff morale of {morale} or more and at most {closed} days with admissions closed."
       }
     },
     "death": {
@@ -1257,6 +1263,162 @@
         "fair": "There is room to improve: a campaign would help.",
         "poor": "Low compliance: it leaves the door open to transmission."
       }
+    },
+    "surv": {
+      "situation": {
+        "level": {
+          "calm": "No signal",
+          "watch": "Keep watching",
+          "signal": "Outbreak signal"
+        },
+        "reason": {
+          "alert": "Surveillance flagged week {week}: more cases than chance explains.",
+          "clusterTyped": "{count} patients share clone {clone} on typing: transmission inside the unit is likely.",
+          "clusterSuspected": "{count} unit-acquired cases in the last {days} days. It may be chance or transmission: without typing you cannot tell.",
+          "rising": "Three weeks in a row above the reference rate: a trend, even if no single week is «significant».",
+          "lowCoverage": "Only {percent} % of patients have a result. Without screening, no cases is not reassuring: nobody is looking.",
+          "labDelay": "The laboratory takes {days} days on average: what you see is already history and the recent curve is incomplete.",
+          "calm": "No signal criterion met. The criteria depend on what is screened: check coverage."
+        },
+        "next": "What you can do now",
+        "do": "Do it",
+        "suggest": {
+          "investigate": {
+            "label": "Open an outbreak investigation",
+            "hint": "Review the cases' common exposures. It costs hours every week while it stays open."
+          },
+          "typing": {
+            "label": "Type the isolates",
+            "hint": "Tells you whether the cases are the same clone. It does not tell you the source."
+          },
+          "pointScreening": {
+            "label": "Screen every inpatient",
+            "hint": "Looks for carriers nobody has seen. Results take time."
+          },
+          "weeklyScreening": {
+            "label": "Turn on weekly screening",
+            "hint": "Keeps coverage up, but uses team hours every week."
+          }
+        }
+      },
+      "process": {
+        "title": "Surveillance quality",
+        "coverage": {
+          "label": "Screening coverage",
+          "sub": "{covered} of {total} patients with a result"
+        },
+        "lag": {
+          "label": "Laboratory delay",
+          "value": "{days} d",
+          "sub": "Average from sampling to result",
+          "outage": "Laboratory outage under way"
+        },
+        "pending": {
+          "label": "Pending samples",
+          "sub": "{held} held by quota or weekend"
+        },
+        "hours": {
+          "label": "IPC hours",
+          "value": "{hours} h",
+          "sub": "Left this week"
+        }
+      },
+      "cases": {
+        "title": "Case line list",
+        "filter": {
+          "label": "Filter cases",
+          "all": "All ({count})",
+          "acquired": "Acquired ({count})",
+          "imported": "Imported ({count})"
+        },
+        "col": {
+          "result": "Result",
+          "bed": "Bed",
+          "origin": "Origin",
+          "clone": "Clone"
+        },
+        "kind": {
+          "carrier": "Carrier",
+          "infection": "Infection"
+        },
+        "origin": {
+          "acquired": "Acquired",
+          "imported": "Imported"
+        },
+        "when": "Day {day}, {time}",
+        "discharged": "No longer admitted",
+        "empty": "No known cases of this kind yet.",
+        "more": "Show {count} more",
+        "less": "Show fewer",
+        "caveat": "A case is a patient's first positive. Acquired: sample taken after the first 48 h of admission. Clone: only shown once you have typed the isolate."
+      },
+      "curve": {
+        "title": "Daily epidemic curve (last 42 days)",
+        "acquired": "Acquired",
+        "imported": "Imported",
+        "average": "7-day average",
+        "axisX": "Day",
+        "incomplete": "Incomplete",
+        "tipDay": "Day {day}",
+        "tipAcquired": {
+          "one": "{count} acquired",
+          "other": "{count} acquired"
+        },
+        "tipImported": {
+          "one": "{count} imported",
+          "other": "{count} imported"
+        },
+        "tipInfections": {
+          "one": "{count} acquired infection",
+          "other": "{count} acquired infections"
+        },
+        "caveat": "Day the sample was taken. The hatched area is the latest days, whose results have not arrived yet (the laboratory takes {days} days on average): a recent drop may be just delay.",
+        "caveatNoLag": "Day the sample was taken. There are no results yet to estimate the laboratory delay."
+      },
+      "control": {
+        "title": "Control chart: acquisitions per week",
+        "axisX": "Week",
+        "axisY": "per 1,000 patient-days",
+        "centre": "Reference",
+        "limit95": "95 % limit",
+        "limit998": "99.8 % limit",
+        "empty": "No weeks with patient-days yet.",
+        "tipWeek": "Week {week}",
+        "tipCases": "{observed} observed, {expected} expected",
+        "tipRate": "{value} per 1,000 patient-days ({pd} patient-days)",
+        "tipPartial": "Current week: it may rise as results arrive.",
+        "zone": {
+          "within": "Within limits",
+          "warning": "Above the 95 % limit",
+          "alarm": "Above the 99.8 % limit",
+          "low": "Below the 95 % limit"
+        },
+        "risingTitle": "Rising trend.",
+        "rising": "Three full weeks above the reference line. A lone point inside the limits does not rule it out.",
+        "caveat": "The limits change every week with the patient-days. With few expected cases, crossing a limit is rare, but a point inside does not rule out an outbreak either. Hollow point: current week."
+      },
+      "map": {
+        "title": "Ward case map",
+        "mark": {
+          "acquired": "Acquired ({count})",
+          "imported": "Imported ({count})",
+          "negative": "Screened negative ({count})",
+          "unscreened": "Not screened ({count})",
+          "empty": "Free"
+        },
+        "tip": {
+          "acquired": "Bed {bed}: unit-acquired case",
+          "imported": "Bed {bed}: imported case",
+          "negative": "Bed {bed}: screened negative",
+          "unscreened": "Bed {bed}: no result, nobody has looked",
+          "empty": "Bed {bed}: free"
+        },
+        "caveat": "The number is how many known cases that bed has had in 28 days, previous occupants included: several neighbouring beds with numbers point to a shared environment."
+      },
+      "benchmark": {
+        "title": "Compare with other hospitals",
+        "hint": "The SIR compares your cases with those expected from the reference rate. Useful to report to Management; to act, look at the cases."
+      }
     }
   },
   "events": {
@@ -1444,6 +1606,16 @@
         "giveIn": "Let it go"
       },
       "quote": "Thirty years doing ward rounds and I've never needed to dress up for it."
+    },
+    "labOutage": {
+      "title": "The laboratory analyser breaks down",
+      "body": "Microbiology warns: the analyser is down for {days} days and results will arrive {delay} days late. They can send samples to an outside lab ({euros} €) or prioritise clinical cultures and delay screening.",
+      "options": {
+        "externalLab": "Outside laboratory",
+        "triage": "Prioritise clinical cultures",
+        "wait": "Wait for the repair"
+      },
+      "quote": "No results, no outbreak… until there is one. Tell me which samples go first."
     }
   },
   "characters": {

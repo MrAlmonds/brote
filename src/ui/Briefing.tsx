@@ -49,6 +49,9 @@ export function Briefing() {
                   days: 'withinDays' in o ? o.withinDays : 0,
                   percent: 'maxRatio' in o ? Math.round(o.maxRatio * 100) : 0,
                   min: 'minAbsolute' in o ? o.minAbsolute : 0,
+                  bedDays: 'maxLostBedDays' in o ? o.maxLostBedDays : 0,
+                  morale: 'minMorale' in o ? o.minMorale : 0,
+                  closed: 'maxClosedDays' in o ? o.maxClosedDays : 0,
                 })}
               </span>
             </li>

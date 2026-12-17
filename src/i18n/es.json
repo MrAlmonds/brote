@@ -583,7 +583,10 @@
       "audit": "auditoría",
       "stewardship": "PROA",
       "investigation": "investigación de brote",
-      "bundle": "paquete de medidas"
+      "bundle": "paquete de medidas",
+      "weeklyScreening": "cribado semanal",
+      "admissionScreening": "cribado al ingreso",
+      "reinforcedCleaning": "limpieza reforzada"
     },
     "reasons": {
       "noBudget": "no hay presupuesto",
@@ -683,7 +686,8 @@
         "earlyDetection": "Detectar el brote como mucho {target} días después de que entre: {value}",
         "earlyDetectionNone": "Detectar el brote como mucho {target} días después de que entre: no se detectó",
         "earlyDetectionNoOutbreak": "Detectar el brote como mucho {target} días después de que entre: no hubo brote",
-        "noClosure": "No cerrar ingresos: {value} días cerrados"
+        "noClosure": "No cerrar ingresos: {value} días cerrados",
+        "sustainableCare": "Cuidar sin paralizar el hospital: {value} días-cama perdidos (máximo {target})"
       },
       "met": "Cumplido",
       "unmet": "No cumplido",
@@ -696,7 +700,8 @@
         "cost": "Gasto: {value} €",
         "lostBedDays": "Días-cama perdidos: {value}",
         "trust": "Confianza de dirección final: {value}",
-        "morale": "Moral final: {value}"
+        "morale": "Moral final: {value}",
+        "detection": "Retraso en detectar el brote: {value} días"
       },
       "points": "{points} pts",
       "compareTitle": "Contrafactual: misma semilla, mismos pacientes",
@@ -1009,7 +1014,8 @@
       "goal": {
         "controlTransmission": "Controlar la transmisión: como mucho la mitad de adquisiciones que si no se hiciera nada ({percent} %; como mínimo se admiten {min}).",
         "earlyDetection": "Detectar el brote como mucho {days} días después de que entre en la unidad.",
-        "noClosure": "No cerrar ingresos."
+        "noClosure": "No cerrar ingresos.",
+        "sustainableCare": "Cuidar sin paralizar el hospital: como mucho {bedDays} días-cama perdidos, moral del personal de {morale} o más y como mucho {closed} días con los ingresos cerrados."
       }
     },
     "death": {
@@ -1257,6 +1263,162 @@
         "fair": "Hay margen: conviene reforzar con una campaña.",
         "poor": "Cumplimiento bajo: es una vía abierta a la transmisión."
       }
+    },
+    "surv": {
+      "situation": {
+        "level": {
+          "calm": "Sin señal",
+          "watch": "Vigila",
+          "signal": "Señal de brote"
+        },
+        "reason": {
+          "alert": "La vigilancia ha saltado en la semana {week}: más casos de los que el azar explica.",
+          "clusterTyped": "{count} pacientes comparten el clon {clone} según el tipado: la transmisión dentro de la unidad es probable.",
+          "clusterSuspected": "{count} casos adquiridos en la unidad en los últimos {days} días. Puede ser azar o transmisión: sin tipar no se distingue.",
+          "rising": "Tres semanas seguidas por encima de la tasa de referencia: una tendencia, aunque ninguna semana sea «significativa».",
+          "lowCoverage": "Solo {percent} % de los pacientes tiene resultado. Sin cribar, la ausencia de casos no tranquiliza: es que no se está mirando.",
+          "labDelay": "El laboratorio tarda de media {days} días: lo que ves ya es historia y la curva reciente está incompleta.",
+          "calm": "Ningún criterio de señal. Los criterios dependen de lo que se cribe: mira la cobertura."
+        },
+        "next": "Qué puedes hacer ahora",
+        "do": "Hacer",
+        "suggest": {
+          "investigate": {
+            "label": "Abrir investigación de brote",
+            "hint": "Revisar exposiciones comunes de los casos. Cuesta horas cada semana mientras siga abierta."
+          },
+          "typing": {
+            "label": "Tipar los aislados",
+            "hint": "Dice si los casos son el mismo clon. No dice cuál es la fuente."
+          },
+          "pointScreening": {
+            "label": "Cribado de todos los ingresados",
+            "hint": "Busca portadores que nadie ha visto. Tarda en dar resultado."
+          },
+          "weeklyScreening": {
+            "label": "Activar el cribado semanal",
+            "hint": "Mantiene la cobertura, pero consume horas del equipo cada semana."
+          }
+        }
+      },
+      "process": {
+        "title": "Calidad de la vigilancia",
+        "coverage": {
+          "label": "Cobertura de cribado",
+          "sub": "{covered} de {total} pacientes con resultado"
+        },
+        "lag": {
+          "label": "Retraso del laboratorio",
+          "value": "{days} d",
+          "sub": "Media entre toma y resultado",
+          "outage": "Avería del laboratorio en curso"
+        },
+        "pending": {
+          "label": "Muestras pendientes",
+          "sub": "{held} retenidas por cupo o fin de semana"
+        },
+        "hours": {
+          "label": "Horas de PCI",
+          "value": "{hours} h",
+          "sub": "Quedan esta semana"
+        }
+      },
+      "cases": {
+        "title": "Listado de casos",
+        "filter": {
+          "label": "Filtrar casos",
+          "all": "Todos ({count})",
+          "acquired": "Adquiridos ({count})",
+          "imported": "Importados ({count})"
+        },
+        "col": {
+          "result": "Resultado",
+          "bed": "Cama",
+          "origin": "Origen",
+          "clone": "Clon"
+        },
+        "kind": {
+          "carrier": "Portador",
+          "infection": "Infección"
+        },
+        "origin": {
+          "acquired": "Adquirido",
+          "imported": "Importado"
+        },
+        "when": "Día {day}, {time}",
+        "discharged": "Ya no está ingresado",
+        "empty": "Aún no hay casos conocidos de este tipo.",
+        "more": "Ver {count} más",
+        "less": "Ver menos",
+        "caveat": "Un caso es el primer positivo de un paciente. Adquirido: muestra tomada tras las primeras 48 h de ingreso. Clon: solo aparece si has tipado el aislado."
+      },
+      "curve": {
+        "title": "Curva epidémica diaria (últimos 42 días)",
+        "acquired": "Adquiridos",
+        "imported": "Importados",
+        "average": "Media de 7 días",
+        "axisX": "Día",
+        "incomplete": "Incompleto",
+        "tipDay": "Día {day}",
+        "tipAcquired": {
+          "one": "{count} adquirido",
+          "other": "{count} adquiridos"
+        },
+        "tipImported": {
+          "one": "{count} importado",
+          "other": "{count} importados"
+        },
+        "tipInfections": {
+          "one": "{count} infección adquirida",
+          "other": "{count} infecciones adquiridas"
+        },
+        "caveat": "Día de toma de la muestra. La zona rayada son los últimos días, cuyos resultados aún no han llegado (el laboratorio tarda de media {days} días): una caída reciente puede ser solo retraso.",
+        "caveatNoLag": "Día de toma de la muestra. Aún no hay resultados para estimar el retraso del laboratorio."
+      },
+      "control": {
+        "title": "Gráfico de control: adquisiciones por semana",
+        "axisX": "Semana",
+        "axisY": "por 1.000 pacientes-día",
+        "centre": "Referencia",
+        "limit95": "Límite 95 %",
+        "limit998": "Límite 99,8 %",
+        "empty": "Aún no hay semanas con pacientes-día.",
+        "tipWeek": "Semana {week}",
+        "tipCases": "{observed} observados, {expected} esperados",
+        "tipRate": "{value} por 1.000 pacientes-día ({pd} pacientes-día)",
+        "tipPartial": "Semana en curso: puede subir al llegar resultados.",
+        "zone": {
+          "within": "Dentro de los límites",
+          "warning": "Por encima del límite del 95 %",
+          "alarm": "Por encima del límite del 99,8 %",
+          "low": "Por debajo del límite del 95 %"
+        },
+        "risingTitle": "Tendencia al alza.",
+        "rising": "Tres semanas completas por encima de la línea de referencia. Un punto aislado dentro de los límites no lo descarta.",
+        "caveat": "Los límites cambian cada semana con los pacientes-día. Con pocos casos esperados, salirse del límite es raro, pero un punto dentro tampoco descarta un brote. Punto hueco: semana en curso."
+      },
+      "map": {
+        "title": "Mapa de casos de la planta",
+        "mark": {
+          "acquired": "Adquirido ({count})",
+          "imported": "Importado ({count})",
+          "negative": "Cribado negativo ({count})",
+          "unscreened": "Sin cribar ({count})",
+          "empty": "Libre"
+        },
+        "tip": {
+          "acquired": "Cama {bed}: caso adquirido en la unidad",
+          "imported": "Cama {bed}: caso importado",
+          "negative": "Cama {bed}: cribado negativo",
+          "unscreened": "Cama {bed}: sin resultado, nadie ha mirado",
+          "empty": "Cama {bed}: libre"
+        },
+        "caveat": "El número es cuántos casos conocidos ha habido en esa cama en 28 días, incluidos ocupantes anteriores: varias camas con cifras seguidas apuntan a un entorno compartido."
+      },
+      "benchmark": {
+        "title": "Comparar con otros hospitales",
+        "hint": "El SIR compara tus casos con los esperados según la tasa de referencia. Útil para informar a Dirección; para actuar, mira los casos."
+      }
     }
   },
   "events": {
@@ -1444,6 +1606,16 @@
         "giveIn": "Dejarlo estar"
       },
       "quote": "Llevo treinta años pasando planta y nunca he necesitado disfrazarme."
+    },
+    "labOutage": {
+      "title": "Se estropea el analizador del laboratorio",
+      "body": "Microbiología avisa: el analizador está averiado durante {days} días y los resultados llegarán con {delay} días de retraso. Pueden mandar muestras a un laboratorio externo ({euros} €) o priorizar los cultivos clínicos y retrasar el cribado.",
+      "options": {
+        "externalLab": "Laboratorio externo",
+        "triage": "Priorizar los cultivos clínicos",
+        "wait": "Esperar a la reparación"
+      },
+      "quote": "Sin resultados no hay brote… hasta que lo hay. Decidme qué muestras salen primero."
     }
   },
   "characters": {

@@ -30,52 +30,8 @@ import { deepCleanOperatingRoom } from './surgery';
 
 export const BUNDLES: readonly BundleId[] = ['cvc', 'urinary', 'mv', 'ssi'];
 
-// ─── Contabilidad ────────────────────────────────────────────────────────────
-
-export function canAfford(state: SimState, cost: Cost): 'noBudget' | 'noHours' | null {
-  if (cost.euros > 0 && state.meters.budget < cost.euros) return 'noBudget';
-  if (cost.hours > 0 && state.meters.pciHours < cost.hours - 1e-9) return 'noHours';
-  return null;
-}
-
-/** Cobra un coste (sin comprobar). El gasto en € erosiona la confianza de Dirección. */
-export function charge(state: SimState, scenario: ScenarioDef, cost: Cost, item: string): void {
-  if (cost.euros) {
-    state.meters.budget -= cost.euros;
-    state.ledger.spent += cost.euros;
-    state.ledger.byItem[item] = (state.ledger.byItem[item] ?? 0) + cost.euros;
-    state.meters.trust = clamp(
-      state.meters.trust - (scenario.meters.trust.perThousandEuros * cost.euros) / 1000,
-      0,
-      100,
-    );
-  }
-  if (cost.hours) {
-    state.meters.pciHours = Math.max(0, state.meters.pciHours - cost.hours);
-    state.ledger.hoursUsed += cost.hours;
-  }
-}
-
-/** Comprueba y cobra. Devuelve el motivo de rechazo o null. */
-export function pay(state: SimState, scenario: ScenarioDef, cost: Cost, item: string): string | null {
-  const why = canAfford(state, cost);
-  if (why) return why;
-  charge(state, scenario, cost, item);
-  return null;
-}
-
-export function adjustMeter(
-  state: SimState,
-  meter: 'trust' | 'morale' | 'reputation',
-  amount: number,
-  source: string,
-  tick: number,
-  events: SimEvent[],
-): void {
-  if (amount === 0) return;
-  state.meters[meter] = clamp(state.meters[meter] + amount, 0, 100);
-  events.push({ type: 'meterDelta', tick, meter, amount, source });
-}
+export { adjustMeter, canAfford, charge, pay } from './accounting';
+import { adjustMeter, charge, pay } from './accounting';
 
 // ─── Utilidades ──────────────────────────────────────────────────────────────
 
@@ -166,7 +122,24 @@ export function applyLeverAction(
   const L = state.levers;
   switch (action.type) {
     case 'setAdmissionsOpen':
-      if (!action.open) L.everClosed = true;
+      if (action.open === state.admissionsOpen) return 'noChange';
+      if (!action.open) {
+        // Dirección recuerda los cierres: sin casos conocidos que los respalden, cuestan confianza.
+        const justified = communicationJustified(state, scenario, tick);
+        L.everClosed = true;
+        L.memory.closures++;
+        if (!justified) {
+          L.memory.unjustifiedClosures++;
+          adjustMeter(
+            state,
+            'trust',
+            -scenario.meters.memory.unjustifiedClosureTrust,
+            'unjustifiedClosure',
+            tick,
+            events,
+          );
+        }
+      }
       state.admissionsOpen = action.open;
       return null;
 
@@ -175,7 +148,11 @@ export function applyLeverAction(
       if (why) return why;
       const cp = scenario.interventions.campaign;
       const repeat = L.campaigns.some((x) => tick - x.tick < cp.repeatWindowDays * TICKS_PER_DAY);
-      L.campaigns.push({ tick, strength: repeat ? cp.repeatFactor : 1 });
+      // Con datos que la justifiquen la campaña cala mejor; «porque sí», el personal la vive como un trámite.
+      const evidence = communicationJustified(state, scenario, tick)
+        ? cp.withEvidenceFactor
+        : cp.withoutEvidenceFactor;
+      L.campaigns.push({ tick, strength: (repeat ? cp.repeatFactor : 1) * evidence });
       if (repeat)
         adjustMeter(state, 'morale', -scenario.meters.morale.campaignRepeat, 'campaignRepeat', tick, events);
       return null;
@@ -237,6 +214,11 @@ export function applyLeverAction(
       return null;
 
     case 'setReinforcedCleaning':
+      if (action.enabled === L.reinforcedCleaning) return 'noChange';
+      if (action.enabled) {
+        const why = pay(state, scenario, c.reinforcedCleaningReviewPerWeek, 'reinforcedCleaningReview');
+        if (why) return why;
+      }
       L.reinforcedCleaning = action.enabled;
       return null;
 
@@ -425,6 +407,17 @@ export function weeklyRenewal(
   };
   if (L.audit.active)
     commit(c.auditPerWeek, 'audit', () => (L.audit = { ...L.audit, active: false, stopped: tick }));
+  if (L.reinforcedCleaning)
+    commit(c.reinforcedCleaningReviewPerWeek, 'reinforcedCleaning', () => (L.reinforcedCleaning = false));
+  // Buscar casos no es gratis: leer los frotis, localizar a los pacientes y gestionar los resultados lleva horas.
+  if (state.lab.screening.weekly)
+    commit(c.weeklyScreeningReviewPerWeek, 'weeklyScreening', () => (state.lab.screening.weekly = false));
+  if (state.lab.screening.onAdmission)
+    commit(
+      c.admissionScreeningReviewPerWeek,
+      'admissionScreening',
+      () => (state.lab.screening.onAdmission = false),
+    );
   if (L.soapWater) commit(c.soapWaterPerWeek, 'soapWater', () => (L.soapWater = false));
   if (L.followUp) commit(c.followUpPerWeek, 'followUp', () => (L.followUp = false));
   if (L.stewardship.active)

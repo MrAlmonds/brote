@@ -43,6 +43,10 @@ export const uciEconomy: EconomyDef = {
     escalateCare: { euros: 150, hours: 0.5 },
     orDeepClean: { euros: 300, hours: 1 },
     orThoroughTurnoverPerCase: { euros: 60, hours: 0 },
+    // Buscar casos y mantener medidas generales también cuesta tiempo del equipo (diseño de juego).
+    weeklyScreeningReviewPerWeek: { euros: 0, hours: 3 },
+    admissionScreeningReviewPerWeek: { euros: 0, hours: 1.5 },
+    reinforcedCleaningReviewPerWeek: { euros: 0, hours: 2 },
   },
 };
 
@@ -53,6 +57,8 @@ export const uciInterventions: InterventionsDef = {
     halfLifeDays: 14, // REF_TODO: valor orientativo, verificar (pérdida del efecto con el tiempo)
     repeatWindowDays: 28, // diseño de juego
     repeatFactor: 0.5, // diseño de juego
+    withEvidenceFactor: 1.3, // diseño de juego: con datos que la justifican, la campaña cala más
+    withoutEvidenceFactor: 0.6, // diseño de juego: «porque sí», el personal la vive como un trámite
   },
   audit: {
     boost: 0.08, // REF_TODO: valor orientativo, verificar (observación directa con feedback)
@@ -101,6 +107,8 @@ export const uciMeters: MetersDef = {
     perKnownInfectedDeath: 3,
   },
   leak: { perRecentInfection: 0.01, perRecentDeath: 0.04, windowDays: 28 },
+  // Dirección recuerda los cierres (diseño de juego).
+  memory: { unjustifiedClosureTrust: 8, repeatClosureFactor: 0.5, leakPerClosure: 0.02 },
 };
 
 export const uciEvents: readonly ScenarioEventDef[] = [
@@ -120,6 +128,8 @@ export const uciEvents: readonly ScenarioEventDef[] = [
   { id: 'microbiologyCall', trigger: { kind: 'random', fromDay: 10, toDay: 75, perDay: 0.15, maxTimes: 1 } }, // diseño de juego (solo con aislados sin tipar)
   { id: 'infectionCommittee', trigger: { kind: 'scripted', fromDay: 28, toDay: 42 } }, // diseño de juego
   { id: 'skepticalChief', trigger: { kind: 'random', fromDay: 7, toDay: 70, perDay: 0.06, maxTimes: 1 } }, // diseño de juego (solo con precauciones de contacto)
+  // Avería del laboratorio a mitad de partida: ataca a la información (diseño de juego).
+  { id: 'labOutage', trigger: { kind: 'random', fromDay: 20, toDay: 65, perDay: 0.04, maxTimes: 1 } },
   { id: 'journalist', trigger: { kind: 'conditional', fromDay: 7, toDay: 84, maxTimes: 2 } },
 ];
 
@@ -132,6 +142,9 @@ export const uciScoring: ScoringDef = {
   perAttributableDeath: 120,
   perThousandEuros: 3,
   perLostBedDay: 4,
+  // Detectar tarde se paga: la información es la que permite actuar a tiempo (diseño de juego).
+  perDetectionDay: 25,
+  detectionCapDays: 14,
   perTrustPoint: 1,
   perMoralePoint: 1,
 };
@@ -139,5 +152,6 @@ export const uciScoring: ScoringDef = {
 export const uciObjectives: readonly ObjectiveDef[] = [
   { id: 'controlTransmission', maxRatio: 0.5, minAbsolute: 2 },
   { id: 'earlyDetection', withinDays: 5 },
-  { id: 'noClosure' },
+  // Choca con el control: la respuesta más contundente es la que más cuesta en camas y en personal.
+  { id: 'sustainableCare', maxLostBedDays: 40, minMorale: 55, maxClosedDays: 3 },
 ];

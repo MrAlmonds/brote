@@ -86,6 +86,7 @@ const SENSIBLE: Partial<Record<EventId, string>> = {
   microbiologyCall: 'typeNow',
   infectionCommittee: 'present',
   skepticalChief: 'showData',
+  labOutage: 'triage',
 };
 
 /** Precauciones, aislamiento y traslado a box de los positivos conocidos; desinfección al alta. */

@@ -31,6 +31,7 @@ export interface ScoreItem {
     | 'attributableDeaths'
     | 'cost'
     | 'lostBedDays'
+    | 'detection'
     | 'trust'
     | 'morale';
   /** Magnitud en su unidad (casos, €, días-cama, puntos del medidor). */
@@ -102,6 +103,19 @@ function evaluateObjective(
         outbreak,
       };
     }
+    case 'sustainableCare': {
+      const lostBedDays = state.stats.lostBedTicks / TICKS_PER_DAY;
+      const closedDays = state.stats.closedTicks / TICKS_PER_DAY;
+      return {
+        id: o.id,
+        met:
+          lostBedDays <= o.maxLostBedDays &&
+          closedDays <= o.maxClosedDays &&
+          state.meters.morale >= o.minMorale,
+        value: lostBedDays,
+        target: o.maxLostBedDays,
+      };
+    }
     case 'noClosure':
       return {
         id: o.id,
@@ -120,6 +134,10 @@ export function computeResult(
   const sc = scenario.scoring;
   const player = truthSummary(state);
   const lostBedDays = state.stats.lostBedTicks / TICKS_PER_DAY;
+  // Días de retraso en detectar el brote (solo si lo hubo): sin detectar, cuenta el tope.
+  const outbreak = Object.keys(state.stats.transmittedStrains).length > 0;
+  const delay = detectionDelayDays(state);
+  const detectionDays = outbreak ? Math.min(sc.detectionCapDays, delay ?? sc.detectionCapDays) : 0;
   const items: ScoreItem[] = [
     { id: 'base', value: 1, points: sc.base },
     {
@@ -139,10 +157,11 @@ export function computeResult(
     },
     { id: 'cost', value: state.ledger.spent, points: (-sc.perThousandEuros * state.ledger.spent) / 1000 },
     { id: 'lostBedDays', value: lostBedDays, points: -sc.perLostBedDay * lostBedDays },
+    { id: 'detection', value: detectionDays, points: -sc.perDetectionDay * detectionDays },
     { id: 'trust', value: state.meters.trust, points: sc.perTrustPoint * state.meters.trust },
     { id: 'morale', value: state.meters.morale, points: sc.perMoralePoint * state.meters.morale },
   ];
-  for (const it of items) it.points = Math.round(it.points);
+  for (const it of items) it.points = Math.round(it.points) + 0; // + 0: evita el -0
   const outcome: GameOutcome = state.outcome ?? { reason: 'completed', cause: null, tick: state.tick };
   const objectives = scenario.objectives.map((o) => evaluateObjective(o, state, player, counterfactual));
   const fired = outcome.reason === 'fired';

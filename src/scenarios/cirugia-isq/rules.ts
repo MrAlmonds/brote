@@ -50,11 +50,12 @@ export const cirugiaEvents: readonly ScenarioEventDef[] = [
   { id: 'microbiologyCall', trigger: { kind: 'random', fromDay: 10, toDay: 75, perDay: 0.15, maxTimes: 1 } }, // diseño de juego (solo con aislados sin tipar)
   { id: 'infectionCommittee', trigger: { kind: 'scripted', fromDay: 28, toDay: 42 } }, // diseño de juego
   { id: 'skepticalChief', trigger: { kind: 'random', fromDay: 7, toDay: 70, perDay: 0.06, maxTimes: 1 } }, // diseño de juego (solo con precauciones de contacto)
+  { id: 'labOutage', trigger: { kind: 'random', fromDay: 20, toDay: 65, perDay: 0.04, maxTimes: 1 } }, // diseño de juego
   { id: 'journalist', trigger: { kind: 'conditional', fromDay: 7, toDay: 84, maxTimes: 2 } },
 ];
 
 export const cirugiaObjectives: readonly ObjectiveDef[] = [
   { id: 'controlTransmission', maxRatio: 0.5, minAbsolute: 3 },
   { id: 'earlyDetection', withinDays: 14 },
-  { id: 'noClosure' },
+  { id: 'sustainableCare', maxLostBedDays: 320, minMorale: 40, maxClosedDays: 3 }, // diseño de juego
 ];

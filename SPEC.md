@@ -102,32 +102,37 @@ Estructura orientativa:
 - **Tipado molecular** (acción de investigación): tarda días y revela si los casos son del mismo clon. Apoya la transmisión cruzada, pero no la demuestra.
 - **Negativo conocido**: solo un frotis de cribado negativo marca al paciente como negativo, y deja de valer a los 7 días. Un cultivo clínico negativo no descarta la colonización. Los cribados tardan 24–48 h.
 - **Cultivo o PCR** (palanca del cribado): el cultivo es más barato, pero el laboratorio solo siembra un cupo diario de frotis por planta (los demás esperan al día siguiente) y no lee los cultivos de vigilancia en fin de semana (salen el lunes). La PCR da el resultado en horas, todos los días y sin cupo, con más sensibilidad y a un precio mayor. Los cultivos clínicos se procesan todos los días. La interfaz muestra cuántos frotis retiene el laboratorio y por qué.
+- **Avería del laboratorio** (evento a mitad de partida): durante una semana todo lo que se envía (muestras y tipados) tarda más. Se puede pagar un laboratorio externo, pedir que prioricen los cultivos clínicos, o esperar a la reparación. Ataca a la información justo cuando más hace falta.
 - El jugador **solo** ve en el panel los casos **detectados**. El estado real se guarda para el debrief.
 
 ### 3.5 Vigilancia (lo que ve el jugador)
-- **Curvas**: incidencia semanal por planta y microorganismo (casos por 1.000 pacientes-día), con IC de Poisson exactos y distinción entre infección y colonización.
-- **SIR**: observados / esperados. Los esperados salen de tasas de referencia por servicio × pacientes-día. IC exactos.
-- **Funnel plot**: tu hospital (y tus plantas) frente a ~30–50 hospitales de referencia simulados, con límites de control al 95% y al 99,8% de Poisson.
-- **Alertas automáticas**: regla configurable (umbral sobre la incidencia basal, o CUSUM/EWMA sencillo). Debe generar **falsos positivos realistas**: el jugador tiene que aprender a distinguirlos.
-- **Mapa de calor**: capa sobre el plano con el estado conocido por cama: desconocido (no cribado), negativo, colonizado, infectado. Las camas no cribadas se ven grises, nunca con el estado real.
+El panel de vigilancia reproduce el trabajo de un equipo de PCI de un hospital, de lo urgente a lo analítico. Todo sale de los resultados entregados por el laboratorio; nunca del estado real.
+- **Situación** (semáforo): «sin señal», «vigila» o «señal de brote», con los motivos escritos en claro y las acciones que se pueden hacer ahora con su coste. Criterios: alerta automática reciente, dos o más casos adquiridos en 14 días (posible agregado), un clon con dos o más pacientes según el tipado, tres semanas seguidas por encima de la tasa de referencia, poca cobertura de cribado y retraso del laboratorio. La luz verde nunca dice «todo bien»: con poca cobertura, la ausencia de casos es ignorancia.
+- **Calidad de la vigilancia**: cobertura de cribado, retraso medio del laboratorio, muestras pendientes y retenidas, horas de PCI que quedan. Se muestran por separado, sin resumirlos en una cifra.
+- **Listado de casos** (*line list*): una fila por caso conocido, con resultado, cama, origen (adquirido en la unidad si la muestra se tomó pasadas 48 h del ingreso, o importado), tipo (portador o infección) y clon (solo si se ha tipado). Filtrable; un clic abre al paciente.
+- **Curva epidémica diaria** (42 días): casos por día de toma de la muestra, adquiridos frente a importados, media móvil de 7 días y alertas. Los últimos días se rayan como incompletos según el retraso del laboratorio, porque una caída reciente puede ser solo retraso de notificación.
+- **Gráfico de control** de la tasa semanal de adquisiciones (u-chart): línea central = tasa de referencia y límites de Poisson al 95 % y al 99,8 % que cambian cada semana con los pacientes-día; la semana en curso se marca hueca y tres semanas completas por encima de la referencia se avisan como tendencia.
+- **Mapa de casos** de la planta: cada cama coloreada por lo que se sabe (adquirido, importado, negativo, sin cribar) y el número de casos en esa cama en 28 días. Las camas sin cribar se ven con borde discontinuo, nunca con el estado real.
+- **Alertas automáticas** (pestaña propia): regla configurable (umbral sobre la incidencia basal, o CUSUM sencillo). Genera **falsos positivos realistas**: el jugador tiene que aprender a distinguirlos.
+- **Comparación con otros hospitales** (plegada): SIR con IC exactos de Poisson, funnel plot frente a ~30–50 hospitales simulados con límites al 95 % y al 99,8 %, y mapa de calor de adquisiciones por cama y semana.
 
 ### 3.6 Recursos y medidores
 - **Presupuesto** mensual (en €).
 - **Horas del equipo PCI** por semana: cada acción consume horas.
 - **Camas operativas**: los aislamientos y cierres las reducen.
-- **Confianza de Dirección** (0–100): baja con el gasto, los cierres de camas y las cancelaciones quirúrgicas, y con las infecciones y muertes conocidas. Cada semana sube si se estudia la alerta de la semana anterior y baja si se ignora; una semana tranquila solo suma si se ha cribado lo suficiente para saberlo (no hacer nada no se premia).
+- **Confianza de Dirección** (0–100): baja con el gasto, los cierres de camas y las cancelaciones quirúrgicas, y con las infecciones y muertes conocidas. **Dirección recuerda**: cerrar ingresos sin casos conocidos ni alerta que lo respalden resta confianza de golpe, cada cierre anterior encarece el siguiente día con los ingresos cerrados y aumenta la probabilidad de filtración a la prensa mientras sigan cerrados. Cada semana sube si se estudia la alerta de la semana anterior y baja si se ignora; una semana tranquila solo suma si se ha cribado lo suficiente para saberlo (no hacer nada no se premia).
 - **Moral y fatiga del personal** (0–100): afecta al cumplimiento de todas las medidas.
 - **Reputación pública** (0–100): cae si un brote se filtra a la prensa.
 - **Game over** si la confianza de Dirección o la reputación llegan a 0 (te cesan), con una pantalla de cese con humor y el debrief igualmente disponible.
 
 ### 3.7 Acciones del jugador (palancas)
 Cada acción tiene **coste** (€ y/o horas), **retraso** hasta que hace efecto, **efecto** sobre los parámetros, **efectos secundarios** sobre los medidores y, cuando aplica, **decaimiento** en el tiempo.
-1. Campaña de higiene de manos: sube el cumplimiento y el efecto decae en semanas.
+1. Campaña de higiene de manos: sube el cumplimiento y el efecto decae en semanas. Rinde más si el personal ve los datos que la justifican (casos adquiridos conocidos o una alerta reciente) y menos si llega «porque sí».
 2. Auditoría y observación directa con feedback.
 3. Precauciones de contacto para un paciente: más coste y menos fatiga disponible.
 4. Aislamiento en habitación individual o cohorte de pacientes y personal: cuesta camas.
-5. Cribado: al ingreso (por servicio), periódico, o búsqueda activa puntual en una planta.
-6. Limpieza: refuerzo diario, limpieza terminal de una habitación, desinfección UV.
+5. Cribado: al ingreso (por servicio), periódico, o búsqueda activa puntual en una planta. Buscar casos no es gratis: el cribado semanal y el del ingreso consumen horas de PCI cada semana (leer frotis, localizar pacientes), y se suspenden si no quedan.
+6. Limpieza: refuerzo diario (con horas semanales de supervisión), limpieza terminal de una habitación, desinfección UV.
 7. PROA (optimización de antibióticos): reduce la exposición antibiótica y C. difficile, pero genera fricción con los clínicos.
 8. Bundles: catéter venoso central, sonda urinaria, ventilación mecánica, infección de sitio quirúrgico (profilaxis, preparación de la piel, normotermia...).
 9. Cerrar ingresos en una planta: muy eficaz y muy caro políticamente.
@@ -136,11 +141,11 @@ Cada acción tiene **coste** (€ y/o horas), **retraso** hasta que hace efecto,
 12. Descolonización (cuando proceda por patógeno, p. ej. SARM).
 
 ### 3.8 Eventos
-Mezcla de eventos **guionizados por escenario** y **aleatorios**: traslado desde otro hospital con un patógeno multirresistente, auditoría externa, corte de prevalencia, ola de gripe que satura camas, rotura de stock de solución hidroalcohólica, periodista preguntando, residente nuevo que se salta todo, presión de cirugía para no cancelar quirófanos... También hay personajes de la organización que piden y deciden: la farmacéutica del PROA propone una ronda diaria de antibióticos, Microbiología ofrece tipar aislados parecidos a su cargo, la comisión de infecciones pide un informe (con datos propios, respalda las medidas) y un jefe de servicio escéptico cuestiona las precauciones de contacto. Los avisos que dependen de lo que se sabe (aislados sin tipar, precauciones activas, portadores conocidos) solo aparecen si se cumple esa condición. Se presentan como **diálogos con personajes** que ofrecen 2–3 opciones con consecuencias. Las opciones con coste (€ u horas) lo cobran y no se pueden elegir sin recursos. Rechazar el traslado no elimina el riesgo: la cepa puede llegar días después con otro paciente, sin aviso. Mientras haya un aviso sin responder, el reloj no avanza.
+Mezcla de eventos **guionizados por escenario** y **aleatorios**: traslado desde otro hospital con un patógeno multirresistente, auditoría externa, corte de prevalencia, ola de gripe que satura camas, rotura de stock de solución hidroalcohólica, periodista preguntando, residente nuevo que se salta todo, presión de cirugía para no cancelar quirófanos... También hay personajes de la organización que piden y deciden: la farmacéutica del PROA propone una ronda diaria de antibióticos, Microbiología ofrece tipar aislados parecidos a su cargo, la comisión de infecciones pide un informe (con datos propios, respalda las medidas) y un jefe de servicio escéptico cuestiona las precauciones de contacto. Los avisos que dependen de lo que se sabe (aislados sin tipar, precauciones activas, portadores conocidos) solo aparecen si se cumple esa condición. También hay una sacudida a mitad de partida, la avería del laboratorio. Se presentan como **diálogos con personajes** que ofrecen 2–3 opciones con consecuencias. Las opciones con coste (€ u horas) lo cobran y no se pueden elegir sin recursos. Rechazar el traslado no elimina el riesgo: la cepa puede llegar días después con otro paciente, sin aviso. Mientras haya un aviso sin responder, el reloj no avanza.
 
 ### 3.9 Puntuación y estrellas
-- **Puntuación final**: combinación ponderada de infecciones evitadas (frente al contrafactual sin intervención con la misma semilla), mortalidad atribuible, coste, días-cama perdidos, confianza y moral finales.
-- **Estrellas (1–3)**: objetivos específicos por escenario (p. ej. "SIR < 1 al final", "sin cierre de planta", "detectar el brote como mucho 5 días después de que entre").
+- **Puntuación final**: combinación ponderada de infecciones evitadas (frente al contrafactual sin intervención con la misma semilla), mortalidad atribuible, coste, días-cama perdidos, **retraso en detectar el brote** (hasta un tope de días; un brote que nadie detecta cuenta el tope), confianza y moral finales. Detectar tarde se paga: la información es lo que permite actuar a tiempo.
+- **Estrellas (1–3)**: tres objetivos por escenario que **chocan a propósito**: controlar la transmisión (como mucho la mitad de adquisiciones que sin intervenir), detectar el brote a tiempo y **cuidar sin paralizar el hospital** (pocos días-cama perdidos, moral del personal por encima de un mínimo y casi sin días con ingresos cerrados). La respuesta más contundente es la que más cuesta en camas y en personal.
 
 ### 3.10 Debrief (crítico: es lo que lo hace formativo)
 Al terminar (por victoria o game over):
@@ -208,7 +213,7 @@ Al terminar (por victoria o game over):
 - informar de la distribución de casos, SIR final, coste, probabilidad de game over y estrellas obtenidas;
 - servir para comprobar que: (a) no hacer nada pierde casi siempre, (b) hacerlo todo al máximo **también** sale mal (te quedas sin presupuesto o Dirección te cesa), (c) la estrategia "razonable" gana con 2–3 estrellas en la mayoría de las semillas, y (d) **el azar importa, pero no decide** (con la misma semilla, la razonable no acaba con menos estrellas que no hacer nada en ≥ 90 % de las semillas, gana en puntuación en ≥ 70 % y la diferencia media pareada es positiva con IC 95 %; con las tasas calibradas hay pocas adquisiciones por partida y el ruido de Poisson impide exigir más). Además se juega la "atención habitual" como referencia.
 
-El ritmo de transmisión está **acelerado a propósito** para que un brote quepa en doce semanas (sin intervenir, unas 25 adquisiciones por 1.000 pacientes-día, por encima de lo publicado en brotes reales). El menú lo avisa y los parámetros afectados siguen marcados `REF_TODO`.
+Las tasas sin intervenir están calibradas frente a la literatura (`reports/calibration.md`; p. ej. en la UCI, de media unas 11 adquisiciones por 1.000 pacientes-día, dentro de la diana 5–13). Con tasas realistas hay pocas adquisiciones por partida y el ruido de Poisson es grande. Los parámetros que no se pueden calibrar siguen marcados `REF_TODO`.
 
 ---
 

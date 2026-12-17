@@ -30,6 +30,7 @@ import type {
   SimState,
   TypingResult,
 } from './types';
+import { pay } from './accounting';
 import { dayOf, TICKS_PER_DAY } from './time';
 
 /** Hora del día a la que se toman los cribados semanales (el día 0 de cada semana). */
@@ -169,6 +170,14 @@ function decideOutcome(
 
 const isWeekend = (day: number): boolean => day % 7 >= 5;
 
+/** Retraso (en horas) que añade una avería del laboratorio a lo que se envía ahora. */
+export function labDelayTicks(state: SimState, tick: number): number {
+  let d = 0;
+  for (const e of state.dialogs.effects)
+    if (e.kind === 'labDelay' && e.untilTick > tick && (e.fromTick ?? 0) <= tick) d = Math.max(d, e.amount);
+  return Math.round(d * TICKS_PER_DAY);
+}
+
 /**
  * Cupo y fin de semana del cribado por cultivo. Cada día se siembran como mucho `cultureCapacityPerDay`
  * frotis de la planta: los demás esperan al día siguiente (o al otro). Lo que tocaría leer en sábado o
@@ -225,9 +234,10 @@ export function collectSamples(
           ? p0.lab.screening.pcr.turnaround
           : p0.lab.screening.turnaround;
     const outcome = decideOutcome(scenario, patient, order, method, rng);
-    let resultTick = tick + between(rng, turnaround);
+    let resultTick = tick + between(rng, turnaround) + labDelayTicks(state, tick);
     let delay: LabSample['delay'] = null;
     if (method === 'culture') ({ resultTick, delay } = cultureSchedule(state, scenario, tick, resultTick));
+    if (labDelayTicks(state, tick) > 0) delay = 'outage';
     const sample: LabSample = {
       id: `S${String(state.lab.nextSampleId++).padStart(4, '0')}`,
       patientId: patient.id,
@@ -350,7 +360,7 @@ export function requestTyping(
     id: `T${String(state.lab.nextTypingId++).padStart(3, '0')}`,
     isolateIds: ids,
     requestedTick: tick,
-    resultTick: tick + between(rng, p.lab.typing.turnaround),
+    resultTick: tick + between(rng, p.lab.typing.turnaround) + labDelayTicks(state, tick),
   });
   return null;
 }
@@ -400,12 +410,34 @@ export function applyLabAction(
   tick: number,
 ): string | null {
   switch (action.type) {
-    case 'setAdmissionScreening':
+    case 'setAdmissionScreening': {
+      if (action.enabled === state.lab.screening.onAdmission) return 'noChange';
+      if (action.enabled) {
+        const why = pay(
+          state,
+          scenario,
+          scenario.economy.costs.admissionScreeningReviewPerWeek,
+          'admissionScreening',
+        );
+        if (why) return why;
+      }
       state.lab.screening.onAdmission = action.enabled;
       return null;
-    case 'setWeeklyScreening':
+    }
+    case 'setWeeklyScreening': {
+      if (action.enabled === state.lab.screening.weekly) return 'noChange';
+      if (action.enabled) {
+        const why = pay(
+          state,
+          scenario,
+          scenario.economy.costs.weeklyScreeningReviewPerWeek,
+          'weeklyScreening',
+        );
+        if (why) return why;
+      }
       state.lab.screening.weekly = action.enabled;
       return null;
+    }
     case 'setScreeningMethod':
       state.lab.screening.method = action.method;
       return null;

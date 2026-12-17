@@ -9,7 +9,7 @@ realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anota
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO); **calibrado** = valor
 tomado de una fuente comprobada en PubMed o ajustado para reproducir una cifra publicada (la nota
 explica la conversión; ver REFERENCES.md y reports/calibration.md). Pendiente de revisión del autor.
-Resumen: 550 parámetros, 14 calibrados con fuente, 319 pendientes de referencia (REF_TODO).
+Resumen: 558 parámetros, 14 calibrados con fuente, 319 pendientes de referencia (REF_TODO).
 
 
 ## Todos los escenarios: deterioro clínico y causas de muerte
@@ -186,11 +186,16 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciEconomy.costs.escalateCare` | `{ euros: 150, hours: 0.5 }` | diseño |  |
 | `uciEconomy.costs.orDeepClean` | `{ euros: 300, hours: 1 }` | diseño |  |
 | `uciEconomy.costs.orThoroughTurnoverPerCase` | `{ euros: 60, hours: 0 }` | diseño |  |
+| `uciEconomy.costs.weeklyScreeningReviewPerWeek` | `{ euros: 0, hours: 3 }` | diseño |  |
+| `uciEconomy.costs.admissionScreeningReviewPerWeek` | `{ euros: 0, hours: 1.5 }` | diseño |  |
+| `uciEconomy.costs.reinforcedCleaningReviewPerWeek` | `{ euros: 0, hours: 2 }` | diseño |  |
 | `uciInterventions.campaign.boost` | `0.1` | REF_TODO | mejora del cumplimiento tras una campaña multimodal |
 | `uciInterventions.campaign.delayDays` | `3` | REF_TODO |  |
 | `uciInterventions.campaign.halfLifeDays` | `14` | REF_TODO | pérdida del efecto con el tiempo |
 | `uciInterventions.campaign.repeatWindowDays` | `28` | diseño | diseño de juego |
 | `uciInterventions.campaign.repeatFactor` | `0.5` | diseño | diseño de juego |
+| `uciInterventions.campaign.withEvidenceFactor` | `1.3` | diseño | diseño de juego: con datos que la justifican, la campaña cala más |
+| `uciInterventions.campaign.withoutEvidenceFactor` | `0.6` | diseño | diseño de juego: «porque sí», el personal la vive como un trámite |
 | `uciInterventions.audit.boost` | `0.08` | REF_TODO | observación directa con feedback |
 | `uciInterventions.audit.rampDays` | `5` | REF_TODO |  |
 | `uciInterventions.audit.halfLifeAfterStopDays` | `10` | REF_TODO |  |
@@ -224,12 +229,15 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciMeters.trust.perKnownInfection` | `1.5` | diseño |  |
 | `uciMeters.trust.perKnownInfectedDeath` | `3` | diseño |  |
 | `uciMeters.leak` | `{ perRecentInfection: 0.01, perRecentDeath: 0.04, windowDays: 28 }` | diseño |  |
+| `uciMeters.memory` | `{ unjustifiedClosureTrust: 8, repeatClosureFactor: 0.5, leakPerClosure: 0.02 }` | diseño |  |
 | `uciScoring.base` | `500` | diseño |  |
 | `uciScoring.perAvoidedAcquisition` | `80` | diseño |  |
 | `uciScoring.perAvoidedInfection` | `60` | diseño |  |
 | `uciScoring.perAttributableDeath` | `120` | diseño |  |
 | `uciScoring.perThousandEuros` | `3` | diseño |  |
 | `uciScoring.perLostBedDay` | `4` | diseño |  |
+| `uciScoring.perDetectionDay` | `25` | diseño |  |
+| `uciScoring.detectionCapDays` | `14` | diseño |  |
 | `uciScoring.perTrustPoint` | `1` | diseño |  |
 | `uciScoring.perMoralePoint` | `1` | diseño |  |
 

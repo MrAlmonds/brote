@@ -47,6 +47,8 @@ describe('opciones de los avisos', () => {
       'familyInfo.explain',
       'infectionCommittee.present',
       'infectionCommittee.sendWritten',
+      'labOutage.externalLab',
+      'labOutage.triage',
       'microbiologyCall.typeNow',
       'newResident.training',
       'prevalenceSurvey.participate',

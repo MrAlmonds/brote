@@ -583,7 +583,10 @@
       "audit": "auditoria",
       "stewardship": "PROA",
       "investigation": "investigació de brot",
-      "bundle": "paquet de mesures"
+      "bundle": "paquet de mesures",
+      "weeklyScreening": "cribratge setmanal",
+      "admissionScreening": "cribratge a l'ingrés",
+      "reinforcedCleaning": "neteja reforçada"
     },
     "reasons": {
       "noBudget": "no hi ha pressupost",
@@ -683,7 +686,8 @@
         "earlyDetection": "Detectar el brot com a màxim {target} dies després que entri: {value}",
         "earlyDetectionNone": "Detectar el brot com a màxim {target} dies després que entri: no es va detectar",
         "earlyDetectionNoOutbreak": "Detectar el brot com a màxim {target} dies després que entri: no hi va haver brot",
-        "noClosure": "No tancar ingressos: {value} dies tancats"
+        "noClosure": "No tancar ingressos: {value} dies tancats",
+        "sustainableCare": "Cuidar sense paralitzar l'hospital: {value} dies-llit perduts (màxim {target})"
       },
       "met": "Assolit",
       "unmet": "No assolit",
@@ -696,7 +700,8 @@
         "cost": "Despesa: {value} €",
         "lostBedDays": "Dies-llit perduts: {value}",
         "trust": "Confiança de direcció final: {value}",
-        "morale": "Moral final: {value}"
+        "morale": "Moral final: {value}",
+        "detection": "Retard a detectar el brot: {value} dies"
       },
       "points": "{points} pts",
       "compareTitle": "Contrafactual: mateixa llavor, mateixos pacients",
@@ -1009,7 +1014,8 @@
       "goal": {
         "controlTransmission": "Controlar la transmissió: com a molt la meitat d’adquisicions que si no es fes res ({percent} %; com a mínim se n’admeten {min}).",
         "earlyDetection": "Detectar el brot com a màxim {days} dies després que entri a la unitat.",
-        "noClosure": "No tancar ingressos."
+        "noClosure": "No tancar ingressos.",
+        "sustainableCare": "Cuidar sense paralitzar l'hospital: com a màxim {bedDays} dies-llit perduts, moral del personal de {morale} o més i com a màxim {closed} dies amb els ingressos tancats."
       }
     },
     "death": {
@@ -1257,6 +1263,162 @@
         "fair": "Hi ha marge: convé reforçar-ho amb una campanya.",
         "poor": "Compliment baix: és una via oberta a la transmissió."
       }
+    },
+    "surv": {
+      "situation": {
+        "level": {
+          "calm": "Sense senyal",
+          "watch": "Vigila",
+          "signal": "Senyal de brot"
+        },
+        "reason": {
+          "alert": "La vigilància ha saltat la setmana {week}: més casos dels que explica l'atzar.",
+          "clusterTyped": "{count} pacients comparteixen el clon {clone} segons el tipat: la transmissió dins la unitat és probable.",
+          "clusterSuspected": "{count} casos adquirits a la unitat en els últims {days} dies. Pot ser atzar o transmissió: sense tipar no es distingeix.",
+          "rising": "Tres setmanes seguides per sobre de la taxa de referència: una tendència, encara que cap setmana sigui «significativa».",
+          "lowCoverage": "Només el {percent} % dels pacients té resultat. Sense cribrar, l'absència de casos no tranquil·litza: és que no s'està mirant.",
+          "labDelay": "El laboratori triga de mitjana {days} dies: el que veus ja és història i la corba recent és incompleta.",
+          "calm": "Cap criteri de senyal. Els criteris depenen del que es cribra: mira la cobertura."
+        },
+        "next": "Què pots fer ara",
+        "do": "Fer",
+        "suggest": {
+          "investigate": {
+            "label": "Obrir investigació de brot",
+            "hint": "Revisar exposicions comunes dels casos. Costa hores cada setmana mentre continuï oberta."
+          },
+          "typing": {
+            "label": "Tipar els aïllats",
+            "hint": "Diu si els casos són el mateix clon. No diu quina és la font."
+          },
+          "pointScreening": {
+            "label": "Cribratge de tots els ingressats",
+            "hint": "Cerca portadors que ningú ha vist. Triga a donar resultat."
+          },
+          "weeklyScreening": {
+            "label": "Activar el cribratge setmanal",
+            "hint": "Manté la cobertura, però consumeix hores de l'equip cada setmana."
+          }
+        }
+      },
+      "process": {
+        "title": "Qualitat de la vigilància",
+        "coverage": {
+          "label": "Cobertura de cribratge",
+          "sub": "{covered} de {total} pacients amb resultat"
+        },
+        "lag": {
+          "label": "Retard del laboratori",
+          "value": "{days} d",
+          "sub": "Mitjana entre presa i resultat",
+          "outage": "Avaria del laboratori en curs"
+        },
+        "pending": {
+          "label": "Mostres pendents",
+          "sub": "{held} retingudes per quota o cap de setmana"
+        },
+        "hours": {
+          "label": "Hores de PCI",
+          "value": "{hours} h",
+          "sub": "Queden aquesta setmana"
+        }
+      },
+      "cases": {
+        "title": "Llistat de casos",
+        "filter": {
+          "label": "Filtrar casos",
+          "all": "Tots ({count})",
+          "acquired": "Adquirits ({count})",
+          "imported": "Importats ({count})"
+        },
+        "col": {
+          "result": "Resultat",
+          "bed": "Llit",
+          "origin": "Origen",
+          "clone": "Clon"
+        },
+        "kind": {
+          "carrier": "Portador",
+          "infection": "Infecció"
+        },
+        "origin": {
+          "acquired": "Adquirit",
+          "imported": "Importat"
+        },
+        "when": "Dia {day}, {time}",
+        "discharged": "Ja no és ingressat",
+        "empty": "Encara no hi ha casos coneguts d'aquest tipus.",
+        "more": "Veure'n {count} més",
+        "less": "Veure'n menys",
+        "caveat": "Un cas és el primer positiu d'un pacient. Adquirit: mostra presa després de les primeres 48 h d'ingrés. Clon: només apareix si has tipat l'aïllat."
+      },
+      "curve": {
+        "title": "Corba epidèmica diària (últims 42 dies)",
+        "acquired": "Adquirits",
+        "imported": "Importats",
+        "average": "Mitjana de 7 dies",
+        "axisX": "Dia",
+        "incomplete": "Incomplet",
+        "tipDay": "Dia {day}",
+        "tipAcquired": {
+          "one": "{count} adquirit",
+          "other": "{count} adquirits"
+        },
+        "tipImported": {
+          "one": "{count} importat",
+          "other": "{count} importats"
+        },
+        "tipInfections": {
+          "one": "{count} infecció adquirida",
+          "other": "{count} infeccions adquirides"
+        },
+        "caveat": "Dia de presa de la mostra. La zona ratllada són els últims dies, els resultats dels quals encara no han arribat (el laboratori triga de mitjana {days} dies): una caiguda recent pot ser només retard.",
+        "caveatNoLag": "Dia de presa de la mostra. Encara no hi ha resultats per estimar el retard del laboratori."
+      },
+      "control": {
+        "title": "Gràfic de control: adquisicions per setmana",
+        "axisX": "Setmana",
+        "axisY": "per 1.000 pacients-dia",
+        "centre": "Referència",
+        "limit95": "Límit 95 %",
+        "limit998": "Límit 99,8 %",
+        "empty": "Encara no hi ha setmanes amb pacients-dia.",
+        "tipWeek": "Setmana {week}",
+        "tipCases": "{observed} observats, {expected} esperats",
+        "tipRate": "{value} per 1.000 pacients-dia ({pd} pacients-dia)",
+        "tipPartial": "Setmana en curs: pot pujar quan arribin resultats.",
+        "zone": {
+          "within": "Dins dels límits",
+          "warning": "Per sobre del límit del 95 %",
+          "alarm": "Per sobre del límit del 99,8 %",
+          "low": "Per sota del límit del 95 %"
+        },
+        "risingTitle": "Tendència a l'alça.",
+        "rising": "Tres setmanes completes per sobre de la línia de referència. Un punt aïllat dins dels límits no ho descarta.",
+        "caveat": "Els límits canvien cada setmana amb els pacients-dia. Amb pocs casos esperats, sortir del límit és rar, però un punt dins tampoc descarta un brot. Punt buit: setmana en curs."
+      },
+      "map": {
+        "title": "Mapa de casos de la planta",
+        "mark": {
+          "acquired": "Adquirit ({count})",
+          "imported": "Importat ({count})",
+          "negative": "Cribratge negatiu ({count})",
+          "unscreened": "Sense cribrar ({count})",
+          "empty": "Lliure"
+        },
+        "tip": {
+          "acquired": "Llit {bed}: cas adquirit a la unitat",
+          "imported": "Llit {bed}: cas importat",
+          "negative": "Llit {bed}: cribratge negatiu",
+          "unscreened": "Llit {bed}: sense resultat, ningú ha mirat",
+          "empty": "Llit {bed}: lliure"
+        },
+        "caveat": "El número és quants casos coneguts hi ha hagut en aquell llit en 28 dies, inclosos ocupants anteriors: diversos llits amb xifres seguides apunten a un entorn compartit."
+      },
+      "benchmark": {
+        "title": "Comparar amb altres hospitals",
+        "hint": "El SIR compara els teus casos amb els esperats segons la taxa de referència. Útil per informar la Direcció; per actuar, mira els casos."
+      }
     }
   },
   "events": {
@@ -1444,6 +1606,16 @@
         "giveIn": "Deixar-ho estar"
       },
       "quote": "Fa trenta anys que passo planta i mai no he necessitat disfressar-me."
+    },
+    "labOutage": {
+      "title": "S'espatlla l'analitzador del laboratori",
+      "body": "Microbiologia avisa: l'analitzador està espatllat durant {days} dies i els resultats arribaran amb {delay} dies de retard. Poden enviar mostres a un laboratori extern ({euros} €) o prioritzar els cultius clínics i retardar el cribratge.",
+      "options": {
+        "externalLab": "Laboratori extern",
+        "triage": "Prioritzar els cultius clínics",
+        "wait": "Esperar la reparació"
+      },
+      "quote": "Sense resultats no hi ha brot… fins que n'hi ha. Digueu-me quines mostres surten primer."
     }
   },
   "characters": {

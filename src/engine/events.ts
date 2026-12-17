@@ -161,6 +161,26 @@ const ORGANIZATION_SPECS = {
     },
   },
 
+  // Se estropea el analizador del laboratorio: todo lo que se envía tarda más. Es una sacudida a mitad de
+  // partida que ataca a la información, justo cuando más hace falta. Se puede pagar un laboratorio externo
+  // o pedir que prioricen los cultivos clínicos; si no, los resultados llegan con días de retraso.
+  labOutage: {
+    options: ['externalLab', 'triage', 'wait'],
+    defaultOption: 'wait',
+    costs: { externalLab: { euros: 1800, hours: 0 }, triage: { euros: 0, hours: 3 } },
+    onOpen(ctx) {
+      // diseño de juego: una semana de avería; los resultados se retrasan 2 días si no se hace nada.
+      addEffect(ctx, { kind: 'labDelay', amount: 2, untilTick: ctx.tick + days(7) }, 'labOutage');
+      return { days: 7, delay: 2, euros: 1800 };
+    },
+    resolve(ctx, option) {
+      const eff = ctx.state.dialogs.effects.find((e) => e.source === 'labOutage' && e.kind === 'labDelay');
+      if (!eff) return;
+      if (option === 'externalLab') eff.amount = 0.5;
+      else if (option === 'triage') eff.amount = 1;
+    },
+  },
+
   // La comisión de infecciones pide un informe de la situación de la unidad.
   infectionCommittee: {
     options: ['present', 'sendWritten', 'skip'],
@@ -600,7 +620,11 @@ export function leakProbability(state: SimState, scenario: ScenarioDef): number 
   const prev = h.length > lk.windowDays ? h[h.length - 1 - lk.windowDays]! : undefined;
   const inf = last.cumInfections - (prev?.cumInfections ?? 0);
   const deaths = last.cumAttributableDeaths - (prev?.cumAttributableDeaths ?? 0);
-  return Math.min(0.5, lk.perRecentInfection * inf + lk.perRecentDeath * deaths);
+  // Dirección cierra ingresos y la gente habla: cada cierre anterior pesa mientras sigan cerrados.
+  const closed = state.admissionsOpen
+    ? 0
+    : scenario.meters.memory.leakPerClosure * state.levers.memory.closures;
+  return Math.min(0.5, lk.perRecentInfection * inf + lk.perRecentDeath * deaths + closed);
 }
 
 /** Aumento de la probabilidad de amplio espectro en los ingresos por efectos activos (presión antibiótica). */

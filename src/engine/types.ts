@@ -300,6 +300,12 @@ export interface EconomyDef {
     orDeepClean: Cost;
     /** Sobrecoste por intervención de la limpieza minuciosa entre casos. */
     orThoroughTurnoverPerCase: Cost;
+    /** Horas semanales de PCI que consume leer y gestionar el cribado semanal (frotis, resultados, seguimiento). */
+    weeklyScreeningReviewPerWeek: Cost;
+    /** Ídem para el cribado al ingreso. */
+    admissionScreeningReviewPerWeek: Cost;
+    /** Horas semanales de supervisión de la limpieza reforzada (sin ellas, el personal de limpieza la relaja). */
+    reinforcedCleaningReviewPerWeek: Cost;
   };
 }
 
@@ -315,6 +321,12 @@ export interface InterventionsDef {
     /** Una campaña repetida dentro de esta ventana rinde menos ("fatiga de campañas"). */
     repeatWindowDays: number;
     repeatFactor: number;
+    /**
+     * Una campaña sirve más si el personal ve los datos que la justifican (casos adquiridos conocidos o una
+     * alerta reciente) y menos si llega «porque sí». Multiplica la fuerza de la campaña.
+     */
+    withEvidenceFactor: number;
+    withoutEvidenceFactor: number;
   };
   audit: { boost: number; rampDays: number; halfLifeAfterStopDays: number };
   /** Suma al cumplimiento al atender a un paciente aislado en habitación individual. */
@@ -362,6 +374,18 @@ export interface MetersDef {
   };
   /** Probabilidad diaria de filtración a la prensa por infección real reciente y por muerte atribuible reciente. */
   leak: { perRecentInfection: number; perRecentDeath: number; windowDays: number };
+  /**
+   * Memoria de Dirección: lo que has hecho antes cambia cómo te tratan.
+   * Cerrar ingresos sin que los datos lo justifiquen cuesta confianza, y cada cierre previo hace más caro el siguiente.
+   */
+  memory: {
+    /** Confianza que se pierde al cerrar ingresos sin casos conocidos que lo justifiquen. */
+    unjustifiedClosureTrust: number;
+    /** Cada cierre anterior multiplica en esta fracción la pérdida diaria de confianza por tener ingresos cerrados. */
+    repeatClosureFactor: number;
+    /** Probabilidad diaria extra de filtración a la prensa por cada cierre anterior, mientras sigan cerrados. */
+    leakPerClosure: number;
+  };
 }
 
 export type EventId =
@@ -383,7 +407,8 @@ export type EventId =
   | 'proaRound'
   | 'microbiologyCall'
   | 'infectionCommittee'
-  | 'skepticalChief';
+  | 'skepticalChief'
+  | 'labOutage';
 
 export type EventTrigger =
   /** Ocurre una vez, en un día sorteado dentro de la ventana. */
@@ -405,6 +430,10 @@ export interface ScoringDef {
   perAttributableDeath: number;
   perThousandEuros: number;
   perLostBedDay: number;
+  /** Puntos que se pierden por cada día entre la entrada del brote y su primer resultado positivo. */
+  perDetectionDay: number;
+  /** Tope de días que cuentan (un brote que nadie detecta cuenta como el tope). */
+  detectionCapDays: number;
   perTrustPoint: number;
   perMoralePoint: number;
 }
@@ -415,7 +444,13 @@ export type ObjectiveDef =
   /** Primer caso del brote detectado en los días siguientes a la entrada de la cepa en la unidad. */
   | { id: 'earlyDetection'; withinDays: number }
   /** Sin cerrar ingresos en toda la partida. */
-  | { id: 'noClosure' };
+  | { id: 'noClosure' }
+  /**
+   * Cuidar sin paralizar el hospital: como mucho `maxLostBedDays` días-cama perdidos, la moral final
+   * ≥ `minMorale` y como mucho `maxClosedDays` días con ingresos cerrados. Choca a propósito con el control
+   * de la transmisión: la respuesta más contundente es la que más cuesta en camas y en personal.
+   */
+  | { id: 'sustainableCare'; maxLostBedDays: number; minMorale: number; maxClosedDays: number };
 
 export interface ScenarioDef {
   id: string;
@@ -703,7 +738,7 @@ export interface Modifiers {
 
 /** Efecto temporal de un evento. */
 export interface TempEffect {
-  kind: 'hygiene' | 'roleHygiene' | 'stockout' | 'extraArrivals' | 'morale' | 'broadAbx';
+  kind: 'hygiene' | 'roleHygiene' | 'stockout' | 'extraArrivals' | 'morale' | 'broadAbx' | 'labDelay';
   role?: ClinicalRole;
   /** Suma (higiene, moral por día, probabilidad de amplio espectro) o llegadas extra por día. */
   amount: number;
@@ -742,6 +777,8 @@ export interface LeverState {
   /** Tratamientos recibidos por paciente: cada intento tiene su propio sorteo. */
   decolonizationCount: Record<PatientId, number>;
   everClosed: boolean;
+  /** Lo que Dirección recuerda de tus decisiones (solo cuenta tus acciones y lo que sabías al tomarlas). */
+  memory: { closures: number; unjustifiedClosures: number };
 }
 
 export interface Dialog {
@@ -855,7 +892,7 @@ export interface LabSample {
   /** Técnica del cribado (null en los cultivos clínicos). */
   method: ScreeningMethod | null;
   /** Por qué sale más tarde de lo normal: cupo del laboratorio o fin de semana (null = a su hora). */
-  delay: 'capacity' | 'weekend' | null;
+  delay: 'capacity' | 'weekend' | 'outage' | null;
   /** Resultado por microorganismo: cepa aislada (o "fp" si es un falso positivo), null si negativo. */
   outcome: Record<PathogenId, string | null>;
 }
@@ -875,7 +912,7 @@ export interface LabResult {
   /** Id del aislado (para pedir tipado) si es positivo. */
   isolateId: string | null;
   method: ScreeningMethod | null;
-  delay: 'capacity' | 'weekend' | null;
+  delay: 'capacity' | 'weekend' | 'outage' | null;
 }
 
 export interface Isolate {

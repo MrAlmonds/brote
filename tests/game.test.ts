@@ -138,7 +138,9 @@ describe('efectos de las palancas', () => {
     expect(sim.state.modifiers.hygieneBoost).toBe(0); // aún dentro del retraso
     sim.run(3 * TICKS_PER_DAY);
     const peak = sim.state.modifiers.hygieneBoost;
-    expect(peak).toBeGreaterThan(0.8 * quiet.interventions.campaign.boost);
+    // Sin casos conocidos que la justifiquen, la campaña llega «porque sí» y rinde menos.
+    const cp = quiet.interventions.campaign;
+    expect(peak).toBeGreaterThan(0.8 * cp.boost * cp.withoutEvidenceFactor);
     expect(handHygieneCompliance(sim.state, quiet, 'nurse', 'before')).toBeGreaterThan(before);
     sim.run(30 * TICKS_PER_DAY);
     expect(sim.state.modifiers.hygieneBoost).toBeLessThan(peak / 2);
@@ -411,7 +413,11 @@ describe('contrafactual, puntuación y debrief', () => {
       ),
     );
     expect(r.stars).toBe(r.objectives[0]!.met ? r.objectives.filter((o) => o.met).length : 0);
-    expect(r.objectives.map((o) => o.id)).toEqual(['controlTransmission', 'earlyDetection', 'noClosure']);
+    expect(r.objectives.map((o) => o.id)).toEqual([
+      'controlTransmission',
+      'earlyDetection',
+      'sustainableCare',
+    ]);
   });
 
   it('el debrief cuenta portadores reales y detectados, y clasifica las alertas', () => {

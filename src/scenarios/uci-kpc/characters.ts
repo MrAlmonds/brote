@@ -32,6 +32,7 @@ export const EVENT_SPEAKERS: Record<string, CharacterId> = {
   staffShortage: 'supervisor',
   proaRound: 'pharmacist',
   microbiologyCall: 'microbiologist',
+  labOutage: 'microbiologist',
   infectionCommittee: 'director',
   skepticalChief: 'chief',
 };
