@@ -229,6 +229,9 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
               ))}
             </ul>
           )}
+          {vis.state === 'unknown' && results.some((r) => r.kind === 'clinical' && !r.positive) && (
+            <p class="muted small">{t('ui.patient.clinicalOnly')}</p>
+          )}
 
           <h3>{t('ui.patient.actions')}</h3>
           <ul class="orders orders-patient">

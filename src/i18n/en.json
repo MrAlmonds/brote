@@ -329,6 +329,7 @@
       "transferIn": "Transferred from another hospital",
       "results": "Laboratory results",
       "noResults": "No results yet",
+      "clinicalOnly": "A negative clinical culture does not rule out carriage: a screening swab is needed.",
       "result": "Day {day} · {kind}: {value}",
       "kind": {
         "screening": "screening",

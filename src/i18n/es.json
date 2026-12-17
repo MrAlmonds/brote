@@ -329,6 +329,7 @@
       "transferIn": "Trasladado de otro hospital",
       "results": "Resultados de laboratorio",
       "noResults": "Sin resultados todavía",
+      "clinicalOnly": "Un cultivo clínico negativo no descarta que sea portador: hace falta un frotis de cribado.",
       "result": "Día {day} · {kind}: {value}",
       "kind": {
         "screening": "cribado",

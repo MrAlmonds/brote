@@ -329,6 +329,7 @@
       "transferIn": "Traslladat d’un altre hospital",
       "results": "Resultats de laboratori",
       "noResults": "Encara sense resultats",
+      "clinicalOnly": "Un cultiu clínic negatiu no descarta que sigui portador: cal un frotis de cribratge.",
       "result": "Dia {day} · {kind}: {value}",
       "kind": {
         "screening": "cribratge",
