@@ -63,6 +63,12 @@ var moving=false
 var street
 var street_hour=11.0
 const FOV=28.0
+# Dentro, un objetivo más largo: casi no deforma la planta, pero la calle se ve más lejos cuanto más arriba se está.
+const LONG=17.0
+const LEVELS={"lab":-1,"cafe":0,"cirugia-isq":1,"medicina-sarm":2,"uci-kpc":3,"geriatria-cdiff":4}
+var words={}
+var lite=false
+var settled=false
 const FRONT={"target":Vector3(3.6,3.9,5),"yaw":.07,"pitch":.165,"dist":54.0}
 const SPOTS={"press":[Vector3(-7.6,1.4,14),24.0],"health":[Vector3(4.6,1.4,10),27.0],"audit":[Vector3(-3.6,1.4,9),26.0],"truck":[Vector3(-11.6,1.4,14.5),24.0],"hygiene":[Vector3(0,3.6,2),29.0],"vaccination":[Vector3(-7.4,1.5,7),22.0],"flu":[Vector3(6.4,1.5,9.5),22.0],"closed":[Vector3(0,1.6,10),21.0],"erQueue":[Vector3(17.5,1.8,6),30.0],"transfer":[Vector3(16.5,1.8,6),28.0],"cleaning":[Vector3(2.4,3.4,2.5),26.0],"family":[Vector3(2.8,1.2,7),19.0],"protest":[Vector3(0,1.6,14.5),24.0],"thanks":[Vector3(0,5.6,2),28.0]}
 var goal=FRONT.duplicate()
@@ -99,14 +105,14 @@ func _ready():
 	sun.shadow_enabled=true
 	sun.shadow_bias=.046
 	sun.shadow_normal_bias=.67
-	sun.directional_shadow_max_distance=136
 	sun.shadow_blur=1.55
 	cam=Camera3D.new()
 	add_child(cam)
-	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	cam.projection=Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov=LONG
 	cam.current=true
-	cam.near=.15
-	cam.far=350
+	cam.near=.5
+	cam.far=700
 	layer=CanvasLayer.new()
 	add_child(layer)
 	get_viewport().size_changed.connect(resized)
@@ -197,7 +203,7 @@ func light_scene():
 	sun.light_color=Color("9fbfff").lerp(Color("fff1d2"),daylight)
 	env.ambient_light_color=Color("a7c7ed").lerp(Color("edf7ff"),daylight)
 	env.ambient_light_energy=lerpf(.245,.335,daylight)
-	env.background_color=Color("17344d").lerp(Color("a5c9d7"),daylight)
+	surround()
 
 func resized():
 	if not data.is_empty():update_camera();ui()
@@ -208,8 +214,8 @@ func center():
 	var size=ward.map_size
 	target=Vector3(minf(size.x*.5,19.5),0.55,size.y*.5)
 	yaw=.096
-	pitch=.812
-	zoom=29.3
+	pitch=.79
+	zoom=31.0
 	update_camera()
 func update_camera():
 	var view=get_viewport().get_visible_rect().size
@@ -217,29 +223,49 @@ func update_camera():
 	if on_front:
 		aim()
 		return
-	cam.size=zoom
+	var dist=zoom/(2.0*tan(deg_to_rad(LONG/2)))
 	var dir3=Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
 	var right=Vector3(cos(yaw),0,-sin(yaw))
 	var point=target+right*(190.0*zoom/view.y)
 	if host:point=target-right*(inset.x*view.x*zoom/view.y)+Vector3.UP.slide(dir3).normalized()*(inset.y*zoom)
-	cam.position=point+dir3*89
+	cam.position=point+dir3*dist
 	cam.look_at(point)
+	# El plano cercano se adelanta con la cámara: así las sombras gastan su resolución en la planta.
+	cam.near=maxf(.5,dist-70)
+	sun.directional_shadow_max_distance=dist+46
+	place_sky()
 func outside():
 	follow_id=""
 	ward.crew_view(false)
 	enter_street({})
 # ── Exterior ─────────────────────────────────────────────────────────────────
-func enter_street(words,lite=false):
-	if street==null:
-		street=Street.new()
-		add_child(street)
+# El edificio existe siempre: dentro rodea a la planta que se visita y fuera se ve entero.
+func need_street():
+	if street:return
+	street=Street.new()
+	add_child(street)
 	street.words=words
 	street.build(ward.parts,lite)
 	street.set_words(words)
+func surround():
+	need_street()
+	street.cut(int(data.get("level",LEVELS.get(data.unit,0))),Vector3(1.03,0,1.03))
+	street.daylight(street_hour,sun,env)
+	place_sky()
+# Lo que se mueve alrededor mientras se está en una planta.
+func around(dt):
+	street.daylight(street_hour,sun,env)
+	street.animate(dt,reduced)
+func place_sky():
+	if street:street.sky.global_position=Vector3(cam.position.x,street.position.y,cam.position.z)
+func enter_street(new_words,small=false):
+	if not new_words.is_empty():words=new_words
+	lite=small
+	need_street()
+	if street.words!=words:street.set_words(words)
+	street.cut(null)
 	on_front=true
 	ward.visible=false
-	street.visible=true
-	cam.projection=Camera3D.PROJECTION_PERSPECTIVE
 	cam.fov=FOV
 	cam.near=.5
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL if lite else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -257,16 +283,13 @@ func enter_street(words,lite=false):
 func leave_street():
 	if not on_front:return
 	on_front=false
-	street.visible=false
 	ward.visible=true
-	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
-	cam.near=.15
+	cam.fov=LONG
 	cam.h_offset=0
 	cam.v_offset=0
 	env.fog_enabled=false
 	sun.rotation_degrees=Vector3(-53,-32,0)
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance=136
 	sun.shadow_bias=.046
 	sun.shadow_normal_bias=.67
 	light_scene()
@@ -297,7 +320,7 @@ func aim():
 	var dir3=Vector3(sin(lens.yaw)*cos(lens.pitch),sin(lens.pitch),cos(lens.yaw)*cos(lens.pitch))
 	cam.position=lens.target+dir3*lens.dist
 	cam.look_at(lens.target)
-	street.sky.position=Vector3(cam.position.x,0,cam.position.z)
+	place_sky()
 func street_process(dt):
 	var k=1.0 if reduced else 1-exp(-dt*(5.5 if mouse_down else 3.4))
 	for key in goal:lens[key]=lerp(lens[key],goal[key],k)
@@ -360,6 +383,9 @@ func hosted(msg):
 		"scene":
 			var first=data.is_empty() or data.unit!=msg.unit
 			data=msg
+			if msg.get("fresh",false):settled=false
+			if msg.has("words"):words=msg.words
+			if msg.has("lite"):lite=msg.lite
 			ward.sync(data)
 			if first:
 				selection=""
@@ -380,18 +406,18 @@ func hosted(msg):
 			if not on_front:ward.follow_staff(data.staff)
 		"street":
 			reduced=msg.still
-			if not msg.on:
-				if on_front:center()
-				return
 			if msg.has("hour"):street_hour=msg.hour
-			var fresh=not on_front
-			if fresh:
+			if msg.on and not on_front:
 				ward.crew_view(false)
 				enter_street(msg.words,msg.lite)
-			elif street.words!=msg.words:
-				street.words=msg.words
-				street.set_words(msg.words)
-			street.set_state(msg.state,fresh)
+			elif not msg.on and on_front:center()
+			if street==null:return
+			if street.words!=msg.words:
+				words=msg.words
+				street.set_words(words)
+			# Lo que ya estaba al empezar aparece en su sitio; lo que pasa después se ve llegar.
+			street.set_state(msg.state,not settled)
+			settled=true
 		"look":
 			if on_front:look(msg.id)
 		"inset":
@@ -441,6 +467,7 @@ func _process(dt):
 			return
 		ward.animate_hosted(dt if moving else 0.0,dt,reduced)
 		ward.transport(dt,reduced)
+		around(dt)
 		return
 	if pid>0 and not offline:
 		beat+=dt
@@ -470,6 +497,7 @@ func _process(dt):
 		target=target.lerp(ward.actors[follow_id].root.position+Vector3.UP,1-exp(-dt*12.0))
 		update_camera()
 	ward.transport(dt,reduced)
+	if street and not on_front:around(dt)
 	if auto and not busy:test_sequence(dt)
 
 func _unhandled_input(e):
@@ -556,7 +584,7 @@ func pinch(e):
 		goal.pitch+=tilt_by
 		street_limits()
 	else:
-		zoom=clampf(zoom*was.length()/now.length(),4,82)
+		zoom=clampf(zoom*was.length()/now.length(),4,64)
 		yaw+=turn
 		pitch=clampf(pitch+tilt_by,.133,1.54)
 		follow_id=""
@@ -574,7 +602,7 @@ func zoom_by(factor):
 		goal.dist*=factor
 		street_limits()
 		return
-	zoom=clampf(zoom*factor,4,82)
+	zoom=clampf(zoom*factor,4,64)
 	update_camera()
 func play(k):
 	if not offline and data.dialog==null and data.ending==null:

@@ -29,6 +29,7 @@ import { buildAreaMap } from '../../scenarios/common-areas';
 import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
 import { bedVisual } from '../logic/bedState';
+import { levelOf } from '../logic/floors';
 import { streetItems, streetMoments } from '../logic/exterior';
 import { buildLayout, type Layout } from '../logic/layout';
 import { PathCache } from '../logic/pathfinding';
@@ -124,7 +125,9 @@ export class GodotView {
     const map =
       level === null
         ? session.sim.units[this.unit]!.map
-        : parseMap(buildAreaMap(level, Math.max(31, session.sim.units[session.sim.focus]!.map.width)));
+        : parseMap(
+            buildAreaMap(level, Math.max(...Object.values(session.sim.units).map((u) => u.map.width))),
+          );
     this.layout = buildLayout(map);
     this.tiles = map.tiles;
     this.rooms = map.rooms;
@@ -188,10 +191,15 @@ export class GodotView {
         }
       this.occupied = occupancy(v);
     }
+    const first = this.lastTick < 0;
     this.lastTick = v.tick;
     this.send({
       type: 'scene',
       unit: this.unit,
+      level: commonFloor.value ?? (hospitalView.value ? levelOf(hospitalView.value, this.unit) : 0),
+      fresh: first,
+      words: this.words(),
+      lite: this.lite(),
       hour: v.hour,
       day: v.day + 1,
       tiles: this.tiles,
@@ -203,21 +211,30 @@ export class GodotView {
     });
   }
 
-  /** La entrada del hospital: si se está mirando, qué hay y qué acaba de pasar (solo lo conocido). */
+  /**
+   * La calle: qué hay y qué acaba de pasar (solo lo conocido). Se manda siempre, porque desde cada planta se ve
+   * el mismo exterior; `on` dice si se está mirando el edificio entero.
+   */
   private sendStreet(): void {
     const v = view.value;
     const on = outside.value;
     const still = this.still();
-    const words = Object.fromEntries(SIGNS.map((k) => [k, t(`ui.exterior.sign.${k}`)]));
+    const words = this.words();
     if (!v || !this.host.ready) return;
-    if (!on) return this.send({ type: 'street', on, still });
     const state: Record<string, unknown> = {};
     for (const id of streetItems(v, hospitalView.value)) state[id] = true;
     if (v.tick !== this.momentsTick) Object.assign(state, streetMoments(v));
     this.momentsTick = v.tick;
+    this.send({ type: 'street', on, words, lite: this.lite(), still, hour: this.streetHour(v), state });
+  }
+
+  private words(): Record<string, string> {
+    return Object.fromEntries(SIGNS.map((k) => [k, t(`ui.exterior.sign.${k}`)]));
+  }
+
+  private lite(): boolean {
     const small = window.innerWidth < 768 || matchMedia('(pointer: coarse)').matches;
-    const lite = graphics.value === 'low' || (graphics.value === 'auto' && small);
-    this.send({ type: 'street', on, words, lite, still, hour: this.streetHour(v), state });
+    return graphics.value === 'low' || (graphics.value === 'auto' && small);
   }
 
   private still(): boolean {

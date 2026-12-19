@@ -1,7 +1,8 @@
 extends Node3D
-# El exterior del hospital: edificio, parque, calle y Urgencias. Es una escena aparte de la planta: mientras se
-# mira la calle la planta no se dibuja, y al revés. Todo se genera aquí con cajas, cilindros y esferas, y la
-# gente sale de las mismas piezas que el personal de la planta. Solo refleja lo que la web dice que se sabe.
+# El hospital por fuera: edificio, jardines, calle y Urgencias. Es el mismo sitio se mire desde donde se mire: en la
+# calle se ve el edificio entero, y desde dentro se quitan las plantas de encima y la que se visita queda apoyada a
+# su altura real sobre las de debajo (`cut`). Todo se genera aquí con cajas, cilindros y esferas, y la gente sale de
+# las mismas piezas que el personal de la planta. Solo refleja lo que la web dice que se sabe.
 const Vida=preload("res://exterior/vida.gd")
 const STONE="dedbe0"
 const PALE="ebe7e2"
@@ -21,7 +22,16 @@ const STEEL="a9b7bd"
 const WARM="ffe2a6"
 const H0=2.2
 const H=1.75
-const DECK=.3
+const DECK=.17
+# Huella del edificio. Es la de la planta más ancha (43 casillas), y SCALE la lleva al tamaño del interior.
+const SCALE=1.7
+const X0=-31.0
+const X1=26.0
+const ZF=-.7
+const ZB=-17.1
+# Donde acaba la UCI, que es más estrecha: allí su planta se abre en una terraza.
+const TERRACE=11.1
+const TERRACE_FLOOR=3
 
 var kit={}
 var shapes={}
@@ -41,6 +51,12 @@ var signs={}
 var props={}
 var life
 var root
+# Partes que se enseñan o se quitan según desde dónde se mire.
+var behind
+var storeys=[]
+var roofing
+var soil
+var inner=false
 var clouds
 var cloud_mat
 var sky
@@ -64,8 +80,10 @@ func build(parts,small):
 	built=true
 	kit=parts
 	lite=small
-	root=Node3D.new()
-	add_child(root)
+	root=piece()
+	behind=piece()
+	roofing=piece()
+	soil=piece()
 	solid=shader("solido")
 	leafy=shader("solido")
 	leafy.set_shader_parameter("facetas",1.0)
@@ -88,11 +106,21 @@ func build(parts,small):
 	shapes.leaf=leaf
 	ground()
 	park()
-	building()
+	entrance()
 	emergency()
-	city()
 	flush(root)
-	glazing()
+	for f in 5:
+		storeys.append(piece())
+		storey(f)
+		flush(storeys[f])
+	roof()
+	flush(roofing)
+	garden()
+	city()
+	flush(behind)
+	earth()
+	flush(soil)
+	soil.visible=false
 	lights()
 	sky_dome()
 	fountain_water()
@@ -100,8 +128,60 @@ func build(parts,small):
 	life=Vida.new()
 	add_child(life)
 	life.setup(self)
+	for c in [["car","5f9f8d",5.0,-31.0,0.0],["car","e6e1d8",7.4,-31.0,PI],["van","fbfaf6",12.2,-31.0,0.0],["car","d95f4e",17.0,-31.0,0.0],["car","39546b",9.8,-38.4,PI],["car","f0b04a",14.6,-38.4,0.0],["car","6f86b8",19.4,-38.4,PI]]:
+		var v=life.part(behind,life.vehicle_mesh(c[0],c[1]),Vector3(c[2],.06,c[3]))
+		v.rotation.y=c[4]
 	props_setup()
 
+func piece():
+	var n=Node3D.new()
+	add_child(n)
+	return n
+
+# ── Mirar desde dentro ───────────────────────────────────────────────────────
+# Coloca el hospital alrededor de la planta `level`: su suelo queda en y=0 y la calle, a la distancia que toca.
+# Con `level` nulo es la vista de la calle, con el edificio entero.
+func cut(level,origin=Vector3.ZERO):
+	inner=level!=null
+	var k=SCALE if inner else 1.0
+	var under=inner and level<0
+	var high=0.0
+	if inner:high=-3.05 if under else floor_y(level)*SCALE
+	scale=Vector3.ONE*k
+	position=origin-Vector3(X0,0,ZB)*k+Vector3.DOWN*(high+.15) if inner else Vector3.ZERO
+	root.visible=not under
+	life.visible=not under
+	soil.visible=under
+	roofing.visible=not inner
+	for f in storeys.size():storeys[f].visible=not inner or f<level
+	# El rótulo, las marquesinas y la copa de los árboles de la puerta no pueden tapar la planta que se mira.
+	canopy.visible=not inner or level>0
+	nameplate.visible=not inner or level>1
+	lit=-1.0
+	turn=0
+	for m in [solid,leafy]:
+		m.set_shader_parameter("suelo",position.y)
+		m.set_shader_parameter("escala",k)
+		m.set_shader_parameter("dentro",1.0 if inner else 0.0)
+
+# ¿Entra la plaza en el encuadre? Desde una planta casi nunca, y entonces no hace falta mover a nadie allí.
+func plaza_in_view():
+	var cam=get_viewport().get_camera_3d()
+	if cam==null or not root.visible:return false
+	var size=get_viewport().get_visible_rect().size
+	var ground=Plane(Vector3.UP,global_position.y)
+	var area=Rect2()
+	for i in 4:
+		var corner=Vector2(size.x*(i%2),size.y*(i/2))
+		var hit=ground.intersects_ray(cam.project_ray_origin(corner),cam.project_ray_normal(corner))
+		if hit==null:return true
+		var p=to_local(hit)
+		if i==0:area=Rect2(p.x,p.z,0,0)
+		else:area=area.expand(Vector2(p.x,p.z))
+	return area.intersects(Rect2(-44,-1,88,29))
+
+var lit=-1.0
+var turn=0
 func cylinder(top,bottom,sides):
 	var m=CylinderMesh.new()
 	m.top_radius=top
@@ -137,8 +217,10 @@ func flush(parent):
 		var mi=MultiMeshInstance3D.new()
 		mi.multimesh=mm
 		mi.material_override=leafy if shape=="leaf" else solid
+		if parent==behind and shape!="leaf" and shape!="cyl":mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
 	buckets.clear()
+	if panes.size():glazing(parent)
 
 func text(parent,key,x,y,z,size,color,turn=0.0):
 	var l=Label3D.new()
@@ -166,8 +248,8 @@ func set_words(w):
 func slab(c,x0,z0,x1,z1,top,thick=.3):b(c,(x0+x1)/2.0,top-thick/2,(z0+z1)/2.0,x1-x0,thick,z1-z0)
 
 func ground():
-	slab(GRASS2,-120,-110,120,60,-.04)
-	slab(GRASS,-34,-10,34,14,0,.2)
+	slab(GRASS2,-120,ZB,120,60,-.04)
+	slab(GRASS,-44,ZB,42,14,0,.2)
 	slab(CURB,-120,13.9,120,17.1,.05)
 	slab(STONE,-120,14,120,16.9,.07)
 	slab(ASPHALT,-120,17.1,120,23.6,.02)
@@ -272,7 +354,7 @@ func park():
 		var a=i*TAU/14
 		ball(PETALS[i%6],-14.2+cos(a)*1.25,.16,8.5+sin(a),.3,.26,.3)
 		ball("5fa583",-14.2+cos(a+.2)*1.5,.1,8.5+sin(a+.2)*1.2,.4,.26,.4)
-	for t in [[-22.5,11.5,1.35,1],[-23.5,6,1.5,0],[-21.3,3.2,1.1,2],[-9.3,12.2,1.05,1],[-9.2,5.4,1.0,2],[-18.6,12.9,1.0,3],[-26,9.5,1.3,3],[-28.5,12.4,1.4,0],[-28,4,1.6,1],[-32,8,1.5,2],[7.4,6.6,.95,1],[29,8,1.5,1],[31.5,12,1.35,0],[28.5,3,1.5,3],[34,5,1.6,2]]:
+	for t in [[-34.8,-12.4,1.45,3],[-37.5,-5,1.6,0],[-40,-14,1.6,1],[-35.4,-.6,1.3,2],[33.4,-14,1.5,0],[36,-5,1.5,1],[32.8,-1.6,1.2,2],[-22.5,11.5,1.35,1],[-23.5,6,1.5,0],[-21.3,3.2,1.1,2],[-9.3,12.2,1.05,1],[-9.2,5.4,1.0,2],[-18.6,12.9,1.0,3],[-26,9.5,1.3,3],[-28.5,12.4,1.4,0],[-28,4,1.6,1],[-32,8,1.5,2],[7.4,6.6,.95,1],[29,8,1.5,1],[31.5,12,1.35,0],[28.5,3,1.5,3],[34,5,1.6,2]]:
 		tree(t[0],t[1],t[2],t[3])
 	for p in [[-17.6,4.1,.3],[-10.9,4.6,-.25],[-19.9,11.6,PI-.35],[-10.4,12.2,PI+.3],[-3.9,5.6,.85],[3.9,5.6,-.85],[-4.2,12.2,PI-.8],[4.2,12.2,PI+.8]]:bench(p[0],p[1],p[2])
 	for s in [-1,1]:
@@ -329,49 +411,92 @@ func bike(x,z,c):
 # ── Edificio: la torre tiene las cinco plantas reales del hospital ───────────
 func floor_y(f):return 0.0 if f==0 else H0+(f-1)*H
 
-func free_tower(f,x):return not((f==0 and absf(x)<3.7) or (f==1 and absf(x)<3.5))
-func free_wing(f,x):return not(f==0 and x>9.6 and x<23.4) and not(f==1 and x>9.6 and x<23.4)
+func has_window(f,x):
+	if f>1:return f!=TERRACE_FLOOR or x<TERRACE
+	return not(absf(x)<3.7) and not(x>9.6 and x<23.4)
 
-func wing(x0,x1,floors,depth,wall,z=0.0,open=Callable()):
-	depth=float(depth)
-	var w=x1-x0
-	var cx=(x0+x1)/2.0
-	var top=floor_y(floors)
-	b(wall,cx,top/2,z-depth/2,w,top,depth)
-	b("b9b3c6",cx,.2,z-depth/2,w+.1,.4,depth+.1)
-	b(ROOF,cx,top+.1,z-depth/2,w+.4,.22,depth+.4)
-	b("c9c4d6",cx,top+.215,z-depth/2,w-.1,.04,depth-.1)
-	for f in range(1,floors):b(BAND,cx,floor_y(f)-.04,z-depth/2,w+.08,.1,depth+.08)
-	var n=int((w-.5)/1.72)
-	for f in floors:
-		var y=floor_y(f)+(1.22 if f==0 else .95)
+# Una planta vista por fuera. La torre del centro sobresale un poco; al este, la caja de ascensores.
+func storey(f):
+	var y0=floor_y(f)
+	var h=floor_y(f+1)-y0
+	var mid=y0+h/2
+	var east=TERRACE if f==TERRACE_FLOOR else X1
+	var put_slab=func(x0,x1,z0,z1,c):
+		b(c,(x0+x1)/2,mid,(z0+z1)/2,x1-x0,h,z1-z0)
+		b(BAND,(x0+x1)/2,y0+h-.047,(z0+z1)/2,x1-x0+.1,.1,z1-z0+.1)
+		if f==0:b("b9b3c6",(x0+x1)/2,.2,(z0+z1)/2,x1-x0+.1,.4,z1-z0+.1)
+	put_slab.call(X0,east,ZB,ZF,WALL2)
+	put_slab.call(-9.0,9.0,ZF+.06,0.0,WALL)
+	b("c9c5cf",0,y0+h+.005,(ZF+.06)/2,17.7,.03,-ZF-.1)
+	for x in [-8.9,8.9]:b(WHITE,x,mid,.06,.34,h,.3)
+	var y=y0+(1.22 if f==0 else .95)
+	for part in [[X0,-9.0,ZF],[-9.0,9.0,0.0],[9.0,X1,ZF]]:
+		var w=part[1]-part[0]
+		var n=int((w-.5)/1.72)
 		for i in n:
-			var x=x0+.3+(w-.6)*(i+.5)/n
-			if open.is_null() or open.call(f,x):window(x,y,z,f*11+i,f)
-		for side in [-1,1]:
-			var sx=x0 if side<0 else x1
-			for i in int(depth/2.1):
-				var sz=z-1.2-i*2.1
-				b(WHITE,sx+side*.02,y,sz,.08,1.12,1.1)
-				panes.append([Transform3D(Basis(Vector3.UP,side*PI/2)*Basis.from_scale(Vector3(.94,.94,.06)),Vector3(sx+side*.06,y,sz)),f*5+i+int(x0)])
-				b(WHITE,sx+side*.1,y+.6,sz,.22,.07,1.36)
+			var x=part[0]+.3+(w-.6)*(i+.5)/n
+			if has_window(f,x):window(x,y,part[2],f*11+i+int(part[0]),f)
+	# Por detrás, una ventana por casilla: las mismas que se ven desde dentro.
+	for i in range(1,42):
+		var x=X0+i*2.3/SCALE
+		if x<east-.6:window(x,y,ZB,f*7+i,f,-1)
+	for side in [-1,1]:
+		var sx=X0 if side<0 else east
+		for i in 8:
+			var sz=ZF-1.2-i*2.1
+			if side>0 and sz<-6 and sz>-12:continue
+			b(WHITE,sx+side*.02,y,sz,.08,1.12,1.1)
+			panes.append([Transform3D(Basis(Vector3.UP,side*PI/2)*Basis.from_scale(Vector3(.94,.94,.06)),Vector3(sx+side*.06,y,sz)),f*5+i+int(X0)])
+			b(WHITE,sx+side*.1,y+.6,sz,.22,.07,1.36)
+	# Ascensores: una caja acristalada que sube por el lado este.
+	var lx=TERRACE if f==TERRACE_FLOOR else X1
+	if f==TERRACE_FLOOR:lift_box(lx,y0,h)
+	lift_box(X1,y0,h)
+	if f==TERRACE_FLOOR:terrace(y0,h)
+
+func lift_box(x,y0,h):
+	b(WALL,x+1.65,y0+h/2,-8.9,3.3,h,5.2)
+	b(BAND,x+1.65,y0+h-.045,-8.9,3.4,.1,5.3)
+	for i in 3:
+		b(WHITE,x+.65+i,y0+h/2,-6.28,.92,h-.3,.06)
+		panes.append([Transform3D(Basis.from_scale(Vector3(.8,h-.42,.05)),Vector3(x+.65+i,y0+h/2,-6.24)),int(x)+i+int(y0*3)])
+
+# Terraza de la UCI: la planta de encima la cubre y las jardineras asoman a la calle.
+func terrace(y0,h):
+	var w=X1-TERRACE
+	for i in 6:
+		for z in [ZF-.3,ZB+.3]:b(WHITE,TERRACE+.6+i*(w-.9)/5,y0+h/2,z,.3,h,.3)
+	b(BAND,TERRACE+w/2,y0+h-.05,(ZF+ZB)/2,w+.1,.1,ZF-ZB+.1)
+	b("bfdbe2",TERRACE+w/2,y0+.42,ZF-.14,w-.3,.62,.04)
+	b(NAVY,TERRACE+w/2,y0+.76,ZF-.14,w,.06,.08)
+	b("bfdbe2",X1-.14,y0+.42,(ZF+ZB)/2,.04,.62,ZF-ZB-.3)
+	b(NAVY,X1-.14,y0+.76,(ZF+ZB)/2,.08,.06,ZF-ZB)
+	for i in 5:
+		var x=TERRACE+2+i*2.8
+		b(OAK,x,y0+.2,ZF-.75,2.0,.4,.6)
+		for k in 3:ball(["4f9377","6cae86","5fa583"][k],x-.6+k*.6,y0+.58,ZF-.75,.7,.6,.55)
+	b("e6c99a",TERRACE+w/2,y0+h*.5,ZB+5.5,w-1.2,h-.2,.1,0.0,.35)
 
 # La ventana de la portada: marco blanco, cristal, dintel, lama y persiana.
-func window(x,y,z,seed_value,f):
-	b(WHITE,x,y,z+.02,1.09,1.12,.09)
-	panes.append([Transform3D(Basis.from_scale(Vector3(.91,.94,.05)),Vector3(x,y,z+.065)),seed_value])
-	b(WHITE,x,y,z+.1,.91,.04,.04)
-	b(STEEL,x+.16,y,z+.1,.035,.94,.045)
-	for n in 2+absi(seed_value*3)%4:b("d8d8d2",x,y+.43-n*.066,z+.11,.93,.028,.035)
-	b(STEEL,x-.7,y+.02,z+.05,.055,1.5 if f else 1.7,.16)
-	b(WHITE,x,y+.64,z+.13,1.48,.08,.34)
-	b(WHITE,x,y-.61,z+.1,1.3,.065,.24)
+func window(x,y,z,seed_value,f,face=1):
+	b(WHITE,x,y,z+face*.02,1.09,1.12,.09)
+	panes.append([Transform3D(Basis.from_scale(Vector3(.91,.94,.05)),Vector3(x,y,z+face*.065)),seed_value])
+	b(WHITE,x,y,z+face*.1,.91,.04,.04)
+	b(STEEL,x+face*.16,y,z+face*.1,.035,.94,.045)
+	for n in 2+absi(seed_value*3)%4:b("d8d8d2",x,y+.43-n*.066,z+face*.11,.93,.028,.035)
+	b(STEEL,x-face*.7,y+.02,z+face*.05,.055,1.5 if f else 1.7,.16)
+	b(WHITE,x,y+.64,z+face*.13,1.48,.08,.34)
+	b(WHITE,x,y-.61,z+face*.1,1.3,.065,.24)
 
-func building():
-	wing(-9,9,5,8,WALL,0.0,free_tower)
-	wing(-21.5,-9,4,7,WALL2,-.7)
-	wing(9,26,3,7,WALL2,-.7,free_wing)
-	for x in [-8.9,8.9]:b(WHITE,x,4.6,.06,.34,9.3,.3)
+# Lo que queda delante de la puerta y solo se dibuja si no tapa la planta que se mira.
+var canopy
+var nameplate
+
+func entrance():
+	canopy=piece()
+	nameplate=piece()
+	slab(STONE,-9.2,ZF-.1,9.2,.2,.062)
+	slab(STONE,9.2,ZF-.1,23.6,.2,.062)
 	# Vestíbulo iluminado detrás de las puertas.
 	b("f7e0ae",0,1.0,.03,6.6,2.0,.1,0.0,.8)
 	b("c98f5a",0,.62,.1,2.3,.62,.06,0.0,.5)
@@ -382,43 +507,69 @@ func building():
 	b(NAVY,0,2.02,.14,6.7,.1,.12)
 	b(NAVY,0,1.55,.14,6.7,.05,.08)
 	sliding(0,0,.2,Vector2(0,.3))
+	var ground_parts=buckets
+	buckets={}
 	# Marquesina sobre dos pilares.
 	b(WHITE,0,2.42,1.75,9.4,.24,3.5)
+	b("b3afbf",0,2.55,1.75,8.9,.04,3.0)
+	for i in 5:b("9fc3d0",-3.4+i*1.7,2.59,1.75,1.1,.06,1.9)
 	b(BAND,0,2.25,3.45,9.45,.16,.14)
 	b("f3ead2",0,2.28,1.75,8.6,.03,2.9,0.0,.55)
 	for x in [-4.2,4.2]:
 		b(WHITE,x,1.15,3.1,.3,2.3,.3)
 		b("b9b3c6",x,.14,3.1,.42,.28,.42)
 	for i in 4:b(WARM,-3+i*2.0,2.25,2.0,.5,.05,.3,0.0,1.0)
+	flush(canopy)
+	buckets=ground_parts
 	pools.append([0,2.4,6.2,.95])
 	slab("e4e0e4",-5,-.1,5,3.5,.08,.14)
 	slab("6f7a86",-1.5,.5,1.5,2.0,.092,.02)
 	# Rótulo del hospital.
+	ground_parts=buckets
+	buckets={}
 	b(BAND,0,3.28,.12,6.4,.95,.16)
-	text(root,"hospital",.35,3.27,.215,.66,"ffffff")
+	text(nameplate,"hospital",.35,3.27,.215,.66,"ffffff")
 	b(WHITE,-2.65,3.28,.22,.56,.17,.05,0.0,.8)
 	b(WHITE,-2.65,3.28,.22,.17,.56,.05,0.0,.8)
-	# Cruz en la azotea, como en la portada.
+	flush(nameplate)
+	buckets=ground_parts
+
+func roof():
 	var top=floor_y(5)
+	b(ROOF,(X0+X1)/2,top+.06,(ZF+ZB)/2,X1-X0-.2,.12,ZF-ZB-.2)
+	b(ROOF,0,top+.06,-.4,17.8,.12,.8)
+	# Peto, con el remate claro de la portada.
+	for z in [ZF+.1,ZB-.1]:
+		for part in ([[X0,-9.0],[9.0,X1]] if z>-5 else [[X0,X1]]):b(PALE,(part[0]+part[1])/2,top+.26,z,part[1]-part[0]+.4,.52,.3)
+	b(PALE,0,top+.36,.1,18.4,.72,.34)
+	for x in [-9.05,9.05]:b(PALE,x,top+.36,-.3,.3,.72,.9)
+	for x in [X0-.1,X1+.1]:b(PALE,x,top+.26,(ZF+ZB)/2,.3,.52,ZF-ZB+.4)
+	b("b7b0cb",27.65,top+.5,-8.9,3.5,1.0,5.4)
+	b(ROOF,27.65,top+1.05,-8.9,3.8,.14,5.7)
+	# Planta técnica y cruz.
+	b(WALL,0,top+.95,-7.5,10.5,1.9,6.5)
+	b(ROOF,0,top+1.95,-7.5,10.9,.16,6.9)
+	b(BAND,0,top+1.5,-4.2,10.6,.1,.1)
+	for i in 5:
+		b("aab4ba",-4+i*2.0,top+.85,-4.22,1.4,.9,.06)
+		for k in 4:b("d3d6da",-4+i*2.0,top+.55+k*.2,-4.17,1.3,.05,.04)
 	for x in [-1.1,1.1]:b(STEEL,x,top+.5,-2,.1,.9,.1)
 	b(WHITE,0,top+1.65,-2,3.1,2.0,.2)
 	b(RED,0,top+1.65,-1.88,1.6,.46,.08,0.0,.75)
 	b(RED,0,top+1.65,-1.88,.46,1.6,.08,0.0,.75)
-	halos.append([0,top+1.65,-1.5,5.0,.35])
-	for p in [[-6,-3.5,5],[6,-4,5],[-14,-3.4,4],[-18.4,-4,4]]:
-		var y=floor_y(p[2])
-		b("d3d6da",p[0],y+.5,p[1],1.5,.75,1.1)
-		for i in 4:b("aab4ba",p[0],y+.3+i*.14,p[1]+.57,1.2,.05,.03)
+	for p in [[-12,-4],[-15.5,-9],[-27.5,-5],[12.5,-4],[-12,-13]]:
+		b("d3d6da",p[0],top+.6,p[1],1.8,.9,1.3)
+		for i in 4:b("aab4ba",p[0],top+.35+i*.16,p[1]+.67,1.4,.06,.03)
 	for i in 4:
-		for j in 2:put("box","31536e",-18.8+i*2.0,floor_y(4)+.48,-2.1-j*2.0,1.7,.06,1.2,Basis(Vector3.RIGHT,.42))
-	# Helipuerto sobre el ala de Urgencias.
-	var hy=floor_y(3)+.24
-	cyl("8d93a1",19,hy,-4.2,2.5,.1)
-	cyl(WHITE,19,hy+.02,-4.2,2.2,.1)
-	cyl("8d93a1",19,hy+.04,-4.2,2.0,.1)
-	for s in [-1,1]:b(WHITE,19+s*.55,hy+.1,-4.2,.28,.02,1.9)
-	b(WHITE,19,hy+.1,-4.2,1.1,.02,.28)
-	for i in 8:b("ffca6b",19+cos(i*TAU/8)*2.35,hy+.1,-4.2+sin(i*TAU/8)*2.35,.12,.1,.12,0.0,1.0)
+		for j in 4:put("box","31536e",-25.4+i*2.3,top+.55,-3.6-j*3.0,2.0,.06,1.5,Basis(Vector3.RIGHT,.42))
+	# Helipuerto sobre Urgencias.
+	var hy=top+.2
+	cyl("8d93a1",19,hy,-8.4,3.5,.2)
+	cyl(WHITE,19,hy+.05,-8.4,3.1,.2)
+	cyl("8d93a1",19,hy+.1,-8.4,2.8,.2)
+	for s in [-1,1]:b(WHITE,19+s*.75,hy+.21,-8.4,.36,.02,2.5)
+	b(WHITE,19,hy+.21,-8.4,1.5,.02,.36)
+	for i in 10:b("ffca6b",19+cos(i*TAU/10)*3.3,hy+.2,-8.4+sin(i*TAU/10)*3.3,.14,.12,.14,0.0,1.0)
 
 func cube(c,x,y,z,w,h,d,shine=0.0):return ["box",Transform3D(Basis.from_scale(Vector3(w,h,d)),Vector3(x,y,z)),c,shine]
 
@@ -498,9 +649,13 @@ func emergency():
 	for i in 12:b(NAVY,10.5+i*1.054,1.25,-.55,.07,1.75,.1)
 	b(NAVY,16.3,2.1,-.55,11.9,.1,.12)
 	sliding(16.8,DECK+.05,-.42,Vector2(16.8,0))
+	var ground_parts=buckets
+	buckets={}
 	b(WHITE,16.2,2.9,2.5,13.2,.24,5.9)
+	b("b3afbf",16.2,3.03,2.5,12.7,.04,5.4)
+	for i in 6:b("9fc3d0",10.9+i*2.12,3.07,2.2,1.4,.06,3.4)
 	b(RED,16.2,3.4,5.35,8.6,1.05,.24,0.0,.3)
-	text(root,"er",16.75,3.39,5.48,.86,"ffffff")
+	text(canopy,"er",16.75,3.39,5.48,.86,"ffffff")
 	b(WHITE,12.75,3.4,5.49,.66,.2,.04,0.0,.9)
 	b(WHITE,12.75,3.4,5.49,.2,.66,.04,0.0,.9)
 	b(RED,16.2,2.9,5.5,13.25,.28,.12,0.0,.4)
@@ -509,9 +664,10 @@ func emergency():
 		b(WHITE,x,1.45,4.2,.3,2.8,.3)
 		b("f0b04a",x,.62,4.2,.34,.7,.34)
 	for i in 5:b(WARM,11.2+i*2.5,2.73,3.6,.7,.05,.3,0.0,1.0)
+	flush(canopy)
+	buckets=ground_parts
 	pools.append([13,4.6,5.0,.8])
 	pools.append([19,4.6,5.0,.8])
-	halos.append([16.2,3.4,5.7,9.0,.22])
 	# Rampa peatonal con barandilla, desde la explanada.
 	put("box","d4cfd6",8.55,.12,1.6,2.0,.2,1.5,Basis(Vector3.BACK,.135))
 	for s in [-1,1]:
@@ -531,14 +687,67 @@ func emergency():
 # ── Ciudad de fondo ──────────────────────────────────────────────────────────
 func pane(x,y,z,w,h,k):panes.append([Transform3D(Basis.from_scale(Vector3(w,h,.05)),Vector3(x,y,z)),k])
 
+# ── Detrás del edificio ──────────────────────────────────────────────────────
+# Jardín para pacientes, aparcamiento y arbolado: es lo que más se ve desde las habitaciones del norte.
+func garden():
+	slab(GRASS2,-120,-120,120,ZB,-.04)
+	slab(GRASS,-44,-44,42,ZB,0,.2)
+	slab(STONE,X0-.6,-19.5,X1+4,ZB,.06)
+	for i in 29:b("cbc8d0",X0+i*2.05,.064,-18.3,.03,.006,2.3)
+	for i in 14:
+		if i!=4 and i!=9:bush(-30+i*1.5,-20.1,.95,"4f9377" if i%2 else "5a9d7e")
+	# Paseo ondulado que une la terraza con el jardín.
+	var last=Vector2(-25,-19.4)
+	for i in range(1,56):
+		var p=Vector2(-25+i*.5,-24.4-3.4*sin(i*.17-.5)*minf(1,i*.2)+maxf(0,3-i)*1.3)
+		b(PALE,(p.x+last.x)/2,.03+.002*(i%2),(p.y+last.y)/2,p.distance_to(last)+.34,.07,1.5,-atan2(p.y-last.y,p.x-last.x))
+		last=p
+	# Plazoleta con pérgola.
+	cyl(CURB,-14,.03,-30.6,4.0,.09)
+	cyl(STONE,-14,.045,-30.6,3.8,.09)
+	for i in 6:
+		for z in [-32.2,-29.0]:
+			if i in [0,5]:b(OAK,-16.5+i,1.15,z,.16,2.3,.16)
+		b(OAK,-16.5+i,2.36,-30.6,.12,.1,4.0)
+	for z in [-32.2,-29.0]:b(OAK,-14,2.26,z,5.6,.12,.14)
+	for i in 5:ball(["6da677","8abf7c","79bb8d"][i%3],-16.2+i*1.1,2.48,-31.9+.5*(i%2),1.2,.4,.9)
+	for p in [[-15.3,-31.4,.3],[-12.7,-31.4,-.3],[-24.2,-28.4,.2],[-5,-29,-.3],[-19.6,-20.9,0.0],[-8.2,-20.9,0.0]]:bench(p[0],p[1],p[2])
+	for p in [[-22,-21.5,3.0,.9,2],[-6.5,-22.2,2.6,.9,6],[-9.2,-30.2,1.0,2.6,8],[-19,-31.2,1.0,2.6,11],[1.4,-21.2,2.8,.8,4]]:flowers(p[0],p[1],p[2],p[3],p[4])
+	for p in [[-21,-23.6],[-11,-22.6],[-2,-23.5],[-17.6,-27.6],[-10.2,-33.6]]:lamp(p[0],p[1])
+	# Aparcamiento del personal.
+	slab(CURB,1.6,-41.4,24.4,-24.4,.05)
+	slab("5a6170",2.0,-41.0,24.0,-24.8,.07,.2)
+	slab("5a6170",24.0,-36.4,44,-32.8,.065,.2)
+	for z in [-31.0,-38.4]:
+		for i in 9:b(WHITE,3.8+i*2.4,.075,z,.09,.012,3.8)
+	for i in 3:b(WHITE,8+i*5.0,.075,-34.7,1.6,.012,.1)
+	for x in [3.0,23.0]:lamp(x,-27.6,3.4)
+	slab(STONE,11.6,-24.8,14.2,-19.5,.06)
+	# Arbolado: bajo y suelto junto al edificio, más denso al fondo.
+	for t in [[-28.4,-22.6,1.15,1],[-30.5,-27,1.4,0],[-26.6,-31.4,1.3,3],[-22.4,-34.6,1.5,1],[-16.6,-23.4,.95,2],[-7.4,-25.9,1.1,1],[-3.6,-32.8,1.4,0],[-9.6,-37,1.5,3],[-16,-38,1.6,1],[-.8,-27.2,1.0,2],[.2,-37.6,1.45,1],[5,-22,.95,1],[9.4,-22.4,1.0,0],[17,-22.2,1.0,2],[21.4,-21.8,1.1,1],[26.6,-25.8,1.3,0],[28.4,-30,1.4,3],[33,-22,1.5,1],[37,-28,1.6,2],[31,-39,1.6,0],[-36,-21,1.5,2],[-38,-30,1.7,1],[-33.5,-35.5,1.6,2]]:tree(t[0],t[1],t[2],t[3])
+	for i in 13:bush(2.6+i*1.75,-23.9,.95,["5a9d7e","4f9377"][i%2])
+
+# El corte del terreno cuando se mira el sótano: capas de tierra, piedras y el cimiento.
+func earth():
+	var low=-1.95
+	slab("a58a70",-120,ZB-.1,120,60,low,.3)
+	var y=0.0
+	for layer in [["6c9b6a",.16],["8f7059",.5],["a5856a",.6],["bb9c7e",.75]]:
+		b(layer[0],0,y-layer[1]/2-.02,ZB-.24,240,layer[1],.4)
+		y-=layer[1]
+	for i in 46:
+		var x=-70+i*3.1
+		if x>X0-2 and x<X1+5:continue
+		ball(["b59a80","94785f","c4ad95"][i%3],x,-.6-.42*(i%3),ZB-.04,.5+.12*(i%4),.34,.3)
+	b("b4b9bb",(X0+X1)/2+1.6,low+.02,(ZB+ZF)/2,X1-X0+6.4,.14,ZF-ZB+3.4)
+
 func city():
 	var r=RandomNumberGenerator.new()
 	r.seed=11
 	var tones=["d7a5c3","c99bbd","b9a9cf","d9c3a8","c7b8b0","a9b6cc","e2b9a7"]
 	for i in 54:
 		var x=-92+i*3.5+r.randf_range(-1.2,1.2)
-		var z=-22-r.randf()*34
-		if absf(x)<24 and z>-26:z-=8
+		var z=-50-r.randf()*34
 		var w=r.randf_range(3.6,6.4)
 		var tall=r.randf()<.36
 		var h=r.randf_range(8.5,15.0) if tall else r.randf_range(3.6,6.5)
@@ -550,8 +759,8 @@ func city():
 		for f in int((h-1)/1.7):
 			for k in 3:
 				if r.randf()>.16:pane(x+(k-1)*w*.29,1.3+f*1.7,z+w*.4+.03,.62,.8,r.randi()%97)
-	for i in 34:
-		tree(-84+i*5.1+r.randf_range(-1.5,1.5),-14-r.randf()*9,r.randf_range(1.5,2.2),r.randi()%4)
+	for i in 34:tree(-84+i*5.1+r.randf_range(-1.5,1.5),-43.5-r.randf()*4.5,r.randf_range(1.6,2.2),r.randi()%4)
+	for i in 16:tree((-1 if i%2 else 1)*(46+i*2.2),-19-r.randf()*20,r.randf_range(1.6,2.2),r.randi()%4)
 	# Casas bajas a los lados, para que la calle no se acabe en nada.
 	for x in [-58,-49,47,56,66,-68]:
 		var h=r.randf_range(5,8)
@@ -574,13 +783,13 @@ func instances(mesh,mat,count,custom):
 	mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
-func glazing():
+func glazing(parent):
 	var mi=instances(shapes.box,glass,panes.size(),true)
 	for i in panes.size():
 		var k=float(panes[i][1])
 		mi.multimesh.set_instance_transform(i,panes[i][0])
 		mi.multimesh.set_instance_custom_data(i,Color(fposmod(sin(k*12.9898+i*.37)*43758.5,1.0),fposmod(sin(k*78.233+i)*12543.1,1.0),0,0))
-	root.add_child(mi)
+	parent.add_child(mi)
 	panes.clear()
 
 func lights():
@@ -870,7 +1079,11 @@ const HOURS=[
 	[22.5,"0c1d3f","2c4570","8fb0ff",.30,"6f8fd0",.40,1.0],
 	[24.0,"0a1a38","26406a","8fb0ff",.30,"6f8fd0",.40,1.0]]
 
+# Desde dentro solo cambian el cielo y los materiales: la luz de la planta la pone la planta.
 func daylight(hour,sun,env):
+	# Dentro solo cambia cuando cambia la hora.
+	if inner and absf(hour-lit)<.004:return
+	lit=hour
 	var i=0
 	while i<HOURS.size()-2 and HOURS[i+1][0]<hour:i+=1
 	var p=HOURS[i]
@@ -881,19 +1094,20 @@ func daylight(hour,sun,env):
 	var horizon=mix.call(2)
 	sky_mat.set_shader_parameter("alto",mix.call(1))
 	sky_mat.set_shader_parameter("bajo",horizon)
-	sun.light_color=mix.call(3)
-	sun.light_energy=lerpf(p[4],q[4],f)
-	env.ambient_light_color=mix.call(5)
-	env.ambient_light_energy=lerpf(p[6],q[6],f)
-	env.background_color=horizon
-	env.fog_enabled=true
-	env.fog_light_color=horizon
-	env.fog_density=.0026
-	# El sol cruza por delante de la fachada para modelarla; de noche la luna queda quieta.
 	var day=clampf((hour-6.0)/14.0,0,1)
 	var arc=sin(day*PI)
 	var moon=night>.7
-	sun.rotation=Vector3(-deg_to_rad(44.0 if moon else 16+34*arc),deg_to_rad(-34.0 if moon else lerpf(58,-58,day)),0)
+	if not inner:
+		sun.light_color=mix.call(3)
+		sun.light_energy=lerpf(p[4],q[4],f)
+		env.ambient_light_color=mix.call(5)
+		env.ambient_light_energy=lerpf(p[6],q[6],f)
+		env.fog_enabled=true
+		env.fog_light_color=horizon
+		env.fog_density=.0026
+		# El sol cruza por delante de la fachada para modelarla; de noche la luna queda quieta.
+		sun.rotation=Vector3(-deg_to_rad(44.0 if moon else 16+34*arc),deg_to_rad(-34.0 if moon else lerpf(58,-58,day)),0)
+	env.background_color=horizon
 	# En el cielo se ve detrás del edificio y más bajo: es un decorado, no astronomía.
 	sky_mat.set_shader_parameter("hacia",Vector3(-.42,.27,-1) if moon else Vector3(lerpf(.75,-.75,day),.04+.34*arc,-1))
 	sky_mat.set_shader_parameter("astro",Color("dfe8ff") if moon else Color("ffe7b5"))
@@ -903,9 +1117,10 @@ func daylight(hour,sun,env):
 	glass.set_shader_parameter("ocupadas",busy)
 	glass.set_shader_parameter("cielo",mix.call(1).lerp(Color("5b8296"),.6))
 	for m in [solid,leafy,glass,glow_floor,glow_air,water,sky_mat]:m.set_shader_parameter("noche",night)
+	for m in [solid,leafy]:m.set_shader_parameter("bruma",horizon)
 	for l in lamps:
 		l.light_energy=1.5*smoothstep(.25,.9,night)
-		l.visible=l.light_energy>.01
+		l.visible=l.light_energy>.01 and not inner
 	cloud_mat.albedo_color=Color.WHITE.lerp(horizon,.45).lerp(Color("2c3f63"),night*.9)
 	life.hour=hour
 	life.night=night
@@ -914,8 +1129,12 @@ func animate(dt,quiet):
 	if not quiet:clock+=dt
 	for m in [solid,leafy,sky_mat,water,wings]:m.set_shader_parameter("reloj",clock)
 	leafy.set_shader_parameter("viento",0.0 if quiet else 1.0)
+	flock.visible=night<.5 and not inner
+	if inner:
+		if turn%6==0:life.visible=plaza_in_view()
+		turn+=1
+		if not life.visible:return
 	clouds.position.x=pingpong(clock*.35+40,80)-40
-	flock.visible=night<.5
 	if flock.visible:
 		for i in 7:
 			var a=clock*.16+(-.06*i if i%2 else -.05*i)

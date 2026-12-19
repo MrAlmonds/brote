@@ -64,6 +64,8 @@ func group(parent,pos=Vector3.ZERO,scale_value=1.0,turn=0.0):
 func model(parent,key,pos=Vector3.ZERO,sc=1.0,turn=0.0):
 	var m=MeshInstance3D.new()
 	m.mesh=parts[key]
+	# Piezas tan pequeñas que su sombra queda dentro de la del cuerpo: dibujarla solo cuesta tiempo.
+	if key.begins_with("Mano") or key in ["Ojos","Mascarilla","Manta"]:m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(m)
 	m.position=pos
 	m.scale=Vector3.ONE*sc
@@ -147,10 +149,10 @@ func interior(s):
 	map_size=Vector2(s.tiles[0].size(),s.tiles.size())*T
 	var w=map_size.x
 	var d=map_size.y
-	var col=COLORS[last]
-	box(INK,w/2,-.55,d/2,w+.62,.66,d+.62)
-	box("63828e",w/2,-.2,d/2,w+.34,.23,d+.34)
-	box("d6d1bc",w/2,-.066,d/2,w,.13,d)
+	var col=Color(COLORS[last]).lerp(Color("e2e8e2"),.26).to_html(false)
+	# El suelo acaba donde acaban las paredes; debajo, el mismo forjado que se ve en la fachada.
+	box("388e96",w/2,-.25,d/2,w-T+.5,.24,d-T+.5)
+	box("d6d1bc",w/2,-.066,d/2,w-T+.24,.13,d-T+.24)
 	var common=last in ["cafe","lab"]
 	for room in s.rooms:
 		var r=room.rect
@@ -165,9 +167,8 @@ func interior(s):
 			box(PEA,cx,.013,cz+a*(rd/2-.38),rw-.72,.008,.063)
 			box(PEA,cx+a*(rw/2-.38),.013,cz,.063,.008,rd-.72)
 		if room.kind=="operating":
-			static_model("Cama",cx,.02,cz,1.48,PI/2)
-			static_model("Monitor",cx-1.6,.02,cz-1.1,1.44)
-	for x in int(w/T):
+			theatre(cx,cz,r)
+	for x in range(1,int(w/T)):
 		box("c6c7bf",x*T,.002,d/2,.014,.006,3*T)
 	for j in [5,8]:
 		box(JADE,w*.6,.016,j*T,w*.73,.015,.11)
@@ -196,8 +197,15 @@ func interior(s):
 					shade(x,face+.5,2.3,1.43)
 				"rub":
 					var at=against_wall(s,i,j,.26)
-					static_model("Gel",at.x,0,at.y,1.46)
-				"storage":cabinet(x,wall_face(j)+.37,1.67)
+					if at.is_equal_approx(Vector2(x,z)):
+						# En mitad del pasillo: sobre su propia base, como los puntos de higiene de verdad.
+						box("c9d3d6",x,.03,z,.95,.05,.95)
+						box(JADE,x,.06,z,.8,.02,.8)
+						shade(x,z,1.7,1.7)
+					static_model("Gel",at.x,.02,at.y,1.46)
+				"storage":
+					var south=solid(s,i,j+1)
+					cabinet(x,(j+1.5)*T-.12-.37 if south else wall_face(j)+.37,1.05 if south else 1.67,-1 if south else 1)
 				"nurse":
 					var coffee=last=="cafe" and j==2
 					box(JADE if not coffee else "8b543e",x,.447,z,T,.894,1.38)
@@ -217,8 +225,7 @@ func interior(s):
 					else:static_model("Planta",x,.987,z,.78)
 					shade(x,z,4.36,2.86)
 				"entrance":
-					box(INK,x,1.08,z,.27,2.16,T)
-					for a in [-1,1]:box("94aab6",x-.145,1,z+.53*a,.055,2,1.025)
+					pass
 	for b in s.layout:
 		var x=(b.x+.5)*T
 		var dir=-1 if b.headDown else 1
@@ -246,6 +253,10 @@ func interior(s):
 			var nameplate=sign3(b.id if dir==1 else "",Vector3(x,2.83 if tall else 1.88,face+dir*.3),.277,MILK)
 			if b.y>7:foreground.append(nameplate)
 		overbed_table(x,z+dir*.62,orientation)
+		for room in s.rooms:
+			var q=room.rect
+			if room.kind=="bay" and b.x>=q.x and b.x<q.x+q.w and b.y>=q.y and b.y<q.y+q.h:
+				if dir==1 and s.tiles[b.y+3][b.x]!="door":screen(x+orientation*3.3,face)
 		if not b.door:
 			static_model("Mesilla",x-orientation*1.75,.018,face+dir*.42,1.3,rot)
 			static_model("Sillon",x-orientation*1.72,0,face+dir*2.35,1.5,orientation*PI/2)
@@ -274,8 +285,6 @@ func interior(s):
 	for room in s.rooms:
 		var r=room.rect
 		if room.kind=="single" and r.w>=3:
-			var ex=(r.x+r.w-.11)*T
-			var ez=(r.y+1.5)*T
 			var left=(r.x-.5)*T+.12
 			var right=(r.x+r.w+.5)*T-.12
 			var top=(r.y-.5)*T+.12
@@ -293,20 +302,13 @@ func interior(s):
 				if s.tiles[r.y-1][i]=="door":table=Vector2(left+.5,bottom-.45)
 			static_model("Mesilla",table.x,.018,table.y,1.51)
 			shade(table.x,table.y,1.3,1.0)
-			static_model("Sillon",right-.5,0,ez,1.74,-PI/2)
-			shade(right-.5,ez,1.5,1.3)
 			if last!="uci-kpc":cabinet(right-.55,(r.y+2.45)*T,.8)
 			room_extras(s,r)
 		elif room.kind=="support" and not common:
 			storeroom(r)
 		elif room.kind=="bay":
-			for j in range(1,int(r.w)-1,4):
-				var xx=(r.x+j+.51)*T
-				for l in range(11):
-					var z=(r.y+.15)*T+l*.145
-					box("bee4df" if l%2 else "8abfbf",xx+.049*(l%2),1.28,z,.083,1.885,.163)
-					box(MILK,xx+.049*(l%2),1.952,z,.092,.146,.173)
-				box(NAVY,xx,2.27,(r.y+.15)*T+.716,.05,.05,1.606)
+			furnish(s,r)
+	lobby(w,d)
 	if common:amenities(s)
 	else:
 		var back=4.5*T+.12
@@ -315,7 +317,6 @@ func interior(s):
 				static_model("Sillon",(group_x+k*.52)*T,.01,back+.42,1.427)
 		for plant_x in [17.6,29.6]:
 			static_model("Planta",plant_x*T,.01,back+.48,1.526)
-	exterior(w,d)
 	finish()
 	focus_mark=group(map_root)
 	var ring=MeshInstance3D.new()
@@ -339,17 +340,25 @@ func solid(s,i,j):
 	return s.tiles[j][i] in ["wall","door","entrance"]
 
 func row_height(j,rows):
-	if j==0:return 2.62
-	if j==rows-1:return .38
-	return .68 if j==4 else .94
+	# Como en una maqueta: el fondo tiene la altura real y los muros bajan hacia quien mira.
+	if j==0:return 3.02
+	if j==rows-1:return .52
+	return 1.12 if j==4 else 1.3
+
+# Los tabiques arrancan a media altura y la fachada lateral baja en escalón desde el muro del fondo.
+func side_height(s,i,j,dir):
+	var outer=i==0 or i==s.tiles[0].size()-1
+	if outer and j+mini(dir,0)<1:return 3.02
+	return 1.95 if outer else 1.72
 
 func wall_piece(s,i,j):
+	if gate(s,i,j):return
 	var x=(i+.5)*T
 	var z=(j+.5)*T
 	var arms=[]
 	for n in [Vector2i(-1,0),Vector2i(1,0),Vector2i(0,-1),Vector2i(0,1)]:
 		if not solid(s,i+n.x,j+n.y):continue
-		var h=row_height(j,s.tiles.size()) if n.y==0 else 1.35
+		var h=row_height(j,s.tiles.size()) if n.y==0 else side_height(s,i,j,n.y)
 		arms.append([n,h])
 	var post=.38
 	for arm in arms:post=maxf(post,arm[1])
@@ -359,8 +368,221 @@ func wall_piece(s,i,j):
 		var half=T/2-.1225
 		var off=.1225+half/2
 		wall_box(x+n.x*off,z+n.y*off,half if n.x!=0 else .24,half if n.y!=0 else .245,arm[1])
-	if j==0 and i>0 and i<s.tiles[0].size()-1:
-		cover_window(x,1.93,z+.125,1.3,i,1)
+	if j==0 and i>0 and i<s.tiles[0].size()-1 and last!="lab":
+		cover_window(x,1.95,z+.125,1.36,i,1)
+		cover_window(x,1.95,z-.125,1.36,i,-1)
+
+# Biombo de tres hojas, entre la cama y el resto de la habitación.
+func screen(x,face):
+	var z=face+.72
+	for k in 3:
+		var turn=(.62 if k%2 else -.62)
+		var at=Vector3(x,0,z+k*.86)
+		for part in [["9fd3cf",1.02,1.36,.9,.035],["c9d3d6",1.72,.05,.96,.06],["c9d3d6",.32,.05,.96,.06]]:
+			box(part[0],at.x,part[1],at.z,part[4],part[2],part[3],turn)
+		for e in [-1,1]:
+			var off=Vector3(0,0,e*.47).rotated(Vector3.UP,turn)
+			box("c9d3d6",at.x+off.x,.88,at.z+off.z,.06,1.74,.06,turn)
+	shade(x,z+.86,1.5,3.0)
+
+# Habitaciones compartidas: lo que falta para que no queden vacías, siempre pegado a la pared y fuera del paso.
+func furnish(s,r):
+	if r.w>6:return
+	var north=r.y<5
+	var wall=(r.y+r.h+.5)*T-.12
+	var inside=r.y+r.h-1
+	var row=s.tiles[inside]
+	var past=s.tiles[inside+1]
+	for side in [0,r.w-1]:
+		var i=int(r.x+side)
+		if row[i]=="bed" or past[i]=="door":continue
+		var inner=1 if side==0 else -1
+		var x=(i+.5)*T+inner*.1
+		if north:
+			# Armarios bajos de los pacientes, con su planta encima.
+			box(OAK,x,.5,wall-.36,1.9,.94,.64)
+			box(MILK,x,1.0,wall-.36,1.98,.06,.7)
+			for k in 3:
+				box(MILK,x-.62+k*.62,.5,wall-.69,.55,.8,.03)
+				box(NAVY,x-.44+k*.62,.62,wall-.715,.04,.2,.03)
+			static_model("Planta",x-inner*.5,1.03,wall-.36,.72)
+			box("8fd0d6",x+inner*.45,1.12,wall-.36,.3,.18,.24)
+			shade(x,wall-.4,2.5,1.2)
+		else:
+			# Rincón de visitas junto a la ventana.
+			static_model("Sillon",x-inner*.55,.01,wall-.62,1.5,PI)
+			static_model("Sillon",x+inner*1.35,.01,wall-.62,1.5,PI)
+			box(OAK,x+inner*.4,.42,wall-.5,.62,.07,.62)
+			box(NAVY,x+inner*.4,.2,wall-.5,.08,.4,.08)
+			static_model("Planta",x+inner*.4,.46,wall-.5,.62)
+			shade(x+inner*.4,wall-.6,3.0,1.2)
+
+# Quirófano: mesa, lámpara cialítica, anestesia, instrumental y la zona estéril marcada en el suelo.
+func theatre(x,z,r):
+	static_model("Cama",x,.02,z,1.48,PI/2)
+	shade(x,z,3.6,2.4)
+	for a in [-1,1]:
+		box(JADE,x,.014,z+a*1.9,6.2,.008,.08)
+		box(JADE,x+a*3.1,.014,z,.08,.008,3.8)
+	# Lámpara: un brazo desde su columna y dos campanas.
+	box("c9d3d6",x+2.3,1.4,z-1.3,.14,2.8,.14)
+	box("c9d3d6",x+1.2,2.76,z-.7,2.5,.09,.09,.5)
+	for a in [[0.0,0.0],[.95,-.5]]:
+		box("f7f6fd",x+a[0],2.5,z+a[1],.92,.14,.92,.4)
+		box("ffe9b0",x+a[0],2.42,z+a[1],.7,.04,.7,.4)
+	box("8fa0a8",x+2.3,.05,z-1.3,.7,.08,.7)
+	# Torre de anestesia con su monitor.
+	box("46707c",x-2.3,.62,z-.9,.8,1.1,.7)
+	box(MILK,x-2.3,1.2,z-.9,.86,.06,.76)
+	box(INK,x-2.3,1.62,z-1.0,.72,.5,.08)
+	box("7fd8c9",x-2.3,1.62,z-.95,.62,.4,.02)
+	for k in 3:box(MILK,x-2.3,.36+k*.27,z-.53,.68,.21,.03)
+	shade(x-2.3,z-.9,1.5,1.4)
+	# Mesas de instrumental con paño verde.
+	for a in [[-1.1,1.35,1.5],[1.4,1.35,1.2]]:
+		box("3f9c90",x+a[0],.96,z+a[1],a[2],.07,.66)
+		box("3f9c90",x+a[0],.82,z+a[1]+.33,a[2],.26,.02)
+		for e in [-1,1]:box("8fa0a8",x+a[0]+e*(a[2]/2-.08),.47,z+a[1],.06,.94,.5)
+		for k in 5:box("dfe8ea",x+a[0]+(k-2)*a[2]*.17,1.01,z+a[1],.05,.02,.34+.06*(k%2))
+		shade(x+a[0],z+a[1],a[2]+.5,1.1)
+	for k in 2:cabinet((r.x+.3+k*.6)*T,(r.y+r.h+.5)*T-.5,1.0,-1)
+
+# Puertas a la calle en la planta baja: detrás de la marquesina principal y de la de Urgencias.
+func gate(s,i,j):
+	if last!="cafe" or j!=s.tiles.size()-1 or s.tiles[0].size()<40:return false
+	var z=(j+.5)*T
+	if i==23:sliding_door((i+.5)*T,z,j)
+	if i in [22,24]:
+		sliding_glass((i+.5)*T,z)
+	if i in [35,36]:wall_box((i+.5)*T+(-.575 if i==35 else .575),z,1.0,.245,.52)
+	if i in [23,35]:
+		box("6f7a86",(i+.5)*T+(T/2 if i==35 else 0.0),.02,z-1.1,2.3,.02,1.5)
+	return i in [22,23,24,35,36]
+
+func sliding_glass(x,z):
+	for a in [-1,1]:box("c9d3d6",x+a*1.1,1.0,z,.1,2.0,.2)
+	box("c9d3d6",x,1.99,z,T,.1,.22)
+	box("c9d3d6",x,.06,z,T,.12,.22)
+	glaze()
+	pane(map_root,glass,Vector3(x,1.0,z),Vector3(T-.2,1.85,.03))
+
+# Doble puerta en la pared este: da a los ascensores.
+func side_door(x,z,wide):
+	for a in [-1,1]:box("c9d3d6",x,1.0,z+a*wide/2,.3,2.0,.12)
+	box("c9d3d6",x,2.05,z,.3,.14,wide+.12)
+	box(JADE,x-.153,2.05,z,.01,.07,wide*.5)
+	box("9aa9ae",x,.02,z,.3,.03,wide)
+	glaze()
+	for a in [-1,1]:
+		var at=z+a*(wide/2-.12)
+		pane(map_root,glass,Vector3(x+a*.07,1.0,at),Vector3(.03,1.9,wide*.42))
+		for y in [.06,.95,1.93]:pane(map_root,frame,Vector3(x+a*.07,y,at),Vector3(.05,.06,wide*.43))
+
+# Vestíbulo de ascensores: la misma caja que sube por la fachada este. En la UCI, además, la terraza.
+func lobby(w,d):
+	var x0=w-1.03
+	var x1=x0+5.6
+	var z0=10.55
+	var z1=19.4
+	var cx=(x0+x1)/2
+	var cz=(z0+z1)/2
+	var gates=0
+	var low=99
+	for j in scene_data.tiles.size():
+		if scene_data.tiles[j].back()=="entrance":
+			gates+=1
+			low=mini(low,j)
+	if gates:side_door(w-T/2,(low+gates*.5)*T,gates*T-.1)
+	var open_air=scene_data.tiles[0].size()<40 and last!="cafe" and last!="lab"
+	if not open_air:box("388e96",cx,-.25,cz,5.8,.24,z1-z0+.26)
+	box("dfe2df",cx,-.064,cz,5.6,.13,z1-z0)
+	for a in [-1,1]:box(JADE,cx,.004,cz+a*(z1-z0-.8)/2,4.8,.008,.06)
+	lifts(cx,z0)
+	tall_wall(x1,cz,.24,z1-z0+.24,1.95)
+	if open_air:
+		for a in [-1,1]:tall_wall(cx+a*1.98,z1,1.64,.24,1.3)
+		sliding_door(cx,z1,0)
+	else:
+		tall_wall(cx,z1,5.6,.24,.52)
+		static_model("Sillon",cx-.5,.01,z1-.6,1.5,PI)
+		static_model("Sillon",cx+.7,.01,z1-.6,1.5,PI)
+	static_model("Planta",x1-.6,.01,z1-.7,1.5)
+	static_model("Gel",x0+.75,.01,z0+.6,1.4)
+	shade(cx,z0+.5,5.2,1.4)
+	if open_air:terrace(x0,x1,z0,z1,d)
+
+func lifts(cx,z0):
+	# Dos ascensores en la pared del fondo.
+	tall_wall(cx,z0,5.6,.24,3.02)
+	for a in [-1,1]:
+		var x=cx+a*1.32
+		box(NAVY,x,1.2,z0+.13,1.9,2.4,.06)
+		for b in [-1,1]:
+			box("b9c6cb",x+b*.4,1.12,z0+.17,.77,2.2,.05)
+			box("d6dfe2",x+b*.4-.2,1.12,z0+.2,.05,2.1,.012)
+		box(INK,x,2.62,z0+.15,.62,.26,.06)
+		box("ffca6b",x,2.62,z0+.19,.3,.1,.02)
+	box(NAVY,cx,1.16,z0+.15,.2,.46,.06)
+	for a in [-1,1]:box("7fe0c8",cx,1.16+a*.1,z0+.19,.09,.09,.02)
+
+func tall_wall(x,z,dx,dz,h):
+	wall_box(x,z,dx,dz,h)
+
+const STEEL="a9b7bd"
+func terrace(x0,x1,z0,z1,d):
+	var xe=43*T-1.03
+	var top=1.03
+	var end=d-1.03
+	var deck=func(a,b,c,e,tint):box(tint,(a+b)/2,-.066,(c+e)/2,b-a,.13,e-c)
+	deck.call(x0,xe,top,z0,"d8cfc0")
+	deck.call(x0,xe,z1,end,"d8cfc0")
+	deck.call(x1,xe,z0,z1,"d8cfc0")
+	box("388e96",(x0+xe)/2,-.25,d/2,xe-x0+.26,.22,end-top+.26)
+	# Tarima de madera en el centro de cada zona.
+	for zone in [[x0+1.6,xe-1.6,z1+1.1,end-1.7],[x1+1.6,xe-1.6,top+1.6,z0+6.2]]:
+		var n=int((zone[3]-zone[2])/.42)
+		for i in n:box(["c48f5e","cd9a69","bd8856"][i%3],(zone[0]+zone[1])/2,.015,zone[2]+.21+i*.42,zone[1]-zone[0],.04,.38)
+	# Barandilla de vidrio y los pilares que sostienen la planta de arriba, cortados como los muros.
+	glaze()
+	for z in [top+.1,end-.1]:
+		pane(map_root,glass,Vector3((x0+xe)/2,.56,z),Vector3(xe-x0,.95,.04))
+		box(NAVY,(x0+xe)/2,1.08,z,xe-x0,.07,.1)
+		for i in 6:
+			var x=x0+1+i*(xe-x0-1.5)/5
+			var h=3.02 if z<5 else 1.3
+			box("f7f6fd",x,h/2,z+(.5 if z<5 else -.5),.46,h,.46)
+			box(NAVY,x,h+.03,z+(.5 if z<5 else -.5),.48,.06,.48)
+	for side in [[top,z0],[z1,end]]:
+		pane(map_root,glass,Vector3(xe-.1,.56,(side[0]+side[1])/2),Vector3(.04,.95,side[1]-side[0]))
+		box(NAVY,xe-.1,1.08,(side[0]+side[1])/2,.1,.07,side[1]-side[0])
+	# La torre de ascensores que sube por la fachada también para aquí, al otro lado de la terraza.
+	var tx=xe+2.8
+	box("388e96",tx,-.25,(z0+z1)/2,5.8,.24,z1-z0+.26)
+	box("dfe2df",tx,-.064,(z0+z1)/2,5.6,.13,z1-z0)
+	lifts(tx,z0)
+	tall_wall(xe+5.6,(z0+z1)/2,.24,z1-z0+.24,1.95)
+	tall_wall(tx,z1,5.6,.24,.52)
+	static_model("Planta",xe+4.9,.01,z1-.7,1.5)
+	# Jardineras, bancos y mesas.
+	for i in 6:planter(x0+3.3+i*3.9,end-1.05,2.9,.8)
+	for i in 5:planter(x1+2.2+i*3.6,top+1.1,2.7,.8)
+	for z in [z0-5.4,z0-1.9,z1+1.9]:planter(xe-.95,z,.8,3.0)
+	for p in [[x0+5.2,z1+4.0],[x0+10.6,z1+3.6],[x0+16.4,z1+4.2],[x1+5.0,z0-1.4],[x1+11.2,z0-.6]]:
+		box(OAK,p[0],.74,p[1],1.5,.09,1.5)
+		box(INK,p[0],.38,p[1],.14,.72,.14)
+		static_model("Planta",p[0],.79,p[1],.6)
+		for k in [-1,1]:static_model("Sillon",p[0]+k*1.3,.03,p[1],1.5,-k*PI/2)
+		shade(p[0],p[1],4.2,2.6)
+
+func planter(x,z,dx,dz):
+	box("7f8f96",x,.3,z,dx,.6,dz)
+	box("f7f6fd",x,.61,z,dx+.08,.06,dz+.08)
+	box("5c4636",x,.63,z,dx-.12,.04,dz-.12)
+	var long=dx>dz
+	var n=int(maxf(dx,dz)/.62)
+	for i in n:
+		var off=(i-(n-1)/2.0)*.6
+		static_model("Planta",x+(off if long else 0.0),.52,z+(0.0 if long else off),1.25+.2*(i%2))
 
 # La misma ventana que la fachada de la portada: marco blanco, luz cálida o cielo, dintel, lama y persiana.
 func cover_window(x,y,z,k,seed_value,front):
@@ -396,6 +618,35 @@ func sliding_door(x,z,j):
 		box("c9d3d6",x+a*1.1,h/2,z,.11,h,.3)
 	box("c9d3d6",x,h+.07,z,T+.12,.14,.3)
 	box(JADE,x,h+.07,z+.153,T*.5,.07,.01)
+	glaze()
+	var leaves=[]
+	for a in [-1,1]:
+		var leaf=group(map_root,Vector3(x+a*.525,0,z+(.19 if j==4 else -.19)))
+		pane(leaf,glass,Vector3(0,h/2,0),Vector3(1.02,h-.08,.03))
+		var rim=MeshInstance3D.new()
+		rim.mesh=leaf_frame(h,a)
+		leaf.add_child(rim)
+		leaves.append([leaf,leaf.position.x,a])
+	doors.append({"at":Vector2(x,z),"leaves":leaves,"open":0.0})
+
+# El marco de una hoja, en una sola malla compartida por todas las puertas.
+var frames={}
+func leaf_frame(h,a):
+	if frames.has(a):return frames[a]
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bars=[[Vector3(-a*.36,1.02,.05),Vector3(.04,.3,.04)]]
+	for edge in [-1,1]:bars.append([Vector3(edge*.5,h/2,0),Vector3(.05,h-.04,.05)])
+	for level in [.06,.95,h-.04]:bars.append([Vector3(0,level,0),Vector3(1.05,.06,.05)])
+	for bar in bars:
+		var cube=BoxMesh.new()
+		cube.size=bar[1]
+		st.append_from(cube,0,Transform3D(Basis.IDENTITY,bar[0]))
+	st.set_material(frame)
+	frames[a]=st.commit()
+	return frames[a]
+
+func glaze():
 	if not glass:
 		glass=StandardMaterial3D.new()
 		glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -405,15 +656,6 @@ func sliding_door(x,z,j):
 		frame.albedo_color=Color("b7c4c8")
 		frame.metallic=.4
 		frame.roughness=.35
-	var leaves=[]
-	for a in [-1,1]:
-		var leaf=group(map_root,Vector3(x+a*.525,0,z+(.19 if j==4 else -.19)))
-		pane(leaf,glass,Vector3(0,h/2,0),Vector3(1.02,h-.08,.03))
-		for edge in [-1,1]:pane(leaf,frame,Vector3(edge*.5,h/2,0),Vector3(.05,h-.04,.05))
-		for level in [.06,.95,h-.04]:pane(leaf,frame,Vector3(0,level,0),Vector3(1.05,.06,.05))
-		pane(leaf,frame,Vector3(-a*.36,1.02,.05),Vector3(.04,.3,.04))
-		leaves.append([leaf,leaf.position.x,a])
-	doors.append({"at":Vector2(x,z),"leaves":leaves,"open":0.0})
 
 func pane(parent,material,pos,size):
 	var m=MeshInstance3D.new()
@@ -421,6 +663,7 @@ func pane(parent,material,pos,size):
 	mesh.size=size
 	mesh.material=material
 	m.mesh=mesh
+	if material==glass:m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(m)
 	m.position=pos
 
@@ -447,9 +690,10 @@ func room_extras(s,r):
 	var bottom=(r.y+r.h+.5)*T-.12
 	var door_south=s.tiles[r.y+r.h][r.x+1]=="door"
 	# Zona de trabajo clínico en la pared izquierda.
-	counter(left+.34,(r.y+2.72)*T)
+	counter(left+.34,(r.y+2.58)*T)
 	# Silla de visitas y armario en la pared derecha.
-	static_model("Sillon",right-.48,0,(r.y+1.95)*T,1.5,-PI/2)
+	static_model("Sillon",right-.5,0,(r.y+1.62)*T,1.6,-PI/2)
+	shade(right-.5,(r.y+1.62)*T,1.5,1.3)
 	box(OAK,right-.34,.82,bottom-.8,.62,1.64,1.1)
 	for a in [-1,1]:
 		box(MILK,right-.66,.82,bottom-.8+a*.27,.04,1.5,.5)
@@ -526,11 +770,11 @@ func storeroom(r):
 		box("a87b48",right-.55,.47+.46*(k%3),(r.y+1.3)*T+(k/3)*.62,.12,.012,.57)
 	static_model("Estacion",left+.45,.02,(r.y+.95)*T,1.0,PI/2)
 
-func cabinet(x,z,h):
+func cabinet(x,z,h,front=1):
 	box(OAK,x,h/2,z,1.083,h,.707)
 	for i in 3:
-		box(MILK,x,h*(i+.5)/3,z+.36,1.032,h*.287,.059)
-		box(NAVY,x,h*(i+.64)/3,z+.397,.329,.046,.039)
+		box(MILK,x,h*(i+.5)/3,z+front*.36,1.032,h*.287,.059)
+		box(NAVY,x,h*(i+.64)/3,z+front*.397,.329,.046,.039)
 
 func coffee_station(x,z,i):
 	if i%2==0:
@@ -583,6 +827,8 @@ func amenities(s):
 					box(PEA,x-.387+.155*k,1.304,z,.102,.41,.13)
 					box("e9ab37" if k%2 else "e16c58",x-.387+.155*k,1.528,z,.13,.117,.13)
 				static_model("Sillon",x+1.467,0,z+1.727,1.579,PI)
+	if cafe:foyer(s)
+	else:cellar(s)
 	if cafe:
 		for n in range(4):
 			var gx=(1.61+n*2)*T
@@ -598,11 +844,7 @@ func amenities(s):
 				for m in 8:
 					box([MILK,"ce7354",JADE,"eab560"][(k+m)%4],T*(2.45+j*2.88)+m*.66-2.37,sy+.245,2.38,.486,.396,.424)
 		for n in 2:
-			for i in 5:static_model("Sillon",(end+2+i*.82)*T,.014,(9+n*1.4)*T,1.74,PI)
-		for i in range(int(s.tiles[0].size()*2/3)+2,s.tiles[0].size()-2,3):
-			for z in [2.47*T,10.41*T]:
-				static_model("Cama",i*T,.031,z,1.78)
-				static_model("Bomba",i*T+1.19,.031,z-.745,1.69)
+			for i in 5:static_model("Sillon",(end+2+i*.7)*T,.014,(8.9+n*1.3)*T,1.6,PI if n else 0.0)
 	else:
 		for n in 4:
 			extra((1.91+n*3)*T,.02,3.126*T,"doctor",n+1,PI-.51,1.62)
@@ -617,67 +859,90 @@ func amenities(s):
 				box("b6dadd",rx,1.383,2.302,.97,2.164,.102)
 				for k in 4:box("def1eb",rx,.677+.476*k,2.361,.938,.075,.037)
 				box(NAVY,rx+.331,1.27,2.406,.06,.36,.069)
-		for i in range(end+2,s.tiles[0].size()-2,2):
-			for j in range(3):cabinet(i*T+1.12*j,9.15*T,1.95)
+		# Farmacia: pasillos de estanterías y el almacén detrás del mostrador.
+		for k in 3:
+			rack((end+4.2+k*6.0)*T,9.35*T,10.2,k)
+			rack((end+11.4+k*4.0)*T,2.9*T,7.0,k+4)
+		for k in 2:static_model("Carro",(end+3.2+k*.7)*T,.01,1.35*T,1.35)
+		for k in 2:extra((end+4.4+k*2.2)*T,.02,2.45*T,["nurse","aux"][k],k+3,0.0,1.6)
 
-func exterior(w,d):
-	box("84ab89",w*.5,-6.53,d*.5,w+68,.27,d+58)
-	box("cdc9bc",w*.5,-6.324,d*.5,w+13,.171,d+12)
-	box("44525d",w*.5,-6.33,d+10,w+64,.22,8)
-	box("e7e4dc",w*.5,-3.39,d*.5,w,5.73,d)
-	for j in 3:
-		var y=-1.52-1.855*j
-		box("388e96",w/2,y-.882,d/2,w+.19,.109,d+.22)
-		for i in range(2,int(w-1),3):
-			if abs(i-w/2)<4:continue
-			cover_window(i,y,d,1.45,i+j*2,1)
-			cover_window(i,y,0,1.45,i+j,-1)
-		for sign_side in [-1,1]:
-			for z in range(2,int(d),3):
-				var x=w/2+sign_side*w/2
-				box("f7f6fd",x,y,z,.242,1.31,1.5)
-				box("ecd9a8" if (z+j)%3!=0 else "5b8296",x,y,z,.27,1.12,1.3)
-				box("f7f6fd",x,y,z,.29,.045,1.34)
-				box("fdfdfe",x,y+.7,z,.34,.1,1.9)
-	box("f8ce90",w/2,-5,d+.101,7.292,2.484,.149)
-	for i in range(-3,4):box(NAVY,w/2+i*1.029,-5,d+.185,.07,2.47,.08)
-	box(MILK,w/2,-3.79,d+1.64,9.33,.217,3.54)
-	box(JADE,w/2,-3.956,d+3.33,9.31,.153,.177)
-	for i in [-1,1]:box(NAVY,w/2+4*i,-5,d+2.882,.176,2.5,.181)
-	box("df654a",w/2,-2.066,d+.124,.666,2.11,.16)
-	box("df654a",w/2,-2.066,d+.128,2.28,.616,.163)
-	for k in 4:
-		extra(w/2-2.41+k*1.54,-6.228,d+4.185,["doctor","nurse","aux","nurse"][k],[5,1,3,4][k],.362*cos(k*2.94),1.235)
-	static_model("Ambulancia",w/2+6.57,-6.212,d+7.86,1.52,-1.23)
-	for a in [-1,1]:
-		var bx=w/2+6.51*a
-		for j in 4:box("a96c47",bx,-5.71,d+4.62+j*.151,2.52,.092,.131)
-		for j in 2:box("ab7144",bx,-5.48+.172*j,d+4.51,2.52,.142,.077)
-		for j in [-1,1]:box(NAVY,bx+j*.92,-5.97,d+4.827,.096,.545,.471)
-	for i in 9:box(MILK,w/2,-6.2,d+6.46+i*.862,3.108,.028,.438)
-	for x in range(2,int(w),5):
-		for z in [-3.32,d+3.61]:
-			if abs(x-w/2)<5:continue
-			box(OAK,x,-5.944,z,3.747,.575,1.077)
-			for k in 5:static_model("Planta",x-1.461+k*.735,-5.69,z,1.59)
-			box(INK,x+2.041,-5.062,z,.094,2.467,.094)
-			box("ffe2aa",x+2.041,-3.848,z,.584,.193,.264)
-	for x in range(-4,int(w)+7,5):
-		for z in [-9.77,d+17.83]:
-			if z>d and abs(x-w/2)<19:continue
-			box("7f654e",x,-4.83,z,.457,3.49,.457)
-			for i in 3:
-				var crown=SphereMesh.new()
-				crown.radial_segments=9
-				crown.rings=5
-				var m=MeshInstance3D.new()
-				m.mesh=crown
-				m.position=Vector3(x+cos(i*2.094),-3.045+i*.628,z+sin(i*2.094))
-				m.scale=Vector3(3.43,3.884,3.412)
-				var leafy=StandardMaterial3D.new()
-				leafy.albedo_color=Color(["408173","649c78","91bb70"][(x+i+6)%3])
-				m.material_override=leafy
-				map_root.add_child(m)
+# Vestíbulo y Urgencias de la planta baja.
+func foyer(s):
+	var w=s.tiles[0].size()
+	var a=roundi(w/3.0)
+	var b=roundi(w*2/3.0)
+	var mid=roundi((a+b)/2.0)*T
+	# Detrás del mostrador, el panel de madera con la cruz del rótulo de la calle.
+	for k in 12:box(OAK,mid-3.2+k*.58,1.3,1.5,.5,2.5,.1)
+	box(JADE,mid,1.5,1.58,2.6,1.2,.06)
+	box(MILK,mid,1.5,1.63,.9,.26,.05)
+	box(MILK,mid,1.5,1.63,.26,.9,.05)
+	# Emblema en el suelo, camino de la puerta.
+	var door=23.5*T
+	for k in 4:box(PEA,door,.015+k*.0012,10.2*T,3.0,.008,3.0,k*PI/8)
+	for k in 4:box(JADE,door,.022+k*.0012,10.2*T,2.2,.008,2.2,k*PI/8)
+	box(MILK,door,.034,10.2*T,1.3,.008,.4)
+	box(MILK,door,.034,10.2*T,.4,.008,1.3)
+	# Rincones de espera: alfombra, mesa baja y butacas.
+	for p in [[b-2.4,9.9],[a+3.0,2.4],[b-2.6,2.4]]:
+		var x=p[0]*T
+		var z=p[1]*T
+		box("9ccfcd",x,.016,z,4.6,.012,4.0)
+		box("bfe2de",x,.022,z,4.2,.008,3.6)
+		box(OAK,x,.4,z,1.3,.08,1.0)
+		box(INK,x,.2,z,.5,.36,.4)
+		static_model("Planta",x,.45,z,.7)
+		for k in [-1,1]:
+			static_model("Sillon",x+k*1.6,.02,z,1.6,-k*PI/2)
+			static_model("Sillon",x+k*.55,.02,z+1.5,1.6,PI)
+		shade(x,z,5.2,4.4)
+	for p in [[a+1.1,11.3],[b-.1,11.3],[a+1.1,.95+.2],[b-.1,1.15]]:
+		box("7f8f96",p[0]*T,.35,p[1]*T,1.0,.7,1.0)
+		static_model("Planta",p[0]*T,.6,p[1]*T,2.2)
+		shade(p[0]*T,p[1]*T,1.8,1.8)
+	# Máquinas de bebidas y punto de información.
+	for k in 2:
+		var z=(8.9+k*.62)*T
+		box([JADE,"c9604a"][k],(b+.5)*T-.62,.95,z,.78,1.9,1.2)
+		box("cfe8ee",(b+.5)*T-1.03,1.15,z-.12,.03,1.2,.76)
+		for m in 9:box(["e9ab37","e16c58","8fb8e8"][m%3],(b+.5)*T-1.06,.75+.38*int(m/3.0),z-.36+.24*(m%3),.03,.2,.13)
+	box(NAVY,(mid+door)/2+3.4,.95,8.6*T,.7,1.9,.2)
+	box("7fe0c8",(mid+door)/2+3.4,1.2,8.6*T+.11,.54,1.1,.02)
+	# Urgencias: boxes con su biombo, control de enfermería y sala de espera.
+	var first=b+2
+	for i in 3:
+		for side in [1,-1]:
+			var x=(first+i*3.9)*T
+			var face=wall_face(1) if side==1 else (11.5*T-.12)
+			var z=face+side*1.95
+			var turn=0.0 if side==1 else PI
+			if side==-1 and i==1:continue
+			static_model("Cama",x,.031,z,1.6,turn)
+			static_model("Monitor",x-side*1.13,.0,face+side*.75,1.24,turn)
+			static_model("Bomba",x+side*1.12,.0,face+side*.8,1.5,turn)
+			shade(x,z,3.0,3.9)
+			if side==1:
+				static_model("Cabecero",x,.02,face+.095,1.2)
+				if i<2:screen(x+1.95*T,face)
+				static_model("Sillon",x+2.4,.01,face+1.9,1.5,-PI/2)
+	var dx=(first+4.2)*T
+	box(JADE,dx,.447,8.35*T,5.2,.894,1.2)
+	box(OAK,dx,.918,8.35*T,5.3,.128,1.4)
+	for k in 2:static_model("Puesto",dx-1.3+k*2.6,.095,8.35*T,1.6)
+	shade(dx,8.35*T,6.4,2.6)
+	for k in 3:static_model("Carro",(b+.5)*T+.9+k*1.2,.01,3.95*T,1.35)
+	for k in 5:static_model("Sillon",(w-5.2+k*.62)*T,.01,(8.1)*T,1.5)
+	for p in [[dx-1.2,7.65,"nurse",2,0.0],[dx+1.5,7.65,"doctor",4,.2],[(first+4.6)*T,3.9,"aux",1,2.6],[mid-1.4,2.45,"nurse",5,0.0],[mid+1.6,2.45,"aux",3,0.0]]:extra(p[0],.02,p[1]*T,p[2],p[3],p[4],1.6)
+
+# Sótano: tuberías y pantallas de luz donde arriba hay ventanas.
+func cellar(s):
+	var w=s.tiles[0].size()*T
+	for k in 3:box([STEEL,"d98a4e","6fa8c9"][k],w/2,2.78-.19*k,1.36,w-2.8,.12,.12)
+	for i in range(2,s.tiles[0].size()-1,4):
+		box("8fa0a8",i*T,2.6,1.34,.1,.62,.2)
+		if i%8==2:
+			box(NAVY,(i+2)*T,1.95,1.31,1.7,.34,.1)
+			box("fff3cf",(i+2)*T,1.95,1.37,1.54,.2,.03)
 
 func actor(info,index):
 	var a=group(people,Vector3.ZERO,1.735)

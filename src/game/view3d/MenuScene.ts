@@ -1,6 +1,6 @@
-// Fondo de la pantalla de inicio: la fachada de un hospital al atardecer (cuerpo central con entrada cubierta,
-// dos alas, cartel con la cruz, ambulancia, árboles y calle), con el equipo delante de la puerta. Es decorativo
-// y no lee el estado del juego. Se construye con las mismas piezas y el mismo estilo que la planta y el entorno
+// Fondo de la pantalla de inicio: el mismo hospital que se ve en la partida (cinco plantas, cuerpo central con la
+// entrada, terraza de la UCI, Urgencias a la derecha, fuente y calle), con el equipo delante de la puerta. Es
+// decorativo y no lee el estado del juego. Si cambia el edificio de `godot/exterior/exterior.gd`, cambia también aquí. Se construye con las mismas piezas y el mismo estilo que la planta y el entorno
 // del juego; el cielo es un degradado CSS detrás del lienzo transparente.
 
 import * as THREE from 'three';
@@ -195,7 +195,7 @@ export class MenuScene {
     };
     slab(-70, -40, 70, 60, ['#79bb92', '#4f9a79'], TOP - 0.03, 0);
     slab(-40, -2.4, 40, 9, ['#8fd0a0', '#5fae86'], TOP, 0.2);
-    slab(-18, 0, 18, 6.2, ['#dcdaea', '#b3b1c9'], TOP + 0.02, 0.12);
+    slab(-18, -0.6, 18.6, 6.2, ['#dcdaea', '#b3b1c9'], TOP + 0.02, 0.12);
     slab(-70, 9, 70, 16, ['#5d5c70', '#4a4959'], TOP, 0);
     for (let x = -66; x < 66; x += 3)
       block(set, 1.4, 0.012, 0.12, G.yel, x, TOP + 0.006, 12.5, 0, { shadow: false });
@@ -203,29 +203,77 @@ export class MenuScene {
     // Camino que une la plaza con la acera.
     slab(-2.6, 6.2, 2.6, 7.4, ['#dcdaea', '#b3b1c9'], TOP + 0.02, 0.04);
 
-    // Edificio: torre central de cuatro plantas y dos alas de tres.
+    // Edificio: cinco plantas en toda la fachada, con el cuerpo central algo adelantado.
     const body = new THREE.Group();
     set.add(body);
-    wing(body, -7, 7, 4, 3.2, WALL, (f, x) => f === 0 && Math.abs(x) < 2.9);
-    wing(body, -13.5, -7, 3, 2.8, WALL_WING);
-    wing(body, 7, 13.5, 3, 2.8, WALL_WING);
+    const high = 5 * FLOOR_H;
+    const terrace = 11.6;
+    const back = new THREE.Group();
+    back.position.z = -0.45;
+    body.add(back);
+    wing(body, -7, 7, 5, 4, WALL, (f, x) => (f === 0 && Math.abs(x) < 2.9) || (f === 1 && Math.abs(x) < 2.6));
+    wing(back, -19, -7, 5, 4, WALL_WING);
+    const er = (f: number, x: number) => (f < 2 && x > 8 && x < 16.5) || (f === 3 && x > terrace - 0.4);
+    wing(back, 7, 18.5, 5, 4, WALL_WING, er);
+    for (const x of [-6.95, 6.95]) block(body, 0.24, high, 0.2, G.wh, x, high / 2, 0.04, 0.02);
+    // Terraza de la UCI, en la tercera planta: hueco en sombra, barandilla y plantas.
+    const ty = 3 * FLOOR_H;
+    const tw = 18.5 - terrace;
+    const tx = terrace + tw / 2;
+    block(back, tw, FLOOR_H - 0.24, 0.06, ['#8d8a94', '#6f7683'], tx, ty + 0.72, 0.02, 0, { shadow: false });
+    block(back, tw + 0.1, 0.12, 0.8, G.wh, tx, ty + 0.02, 0.4, 0.02);
+    block(back, tw + 0.1, 0.1, 0.8, BAND, tx, ty + FLOOR_H - 0.04, 0.4, 0.02);
+    block(back, tw, 0.46, 0.04, ['#c4e0e4', '#9cc5cd'], tx, ty + 0.34, 0.76, 0.01);
+    block(back, tw, 0.05, 0.07, G.steel, tx, ty + 0.6, 0.76, 0.01);
+    for (let i = 0; i < 4; i++)
+      block(
+        back,
+        0.18,
+        FLOOR_H - 0.1,
+        0.18,
+        G.wh,
+        terrace + 0.2 + (i * (tw - 0.4)) / 3,
+        ty + 0.72,
+        0.66,
+        0.02,
+      );
+    for (let i = 0; i < 5; i++)
+      block(back, 0.9, 0.34, 0.3, ['#6db98a', '#4f9377'], terrace + 0.9 + i * 1.3, ty + 0.3, 0.5, 0.1);
     entrance(body);
-    crossSign(body, 0, 6.35, -1.6);
-    // Cartel horizontal sobre la entrada y bandas de color en el cuerpo central.
-    block(body, 4.4, 0.34, 0.12, BAND, 0, 2.3, 0.1, 0.03);
-    block(body, 0.8, 0.12, 0.14, G.wh, 0, 2.3, 0.14, 0.02, { shadow: false });
-    block(body, 0.12, 0.34, 0.14, G.wh, 0, 2.3, 0.14, 0.02, { shadow: false });
-    // Cajas de climatización en la cubierta.
+    // Planta técnica con la cruz y maquinaria en la cubierta.
+    block(body, 7.4, 1.1, 2.4, WALL, 0, high + 0.6, -2.4, 0.04);
+    block(body, 7.7, 0.12, 2.7, ROOF, 0, high + 1.2, -2.4, 0.03);
+    crossSign(body, 0, high + 0.95, -1.0);
+    // Cartel horizontal sobre la entrada.
+    block(body, 4.4, 0.6, 0.12, BAND, 0, 2.5, 0.1, 0.03);
+    block(body, 0.5, 0.14, 0.14, G.wh, 0, 2.5, 0.14, 0.02, { shadow: false });
+    block(body, 0.14, 0.5, 0.14, G.wh, 0, 2.5, 0.14, 0.02, { shadow: false });
     for (const [x, z] of [
-      [-4.5, -1.6],
-      [4.6, -2],
-      [-10, -1.4],
-      [10.5, -1.4],
+      [-10, -1.6],
+      [-15, -2],
+      [10, -1.8],
+      [15.5, -1.8],
     ] as const)
-      block(body, 1.0, 0.5, 0.8, G.silver, x, (x > -8 && x < 8 ? 6 : 4.5) + 0.4, z, 0.04);
+      block(body, 1.0, 0.5, 0.8, G.silver, x, high + 0.4, z, 0.04);
+    // Urgencias: puertas iluminadas bajo la marquesina roja.
+    const ward = new THREE.Group();
+    ward.position.set(12.3, 0, -0.45);
+    body.add(ward);
+    block(ward, 7.4, 1.3, 0.08, ['#ffe9b8', '#ffbf6a'], 0, 0.76, 0.05, 0.02, {
+      shadow: false,
+      material: LIT,
+    });
+    for (let i = 0; i < 8; i++) block(ward, 0.06, 1.35, 0.1, G.steel, -3.6 + i * 1.03, 0.76, 0.08, 0);
+    block(ward, 8.6, 0.18, 3, G.wh, 0, 1.95, 1.5, 0.05);
+    block(ward, 8.65, 0.22, 0.12, G.red, 0, 1.94, 3.0, 0.02);
+    block(ward, 5.6, 0.62, 0.16, G.red, 0, 2.3, 2.9, 0.03);
+    block(ward, 0.42, 0.13, 0.18, G.wh, -2.2, 2.3, 2.92, 0.01, { shadow: false });
+    block(ward, 0.13, 0.42, 0.18, G.wh, -2.2, 2.3, 2.92, 0.01, { shadow: false });
+    for (const dx of [-3.9, 3.9]) block(ward, 0.22, 1.9, 0.22, G.silver, dx, 0.95, 2.7, 0.05);
+    slab(8, -0.4, 16.8, 6.4, ['#6b6a80', '#58576a'], TOP + 0.03, 0.05);
 
     // Ambulancia en la plaza, junto a la entrada, y coches aparcados en la calle.
-    const ambulanceModel = ambulance(set, 6.4, 4.2, -Math.PI / 2 + 0.25);
+    const ambulanceModel = ambulance(set, 12.6, 4.4, -Math.PI / 2 + 0.12);
     this.emergencyLights.push(...(ambulanceModel.userData.emergencyLights as THREE.Mesh[]));
     car(set, -12, 11, Math.PI, R);
     car(set, 18, 14.2, 0, R);
@@ -233,34 +281,24 @@ export class MenuScene {
 
     // Jardín: setos, parterres, bancos, farolas y árboles a los lados y detrás.
     hedge(set, -14, 1.2, 6, 0.5);
-    hedge(set, 8, 1.2, 6, 0.5);
     for (let i = 0; i < 5; i++) {
       flowerbed(set, -10.5 + i * 1.4, 5.2 + (i % 2) * 0.2, i);
-      flowerbed(set, 4.4 + i * 1.4, 5.8 - (i % 2) * 0.2, i + 2);
+      if (i < 2) flowerbed(set, 4.6 + i * 1.4, 5.8 - (i % 2) * 0.2, i + 2);
     }
     bench(set, -5.6, 5.9, Math.PI);
     bench(set, 3.9, 6.6, Math.PI);
-    for (const x of [-16, -9.5, -4.4, 4.4, 9.5, 16]) lampPost(set, x, 7.0);
+    for (const x of [-16, -9.5, -4.4, 4.4, 17.4]) lampPost(set, x, 7.0);
     for (const [x, z] of [
       [-16, 4.6],
       [-21, 2.5],
       [-27, 5.5],
       [-33, 3],
-      [-24, -4],
-      [-19, -6.5],
       [-32, -7],
-      [16.5, 4.8],
       [21, 2.2],
       [27, 5.2],
       [33, 3.2],
       [24, -4.5],
-      [19, -6.8],
       [32, -6],
-      [-8, -7],
-      [0, -8],
-      [8, -7.5],
-      [-13, -9],
-      [13, -9],
     ] as const)
       tree(set, x, z, R, 9);
 
