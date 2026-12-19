@@ -1,3 +1,8 @@
+import { commonFloorColor } from './amenities';
+import { finish as F } from './palette';
+import { wardInsets, workstation } from './wardFitout';
+import { flooring, linen, bedDetails } from './finishes';
+import { oval } from './anatomy';
 // Modelos de la planta y de las camas, construidos con piezas del kit. Una baldosa mide 1 × 1;
 // la baldosa (x, y) del plano ocupa [x, x+1] × [y, y+1] en el suelo (eje z = filas del plano).
 
@@ -29,14 +34,14 @@ import { themeFor, type Theme } from './themes';
 import { dressWard } from './wardDecor';
 import * as P from './props';
 
-export const WALL_H = 0.62;
+export const WALL_H = 1.03;
 /** Muros exteriores: más altos, para que la planta se lea como un edificio y no como un tablero. */
-export const OUTER_H = 1.05;
+export const OUTER_H = 1.16;
 /** Muros recortados (los que taparían la vista desde la cámara): altura de zócalo. */
 export const LOW_H = 0.3;
 /** Grosor del remate superior del muro (va dentro de la altura total, no encima). */
-const CAP_T = 0.05;
-const WALL_T = 0.3;
+const CAP_T = 0.08;
+const WALL_T = 0.22;
 
 // ── Plano estático ──────────────────────────────────────────────────────────
 
@@ -112,6 +117,7 @@ export function buildStatic(
   layout: Layout,
   floorNo = 0,
   theme: Theme = themeFor('uci-kpc'),
+  area: number | null = null,
 ): Ward {
   const g = new THREE.Group();
   const W = map.width;
@@ -130,13 +136,21 @@ export function buildStatic(
       const kind = at(x, y) === 'wall' ? 'none' : room ? (kindOf.get(room) ?? 'corridor') : 'corridor';
       const pair = (theme.floors as Record<string, readonly [string, string]>)[kind] ?? theme.floors.corridor;
       floor.push({
-        geo: paint(new THREE.BoxGeometry(0.985, 0.04, 0.985), pair[(x + y) % 2]!),
+        geo: paint(
+          new THREE.BoxGeometry(1, 0.04, 1),
+          area !== null && kind !== 'none'
+            ? commonFloorColor(area, W, x, y)
+            : new THREE.Color(pair[0])
+                .lerp(new THREE.Color(pair[1]), 0.32)
+
+                .getStyle(),
+        ),
         x: x + 0.5,
         y: -0.02,
         z: y + 0.5,
       });
     }
-  const floorMesh = merged(floor);
+  const floorMesh = merged(floor, flooring());
   floorMesh.castShadow = false;
   g.add(floorMesh);
 
@@ -181,6 +195,28 @@ export function buildStatic(
       box: { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 },
     };
     walls.push(wall);
+    const along = w >= d;
+    for (const [y, h, c] of [
+      [0.346, 0.095, '#81a9a9'],
+      [0.412, 0.012, '#45777e'],
+      [0.85, 0.012, '#b8c6c5'],
+    ] as const) {
+      block(decor, along ? w : w + 0.01, h, along ? d + 0.01 : d, c, x, y, z, 0, { shadow: false });
+    }
+    for (let i = 1; i < Math.floor(along ? w : d); i++) {
+      block(
+        decor,
+        along ? 0.004 : w + 0.003,
+        tall - 0.06,
+        along ? d + 0.003 : 0.004,
+        '#b0c1c3',
+        along ? x - w / 2 + i : x,
+        (tall - 0.06) / 2,
+        along ? z : z - d / 2 + i,
+        0,
+        { shadow: false },
+      );
+    }
     // Rodapié a ras de suelo (siempre visible) y, en los tabiques del pasillo, pasamanos y apliques de luz.
     if (w >= d) block(g, w, 0.07, d + 0.04, G.lavD, x, 0.035, z, 0, { shadow: false });
     else block(g, w + 0.04, 0.07, d, G.lavD, x, 0.035, z, 0, { shadow: false });
@@ -277,21 +313,30 @@ export function buildStatic(
         else nurseRuns.push({ x0: x, x1: x, y });
       }
     }
-  for (const r of nurseRuns) nurseDesk(g, r.x0, r.x1, r.y);
-  dress(g, map, layout, theme);
-  dressWard(g, map, layout, theme);
-  const taken = signs(walls, map);
-  furnishWalls({
-    walls,
-    map,
-    floor: floorNo,
-    accent: theme.accent,
-    thick: WALL_T,
-    taken,
-    mount: (x, z, nx, nz, low) => mountOn(walls, x, z, nx, nz, low),
-  });
-  dressWalls(walls, map, layout);
-  g.add(contactShadows(walls, floorWear(map)));
+  for (const r of nurseRuns) if (area !== 0 || r.y !== 2) nurseDesk(g, r.x0, r.x1, r.y);
+  if (area === null) {
+    dress(g, map, layout, theme);
+    dressWard(g, map, layout, theme);
+    wardInsets(g, map, layout, theme);
+    const taken = signs(walls, map);
+    furnishWalls({
+      walls,
+      map,
+      floor: floorNo,
+      accent: theme.accent,
+      thick: WALL_T,
+      taken,
+      mount: (x, z, nx, nz, low) => mountOn(walls, x, z, nx, nz, low),
+    });
+    dressWalls(walls, map, layout);
+  } else if (area === 0) {
+    const north = walls.find((w) => w.side === 'n')?.decor;
+    if (north)
+      for (let x = 8.6; x < W - 1.1; x += 2.7) {
+        if (at(Math.floor(x), 1) === 'floor' && at(Math.ceil(x), 1) === 'floor') windowPane(north, x);
+      }
+  }
+  g.add(contactShadows(walls, floorWear(map), layout));
   const keep = new Set<THREE.Object3D>(walls.flatMap((w) => [w.body, w.cap, w.decor, w.low]));
   bake(g, keep);
   bakeGlow(g, keep);
@@ -316,19 +361,24 @@ function dressWalls(walls: Wall[], map: ParsedMap, layout: Layout): void {
     const room = map.rooms.find((r) => r.id === b.roomId)!;
     if (b.y === 1) headwall(north, b.x + 0.5);
     if (b.headDown && b.y === map.height - 2) headwall(south, map.width - b.x - 0.5);
-    if (room.kind !== 'single') continue;
-    if (room.rect.y === 1) windowPane(north, room.rect.x + 1.95);
-    else windowPane(south, map.width - room.rect.x - 1.95);
+    if (room.kind !== 'single' || room.rect.w < 3) continue;
+    const dest = room.rect.y === 1 ? north : south;
+    const px = room.rect.y === 1 ? room.rect.x + 1.54 : map.width - room.rect.x - 1.54;
+    windowPane(dest, px);
   }
   for (const r of map.rooms) {
-    if (r.kind === 'bay') for (const dx of [2.5, 6.5, 9.5]) windowPane(north, r.rect.x + dx);
-    if (r.kind === 'support')
-      for (const dx of [2.5, 6, 9.5, 12.5]) windowPane(south, map.width - r.rect.x - dx);
+    if (r.kind === 'single' || r.kind === 'corridor') continue;
+    const { x, y, w } = r.rect;
+    for (let i = 1.65; i < w - 0.55; i += 3) {
+      const px = x + i;
+      if (layout.beds.some((b) => b.roomId === r.id && Math.abs(b.x + 0.5 - px) < 0.98)) continue;
+      windowPane(y === 1 ? north : south, y === 1 ? px : map.width - px);
+    }
   }
 }
 
 /** Sombra suave al pie de los muros (y desgaste del suelo): da peso a las esquinas sin coste por fotograma. */
-function contactShadows(walls: readonly Wall[], wear: readonly WearPatch[]): THREE.Mesh {
+function contactShadows(walls: readonly Wall[], wear: readonly WearPatch[], layout: Layout): THREE.Mesh {
   const pos: number[] = [];
   const col: number[] = [];
   const strip = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number): void => {
@@ -341,7 +391,25 @@ function contactShadows(walls: readonly Wall[], wear: readonly WearPatch[]): THR
       col.push(0.12, 0.1, 0.25, alpha);
     }
   };
-  const R = 0.42;
+  // Una misma malla para la penumbra del bastidor y el contacto de las ruedas.
+  const tint = new THREE.Color(F.night);
+  function footprint(x: number, z: number, rx: number, rz: number, opacity: number) {
+    for (let i = 0; i < 16; i++) {
+      for (const j of [-1, i, i + 1]) {
+        const a = (j * Math.PI) / 8;
+        pos.push(x + (j < 0 ? 0 : rx * Math.cos(a)), 0.009, z + (j < 0 ? 0 : rz * Math.sin(a)));
+        col.push(tint.r, tint.g, tint.b, j < 0 ? opacity : 0);
+      }
+    }
+  }
+  for (const b of layout.beds) {
+    const x = b.x + 0.5,
+      z = b.y + 0.5;
+    footprint(x, z, 0.89, 1.14, 0.61);
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1]) footprint(x + sx * 0.32, z + sz * 0.568, 0.145, 0.15, 0.65);
+  }
+  const R = 0.49;
   for (const w of walls) {
     const bb = w.body.geometry.boundingBox ?? new THREE.Box3().setFromObject(w.body);
     const { x, z } = w.body.position;
@@ -400,8 +468,8 @@ function dress(g: THREE.Group, map: ParsedMap, layout: Layout, theme: Theme): vo
         );
       continue;
     }
-    chair(g, room.rect.x + 2.55, room.rect.y + 2.5, G.blu, -Math.PI / 2);
-    plant(g, room.rect.x + 0.35, room.rect.y + 2.6, b.x % 3);
+    if (room.rect.w >= 3)
+      chair(g, room.rect.x + room.rect.w - 0.38, room.rect.y + room.rect.h - 0.42, G.grnD, -Math.PI / 2);
   }
   for (const r of map.rooms) if (r.kind === 'operating') operatingRoom(g, r.rect);
   const bay = map.rooms.find((r) => r.kind === 'bay' && r.rect.w >= 12);
@@ -591,9 +659,25 @@ function floorWear(map: ParsedMap): WearPatch[] {
 export function headwall(g: THREE.Group, cx: number): void {
   const z = 0.5 + WALL_T / 2 + 0.02;
   block(g, 0.82, 0.2, 0.05, G.wh, cx, 0.62, z, 0.02);
-  block(g, 0.56, 0.045, 0.08, G.yel, cx, 0.77, z + 0.01, 0.012, { material: LAMP_MAT, shadow: false });
+  block(g, 0.56, 0.045, 0.08, G.wh, cx, 0.77, z + 0.01, 0.012, { material: LAMP_MAT, shadow: false });
   // Carril de cabecero con tomas de gases, enchufe y pulsador de llamada.
   P.headRail(cx, z + 0.03, g);
+  for (const [j, tint] of [G.grn, G.yel, G.sky].entries()) {
+    const x = cx - 0.115 + j * 0.115;
+    oval(g, G.steel, x, 0.673, z + 0.062, 0.036, 0.036, 0.016);
+    oval(g, tint, x, 0.673, z + 0.076, 0.029, 0.029, 0.011);
+    oval(g, G.ink, x, 0.673, z + 0.086, 0.015, 0.015, 0.008);
+    block(g, 0.065, 0.014, 0.006, G.slate, x, 0.719, z + 0.036, 0);
+  }
+  block(g, 0.86, 0.084, 0.085, G.wh, cx, 0.955, z, 0.007);
+  block(g, 0.77, 0.024, 0.094, G.wh, cx, 0.939, z, 0.004, { material: LAMP_MAT });
+  for (const s of [-1, 1]) {
+    block(g, 0.115, 0.118, 0.043, G.wh, cx + s * 0.328, 0.62, z + 0.049, 0.008);
+    for (let j = 0; j < 2; j++)
+      for (const r of [-1, 1])
+        oval(g, G.ink, cx + s * 0.328 + r * 0.013, 0.595 + j * 0.05, z + 0.073, 0.005, 0.005, 0.003, 6);
+  }
+  for (let i = 0; i < 4; i++) block(g, 0.25, 0.006, 0.02, G.steel, cx, 0.81 + i * 0.014, z + 0.036, 0);
 }
 
 export function windowPane(g: THREE.Group, cx: number): void {
@@ -734,7 +818,7 @@ function door(g: THREE.Group, map: ParsedMap, x: number, y: number): void {
   const alongX = map.tiles[y]?.[x - 1] === 'wall' || map.tiles[y]?.[x + 1] === 'wall';
   const cx = x + 0.5;
   const cz = y + 0.5;
-  const jh = WALL_H;
+  const jh = WALL_H * 0.82;
   // Puerta corredera de cristal, entreabierta: umbral con dos carriles, jambas con marco, dintel con
   // sensor y luz, y dos hojas translúcidas con su canto de acero que dejan un hueco por el que se ve y se pasa.
   // `u` es el eje a lo largo del vano y `v` el grosor del muro; se dibuja siempre en el eje X y se gira.
@@ -752,7 +836,7 @@ function door(g: THREE.Group, map: ParsedMap, x: number, y: number): void {
     const [w, d, px, pz] = alongX ? [wu, wv, cx + u, cz + v] : [wv, wu, cx + v, cz + u];
     block(g, w, h, d, gr, px, py, pz, r, glass ? { shadow: false, material: GLASS_MAT } : { shadow: false });
   };
-  piece(0.96, 0.02, WALL_T + 0.1, G.sky, 0, 0.01, 0, 0.01);
+  piece(0.96, 0.02, WALL_T + 0.1, F.oak, 0, 0.01, 0, 0.01);
   for (const dv of [-0.07, 0.07]) piece(0.9, 0.012, 0.014, G.steel, 0, 0.022, dv, 0.003);
   for (const s of [-1, 1]) {
     block(
@@ -805,6 +889,7 @@ function sink(
   const w = wall ?? { dx: 0, dz: -1 };
   // La cara del tabique queda a 0,85 del centro de la baldosa: el lavabo se apoya en ella.
   const s = P.sink();
+  s.scale.set(1.22, 1.12, 1.08);
   s.position.set(cx + w.dx * 0.69, 0, cz + w.dz * 0.69);
   s.rotation.y = Math.atan2(-w.dx, -w.dz);
   g.add(s);
@@ -814,7 +899,7 @@ function sink(
   const bin = P.wasteBin(Math.abs(cx + cz) % 2 < 1 ? G.slate : G.steel);
   bin.position.set(cx + w.dx * 0.6 - lx * 0.7, 0, cz + w.dz * 0.6 - lz * 0.7);
   g.add(bin);
-  const m = mountOn(walls, cx + w.dx * 0.85 + lx * 0.7, cz + w.dz * 0.85 + lz * 0.7, -w.dx, -w.dz);
+  const m = mountOn(walls, cx + w.dx * 0.85 + lx * 0.31, cz + w.dz * 0.85 + lz * 0.31, -w.dx, -w.dz);
   if (m) {
     const sb = P.sharpsBin();
     sb.position.y = 0.34;
@@ -825,6 +910,7 @@ function sink(
 /** Pie con dispensador de solución hidroalcohólica. */
 function dispenser(g: THREE.Group, cx: number, cz: number): void {
   const s = P.gelDispenser();
+  s.scale.set(1.4, 1.2, 1.4);
   s.position.set(cx, 0, cz);
   g.add(s);
 }
@@ -849,17 +935,36 @@ function nurseDesk(g: THREE.Group, x0: number, x1: number, y: number): void {
   const len = x1 - x0 + 1 - 0.1;
   const cx = (x0 + x1 + 1) / 2;
   const cz = y + 0.5;
-  block(g, len, 0.36, 0.56, G.ora, cx, 0.18, cz, 0.05);
-  block(g, len + 0.06, 0.05, 0.62, G.wh, cx, 0.385, cz, 0.025);
-  // Frente del mostrador: paneles hundidos y zócalo oscuro.
-  for (let i = 0; i < len / 0.5; i++)
-    block(g, 0.4, 0.2, 0.012, G.lavD, x0 + 0.3 + i * 0.5, 0.2, cz + 0.285, 0.006, { shadow: false });
-  block(g, len, 0.04, 0.58, G.slate, cx, 0.02, cz, 0.01, { shadow: false });
+  workstation(g, cx, cz, len);
   for (let i = 0; i <= x1 - x0; i += 2) {
     const mx = x0 + i + 0.5;
     block(g, 0.08, 0.12, 0.08, G.ink, mx, 0.47, cz - 0.1, 0.02);
     block(g, 0.36, 0.24, 0.05, G.slate, mx, 0.62, cz - 0.1, 0.03);
-    block(g, 0.3, 0.18, 0.01, G.sky, mx, 0.62, cz - 0.07, 0.005, { shadow: false });
+    block(g, 0.32, 0.195, 0.012, F.night, mx, 0.62, cz - 0.07, 0);
+    for (let row = 0; row < 5; row++) {
+      block(
+        g,
+        0.033,
+        0.016,
+        0.005,
+        row % 2 ? F.glass : F.oak,
+        mx - 0.112,
+        0.675 - row * 0.029,
+        cz - 0.061,
+        0,
+      );
+      block(
+        g,
+        0.14 + (row % 3) * 0.016,
+        0.009,
+        0.005,
+        F.glass,
+        mx + 0.02,
+        0.675 - row * 0.029,
+        cz - 0.061,
+        0,
+      );
+    }
     P.deskClutter(g, mx, 0.41, cz, i);
     const chair = P.officeChair(i % 4 === 0 ? G.slate : G.blu);
     chair.position.set(mx, 0, cz + 0.52);
@@ -896,12 +1001,16 @@ export class MonitorScreen {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly cfg: (typeof MONITOR)[number];
 
-  constructor(level = 0) {
+  constructor(
+    level = 0,
+    private readonly labels: readonly [string, string] = ['', ''],
+  ) {
     this.cfg = MONITOR[level] ?? MONITOR[0];
     const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 90;
+    c.width = 384;
+    c.height = 270;
     this.ctx = c.getContext('2d')!;
+    this.ctx.scale(3, 3);
     this.texture = new THREE.CanvasTexture(c);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.material = new THREE.MeshBasicMaterial({ map: this.texture });
@@ -909,11 +1018,24 @@ export class MonitorScreen {
 
   draw(t: number): void {
     const g = this.ctx;
-    g.fillStyle = '#22293a';
+    g.fillStyle = '#061619';
     g.fillRect(0, 0, 128, 90);
     const { speed, line, bar } = this.cfg;
     g.strokeStyle = line;
-    g.lineWidth = 5;
+    g.lineWidth = 1.55;
+    g.font = 'bold 8px monospace';
+    g.fillStyle = line;
+    g.fillText(this.labels[0], 5, 10);
+    g.fillStyle = '#ccdfdd';
+    g.fillText(this.labels[1], 99, 10);
+    g.strokeStyle = '#183036';
+    g.beginPath();
+    for (let i = 0; i < 12; i++) {
+      g.moveTo(i * 8, 13);
+      g.lineTo(i * 8, 85);
+    }
+    g.stroke();
+    g.strokeStyle = line;
     g.lineJoin = 'round';
     g.beginPath();
     const off = t * speed;
@@ -922,7 +1044,7 @@ export class MonitorScreen {
       const i = Math.floor(p);
       const f = p - i;
       const v = speed === 0 ? 0 : ECG[i]! * (1 - f) + ECG[(i + 1) % 24]! * f;
-      const y = 56 - v * 5;
+      const y = 32 - v * 2.8;
       if (x === 4) g.moveTo(x, y);
       else g.lineTo(x, y);
     }
@@ -932,11 +1054,21 @@ export class MonitorScreen {
       return;
     }
     g.fillStyle = line;
-    g.fillRect(94, 18, 26, 16);
-    g.fillStyle = '#6794d9';
-    g.fillRect(94, 44, 26, 12);
-    g.fillStyle = '#ffc044';
-    g.fillRect(94, 64, bar, 8);
+    g.font = 'bold 11px monospace';
+    g.fillText('♥', 102, 29);
+    for (let j = 0; j < 2; j++) {
+      g.strokeStyle = j ? '#f3c970' : '#5fd9fa';
+      g.beginPath();
+      for (let x = 4; x < 90; x++) {
+        const a = x * 0.15 + off * 0.4,
+          y = j ? 73 + 5 * Math.sin(a * 0.41) : 53 - 9 * Math.pow((1 + Math.cos(a)) / 2, 4);
+        if (x === 4) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.stroke();
+      g.fillStyle = g.strokeStyle;
+      g.fillRect(97, j ? 72 : 51, bar * 0.84, 3);
+    }
     this.texture.needsUpdate = true;
   }
 }
@@ -984,27 +1116,39 @@ export const HEAD_OF_BED = Math.PI / 6;
  * (el respaldo de la cama, que se inclina) la cabeza va en el respaldo y sube con él; la cabeza de cada
  * aspecto queda en `userData.head` de su grupo.
  */
+const patientTemplates: THREE.Group[] = [];
 function buildPatient(parent: THREE.Group, back?: THREE.Group): THREE.Group[] {
   const looks = PATIENT_FACES.map((look, v) => {
     const g = new THREE.Group();
-    const head = buildHead(look, PATIENT_HEAD_SCALE).group;
-    if (back) {
-      head.position.set(0, 0.575 - back.position.y, -0.215 - back.position.z);
-      back.add(head);
+    if (!patientTemplates[v]) {
+      const head = new THREE.Group();
+      const skull = buildHead(look, PATIENT_HEAD_SCALE).group;
+      skull.position.set(0, 0.067, 0.018);
+      skull.rotation.x = -1.32;
+      skull.rotation.y = (v - 1.5) * 0.084;
+      head.add(skull);
+      oval(head, look.skin, 0, -0.021, 0.061, 0.032, 0.031, 0.047);
+      oval(head, G.sky, 0, -0.047, 0.157, 0.136, 0.087, 0.137, 14);
+      for (const side of [-1, 1]) {
+        oval(head, G.sky, 0.13 * side, -0.043, 0.143, 0.032, 0.033, 0.072);
+        oval(head, look.skin, 0.145 * side, -0.061, 0.234, 0.021, 0.022, 0.06);
+        oval(head, look.skin, 0.143 * side, -0.073, 0.291, 0.018, 0.014, 0.028);
+        oval(head, G.wh, 0.145 * side, -0.068, 0.261, 0.022, 0.022, 0.008);
+      }
       bake(head, new Set(), true);
+      patientTemplates[v] = head;
+    }
+    const head = patientTemplates[v]!.clone();
+    if (back) {
+      head.position.set(0, 0.536 - back.position.y, -0.31 - back.position.z);
+      back.add(head);
+
       head.visible = v === 0;
       g.userData.head = head;
     } else {
-      head.position.set(0, 0.575, -0.215);
+      head.position.set(0, 0.51, -0.31);
       g.add(head);
     }
-    head.rotation.x = -1.3;
-    for (const x of [-0.18, 0.18]) {
-      block(g, 0.07, 0.06, 0.2, G.sky, x, 0.465, -0.04, 0.025);
-      block(g, 0.073, 0.02, 0.07, G.wh, x, 0.465, 0.05, 0.008, { shadow: false });
-      block(g, 0.065, 0.05, 0.06, look.skin, x, 0.465, 0.1, 0.02);
-    }
-    bake(g, new Set(), true);
     g.visible = v === 0;
     parent.add(g);
     return g;
@@ -1014,10 +1158,7 @@ function buildPatient(parent: THREE.Group, back?: THREE.Group): THREE.Group[] {
   blanket.name = 'blanket';
   blanket.position.y = 0.36;
   parent.add(blanket);
-  block(blanket, 0.57, 0.08, 0.6, G.quilt, 0, 0.04, 0.13, 0.035);
-  block(blanket, 0.4, 0.06, 0.5, G.quilt, 0, 0.075, 0.12, 0.03);
-  block(blanket, 0.58, 0.035, 0.12, G.wh, 0, 0.08, -0.18, 0.015);
-  bake(blanket);
+  linen(blanket);
   return looks;
 }
 
@@ -1086,6 +1227,7 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   const frame = new THREE.Group();
   frame.rotation.y = b.headDown ? Math.PI : 0;
   root.add(frame);
+  bedDetails(frame);
   const L = 0.92;
   block(frame, 0.6, 0.1, L, G.lavD, 0, 0.24, 0, 0.04);
   for (const [x, z] of [
@@ -1147,8 +1289,8 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   // Lado libre (contrario a donde se pone el personal): monitor y respirador.
   const opposite = b.side.x > b.x ? -1 : 1;
   const free = map.tiles[b.y]?.[b.x + opposite] !== 'wall';
-  const sideX = free ? opposite * 0.42 : 0;
-  const sideZ = free ? -0.25 : 0.62;
+  const sideX = opposite * 0.46;
+  const sideZ = -0.245;
   const footDir = b.headDown ? -1 : 1;
   const monitor = new THREE.Group();
   monitor.position.set(sideX, 0, footDir * sideZ);
@@ -1171,8 +1313,8 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   // Con el cabecero a 30° la cara sube y se adelanta hacia los pies: hay un circuito para cada postura.
   const circuit = { flat: new THREE.Group(), raised: new THREE.Group() };
   vent.add(circuit.flat, circuit.raised);
-  P.ventCircuit(circuit.flat, [-vent.position.x, 0.8, -footDir * 0.185 - vent.position.z]);
-  P.ventCircuit(circuit.raised, [-vent.position.x, 0.81, footDir * 0.044 - vent.position.z]);
+  P.ventCircuit(circuit.flat, [-vent.position.x, 0.76, -footDir * 0.15 - vent.position.z]);
+  P.ventCircuit(circuit.raised, [-vent.position.x, 0.79, footDir * 0.03 - vent.position.z]);
   circuit.raised.visible = false;
 
   // Sonda vesical: bolsa en el lado del personal, hacia los pies. Bien puesta, colgada del bastidor por
@@ -1207,6 +1349,10 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   // amarillento y con una esquina levantada. Va en el respaldo para subir con el tórax.
   const dressing = { clean: new THREE.Group(), worn: new THREE.Group() };
   back.add(dressing.clean, dressing.worn);
+  for (const pad of [dressing.clean, dressing.worn]) {
+    pad.scale.setScalar(0.68);
+    pad.position.set(-0.043, 0.093, -0.061);
+  }
   for (const [g, pad] of [
     [dressing.clean, G.wh],
     [dressing.worn, ['#eadcae', '#d4c48e'] as Grad],
@@ -1229,14 +1375,14 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   iv.rotation.y = b.headDown ? Math.PI : 0;
   root.add(iv);
   const sgn = b.headDown ? -1 : 1;
-  iv.add(P.ivStand([sgn * (-opposite * 0.2 - ivX), 0.46, sgn * (footDir * 0.1 - ivZ)]));
+  iv.add(P.ivStand([sgn * (-opposite * 0.116 - ivX), 0.46, sgn * (footDir * -0.03 - ivZ)]));
 
   // Carro de precauciones: junto a la puerta del box (por fuera) o a los pies en la sala.
   const cart = new THREE.Group();
   if (b.door) {
     const out = b.door.y > b.y ? 1 : -1;
     cart.position.set(
-      b.door.x + 0.5 + 0.3 - root.position.x,
+      b.door.x + 0.5 + 0.94 - root.position.x,
       0,
       b.door.y + 0.5 + out * 0.7 - root.position.z,
     );
@@ -1276,13 +1422,19 @@ export function buildBed(b: BedLayout, map: Pick<ParsedMap, 'tiles'>, screen: Mo
   bake(iv, new Set(), false);
   bake(cart, new Set(), false);
   if (sign) bake(sign);
-  root.add(blob(0.95, 1.25));
+  root.add(blob(1.34, 1.86));
   const shroud = new THREE.Group();
   shroud.visible = false;
   frame.add(shroud);
   block(shroud, 0.58, 0.07, L - 0.06, G.wh, 0, 0.41, 0, 0.03);
   block(shroud, 0.3, 0.06, 0.22, G.wh, 0, 0.46, -0.3, 0.03);
   bake(shroud);
+  for (const item of [frame, monitor, iv, vent]) {
+    item.scale.multiply(new THREE.Vector3(1.34, 1.15, 1.42));
+    item.position.x *= 1.34;
+    item.position.z *= 1.42;
+  }
+  cart.scale.setScalar(1.16);
   return {
     layout: b,
     root,

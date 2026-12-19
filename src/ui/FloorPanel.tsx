@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { FloorView } from '../engine';
 import { t } from '../app/i18n';
 import { changeFloor } from '../app/launch';
-import { commonFloor, floor, hospitalView, lift } from '../app/store';
+import { commonFloor, floor, hospitalView, lift, moveCamera } from '../app/store';
 import { adjacentFloor, floorId, floorKey, floorsTopDown } from '../game/logic/floors';
 import { shortcutsBlocked } from '../game/keyboard';
 import { Icon } from './Icon';
@@ -86,6 +86,24 @@ export function FloorPanel() {
         </button>
       </div>
       <ol class="lift-list" id="lift-list">
+        {here && here.level > 0 && (
+          <li>
+            <button
+              type="button"
+              class="lift-floor lift-facade"
+              disabled={lift.value !== null}
+              onClick={() => {
+                setOpen(false);
+                moveCamera('facade');
+              }}
+            >
+              <span class="lift-key">
+                <Icon name="staffCam" size={18} />
+              </span>
+              <span class="lift-name">{t('ui.map.facade')}</span>
+            </button>
+          </li>
+        )}
         {floors.map((f) => (
           <li key={f.level}>
             <FloorRow

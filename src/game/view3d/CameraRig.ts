@@ -19,12 +19,12 @@ import {
   type Vec3,
 } from '../logic/orbit';
 
-const ZOOM_MAX = 260;
+const ZOOM_MAX = 820;
 /** Velocidad con la que la cámara alcanza su destino (1/s). */
-export const PACE = { quick: 8, cinema: 3.6 };
+export const PACE = { quick: 8, cinema: 2.85 };
 
 export class CameraRig {
-  readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 500);
+  readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 500);
   readonly right = new THREE.Vector3();
   shot: Shot = { target: { x: 0, y: 0, z: 0 }, zoom: 40, az: 0, el: 0.7 };
   view = { W: 1, H: 1 };
@@ -102,7 +102,7 @@ export class CameraRig {
     );
     if (far < 0.004 && Math.abs(g.zoom / next.zoom - 1) < 0.002 && Math.abs(dAz) < 0.002) {
       this.goal = null;
-      this.set(settle(g, this.view.H));
+      this.set(g.target.y > 0.12 ? g : settle(g, this.view.H));
     } else this.set(next);
   }
 

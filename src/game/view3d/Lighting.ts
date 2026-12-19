@@ -1,3 +1,4 @@
+import { finish as F } from './palette';
 // Iluminación de la planta: sol que recorre el día, luz de cielo, relleno desde la cámara, lámparas de
 // noche y ambiente. El ambiente se enfría con los positivos CONOCIDOS, nunca con el estado real.
 
@@ -6,12 +7,12 @@ import type { Daylight } from '../logic/daylight';
 import { BG, LAMP_MAT, SCREEN_GLOW_MAT, WINDOW_MAT } from './kit';
 
 const c = (hex: string) => new THREE.Color(hex);
-const SKY = { day: c('#fbf9ff'), night: c('#8fa0e6'), warm: c('#ffd9bd'), cold: c('#c3d6ff') };
-const GROUND = { day: c('#6f6a8c'), night: c('#37386a') };
-const SUN = { day: c('#fff4ea'), night: c('#9fb4ff'), warm: c('#ffb27a'), cold: c('#dfeaff') };
-const BACK = { day: c(BG), night: c('#23233c'), noir: c('#14152a') };
+const SKY = { day: c('#fff8ef'), night: c(F.moon), warm: c('#ffd0a5'), cold: c('#c5d9f4') };
+const GROUND = { day: c('#77738b'), night: c(F.dusk) };
+const SUN = { day: c('#fff0dc'), night: c('#a9baff'), warm: c('#ffb77f'), cold: c('#dce9ff') };
+const BACK = { day: c(F.shutter), night: c('#23233c'), noir: c('#14152a') };
 const WINDOW = { day: c('#9cc6f2'), night: c('#1b2250'), warm: c('#ffb070') };
-const WARM_LAMP = '#ffca7a';
+const WARM_LAMP = F.lamp;
 /** De día, la planta se ilumina con fluorescentes fríos; de noche quedan las lámparas cálidas. */
 const FLUORESCENT = c('#e9f0ff');
 
@@ -23,12 +24,13 @@ export interface LampSpot {
 
 export class Lighting {
   readonly background = new THREE.Color(BG);
-  private readonly hemi = new THREE.HemisphereLight('#fbf9ff', '#6f6a8c', 1.4);
-  readonly sun = new THREE.DirectionalLight('#fff4ea', 1.55);
-  private readonly fill = new THREE.DirectionalLight('#eef0ff', 0.35);
+  private readonly hemi = new THREE.HemisphereLight('#fff8f0', '#77738b', 1.65);
+  readonly sun = new THREE.DirectionalLight('#fff0dc', 1.8);
+  private readonly fill = new THREE.DirectionalLight('#dce8ff', 0.48);
   /** Única lámpara real: está en el control o en la cama enfocada. El resto son charcos pintados. */
   private readonly lamp = new THREE.PointLight(WARM_LAMP, 0, 7, 1.6);
   private readonly lampGoal = new THREE.Vector3();
+  private readonly poolMesh: THREE.InstancedMesh;
   private readonly pools: THREE.MeshBasicMaterial;
   private now: Daylight = { day: 1, warm: 0, sweep: 0 };
   private mood = 0;
@@ -48,7 +50,8 @@ export class Lighting {
     Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 60 });
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.02;
-    sun.shadow.radius = 4;
+    sun.shadow.radius = 5;
+    sun.shadow.blurSamples = 8;
     this.focusOn(null);
     this.lamp.position.copy(this.lampGoal);
     this.pools = new THREE.MeshBasicMaterial({
@@ -59,12 +62,15 @@ export class Lighting {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    for (const l of lamps) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(l.r * 2, l.r * 2), this.pools);
-      m.rotation.x = -Math.PI / 2;
-      m.position.set(l.x, 0.01, l.z);
-      scene.add(m);
-    }
+    this.poolMesh = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2),
+      this.pools,
+      lamps.length,
+    );
+    lamps.forEach((l, i) => {
+      this.poolMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(l.r, 1, l.r).setPosition(l.x, 0.01, l.z));
+    });
+    scene.add(this.poolMesh);
     scene.fog = new THREE.Fog(BG, 60, 160);
     scene.add(this.hemi, sun, sun.target, this.fill, this.fill.target, this.lamp);
   }
@@ -109,10 +115,10 @@ export class Lighting {
     this.hemi.color.lerp(FLUORESCENT, n.day * (1 - n.warm) * 0.5);
     this.hemi.color.lerp(SKY.cold, mood * 0.6);
     this.hemi.groundColor.lerpColors(GROUND.night, GROUND.day, n.day);
-    this.hemi.intensity = (0.85 + 0.5 * n.day - mood * 0.12) * lit;
+    this.hemi.intensity = (1.47 + 0.18 * n.day - mood * 0.1) * lit;
     this.sun.color.lerpColors(SUN.night, SUN.day, n.day).lerp(SUN.warm, n.warm * 0.7);
     this.sun.color.lerp(SUN.cold, mood * 0.5);
-    this.sun.intensity = (0.5 + 1.1 * n.day) * lit;
+    this.sun.intensity = (0.83 + 1.09 * n.day) * lit;
     const a = THREE.MathUtils.degToRad(-52 + n.sweep * 24);
     const low = Math.abs(n.sweep);
     this.sun.position.set(
@@ -122,12 +128,13 @@ export class Lighting {
     );
     this.fill.position.copy(camera.position);
     this.fill.target.position.copy(this.sun.target.position);
-    this.fill.intensity = 0.38 * lit;
+    this.fill.intensity = (0.52 + night * 0.28) * lit;
 
     const glow = night * (1 - noir * 0.8);
-    this.lamp.intensity = 4.4 * glow;
+    this.lamp.intensity = 3.1 * glow;
     this.lamp.position.lerp(this.lampGoal, k);
-    this.pools.opacity = 0.5 * glow;
+    this.pools.opacity = 0.42 * glow;
+    this.pools.visible = glow > 0.02;
     LAMP_MAT.emissiveIntensity = 0.15 + 1.3 * glow;
     SCREEN_GLOW_MAT.opacity = 0.5 * glow;
     // De día no hay halo que dibujar: el material se apaga y sus mallas no cuestan nada.
@@ -149,6 +156,8 @@ export class Lighting {
   }
 
   dispose(): void {
+    this.poolMesh.dispose();
+    this.poolMesh.geometry.dispose();
     this.pools.map?.dispose();
     this.pools.dispose();
     this.sun.shadow.map?.dispose();

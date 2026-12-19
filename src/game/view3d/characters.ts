@@ -1,8 +1,5 @@
-// Personajes chibi originales: cabeza cúbica (≈48 % de la altura del cuerpo, un punto medio entre el chibi extremo
-// y el cuerpo realista), ojos rectangulares, cuerpo y extremidades en bloques biselados. Alto total
-// ≈ 0,73 sin cofia (una baldosa mide 1). La misma cabeza se usa en la planta, en los pacientes
-// tumbados (models.ts) y en los retratos de la interfaz (portraits.ts).
-
+import { face as buildHead, form, oval, limb, torso } from './anatomy';
+export { buildHead };
 import * as THREE from 'three';
 import type { StaffRole } from '../../engine';
 import { G, bake, block, type Grad } from './kit';
@@ -29,13 +26,9 @@ export type ChibiPose =
 export type HairStyle = 'bun' | 'short' | 'bob' | 'long' | 'quiff' | 'bald' | 'curly' | 'ponytail' | 'buzz';
 export type Headwear = 'nurseCap' | 'scrubCap' | 'visorCap' | 'band';
 
-/** Los personajes se dibujan algo mayores que su baldosa para que se lean con la planta entera. */
-export const STAFF_SCALE = 1.14;
-/** Escala de la cabeza respecto a su modelo base (0,45 × 0,42 × 0,41): una cabeza de ≈46 % de la altura. */
-export const HEAD_SCALE = 0.85;
-/** Cabeza del paciente tumbado: la del personal ya con su escala de planta, algo más pequeña por la perspectiva. */
+export const STAFF_SCALE = 1.37;
+export const HEAD_SCALE = 0.84;
 export const PATIENT_HEAD_SCALE = HEAD_SCALE * STAFF_SCALE * 0.9;
-
 /** Aspecto completo de un personaje. */
 export interface CharacterLook {
   skin: Grad;
@@ -92,7 +85,7 @@ const ROLE_LOOK: Record<StaffRole, Omit<CharacterLook, 'skin' | 'hair' | 'style'
 };
 
 const SKINS: readonly Grad[] = [G.skin, G.skinD, G.skinL, G.skinM, G.skinDD];
-const HAIRS: readonly Grad[] = [G.choc, G.ink, G.brn, G.ginger, G.yel, G.silver, G.slate];
+const HAIRS: readonly Grad[] = [G.choc, G.ink, G.brn, G.ginger, ['#ab8c58', '#735233'], G.silver, G.slate];
 /** Cada rol empieza en un punto distinto de cada lista: así un grupo del mismo turno no sale uniforme. */
 const ROLE_OFFSET: Record<StaffRole, number> = { nurse: 0, aux: 3, doctor: 1, cleaner: 2 };
 const STAFF_STYLES: readonly HairStyle[] = [
@@ -107,227 +100,9 @@ const STAFF_STYLES: readonly HairStyle[] = [
   'bald',
 ];
 const BUILDS: readonly number[] = [1, 0.93, 1.1, 1, 1.06, 0.96];
-const MOUTH: Grad = ['#a5483f', '#8c3a36'];
-const CHEEK = '#f08f7c';
-
-type HairBlock = readonly [number, number, number, number, number, number];
-
-/** Peinados: bloques [w, h, d, x, y, z] relativos al centro de la cabeza. */
-const STYLES: Record<HairStyle, readonly HairBlock[]> = {
-  bun: [
-    [0.47, 0.12, 0.43, 0, 0.185, -0.01],
-    [0.47, 0.3, 0.1, 0, 0.03, -0.18],
-    [0.2, 0.17, 0.17, 0, 0.2, -0.2],
-    [0.06, 0.14, 0.3, -0.215, 0.1, -0.04],
-    [0.06, 0.14, 0.3, 0.215, 0.1, -0.04],
-  ],
-  short: [
-    [0.47, 0.12, 0.43, 0, 0.185, -0.01],
-    [0.47, 0.26, 0.1, 0, 0.05, -0.18],
-    [0.06, 0.18, 0.33, -0.215, 0.08, -0.04],
-    [0.06, 0.18, 0.33, 0.215, 0.08, -0.04],
-  ],
-  bob: [
-    [0.47, 0.12, 0.43, 0, 0.185, -0.01],
-    [0.48, 0.38, 0.12, 0, -0.02, -0.17],
-    [0.07, 0.32, 0.32, -0.215, 0.0, -0.05],
-    [0.07, 0.32, 0.32, 0.215, 0.0, -0.05],
-  ],
-  long: [
-    [0.47, 0.12, 0.43, 0, 0.185, -0.01],
-    [0.5, 0.52, 0.12, 0, -0.1, -0.17],
-    [0.08, 0.46, 0.26, -0.215, -0.07, -0.07],
-    [0.08, 0.46, 0.26, 0.215, -0.07, -0.07],
-  ],
-  quiff: [
-    [0.47, 0.1, 0.4, 0, 0.18, -0.02],
-    [0.36, 0.12, 0.16, 0.03, 0.22, 0.13],
-    [0.47, 0.24, 0.1, 0, 0.06, -0.18],
-    [0.06, 0.14, 0.3, -0.215, 0.1, -0.05],
-    [0.06, 0.14, 0.3, 0.215, 0.1, -0.05],
-  ],
-  bald: [
-    [0.07, 0.14, 0.28, -0.21, 0.02, -0.08],
-    [0.07, 0.14, 0.28, 0.21, 0.02, -0.08],
-    [0.44, 0.14, 0.08, 0, 0.02, -0.18],
-  ],
-  // Pelo rizado y voluminoso: un casquete ancho y mechones a los lados.
-  curly: [
-    [0.56, 0.17, 0.52, 0, 0.2, -0.02],
-    [0.52, 0.34, 0.14, 0, 0.04, -0.19],
-    [0.09, 0.26, 0.36, -0.245, 0.08, -0.04],
-    [0.09, 0.26, 0.36, 0.245, 0.08, -0.04],
-    [0.14, 0.1, 0.14, -0.14, 0.3, -0.04],
-    [0.14, 0.1, 0.14, 0.15, 0.29, -0.02],
-  ],
-  // Coleta recogida atrás: se lee de lado y de espaldas.
-  ponytail: [
-    [0.47, 0.12, 0.43, 0, 0.185, -0.01],
-    [0.47, 0.26, 0.1, 0, 0.05, -0.18],
-    [0.06, 0.18, 0.33, -0.215, 0.08, -0.04],
-    [0.06, 0.18, 0.33, 0.215, 0.08, -0.04],
-    [0.1, 0.1, 0.1, 0, 0.1, -0.26],
-    [0.12, 0.34, 0.1, 0, -0.1, -0.29],
-  ],
-  buzz: [
-    [0.46, 0.07, 0.42, 0, 0.2, -0.01],
-    [0.46, 0.13, 0.06, 0, 0.1, -0.19],
-    [0.05, 0.1, 0.26, -0.21, 0.12, -0.04],
-    [0.05, 0.1, 0.26, 0.21, 0.12, -0.04],
-  ],
-};
-
-const NO_SHADOW = { shadow: false };
-
 export interface Head {
   group: THREE.Group;
   eyes: THREE.Object3D[];
-}
-
-/** Cabeza completa: cara (ojos con brillo, cejas, boca y mejillas), pelo y accesorios. */
-export function buildHead(look: CharacterLook, scale = HEAD_SCALE): Head {
-  const head = new THREE.Group();
-  head.scale.setScalar(scale);
-  const eyes: THREE.Object3D[] = [];
-  block(head, 0.45, 0.42, 0.41, look.skin, 0, 0, 0, 0.09);
-  for (const x of [-0.225, 0.225]) block(head, 0.05, 0.09, 0.09, look.skin, x, -0.04, 0, 0.025, NO_SHADOW);
-  for (const [w, h, d, x, y, z] of STYLES[look.style]) block(head, w, h, d, look.hair, x, y, z, 0.045);
-  // Flequillo: enmarca la cara y hace que se lea hacia dónde mira desde arriba.
-  if (look.style !== 'bald' && look.style !== 'buzz')
-    block(head, 0.42, 0.06, 0.05, look.hair, 0, 0.15, 0.19, 0.022, NO_SHADOW);
-
-  const face = 0.206;
-  for (const x of [-0.1, 0.1]) {
-    if (look.closedEyes) {
-      // Párpado cerrado con pestañas: una curva corta y oscura.
-      block(head, 0.07, 0.014, 0.012, G.ink, x, -0.03, face, 0.005, NO_SHADOW);
-      block(head, 0.02, 0.018, 0.012, G.ink, x + (x < 0 ? -0.034 : 0.034), -0.042, face, 0.003, NO_SHADOW);
-    } else {
-      const eye = new THREE.Group();
-      eye.position.set(x, -0.025, face);
-      head.add(eye);
-      block(eye, 0.066, 0.11, 0.014, G.ink, 0, 0, 0, 0.006, NO_SHADOW);
-      block(eye, 0.024, 0.032, 0.006, '#ffffff', 0.012, 0.026, 0.009, 0.002, NO_SHADOW);
-      eyes.push(eye);
-    }
-    block(head, 0.085, 0.02, 0.012, look.style === 'bald' ? G.steel : look.hair, x, 0.065, face, 0.005, {
-      ...NO_SHADOW,
-      rz: x < 0 ? 0.1 : -0.1,
-    });
-    block(head, 0.06, 0.032, 0.008, CHEEK, x * 1.62, -0.105, face, 0.003, NO_SHADOW);
-  }
-  if (look.beard) {
-    // Barba corta por detrás de la boca, con bigote.
-    block(head, 0.4, 0.13, 0.13, look.hair, 0, -0.13, 0.14, 0.05);
-    block(head, 0.14, 0.03, 0.02, look.hair, 0, -0.095, face - 0.004, 0.01, NO_SHADOW);
-  }
-  if (look.smile) {
-    block(head, 0.075, 0.034, 0.01, MOUTH, 0, -0.125, face, 0.004, NO_SHADOW);
-    block(head, 0.055, 0.012, 0.012, '#ffffff', 0, -0.115, face, 0.003, NO_SHADOW);
-  } else block(head, 0.07, 0.018, 0.01, MOUTH, 0, -0.125, face, 0.004, NO_SHADOW);
-
-  if (look.glasses) {
-    const g = look.glasses;
-    const z = face + 0.016;
-    for (const x of [-0.1, 0.1]) {
-      for (const y of [-0.095, 0.045]) block(head, 0.14, 0.017, 0.014, g, x, y, z, 0.005, NO_SHADOW);
-      for (const s of [-0.07, 0.07]) block(head, 0.017, 0.14, 0.014, g, x + s, -0.025, z, 0.005, NO_SHADOW);
-    }
-    block(head, 0.06, 0.017, 0.014, g, 0, 0.0, z, 0.005, NO_SHADOW);
-    // Patillas hacia las orejas.
-    for (const x of [-0.225, 0.225]) block(head, 0.014, 0.014, 0.2, g, x, 0.0, 0.11, 0.004, NO_SHADOW);
-  }
-
-  const color = look.headColor ?? G.wh;
-  if (look.headwear === 'nurseCap') {
-    // Cofia blanca con cruz azul, inclinada hacia la cámara: se reconoce desde lejos.
-    block(head, 0.48, 0.05, 0.42, G.wh, 0, 0.225, -0.01, 0.022);
-    const front = new THREE.Group();
-    front.position.set(0, 0.2, 0.17);
-    front.rotation.x = -0.5;
-    head.add(front);
-    block(front, 0.34, 0.14, 0.06, G.wh, 0, 0.02, 0, 0.028);
-    block(front, 0.09, 0.028, 0.02, G.blu, 0, 0.025, 0.028, 0.006, NO_SHADOW);
-    block(front, 0.028, 0.09, 0.02, G.blu, 0, 0.025, 0.028, 0.006, NO_SHADOW);
-  } else if (look.headwear === 'scrubCap') {
-    block(head, 0.49, 0.15, 0.45, color, 0, 0.19, -0.01, 0.055);
-    block(head, 0.5, 0.035, 0.46, G.wh, 0, 0.125, -0.01, 0.015);
-  } else if (look.headwear === 'visorCap') {
-    block(head, 0.48, 0.12, 0.44, color, 0, 0.2, -0.01, 0.05);
-    block(head, 0.36, 0.035, 0.17, G.ora, 0, 0.16, 0.26, 0.016);
-  } else if (look.headwear === 'band') {
-    block(head, 0.49, 0.06, 0.12, color, 0, 0.215, 0.06, 0.025);
-    for (const x of [-0.236, 0.236]) block(head, 0.03, 0.2, 0.1, color, x, 0.12, 0.06, 0.014, NO_SHADOW);
-  }
-  return { group: head, eyes };
-}
-
-/** Mascarilla quirúrgica (coordenadas de la cabeza): cubre nariz y boca, con gomas a las orejas. */
-function buildMask(): THREE.Group {
-  const m = new THREE.Group();
-  block(m, 0.31, 0.17, 0.05, G.mask, 0, -0.08, 0.205, 0.02, NO_SHADOW);
-  for (const y of [-0.045, -0.085, -0.125]) block(m, 0.3, 0.008, 0.054, G.wh, 0, y, 0.205, 0.003, NO_SHADOW);
-  block(m, 0.1, 0.02, 0.054, G.steel, 0, -0.005, 0.205, 0.006, NO_SHADOW);
-  for (const x of [-0.225, 0.225]) block(m, 0.012, 0.02, 0.22, G.wh, x, -0.03, 0.1, 0.004, NO_SHADOW);
-  bake(m, new Set(), false);
-  return m;
-}
-
-/** Detalles del torso (centro del pecho en z = `front`), compartidos con los retratos. */
-export function dressTorso(body: THREE.Object3D, look: CharacterLook, front: number, yOff = 0): void {
-  const d = new THREE.Group();
-  d.position.y = yOff;
-  body.add(d);
-  const pocket = look.pants ?? look.top;
-  if (look.coat) {
-    // Bata abierta: dos solapas blancas sobre la camisa.
-    for (const s of [-1, 1]) {
-      block(d, 0.115, 0.21, 0.03, G.wh, s * 0.1, 0.095, front, 0.014, NO_SHADOW);
-      block(d, 0.05, 0.11, 0.02, G.peri, s * 0.062, 0.145, front + 0.014, 0.008, {
-        shadow: false,
-        rz: s * 0.35,
-      });
-    }
-    // Bolsillo del pecho con bolígrafo y botones.
-    block(d, 0.075, 0.055, 0.014, ['#e6e6f2', '#c8c8de'], 0.115, 0.1, front + 0.016, 0.006, NO_SHADOW);
-    block(d, 0.012, 0.05, 0.012, G.red, 0.13, 0.13, front + 0.02, 0.003, NO_SHADOW);
-    for (const y of [0.0, 0.05]) block(d, 0.018, 0.018, 0.012, G.peri, 0, y, front + 0.016, 0.006, NO_SHADOW);
-  }
-  if (look.tie) block(d, 0.045, 0.13, 0.02, look.tie, 0, 0.1, front + 0.012, 0.01, NO_SHADOW);
-  if (look.stethoscope) {
-    // Auricular al cuello y campana sobre el pecho.
-    block(d, 0.17, 0.02, 0.016, G.ink, 0, 0.19, front + 0.008, 0.007, NO_SHADOW);
-    for (const s of [-1, 1])
-      block(d, 0.02, 0.12, 0.018, G.ink, s * 0.055, 0.14, front + 0.026, 0.008, {
-        shadow: false,
-        rz: s * -0.3,
-      });
-    block(d, 0.045, 0.045, 0.022, G.steel, 0.03, 0.07, front + 0.028, 0.01, NO_SHADOW);
-  }
-  if (look.lanyard) {
-    for (const s of [-1, 1])
-      block(d, 0.016, 0.12, 0.012, look.lanyard, s * 0.04, 0.14, front + 0.006, 0.005, {
-        shadow: false,
-        rz: s * -0.45,
-      });
-    block(d, 0.06, 0.065, 0.014, G.wh, 0, 0.06, front + 0.008, 0.007, NO_SHADOW);
-  }
-  if (!look.coat && !look.tie && !look.lanyard) {
-    // Uniforme sanitario: cuello en pico, bolsillo del pecho y tarjeta identificativa con su cinta.
-    for (const s of [-1, 1])
-      block(d, 0.07, 0.022, 0.014, G.wh, s * 0.026, 0.17, front + 0.002, 0.006, {
-        shadow: false,
-        rz: s * 0.7,
-      });
-    block(d, 0.075, 0.06, 0.012, pocket, 0.095, 0.075, front + 0.004, 0.005, NO_SHADOW);
-    block(d, 0.08, 0.012, 0.014, G.wh, 0.095, 0.105, front + 0.006, 0.004, NO_SHADOW);
-  }
-  if (!look.lanyard) {
-    // Tarjeta identificativa con clip, en el lado contrario al bolsillo.
-    block(d, 0.05, 0.062, 0.014, G.wh, -0.09, 0.09, front + 0.014, 0.006, NO_SHADOW);
-    block(d, 0.05, 0.016, 0.016, G.blu, -0.09, 0.112, front + 0.016, 0.004, NO_SHADOW);
-    block(d, 0.018, 0.018, 0.016, G.steel, -0.09, 0.126, front + 0.014, 0.004, NO_SHADOW);
-  }
 }
 
 /** Aspecto del personal de planta a partir de su rol y su variante. */
@@ -345,11 +120,11 @@ export function staffLook(role: StaffRole, variant: number): CharacterLook {
 }
 
 /** La cabeza mira un poco hacia arriba para que la cara se lea desde la cámara isométrica. */
-const HEAD_TILT = -0.2;
+const HEAD_TILT = -0.165;
 /** Altura de las piernas y del arranque del torso. */
-const BODY_Y = 0.2;
+const BODY_Y = 0.226;
 /** Del arranque del torso al centro de la cabeza. */
-const HEAD_OFF = 0.24 - 0.05 + 0.21 * HEAD_SCALE;
+const HEAD_OFF = 0.356;
 /** Dónde acaba la bata: sube y baja desde los hombros. */
 const GOWN_TOP = 0.25;
 
@@ -369,106 +144,89 @@ export class Chibi {
   private readonly blinkOffset: number;
   private yaw = 0;
 
+  private knees = [new THREE.Group(), new THREE.Group()];
+  private elbows = [new THREE.Group(), new THREE.Group()];
   constructor(role: StaffRole, variant: number, look: CharacterLook = staffLook(role, variant)) {
-    const pants = look.pants ?? look.top;
-    const sleeves = look.coat ? G.wh : look.top;
     const build = look.build ?? 1;
     this.blinkOffset = variant * 1.37 + role.length * 0.71;
-
-    for (const [leg, x, s] of [
-      [this.legL, -0.088, -1],
-      [this.legR, 0.088, 1],
-    ] as const) {
-      leg.position.set(x * build, BODY_Y, 0);
-      leg.scale.set(1 + (build - 1) * 0.8, 1, 1 + (build - 1) * 0.8);
-      this.root.add(leg);
-      block(leg, 0.13, 0.15, 0.14, pants, 0, -0.075, 0, 0.035);
-      // Bolsillo lateral y dobladillo del pantalón.
-      block(leg, 0.014, 0.06, 0.07, G.wh, s * 0.066, -0.05, 0.02, 0.005, NO_SHADOW);
-      block(leg, 0.135, 0.02, 0.145, pants, 0, -0.14, 0, 0.008, NO_SHADOW);
-      // Zapato: suela clara, empeine y puntera.
-      block(leg, 0.14, 0.024, 0.2, G.wh, 0, -0.188, 0.025, 0.01, NO_SHADOW);
-      block(leg, 0.13, 0.06, 0.17, look.shoes ?? G.ink, 0, -0.16, 0.015, 0.03);
-      block(leg, 0.12, 0.04, 0.05, G.wh, 0, -0.17, 0.095, 0.02, NO_SHADOW);
-      bake(leg, new Set(), false);
-    }
     this.body.position.y = BODY_Y;
-    this.body.scale.set(build, 1, build);
+    this.body.scale.set(build * 1.22, 0.86, build * 1.21);
     this.root.add(this.body);
-    block(this.body, 0.34, 0.24, 0.23, look.coat ? G.wh : look.top, 0, 0.12, 0, 0.065);
-    if (look.coat) {
-      // La bata cae sobre las caderas; la camisa se asoma por delante.
-      block(this.body, 0.36, 0.1, 0.25, G.wh, 0, -0.01, 0, 0.04);
-      block(this.body, 0.12, 0.2, 0.02, look.top, 0, 0.12, 0.11, 0.01, NO_SHADOW);
-    } else {
-      // Cinturilla o cordón del uniforme.
-      block(this.body, 0.345, 0.028, 0.235, pants, 0, 0.014, 0, 0.012, NO_SHADOW);
-    }
-    if (look.apron) {
-      block(this.body, 0.27, 0.22, 0.02, look.apron, 0, 0.1, 0.118, 0.01, NO_SHADOW);
-      block(this.body, 0.14, 0.07, 0.022, look.apron, 0, 0.23, 0.116, 0.01, NO_SHADOW);
-      block(this.body, 0.1, 0.05, 0.024, G.wh, 0, 0.07, 0.123, 0.01, NO_SHADOW);
-    }
-    dressTorso(this.body, look, 0.12, 0.03);
+    torso(this.body, look);
     bake(this.body, new Set(), true);
-    // Bata amarilla de precauciones de contacto (se enseña solo al atender a un paciente con precauciones):
-    // peto largo hasta la rodilla, mangas con puño elástico, cuello blanco y lazada a la cintura.
     this.body.add(this.gown);
-    block(this.gown, 0.37, 0.33, 0.07, G.yel, 0, 0.085, 0.12, 0.025, NO_SHADOW);
-    for (const x of [-0.17, 0.17]) block(this.gown, 0.05, 0.3, 0.22, G.yel, x, 0.09, 0.02, 0.02, NO_SHADOW);
-    block(this.gown, 0.38, 0.04, 0.27, G.yelD, 0, 0.09, 0.0, 0.015, NO_SHADOW);
-    block(this.gown, 0.36, 0.04, 0.25, G.wh, 0, 0.24, 0.0, 0.015, NO_SHADOW);
-    block(this.gown, 0.08, 0.03, 0.02, G.yelD, -0.05, 0.09, 0.158, 0.01, NO_SHADOW);
-    block(this.gown, 0.08, 0.03, 0.02, G.yelD, 0.05, 0.09, 0.158, 0.01, NO_SHADOW);
-    block(this.gown, 0.03, 0.12, 0.016, G.yelD, 0, 0.15, 0.158, 0.008, NO_SHADOW);
-    bake(this.gown, new Set(), false);
-
-    for (const [arm, x, s] of [
-      [this.armL, -0.22, -1],
-      [this.armR, 0.22, 1],
-    ] as const) {
-      arm.position.set(x, 0.215, 0);
+    form(
+      this.gown,
+      G.yel,
+      [
+        [-0.124, 0.12, 0.085],
+        [0.06, 0.094, 0.084],
+        [0.204, 0.104, 0.082],
+        [0.246, 0.061, 0.059],
+      ],
+      16,
+      0.023,
+    );
+    form(this.gown, G.yelD, [
+      [0.068, 0.097, 0.088],
+      [0.082, 0.098, 0.087],
+    ]);
+    bake(this.gown);
+    for (const [i, s] of [-1, 1].entries()) {
+      const leg = i ? this.legR : this.legL,
+        arm = i ? this.armR : this.armL;
+      leg.scale.set(1.18, BODY_Y / 0.398, 1.19);
+      leg.position.set(s * 0.052 * build, BODY_Y, 0);
+      this.root.add(leg);
+      arm.position.set(s * 0.092, 0.202, 0);
       this.body.add(arm);
-      block(arm, 0.085, 0.145, 0.095, sleeves, 0, -0.06, 0, 0.032);
-      if (!look.coat) block(arm, 0.09, 0.02, 0.1, G.wh, 0, -0.115, 0, 0.008, NO_SHADOW);
-      // La mano desnuda va en la malla del brazo; los guantes de nitrilo (algo más grandes) la tapan.
-      const handColor = look.rubberGloves ?? look.skin;
-      block(arm, 0.088, 0.075, 0.09, handColor, 0, -0.16, 0, 0.03);
-      block(arm, 0.034, 0.045, 0.04, handColor, -s * 0.05, -0.15, 0.03, 0.014, NO_SHADOW);
-      if (look.rubberGloves) block(arm, 0.095, 0.03, 0.098, look.rubberGloves, 0, -0.125, 0, 0.01, NO_SHADOW);
-      bake(arm, new Set(), false);
+      limb(leg, this.knees[i]!, true, look, s);
+      limb(arm, this.elbows[i]!, false, look, s);
       const glove = new THREE.Group();
-      arm.add(glove);
-      // Guante de nitrilo con el puño de la bata encima.
-      block(glove, 0.096, 0.082, 0.098, G.blu, 0, -0.16, 0, 0.03);
-      block(glove, 0.036, 0.048, 0.042, G.blu, -s * 0.052, -0.15, 0.03, 0.014, NO_SHADOW);
-      block(glove, 0.092, 0.13, 0.102, G.yel, 0, -0.06, 0, 0.03, NO_SHADOW);
-      block(glove, 0.098, 0.022, 0.108, G.yelD, 0, -0.118, 0, 0.008, NO_SHADOW);
-      bake(glove, new Set(), false);
+      oval(glove, G.mask, 0, -0.143, 0, 0.019, 0.037, 0.026);
+      form(glove, G.yel, [
+        [-0.117, 0.02, 0.021],
+        [-0.045, 0.028, 0.03],
+        [0.004, 0.028, 0.03],
+      ]);
+      bake(glove);
+      this.elbows[i]!.add(glove);
       this.gloves.push(glove);
+      const sleeve = new THREE.Group();
+      form(sleeve, G.yel, [
+        [-0.146, 0.028, 0.03],
+        [-0.08, 0.038, 0.041],
+        [0.005, 0.041, 0.046],
+        [0.025, 0.032, 0.039],
+      ]);
+      arm.add(sleeve);
+      this.gloves.push(sleeve);
     }
     if (look.mop) {
       this.mop = new THREE.Group();
-      this.mop.position.set(0.3, -0.2, 0.1);
-      this.body.add(this.mop);
-      block(this.mop, 0.028, 0.6, 0.028, G.brn, 0, 0.34, 0, 0.01);
-      block(this.mop, 0.16, 0.07, 0.13, G.sky, 0, 0.04, 0.02, 0.03);
+      this.mop.position.set(0.142, -0.4, 0.19);
+      this.root.add(this.mop);
+      block(this.mop, 0.012, 0.68, 0.012, G.brn, 0, 0.34, 0, 0.01);
+      block(this.mop, 0.19, 0.032, 0.1, G.sky, 0, 0.018, 0.02, 0.03);
       bake(this.mop, new Set(), false);
     }
     if (look.microphone) {
       const mic = new THREE.Group();
-      this.armR.add(mic);
-      block(mic, 0.04, 0.12, 0.04, G.ink, 0, -0.16, 0.09, 0.012, { rx: 1.2 });
-      block(mic, 0.075, 0.075, 0.075, G.steel, 0, -0.19, 0.16, 0.03);
+      this.elbows[1]!.add(mic);
+      block(mic, 0.04, 0.12, 0.04, G.ink, 0, -0.14, 0.03, 0.012, { rx: 1.2 });
+      block(mic, 0.075, 0.075, 0.075, G.steel, 0, -0.16, 0.098, 0.03);
       bake(mic);
     }
 
-    const head = buildHead(look);
+    const head = buildHead(look, HEAD_SCALE);
     this.head = head.group;
     this.eyes = head.eyes;
     bake(this.head, new Set(head.eyes));
     for (const e of head.eyes) bake(e as THREE.Group);
-    this.mask = buildMask();
+    this.mask = new THREE.Group();
+    oval(this.mask, G.mask, 0, -0.024, 0.033, 0.039, 0.025, 0.025);
+    for (const y of [-0.015, -0.023, -0.031]) block(this.mask, 0.046, 0.0015, 0.002, G.wh, 0, y, 0.057, 0);
+    bake(this.mask);
     this.head.add(this.mask);
     this.head.position.y = BODY_Y + HEAD_OFF;
     this.root.add(this.head);
@@ -509,7 +267,7 @@ export class Chibi {
     this.yaw += d * k;
     this.root.rotation.y = this.yaw;
 
-    const swing = still ? 0 : Math.sin(t * 12);
+    const swing = still ? 0 : Math.sin(t * 8.6);
     this.legL.rotation.x = 0;
     this.legR.rotation.x = 0;
     this.armL.rotation.set(0, 0, 0);
@@ -518,33 +276,34 @@ export class Chibi {
     this.body.position.y = BODY_Y;
     this.head.rotation.set(HEAD_TILT, 0, 0);
     this.body.rotation.z = 0;
-    this.mop?.position.set(0.3, -0.2, 0.1);
+    this.mop?.position.set(0.143, 0, 0.063);
     this.mop?.rotation.set(0, 0, 0);
     let droop = 0;
     if (pose === 'walk' || pose === 'push') {
-      this.legL.rotation.x = swing * 0.6;
-      this.legR.rotation.x = -swing * 0.6;
-      this.armL.rotation.x = -swing * 0.55;
-      this.armR.rotation.x = swing * 0.55;
-      this.body.position.y = BODY_Y + (still ? 0 : Math.abs(Math.cos(t * 12)) * 0.02);
+      this.legL.rotation.x = swing * 0.39;
+      this.legR.rotation.x = -swing * 0.39;
+      this.armL.rotation.x = -swing * 0.29;
+      this.armR.rotation.x = swing * 0.29;
+      this.body.position.y = BODY_Y + (still ? 0 : Math.abs(Math.cos(t * 8.6)) * 0.009);
       this.head.rotation.z = still ? 0 : swing * 0.035;
       if (pose === 'push') {
-        this.body.rotation.x = 0.14;
-        this.armL.rotation.set(-1.15, 0, 0);
-        this.armR.rotation.set(-1.15, 0, 0);
+        this.body.rotation.x = 0.18;
+        this.armL.rotation.set(-1.48, 0, 0);
+        this.armR.rotation.set(-1.48, 0, 0);
       }
     } else if (pose === 'rub') {
       this.rub(t, still, progress);
     } else if (pose === 'care') {
       const r = still ? 0 : Math.sin(t * 5) * 0.12;
-      this.body.rotation.x = 0.12;
-      this.head.rotation.x = 0.02;
+      this.body.rotation.x = 0.24 + r * 0.36;
+      this.head.rotation.x = 0.16 + r;
       this.armL.rotation.set(-1.0 + r, 0, -0.15);
       this.armR.rotation.set(-1.0 - r, 0, 0.15);
     } else if (pose === 'dress') {
       const r = still ? 0 : Math.sin(t * 11) * 0.35;
-      this.armL.rotation.set(-0.5 + r, 0, -0.7);
-      this.armR.rotation.set(-0.5 - r, 0, 0.7);
+      const lift = Math.sin(Math.PI * (progress ?? 0.5));
+      this.armL.rotation.set(-0.75 - lift + r, 0, 0.32);
+      this.armR.rotation.set(-0.75 - lift - r, 0, -0.32);
       this.head.rotation.x = 0.1;
     } else if (pose === 'mop') {
       const r = still ? 0 : Math.sin(t * 5.5);
@@ -553,8 +312,8 @@ export class Chibi {
       this.head.rotation.x = 0.05;
       this.armL.rotation.set(-0.95, 0, 0.35 + r * 0.2);
       this.armR.rotation.set(-0.95, 0, -0.35 + r * 0.2);
-      this.mop?.position.set(r * 0.16, -0.22, 0.22);
-      this.mop?.rotation.set(-0.25, 0, -r * 0.3);
+      this.mop?.position.set(-r * 0.13, 0, 0.422);
+      this.mop?.rotation.set(-0.31, 0, -r * 0.34);
     } else if (pose === 'wipe') {
       const r = still ? 0 : t * 8;
       this.body.rotation.x = 0.2;
@@ -571,7 +330,7 @@ export class Chibi {
       const c = (t * 0.5 + this.blinkOffset) % 4;
       const yawn = !still && c < 0.9 ? Math.sin((c / 0.9) * Math.PI) : 0;
       droop = 0.025;
-      this.body.rotation.x = 0.14;
+      this.body.rotation.x = 0.18;
       this.head.rotation.x = 0.16 - yawn * 0.5;
       this.head.rotation.z = still ? 0.06 : 0.06 + Math.sin(t * 0.9 + this.blinkOffset) * 0.05;
       this.armL.rotation.x = -0.12;
@@ -585,7 +344,41 @@ export class Chibi {
       this.armL.rotation.set(-0.35 - r * 0.25, 0, -0.3);
       this.armR.rotation.set(-0.9 + q * 0.3, 0, 0.25);
     }
-    this.head.position.y = this.body.position.y + HEAD_OFF - droop + (still ? 0 : Math.sin(t * 2.2) * 0.006);
+    const walking = pose === 'walk' || pose === 'push';
+    const breath = still ? 0 : Math.sin(t * 2.35 + this.blinkOffset);
+    for (const [i, arm] of [this.armL, this.armR].entries()) {
+      const side = i ? 1 : -1;
+      this.knees[i]!.rotation.x =
+        walking && !still ? 0.045 + 0.57 * Math.max(0, side * Math.cos(t * 8.6)) : 0.028;
+      const elbow = this.elbows[i]!;
+      elbow.rotation.x =
+        pose === 'rub'
+          ? -1.28
+          : pose === 'write'
+            ? -0.99
+            : pose === 'care'
+              ? -0.68
+              : pose === 'talk'
+                ? -0.94
+                : pose === 'push'
+                  ? -0.36
+                  : walking
+                    ? -0.29 + side * swing * 0.14
+                    : -0.19 + breath * 0.033;
+      arm.rotation.z += side * 0.087;
+      if (pose === 'rub') {
+        arm.rotation.x += 0.7;
+        arm.rotation.z = arm.rotation.z * 0.52 - side * 0.045;
+        elbow.rotation.y = -side * 0.42;
+      } else elbow.rotation.y = 0;
+      if (pose === 'stand') arm.rotation.x += breath * 0.026;
+    }
+    this.body.rotation.y = walking ? 0.066 * swing : 0;
+    this.head.position.z = Math.sin(this.body.rotation.x) * HEAD_OFF + 0.004;
+    this.head.position.x = -Math.sin(this.body.rotation.z) * HEAD_OFF;
+    if (pose === 'stand' && !still) this.head.rotation.y = 0.17 * Math.sin(0.82 * t + this.blinkOffset);
+    this.head.position.y =
+      this.body.position.y + HEAD_OFF * Math.cos(this.body.rotation.x) - droop + (still ? 0 : breath * 0.002);
     const blink = !still && (t + this.blinkOffset) % 3.6 < 0.12 ? 0.15 : 1;
     const lids = pose === 'tired' ? 0.45 : 1;
     for (const e of this.eyes) e.scale.y = Math.min(blink, lids);

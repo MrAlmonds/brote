@@ -1,3 +1,4 @@
+import { t } from '../../app/i18n';
 // Vista 3D de la UCI (Three.js): diorama con modelos propios generados por código y cámara libre.
 // Solo LEE el snapshot conocido del motor (signals del store) y escribe en `selectedBed`, `heatLayer` y
 // `detective`; las acciones van por el reloj y el store.
@@ -97,8 +98,8 @@ const WARM_ROLES = ['nurse', 'doctor', 'aux'] as const;
 /** Distancia mínima (casillas) entre dos personas del personal en la vista. */
 const STAFF_GAP = 0.55;
 /** Segundos reales que la cama queda cubierta tras un fallecimiento. */
-const LANDSCAPE = { az: rad(24), el: rad(42) };
-const PORTRAIT = { az: rad(79), el: rad(52) };
+const LANDSCAPE = { az: rad(4), el: rad(57) };
+const PORTRAIT = { az: rad(87), el: rad(60) };
 /** El investigador mira desde más arriba: los vínculos se leen como un mapa. */
 const DETECTIVE_EL = rad(60);
 /** Zoom mínimo al enfocar una cama con la hoja inferior abierta (móvil). */
@@ -107,9 +108,9 @@ const FOCUS_ZOOM = 44;
 const COLD_AT = 6;
 /** Nivel de calidad: 2 = todo, 1 = sin desenfoque y con sombras más ligeras, 0 = sin sombras. */
 const QUALITY = [
-  { ratio: 1.25, shadow: 0 },
-  { ratio: 2, shadow: 1024 },
-  { ratio: 2, shadow: 2048 },
+  { ratio: 1, shadow: 0 },
+  { ratio: 1.4, shadow: 1024 },
+  { ratio: 1.8, shadow: 2048 },
 ] as const;
 const LEVEL = { low: 0, medium: 1, high: 2 } as const;
 /** Moral por debajo de la cual se ve agotado a medio equipo (a todo, por debajo de la mitad). */
@@ -175,7 +176,10 @@ export class HospitalView {
   private readonly map: ParsedMap;
   private readonly layout: Layout;
   private readonly ctx: AgentContext;
-  private readonly screens = Array.from({ length: MONITOR_LEVELS }, (_, l) => new MonitorScreen(l));
+  private readonly screens = Array.from(
+    { length: MONITOR_LEVELS },
+    (_, l) => new MonitorScreen(l, [t('echo.monitor'), t('echo.monitorShort')]),
+  );
   /** Mesa de cada quirófano (con el paciente cuando se está operando). */
   private readonly orTables = new Map<string, { patient: THREE.Object3D; look: number }>();
   private readonly staff = new Map<string, StaffModel>();
@@ -254,6 +258,9 @@ export class HospitalView {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.12;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.touchAction = 'none';
@@ -290,6 +297,7 @@ export class HospitalView {
       this.layout,
       Math.max(0, CAMPAIGN_ORDER.indexOf(scenarioId)),
       themeFor(scenarioId),
+      this.area,
     );
     this.walls = ward.walls;
     this.scene.add(ward.group);
@@ -385,7 +393,7 @@ export class HospitalView {
     const out: LampSpot[] = this.layout.beds.map((b) => ({
       x: b.x + 0.5,
       z: b.y + (b.headDown ? 0.75 : 0.25),
-      r: 1.5,
+      r: 2.45,
     }));
     out.push({ ...this.desk, r: 3 });
     for (const r of this.map.rooms) {
@@ -476,7 +484,7 @@ export class HospitalView {
     this.scene.add(model.root);
     const rings = new Map<BedVisualState, THREE.Group>();
     for (const [state, grad] of Object.entries(STATE_GRAD) as [BedVisualState, Grad][]) {
-      const r = frameRing(1.0, 1.0, 0.06, grad);
+      const r = frameRing(1.19, 1.52, 0.06, grad);
       r.position.set(b.x + 0.5, 0.02, b.y + 0.5);
       r.visible = false;
       this.scene.add(r);
@@ -490,8 +498,8 @@ export class HospitalView {
     heat.renderOrder = 1;
     this.scene.add(heat);
     const letter = floorLetter(b.id.replace(/^\D*0*/, ''));
-    if (b.door) letter.position.set(b.x + 1.5, 0.012, b.y + 2.1);
-    else letter.position.set(b.x + 2.45, 0.012, b.y + 0.5);
+    letter.position.set(b.x + 0.5, 0.019, b.y + 0.5 + (b.headDown ? -1 : 1) * 1.13);
+    letter.scale.setScalar(0.68);
     letter.renderOrder = 2;
     this.scene.add(letter);
     const badge = iconSprite('unknown', 0.4);
@@ -562,16 +570,24 @@ export class HospitalView {
       this.screenTimer -= dt;
       if (this.screenTimer <= 0) {
         for (const sc of this.screens) sc.draw(this.reduceMotion ? 0 : this.time0);
-        this.screenTimer = 1 / 20;
+        this.screenTimer = this.reduceMotion ? Infinity : 1 / (this.level === 2 ? 18 : 10);
       }
       const at = this.filming ? this.cuePoint() : null;
+      if (this.tracking) focus = this.rig.distance;
       if (at) focus = project(at, this.rig.shot, this.rig.view.H).depth;
     }
     this.warmUp();
     // Las sombras se recalculan un fotograma de cada dos: no se nota y ahorra mucho dibujo.
     this.oddFrame = !this.oddFrame;
     if (this.oddFrame) this.renderer.shadowMap.needsUpdate = true;
-    this.post.render(this.scene, this.rig.camera, this.lighting.background, focus, delta, this.level === 2);
+    this.post.render(
+      this.scene,
+      this.rig.camera,
+      this.lighting.background,
+      focus,
+      delta,
+      !this.reduceMotion && this.level === 2,
+    );
   };
 
   /** Luz del día, ambiente, muros y orientación de lo que mira a la cámara. */
@@ -615,7 +631,7 @@ export class HospitalView {
       if (b.model.sign) b.model.sign.rotation.y = az;
       b.letter.rotation.y = az;
       if (!this.reduceMotion)
-        b.blanket.scale.y = 1 + 0.16 * (0.5 + 0.5 * Math.sin(this.time0 * 1.7 + b.model.layout.x));
+        b.blanket.scale.y = 1 + 0.045 * (0.5 + 0.5 * Math.sin(this.time0 * 1.7 + b.model.layout.x));
     }
   }
 
@@ -624,9 +640,9 @@ export class HospitalView {
   /** En automático, si el equipo no llega a unos 25 fotogramas por segundo se baja un nivel. */
   private watchPace(ms: number): void {
     const chosen = graphics.value;
-    if (chosen === 'auto' && !document.hidden && ms < 400) {
-      this.pace.sum += ms;
-      if (++this.pace.n >= 120) {
+    if (chosen === 'auto' && !document.hidden && ms > 0) {
+      this.pace.sum += Math.min(ms, 150);
+      if (++this.pace.n >= 40) {
         if (this.pace.sum / this.pace.n > 40 && this.autoLevel > 0) {
           this.autoLevel = this.autoLevel === 2 ? 1 : 0;
           autoLevel.value = this.autoLevel;
@@ -740,8 +756,11 @@ export class HospitalView {
     // Al abrir la ficha se da por llegado: no se examina una cama vacía.
     const open = selectedBed.value;
     for (const t of this.transports) t.gurney.visible = t.bedId === null || t.bedId !== open;
-    for (const [id, b] of this.beds)
+    for (const [id, b] of this.beds) {
       b.model.patient.visible = b.occupied && (id === open || !this.transports.some((t) => t.bedId === id));
+      for (const look of b.model.looks)
+        if (look.userData.head) look.userData.head.visible = look.visible && b.model.patient.visible;
+    }
   }
 
   private refreshOperatingRooms(v: SimView): void {
@@ -793,7 +812,7 @@ export class HospitalView {
       m.dressing.worn.visible = bundle.cvcDressing === 'worn';
       m.cart.visible = p?.precautions.contact ?? false;
       if (m.sign) m.sign.visible = p?.precautions.isolation ?? false;
-      m.frame.scale.y = bv.open ? 1 : 0.92;
+      m.frame.scale.y = bv.open ? 1.15 : 1.06;
       m.frame.visible = bv.open || p !== null || mourning;
       for (const [state, r] of b.rings) r.visible = state === vis.state;
       const icon: IconKind | null = vis.state === 'empty' ? null : vis.state;
@@ -928,7 +947,9 @@ export class HospitalView {
       const { x, y } = b.model.layout;
       const dist = Math.hypot(cam.x - x - 0.5, cam.y - 1, cam.z - y - 0.5);
       const big = THREE.MathUtils.clamp((27 * dist) / f, 0.3, 1.25);
-      b.badge.position.set(x + 0.5, 0.85 + big / 2 + bob, y + 0.5);
+      b.badge.position
+        .set(x + 0.5, 0.93 + big / 2 + bob, y + 0.5)
+        .addScaledVector(this.rig.right, Math.max(0.62, big * 0.87));
       b.badge.scale.setScalar(big);
       // «Pendiente» va pegado a la izquierda del estado, sea cual sea la orientación de la cámara.
       b.pending.position.copy(b.badge.position).addScaledVector(this.rig.right, -big * 0.82);
@@ -1090,13 +1111,35 @@ export class HospitalView {
   }
 
   /** Encuadra la planta entera en el hueco libre, con la orientación que más la aprovecha. */
+  private tracking: StaffModel | null = null;
+  private trackIndex = 0;
+  private trackAngle = 0;
+  private opening = true;
   private fit(animate = false): void {
+    this.tracking = null;
     this.resize();
     this.before = null;
     this.filming = false;
     this.cue = '';
-    const shot = this.overview();
+    let shot = this.overview();
     this.rig.minZoom = shot.zoom * 0.6;
+    if (animate) this.opening = false;
+    // La primera toma prioriza las camas. Centrar recupera el perímetro completo.
+    if (this.opening && (this.layout.beds.length || this.area !== null) && !detective.value) {
+      const area = this.freeArea();
+      const vertical = area.h > area.w && this.parent.clientWidth < 768;
+      const length = vertical ? area.h : area.w;
+      const depth = vertical ? area.w : area.h;
+      const zoom = Math.max(shot.zoom, depth / (this.map.height + 1), length / this.map.width);
+      const x = Math.min(this.map.width / 2, length / (2 * zoom) - 0.3);
+      shot = this.rig.frame(
+        { x, y: 0.4, z: this.map.height / 2 + (vertical ? 0 : 0.5) },
+        area,
+        zoom,
+        shot.az,
+        shot.el,
+      );
+    }
     if (animate) this.rig.moveTo(shot, PACE.quick);
     else this.rig.jump(shot);
   }
@@ -1136,6 +1179,7 @@ export class HospitalView {
     const film = cinematic.value && !detective.value;
     const cue = film && dialog ? `event:${dialog.id}` : selectedBed.value ? `bed:${selectedBed.value}` : '';
     if (cue !== this.cue) {
+      this.tracking = null;
       this.cue = cue;
       // La ficha o el aviso tardan un par de fotogramas en colocarse: se miden después.
       this.cueWait = cue ? 3 : 0;
@@ -1146,11 +1190,42 @@ export class HospitalView {
       }
     }
     if (this.cueWait > 0 && --this.cueWait === 0) this.playCue(film);
-    this.lighting.focusOn(this.filming ? this.cuePoint() : null);
+    if (this.tracking) {
+      const actor = this.tracking.chibi.root;
+      if (!actor.visible || !actor.parent || !Array.from(this.staff.values()).includes(this.tracking)) {
+        this.fit(true);
+      } else {
+        const p = { x: actor.position.x, y: 0.56, z: actor.position.z };
+        const a = this.freeArea(true);
+        const aim = this.rig.frame(p, a, Math.min(a.h / 1.26, a.w / 1.53), this.trackAngle, rad(18));
+        this.rig.moveTo(aim, PACE.cinema);
+      }
+    }
+    this.lighting.focusOn(this.tracking?.chibi.root.position ?? (this.filming ? this.cuePoint() : null));
     this.rig.step(dt, this.reduceMotion);
   }
 
   private command(cmd: typeof cameraCommand.value.cmd): void {
+    if (cmd === 'facade') {
+      const drop = groundDrop(levelOf(hospitalView.value, this.unitId));
+      if (this.area !== null || !drop) return;
+      this.takeOver();
+      this.cueWait = 0;
+      const area = this.freeArea();
+      const p = { x: this.map.width / 2, y: -drop * 0.52, z: this.map.height };
+      const zoom = Math.min(area.w / Math.min(21, Math.max(12, (area.w / area.h) * 16)), area.h / (drop + 6));
+      this.rig.moveTo(this.rig.frame(p, area, zoom, rad(3), rad(6)), PACE.cinema);
+      return;
+    }
+    if (cmd === 'staff') {
+      const people = Array.from(this.staff.values()).filter((s) => s.chibi.root.visible);
+      if (!people.length) return;
+      this.takeOver();
+      this.cueWait = 0;
+      this.tracking = people[this.trackIndex++ % people.length]!;
+      this.trackAngle = this.tracking.chibi.root.rotation.y + 0.37;
+      return;
+    }
     if (cmd === 'center') {
       // Se queda en la vista general aunque haya una cama elegida.
       const { cue } = this;
@@ -1178,9 +1253,11 @@ export class HospitalView {
     if (!p) return;
     if (this.cue.startsWith('event:')) {
       const area = this.besideDialog();
-      const az = nearestAzimuth(this.rig.shot.az, rad(20), rad(40));
-      const zoom = Math.min(area.h / (area.side ? 2.5 : 1.5), area.w / 2.2);
-      this.film(this.rig.frame(p, area, zoom, az, rad(20)));
+      const az = nearestAzimuth(this.rig.shot.az, rad(26), rad(44));
+      // El aviso se encuadra como un plano de escena: algo más cercano y bajo que la vista táctica,
+      // dejando aire junto al diálogo y una transición más pausada.
+      const zoom = Math.min(area.h / (area.side ? 1.76 : 1.32), area.w / 1.68);
+      this.film(this.rig.frame(p, area, zoom, az, rad(24)));
       return;
     }
     const b = this.layout.bedById.get(this.cue.slice(4))!;
@@ -1188,8 +1265,8 @@ export class HospitalView {
     if (film) {
       // Desde los pies de la cama, sin girar más de lo necesario.
       const az = nearestAzimuth(this.rig.shot.az, b.headDown ? Math.PI : 0, rad(58));
-      const zoom = Math.min(area.h / 4.2, area.w / 4.4);
-      this.film(this.rig.frame(p, area, zoom, az, rad(34)));
+      const zoom = Math.min(area.h / 1.94, area.w / 2.38);
+      this.film(this.rig.frame(p, area, zoom, az, rad(32)));
       return;
     }
     // Sin cámara de cine (o investigando) solo se mueve si la interfaz tapa la cama o se ve muy pequeña.
@@ -1230,6 +1307,7 @@ export class HospitalView {
 
   /** El jugador toma la cámara: se abandona el guion y ya no se vuelve al encuadre anterior. */
   private takeOver(): void {
+    this.tracking = null;
     this.rig.stop();
     this.before = null;
     this.general = false;

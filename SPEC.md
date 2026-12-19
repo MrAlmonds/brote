@@ -1,4 +1,4 @@
-# BROTE — Especificación para Claude Code
+# Higiea — Especificación para Claude Code
 
 > Pega este documento en la raíz de un repositorio vacío como `SPEC.md` y pídele a Claude Code:
 > **"Lee SPEC.md entero. Entra en plan mode, propón la arquitectura y el plan de la Fase 1, hazme las preguntas que necesites y no escribas código hasta que apruebe el plan."**
@@ -7,7 +7,7 @@
 
 ## 0. Contexto y rol
 
-Eres el desarrollador principal de **BROTE** (título provisional), un juego de gestión sobre **prevención y control de infecciones (PCI) hospitalarias**. El jugador dirige el equipo de PCI de un hospital y debe detectar y controlar infecciones relacionadas con la asistencia sanitaria **a partir de datos de vigilancia imperfectos**.
+Eres el desarrollador principal de **Higiea** (título provisional), un juego de gestión sobre **prevención y control de infecciones (PCI) hospitalarias**. El jugador dirige el equipo de PCI de un hospital y debe detectar y controlar infecciones relacionadas con la asistencia sanitaria **a partir de datos de vigilancia imperfectos**.
 
 El autor del proyecto es estadístico y epidemiólogo de un programa de vigilancia de infecciones nosocomiales. Prioriza el **rigor epidemiológico** del motor, pero el juego tiene que ser **divertido** antes que didáctico: no queremos un e-learning disfrazado.
 

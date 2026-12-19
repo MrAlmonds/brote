@@ -18,6 +18,9 @@ const SHIELD = 'M12 3.5l7 2.7v5.3c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6.2z';
 const GOWN = 'M8 4.5L4 8l2.5 3L8 10v9.5h8V10l1.5 1L20 8l-4-3.5c-1 2.5-7 2.5-8 0z';
 
 const GLYPHS = {
+  staffCam: {
+    line: 'M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M9 10a3 3 0 1 1 6 0a3 3 0 1 1-6 0M7 18c0-5 10-5 10 0',
+  },
   play: { fill: 'M8 5.2c0-1.2 1.3-1.9 2.3-1.3l9 6.1c.9.6.9 2 0 2.6l-9 6.1c-1 .6-2.3 0-2.3-1.3z' },
   pause: {
     fill: 'M6 6.2a2.2 2.2 0 0 1 4.4 0v11.6a2.2 2.2 0 0 1-4.4 0zM13.6 6.2a2.2 2.2 0 0 1 4.4 0v11.6a2.2 2.2 0 0 1-4.4 0z',
@@ -205,16 +208,18 @@ export function Stars({ count, label, size = 48 }: { count: number; label: strin
 }
 
 const LETTERS = [
-  'M4 5h15a9 9 0 0 1 6 15.5A9.5 9.5 0 0 1 19.5 38H4zM13 13v5h4.5a2.5 2.5 0 0 0 0-5zM13 25v5h5a2.5 2.5 0 0 0 0-5z',
-  'M33 5h14a10.5 10.5 0 0 1 5.5 19.4L59 38H49l-5.5-12H42v12h-9zM42 13v6h4.5a3 3 0 0 0 0-6z',
-  'M101 5h27v9h-9v24h-9V14h-9z',
-  'M133 5h23v8.5h-14V18h12v7.5h-12v4h14.5V38H133z',
+  // H, I, G, E, A. La segunda I es la copa.
+  'M4 5h9v12h9V5h9v33h-9V26h-9v12H4z',
+  'M35 5h9v33h-9z',
+  'M76 8.5C73 6.2 69.5 5 65 5c-10 0-17 7-17 16.5S55 38 65 38c4.5 0 8.5-1 11-3V20H63v8h4v1.8c-.6.2-1.3.2-2 .2c-4.7 0-8-3.5-8-8.5s3.3-8.5 8-8.5c2.5 0 4.5.6 6.5 2z',
+  'M107 5h22v8.5h-12.5v4H127v8h-10.5v4h13V38H107z',
+  'M144 5h11l12 33h-10l-1.8-6h-11.4l-1.8 6h-10zM149.5 15l-3 10h6z',
 ] as const;
-const VIRUS = 'M80 10.5a11 11 0 1 0 0 22 11 11 0 0 0 0-22z';
-const SPIKES =
-  'M80 10V5M80 33v5M69 21.5h-5M91 21.5h5M72.2 13.7l-3.5-3.5M87.8 29.3l3.5 3.5M87.8 13.7l3.5-3.5M72.2 29.3l-3.5 3.5';
+const CUP =
+  'M79 17h25c0 6.5-4 10-8.5 11v4h3c3.5 0 5.5 2 5.5 4v2H79v-2c0-2 2-4 5.5-4h3v-4c-4.5-1-8.5-4.5-8.5-11z';
+const SNAKE = 'M94 17c5.5-3.5 5.5-11.5-2-12.5c-5-.5-8.5 2-7.5 6';
 
-/** Logotipo: letras en bloque con canto y un microorganismo en lugar de la O. */
+/** Logotipo: letras en bloque con canto y la copa de Higiea, con su serpiente, en lugar de la segunda I. */
 export function Logo() {
   const layer = ({ raised }: { raised: boolean }) => (
     <g
@@ -225,15 +230,17 @@ export function Logo() {
       {LETTERS.map((d) => (
         <path key={d} d={d} />
       ))}
-      <path class="logo-spikes" d={SPIKES} />
-      <path class="logo-virus" d={VIRUS} />
+      <path class="logo-cup" d={CUP} />
     </g>
   );
   return (
-    <svg class="logo" viewBox="0 0 160 45" aria-hidden="true" focusable="false">
+    <svg class="logo" viewBox="0 0 171 45" aria-hidden="true" focusable="false">
       {layer({ raised: false })}
       {layer({ raised: true })}
-      <path class="logo-dots" d="M76.5 18.5v.01M84 20.5v.01M79 26v.01" />
+      <path class="logo-snake-edge" d={SNAKE} />
+      <path class="logo-snake" d={SNAKE} />
+      <circle class="logo-head" cx="85" cy="11" r="3.3" />
+      <path class="logo-eye" d="M84.3 10.4v.01" />
     </svg>
   );
 }

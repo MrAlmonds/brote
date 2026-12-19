@@ -1,3 +1,4 @@
+import { Badge } from './Echo';
 import { locale, t } from '../app/i18n';
 import { SPEEDS } from '../app/clock';
 import { clockState, getSession, view } from '../app/store';
@@ -137,6 +138,7 @@ export function TopBar() {
         <Meter id="reputation" value={m.reputation} />
       </div>
       <div class="hud-menu">
+        <Badge />
         <IconButton icon="menu" label={t('ui.pause.open')} onClick={openPauseMenu} />
       </div>
     </header>

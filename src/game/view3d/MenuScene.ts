@@ -22,11 +22,11 @@ import {
   tree,
 } from './surroundings';
 
-const WALL: Grad = ['#f4f1fb', '#d7d3ea'];
-const WALL_WING: Grad = ['#ece8f8', '#cdc8e4'];
-const BAND: Grad = ['#6793d8', '#5755bc'];
+const WALL: Grad = ['#e7e4dc', '#a7b0b0'];
+const WALL_WING: Grad = ['#dee6e4', '#99aaa9'];
+const BAND: Grad = ['#388e96', '#145265'];
 const ROOF: Grad = ['#a9a5c8', '#8480a6'];
-const GLASS_DARK: Grad = ['#8fb4e0', '#4f6fb0'];
+const GLASS_DARK: Grad = ['#91b8cb', '#294657'];
 const FLOOR_H = 1.5;
 const LIT = new THREE.MeshBasicMaterial({ vertexColors: true });
 
@@ -60,10 +60,15 @@ function wing(
       const x = x0 + 0.4 + (w - 0.8) * ((c + 0.5) / cols);
       if (skip?.(f, x)) continue;
       const y = f * FLOOR_H + 0.95;
+      block(g, 1.31, 0.064, 0.37, G.wh, x, y + 0.51, 0.13, 0.01);
+      block(g, 0.045, 1.48, 0.21, G.steel, x - 0.68, y, 0.07, 0.004);
+      block(g, 0.027, 0.79, 0.09, G.steel, x + 0.12, y, 0.08, 0.002);
+      for (let j = 0; j < 2 + ((f + c) % 4); j++)
+        block(g, 0.74, 0.018, 0.062, G.silver, x, y + 0.33 - j * 0.045, 0.075, 0, { shadow: false });
       const lit = (f * 7 + c * 5 + Math.floor(x0)) % 3 !== 0;
       block(g, 0.84, 0.86, 0.07, '#f7f6fd', x, y, 0.01, 0.02, { shadow: false });
       // Ventana encendida (cálida) o con el cielo reflejado.
-      block(g, 0.7, 0.72, 0.05, lit ? ['#ffe39a', '#ffc15e'] : GLASS_DARK, x, y, 0.045, 0.01, {
+      block(g, 0.7, 0.72, 0.05, lit ? ['#f7edd1', '#c5a178'] : GLASS_DARK, x, y, 0.045, 0.01, {
         shadow: false,
         material: lit ? LIT : MAT,
       });
@@ -86,6 +91,9 @@ function entrance(g: THREE.Group): void {
   for (const dx of [-0.9, 0, 0.9])
     block(g, 0.07, 1.35, 0.1, G.steel, dx, 0.78, 0.08, 0.01, { shadow: false });
   block(g, 3.7, 0.07, 0.1, G.steel, 0, 1.46, 0.08, 0.01, { shadow: false });
+  for (let i = 0; i < 18; i++) block(g, 0.019, 0.045, 0.02, G.wh, i * 0.19 - 1.6, 0.68, 0.113, 0);
+  for (const x of [-1.25, 1.25]) block(g, 0.045, 1.32, 0.08, G.steel, x, 0.78, 0.08, 0);
+  for (let i = 0; i < 14; i++) block(g, 5.3, 0.04, 0.04, G.steel, 0, 1.65, 0.16 + i * 0.14, 0);
   // Marquesina.
   block(g, 5.6, 0.18, 2.2, G.wh, 0, 1.78, 1.05, 0.06);
   block(g, 5.6, 0.1, 0.12, BAND, 0, 1.64, 2.1, 0.02);
@@ -95,7 +103,7 @@ function entrance(g: THREE.Group): void {
   block(g, 3.4, 0.05, 1.8, ['#cfcce2', '#b3b0cc'], 0, 0.12, 2.3, 0.02, { shadow: false });
   // Lámparas bajo la marquesina.
   for (const dx of [-1.6, 1.6])
-    block(g, 0.28, 0.05, 0.28, '#ffe39a', dx, 1.66, 1.5, 0.02, { material: LIT, shadow: false });
+    block(g, 0.28, 0.05, 0.28, '#f7edd1', dx, 1.66, 1.5, 0.02, { material: LIT, shadow: false });
 }
 
 /** Une en una sola malla las piezas con el material de luz propio (ventanas encendidas y lámparas). */
@@ -126,6 +134,7 @@ export class MenuScene {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(26, 1, 0.5, 220);
   private readonly actors: Actor[] = [];
+  private readonly emergencyLights: THREE.Mesh[] = [];
   private readonly still = prefersReducedMotion();
   private readonly ro: ResizeObserver;
   private raf = 0;
@@ -135,20 +144,25 @@ export class MenuScene {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = true;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.12;
     const el = this.renderer.domElement;
     el.style.cssText = 'display:block;width:100%;height:100%';
     el.setAttribute('aria-hidden', 'true');
     parent.appendChild(el);
 
-    this.scene.add(new THREE.HemisphereLight('#f6eefe', '#5d587c', 1.9));
-    const sun = new THREE.DirectionalLight('#ffd9b8', 1.5);
+    this.scene.add(new THREE.HemisphereLight('#fff5eb', '#68647f', 2.0));
+    const sun = new THREE.DirectionalLight('#ffe0bd', 1.85);
     sun.position.set(-14, 16, 18);
     sun.target.position.set(0, 0, 2);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 14, bottom: -12, near: 1, far: 70 });
     sun.shadow.normalBias = 0.03;
-    sun.shadow.radius = 3;
+    sun.shadow.radius = 5;
+    sun.shadow.blurSamples = 8;
     this.scene.add(sun, sun.target);
     this.build();
 
@@ -210,7 +224,8 @@ export class MenuScene {
       block(body, 1.0, 0.5, 0.8, G.silver, x, (x > -8 && x < 8 ? 6 : 4.5) + 0.4, z, 0.04);
 
     // Ambulancia en la plaza, junto a la entrada, y coches aparcados en la calle.
-    ambulance(set, 6.4, 4.2, -Math.PI / 2 + 0.25);
+    const ambulanceModel = ambulance(set, 6.4, 4.2, -Math.PI / 2 + 0.25);
+    this.emergencyLights.push(...(ambulanceModel.userData.emergencyLights as THREE.Mesh[]));
     car(set, -12, 11, Math.PI, R);
     car(set, 18, 14.2, 0, R);
     car(set, -26, 14.2, 0, R);
@@ -323,6 +338,14 @@ export class MenuScene {
     this.last = now;
     const t = now / 1000;
     for (const a of this.actors) a.chibi.update(a.pose, t, a.yaw, dt, false);
+    // Destellos alternos de la ambulancia: un detalle pequeño que da vida a la escena de bienvenida.
+    const pulse = (Math.sin(t * 11) + 1) * 0.5;
+    this.emergencyLights.forEach((mesh, i) => {
+      const material = mesh.material as THREE.MeshStandardMaterial;
+      const active = i === 0 ? pulse : 1 - pulse;
+      material.emissiveIntensity = 0.12 + active * 1.9;
+      material.color.setScalar(0.82 + active * 0.18);
+    });
     this.renderer.render(this.scene, this.camera);
   };
 }

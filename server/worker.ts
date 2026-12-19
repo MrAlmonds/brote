@@ -101,9 +101,9 @@ function section(s: ScenarioSummary): string {
 export function panelHtml(reports: readonly Report[]): string {
   const body = summarize(reports).map(section).join('') || '<p>Todavía no hay partidas.</p>';
   return `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>BROTE · panel docente</title><style>body{font:16px system-ui;margin:2rem auto;max-width:42rem;padding:0 1rem;color:#2e2b45}
+<title>Higiea · panel docente</title><style>body{font:16px system-ui;margin:2rem auto;max-width:42rem;padding:0 1rem;color:#2e2b45}
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #d5d1e8;padding:.3rem;text-align:left}
-td+td,th+th{text-align:right;width:6rem}</style><h1>BROTE · panel docente</h1>
+td+td,th+th{text-align:right;width:6rem}</style><h1>Higiea · panel docente</h1>
 <p>Datos anónimos. Con pocas partidas, los porcentajes dicen poco.</p>${body}</html>`;
 }
 
@@ -123,7 +123,7 @@ export default {
       if (!authorised(request, env.PANEL_KEY))
         return new Response('Acceso restringido', {
           status: 401,
-          headers: { 'www-authenticate': 'Basic realm="BROTE", charset="UTF-8"' },
+          headers: { 'www-authenticate': 'Basic realm="Higiea", charset="UTF-8"' },
         });
       await env.DB.prepare(TABLE).run();
       const { results } = await env.DB.prepare(

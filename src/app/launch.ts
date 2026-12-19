@@ -1,3 +1,5 @@
+import { resetEcho, branchEcho, echo } from './echo';
+import { saveGame } from './store';
 // Ciclo de vida de la partida: menú → partida (motor + vista 3D) → informe final.
 // Cada partida nueva crea su propia vista: así la escena no arrastra estado de la anterior.
 
@@ -34,7 +36,7 @@ function tryStartGame(el: HTMLElement): { destroy(): void } | null {
     return startGame(el);
   } catch (err) {
     // Un fallo al montar la escena no siempre es falta de WebGL: se deja constancia en la consola.
-    if (hasWebGL()) console.error('BROTE: no se pudo montar la vista 3D', err);
+    if (hasWebGL()) console.error('Higiea: no se pudo montar la vista 3D', err);
     // El constructor puede haber dejado un canvas (y su contexto) a medias.
     for (const c of Array.from(el.querySelectorAll('canvas'))) {
       c.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
@@ -102,6 +104,7 @@ export function continueGame(): boolean {
   game = null;
   rookie.value = null;
   if (!restoreSession(save)) return false;
+  resetEcho(save);
   tutorial.value = { active: false, step: 0, showing: false };
   game = tryStartGame(container);
   return true;
@@ -159,4 +162,15 @@ export function tutorialSeen(): boolean {
 
 export function markTutorialSeen(): void {
   saveJSON('tutorialSeen', true);
+}
+
+export function replayEcho() {
+  const e = echo.value;
+  if (!container || !e || !restoreSession(e.base)) return false;
+  game?.destroy();
+  tutorial.value = { active: false, step: 0, showing: false };
+  branchEcho(e);
+  game = tryStartGame(container);
+  saveGame();
+  return true;
 }

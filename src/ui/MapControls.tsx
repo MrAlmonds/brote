@@ -14,6 +14,9 @@ export function MapControls() {
       <IconButton icon="rotateRight" label={t('ui.map.rotateRight')} onClick={() => moveCamera('right')} />
       <IconButton icon="center" label={t('ui.map.center')} onClick={() => moveCamera('center')} />
       {commonFloor.value === null && (
+        <IconButton icon="staffCam" label={t('echo.follow')} onClick={() => moveCamera('staff')} />
+      )}
+      {commonFloor.value === null && (
         <IconButton
           icon="heat"
           label={t('ui.map.heat')}

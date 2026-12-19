@@ -23,7 +23,6 @@ const WARM: readonly Grad[] = [
 ];
 
 export function dressWard(g: THREE.Group, map: ParsedMap, layout: Layout, theme: Theme): void {
-  if (theme.kind === 'icu') return;
   const corridor = map.rooms.find((r) => r.kind === 'corridor' && r.rect.w >= 28);
   // Puertas por columna (centro de la baldosa), para no dejar muebles delante de ellas.
   const doorsX = map.tiles.flatMap((row) => row.flatMap((k, x) => (k === 'door' ? [x + 0.5] : [])));
@@ -83,6 +82,12 @@ export function dressWard(g: THREE.Group, map: ParsedMap, layout: Layout, theme:
     const south = y + h - 0.25;
     // Sitios entre puertas, lejos del tramo de la entrada y la zona de espera (decorado común).
     const slots = [0, 1, 2].map((k) => x + 4.6 + k * 6);
+    // Estaciones de higiene y vegetación en los márgenes: refuerzan la lectura de hospital vivo
+    // sin invadir el eje central de circulación ni alterar el mapa de navegación.
+    const hygieneX = x + 2.8;
+    if (clear(hygieneX)) put(g, W.sanitizerStand(), hygieneX, north + 0.12, 0);
+    const plantX = x + Math.max(2.0, Math.min(3.8, corridor.rect.w - 3.0));
+    if (clear(plantX)) put(g, W.indoorPlant(), plantX, south - 0.08, 0);
     for (const [i, sx] of slots.entries()) {
       if (!clear(sx)) continue;
       if (theme.kind === 'geriatric') put(g, W.wheelchair(WARM[i % WARM.length]!), sx, north, 0.1);

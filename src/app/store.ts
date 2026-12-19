@@ -1,3 +1,4 @@
+import { advanceEcho, resetEcho } from './echo';
 // Estado compartido de la partida en curso. La vista 3D (Three.js) y la interfaz (Preact) solo LEEN la
 // vista observable del motor y ENVÍAN acciones; nunca tocan el estado real (salvo el resultado
 // final, que se calcula cuando la partida ha terminado).
@@ -75,7 +76,8 @@ export const heatLayer = signal(false);
 /** Visión de investigador: la planta se oscurece y se dibujan los vínculos conocidos. */
 export const detective = signal(false);
 /** Orden de cámara de los botones de la interfaz; `n` cambia en cada pulsación. */
-export type CameraCommand = 'in' | 'out' | 'center' | 'left' | 'right' | 'higher' | 'lower';
+export type CameraCommand =
+  'facade' | 'staff' | 'in' | 'out' | 'center' | 'left' | 'right' | 'higher' | 'lower';
 export const cameraCommand = signal<{ cmd: CameraCommand; n: number }>({ cmd: 'center', n: 0 });
 export function moveCamera(cmd: CameraCommand): void {
   cameraCommand.value = { cmd, n: cameraCommand.value.n + 1 };
@@ -148,7 +150,11 @@ export function clearSave(): void {
 export function saveGame(): void {
   const sim = session?.sim;
   if (!sim || sim.state.status !== 'running' || rookie.value !== null) return;
-  saveJSON(SAVE_KEY, {
+  saveJSON(SAVE_KEY, snapshot());
+}
+export function snapshot(): SaveData {
+  const sim = getSession().sim;
+  return {
     v: SAVE_VERSION,
     scenarioId: sim.scenario.id,
     seed: sim.state.seed,
@@ -156,7 +162,7 @@ export function saveGame(): void {
     log: [...sim.log],
     hash: sim.hash(),
     seenAlerts: seenAlerts.value,
-  } satisfies SaveData);
+  };
 }
 
 if (typeof window !== 'undefined') {
@@ -202,6 +208,7 @@ interface Restored {
 }
 
 export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restored?: Restored): Session {
+  if (!restored) resetEcho();
   session?.clock.stop();
   const scenario = scenarios[scenarioId];
   if (!scenario) throw new Error(`Escenario desconocido: ${scenarioId}`);
@@ -284,6 +291,11 @@ function publish(sim: HospitalSim, clock: GameClock, log: InvestigationLog): voi
       seenDialogs.add(d.id);
       if (!clock.paused) clock.togglePause();
     }
+  if (advanceEcho(v) && !v.ending) {
+    if (!clock.paused) clock.togglePause();
+    saveGame();
+    pauseMenu.value = true;
+  }
   if (v.ending) clearSave();
   // Cada semana de juego, un avance anónimo: así también se ve dónde se quedan quienes no terminan.
   if (v.tick % 168 === 0 && !v.ending) sendReport(reportOf(sim));

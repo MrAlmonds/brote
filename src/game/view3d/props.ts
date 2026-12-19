@@ -198,8 +198,8 @@ export function ventCircuit(g: THREE.Object3D, to: readonly [number, number, num
     },
   );
   // Pieza en Y y mascarilla facial.
-  block(g, 0.07, 0.04, 0.05, G.steel, to[0], to[1] + 0.01, to[2], 0.012, NS);
-  block(g, 0.11, 0.05, 0.1, G.sky, to[0], to[1] - 0.025, to[2] + 0.02, 0.025, NS);
+  block(g, 0.045, 0.025, 0.035, G.steel, to[0], to[1] + 0.01, to[2], 0.012, NS);
+  block(g, 0.068, 0.032, 0.056, G.sky, to[0], to[1] - 0.025, to[2] + 0.02, 0.025, NS);
 }
 
 // ── Monitor de cabecera ─────────────────────────────────────────────────────
@@ -220,7 +220,9 @@ export function monitorStand(): THREE.Group {
     [
       [0.17, 0.57, -0.01],
       [0.2, 0.4, 0.05],
-      [0.22, 0.25, 0.2],
+      [0.13, 0.31, 0.07],
+      [0.038, 0.38, 0],
+      [0, 0.41, -0.08],
     ],
     0.005,
     G.ink,

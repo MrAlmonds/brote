@@ -147,3 +147,86 @@ export function visitorChair(c: Grad): THREE.Group {
   block(g, 0.42, 0.3, 0.08, c, 0, 0.37, -0.17, 0.035);
   return g;
 }
+
+/** Dispensador higiénico de solución hidroalcohólica con pedal, depósito y panel frontal. */
+export function sanitizerStand(): THREE.Group {
+  const g = new THREE.Group();
+  cyl(g, 0.19, 0.19, 0.045, G.steel, 0, 0.025, 0, { sides: 12, shadow: false });
+  block(g, 0.075, 0.72, 0.075, G.silver, 0, 0.4, 0, 0.018, NS);
+  block(g, 0.29, 0.31, 0.17, G.wh, 0, 0.86, 0, 0.035);
+  block(g, 0.22, 0.13, 0.018, G.sky, 0, 0.91, 0.096, 0.012, NS);
+  block(g, 0.11, 0.035, 0.02, G.grn, 0, 0.92, 0.11, 0.008, NS);
+  block(g, 0.08, 0.04, 0.035, G.steel, 0, 0.69, 0.08, 0.008, NS);
+  block(g, 0.18, 0.045, 0.12, G.blu, 0, 0.15, 0.015, 0.012, NS);
+  return g;
+}
+
+/** Maceta de interior con hojas anchas facetadas para dar calidez a las zonas comunes. */
+export function indoorPlant(): THREE.Group {
+  const g = new THREE.Group();
+  block(g, 0.34, 0.25, 0.34, ['#c98e72', '#9c5f4b'], 0, 0.13, 0, 0.055);
+  block(g, 0.29, 0.025, 0.29, ['#76543e', '#5b3e31'], 0, 0.265, 0, 0.025, NS);
+  const leaf = ['#72bd91', '#39866e'] as const;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const x = Math.cos(a) * 0.13;
+    const z = Math.sin(a) * 0.13;
+    const blade = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.16, 0),
+      new THREE.MeshLambertMaterial({ color: leaf[0] }),
+    );
+    blade.scale.set(0.58, 1.55, 0.48);
+    blade.position.set(x, 0.48 + (i % 2) * 0.04, z);
+    blade.rotation.z = Math.cos(a) * 0.42;
+    blade.rotation.x = Math.sin(a) * 0.42;
+    blade.castShadow = true;
+    g.add(blade);
+  }
+  return g;
+}
+
+/** Monitor multiparámetro compacto de UCI: soporte, carcasa, pantalla y ondas de constantes. */
+export function bedsideMonitor(): THREE.Group {
+  const g = new THREE.Group();
+  block(g, 0.055, 0.52, 0.055, G.steel, 0, 0.26, 0, 0.01, NS);
+  block(g, 0.34, 0.035, 0.28, G.steel, 0, 0.035, 0, 0.012, NS);
+  block(g, 0.34, 0.28, 0.09, G.wh, 0, 0.68, 0, 0.025);
+  block(g, 0.27, 0.18, 0.012, ['#253b52', '#172b43'], 0, 0.7, 0.05, 0.008, NS);
+  // Trazos de ECG estilizados, sin datos clínicos ni valores ficticios.
+  for (const [i, h] of [0.025, 0.025, 0.07, 0.025, 0.025, 0.045, 0.025].entries())
+    block(g, 0.025, h, 0.008, ['#73e0b0', '#42b98d'], -0.105 + i * 0.034, 0.69 + h / 2, 0.06, 0.002, NS);
+  block(g, 0.09, 0.025, 0.02, G.sky, 0.105, 0.57, 0.055, 0.004, NS);
+  return g;
+}
+
+/** Panel de cabecero con llamada a enfermería y luz de lectura, para habitaciones de medicina. */
+export function headwallPanel(): THREE.Group {
+  const g = new THREE.Group();
+  block(g, 0.48, 0.13, 0.045, G.wh, 0, 0.72, 0, 0.018);
+  block(g, 0.13, 0.045, 0.012, G.sky, -0.14, 0.72, 0.028, 0.005, NS);
+  block(g, 0.045, 0.045, 0.012, G.grn, 0.02, 0.72, 0.028, 0.006, NS);
+  block(g, 0.045, 0.045, 0.012, G.ora, 0.12, 0.72, 0.028, 0.006, NS);
+  block(g, 0.28, 0.025, 0.06, G.yel, 0.08, 0.59, 0.01, 0.01, NS);
+  return g;
+}
+
+/** Marco decorativo con ilustración botánica: humaniza las habitaciones de geriatría. */
+export function calmingArt(): THREE.Group {
+  const g = new THREE.Group();
+  block(g, 0.42, 0.34, 0.035, ['#a87961', '#805742'], 0, 0.78, 0, 0.018, NS);
+  block(g, 0.34, 0.26, 0.012, ['#f5e8d4', '#e4d3bd'], 0, 0.78, 0.024, 0.008, NS);
+  block(g, 0.08, 0.14, 0.008, ['#79b98d', '#4b8c70'], -0.045, 0.77, 0.034, 0.018, NS);
+  block(g, 0.08, 0.11, 0.008, ['#e7b66c', '#c88d45'], 0.045, 0.79, 0.034, 0.018, NS);
+  block(g, 0.018, 0.15, 0.008, ['#8a6c58', '#684c3d'], 0, 0.71, 0.034, 0.003, NS);
+  return g;
+}
+
+/** Brazo articulado de lámpara quirúrgica para reforzar la lectura de la zona de intervención. */
+export function surgicalWallLight(): THREE.Group {
+  const g = new THREE.Group();
+  block(g, 0.09, 0.08, 0.08, G.steel, 0, 0.78, 0, 0.012, NS);
+  block(g, 0.035, 0.035, 0.34, G.steel, 0, 0.75, 0.18, 0.01, NS);
+  cyl(g, 0.13, 0.13, 0.035, G.wh, 0, 0.66, 0.34, { sides: 12, shadow: false });
+  cyl(g, 0.055, 0.055, 0.04, G.yel, 0, 0.66, 0.34, { sides: 10, shadow: false });
+  return g;
+}

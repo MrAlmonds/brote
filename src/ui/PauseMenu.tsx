@@ -1,3 +1,4 @@
+import { Echo } from './Echo';
 import { useRef } from 'preact/hooks';
 import { t } from '../app/i18n';
 import { toMenu } from '../app/launch';
@@ -108,6 +109,7 @@ export function PauseMenu() {
           <h2 id="pause-title">{t('ui.pause.title')}</h2>
           <IconButton icon="close" label={t('ui.pause.resume')} variant="ghost" onClick={close} />
         </header>
+        <Echo />
         <LanguageSelect visibleLabel />
         <ViewSettings />
         <h3>{t('ui.pause.controls')}</h3>

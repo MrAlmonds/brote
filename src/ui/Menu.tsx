@@ -1,3 +1,4 @@
+import { Daily } from './Echo';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { campaignStars, isUnlocked, requiredScenario } from '../app/campaign';
 import { t } from '../app/i18n';
@@ -109,6 +110,7 @@ export function Menu() {
               );
             })}
           </ul>
+          <Daily id={scenarioId} />
           <ul class="menu-cast" aria-label={t('ui.menu.cast')}>
             {CHARACTER_IDS.map((id) => (
               <li key={id} title={`${t(`characters.${id}.name`)} · ${t(`characters.${id}.role`)}`}>

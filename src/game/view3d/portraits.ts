@@ -2,8 +2,8 @@
 // personal de la planta. Se dibujan una vez fuera de pantalla y la interfaz los usa como imagen.
 
 import * as THREE from 'three';
-import { buildHead, dressTorso, type CharacterLook } from './characters';
-import { G, block, disposeTree, type Grad } from './kit';
+import { Chibi, type CharacterLook } from './characters';
+import { G, disposeTree, type Grad } from './kit';
 
 export interface PortraitLook extends CharacterLook {
   /** Fondo de la tarjeta (color plano). */
@@ -92,23 +92,12 @@ export const PORTRAIT_LOOKS: Record<string, PortraitLook> = {
 
 /** Busto: la misma cabeza que el personal (HEAD_SCALE), hombros y accesorios de la mano. */
 export function buildBust(look: CharacterLook): THREE.Group {
+  const actor = new Chibi('doctor', 1, look);
+  actor.update('stand', 0, 0, 1, true);
   const g = new THREE.Group();
-  const top = look.coat ? G.wh : look.top;
-  const body = new THREE.Group();
-  body.position.y = -0.37;
-  body.scale.set(1.15, 1.15, 1.15);
-  g.add(body);
-  block(body, 0.36, 0.24, 0.22, top, 0, 0.08, 0, 0.07);
-  for (const s of [-1, 1]) block(body, 0.11, 0.2, 0.15, top, s * 0.21, 0.06, 0, 0.045);
-  if (look.coat) block(body, 0.12, 0.2, 0.02, look.top, 0, 0.1, 0.106, 0.01);
-  dressTorso(body, look, 0.114);
-  if (look.microphone) {
-    block(body, 0.045, 0.14, 0.045, G.ink, 0.16, 0.08, 0.2, 0.015, { rx: 0.25, rz: 0.25 });
-    block(body, 0.085, 0.085, 0.085, G.steel, 0.14, 0.18, 0.21, 0.035);
-  }
-  const head = buildHead(look);
-  head.group.rotation.set(-0.03, 0, 0);
-  g.add(head.group);
+  actor.root.scale.setScalar(1.48);
+  actor.root.position.y = -0.582 * 1.48;
+  g.add(actor.root);
   return g;
 }
 

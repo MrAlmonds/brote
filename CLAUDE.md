@@ -1,4 +1,4 @@
-# BROTE — convenciones del proyecto
+# Higiea — convenciones del proyecto
 
 Juego de prevención y control de infecciones (PCI) hospitalarias. La especificación completa está en `SPEC.md`; el plan de la Fase 1 se organiza en hitos H0–H11 (motor → tests → balance → vista → interfaz → contenido).
 
@@ -56,8 +56,8 @@ El motor guarda el estado real (`truth`) y lo conocido (`known`). La UI y la vis
 ## Arte y contenido
 
 - Sprites, personajes y nombres 100% originales. Nada de assets con copyright de terceros (ni siquiera CC0: se imita el estilo, no se copian modelos).
-- Vista 3D: estilo diorama low-poly. Los símbolos de estado van en la capa 1 (nunca se desenfocan) y con movimiento reducido no hay vuelos de cámara ni día y noche. El ambiente y la vista de investigación dependen solo de lo conocido. Todo se construye con primitivas biseladas pintadas con un degradado vertical (`view3d/kit.ts`, paleta `G`), materiales mates y personajes chibi (cabeza ≈ 48 % del cuerpo, igual en personal y pacientes). Los retratos de la UI son bustos 3D con las mismas cabezas (`view3d/portraits.ts`).
-- Interfaz: mismo lenguaje que el diorama (lavanda, cantos inferiores, degradados mates). Todo color, radio, espacio y sombra sale de los tokens de `src/styles.css`; los iconos son propios (`src/ui/Icon.tsx`) y los símbolos de estado se comparten con la planta (`game/logic/statusGlyphs.ts`).
+- Vista 3D: estilo diorama low-poly. Los símbolos de estado van en la capa 1 (nunca se desenfocan) y con movimiento reducido no hay vuelos de cámara ni día y noche. El ambiente y la vista de investigación dependen solo de lo conocido. Todo se genera por código: primitivas biseladas (`view3d/kit.ts`), anatomía de perfiles (`anatomy.ts`), texturas procedurales (`finishes.ts`) y equipamiento por zonas (`wardFitout.ts`, `amenities.ts`). Los colores de la planta salen de `view3d/palette.ts` (tokens `--ward-*`). Personajes de muñeco, con cabeza grande y rasgos detallados. Los retratos de la UI son bustos 3D con las mismas cabezas (`view3d/portraits.ts`).
+- Interfaz: mismo lenguaje que el diorama (petróleo y marfil, cantos inferiores, degradados mates). Todo color, radio, espacio y sombra sale de los tokens de `src/styles.css`; los iconos son propios (`src/ui/Icon.tsx`) y los símbolos de estado se comparten con la planta (`game/logic/statusGlyphs.ts`).
 - Tono: motor riguroso, personajes con humor; la mortalidad se trata con sobriedad.
 
 ## Estilo

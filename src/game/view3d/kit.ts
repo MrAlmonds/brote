@@ -1,10 +1,4 @@
-// Kit de modelado de la vista 3D: paleta, piezas biseladas y pintura con degradado vertical.
-//
-// Estilo de referencia: diorama isométrico low-poly (serie «Mini» de Kenney, CC0). No se usa ningún
-// modelo de terceros: todo se construye aquí con primitivas. Lo que se copia es la receta visual,
-// medida en el pack de referencia: cada pieza lleva un degradado vertical (más claro arriba), los
-// materiales son mates y sin metal, y la luz es suave.
-
+// Materiales y piezas compartidas de la planta 3D.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -13,39 +7,39 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export type Grad = readonly [string, string];
 
 export const G = {
-  lav: ['#bdbad5', '#9390ae'],
-  lavD: ['#928fad', '#6a6683'],
+  lav: ['#edf1ed', '#afc0bf'],
+  lavD: ['#8ba0a3', '#52686f'],
   ora: ['#ff9d44', '#ff7244'],
   red: ['#fe6d40', '#d0534f'],
-  blu: ['#6793d8', '#5755bc'],
-  sky: ['#cee6fe', '#6995da'],
-  grn: ['#5fc98a', '#1a8368'],
+  blu: ['#337d96', '#194560'],
+  sky: ['#b8d7e5', '#769da9'],
+  grn: ['#389d98', '#126563'],
   yel: ['#ffd565', '#eeab3e'],
   skin: ['#f1be98', '#c8825a'],
   skinL: ['#fde3c6', '#f3c997'],
   skinD: ['#af6041', '#835442'],
   skinM: ['#dca777', '#b27a50'],
   skinDD: ['#8a5238', '#62392c'],
-  brn: ['#ef966b', '#b16142'],
-  choc: ['#8d5a48', '#5a3730'],
+  brn: ['#906147', '#4d3023'],
+  choc: ['#54382c', '#241a18'],
   ginger: ['#e0814a', '#b4552f'],
-  silver: ['#d6d5e4', '#a3a2bb'],
-  grnD: ['#3aa882', '#177058'],
-  purD: ['#8a5cd0', '#4a2e9a'],
+  silver: ['#c6c6bf', '#888a87'],
+  grnD: ['#28837f', '#154953'],
+  purD: ['#666083', '#403f60'],
   yelD: ['#e8b445', '#c98f2e'],
   mask: ['#c9e8f4', '#93c5de'],
   ink: ['#474751', '#343438'],
   slate: ['#545767', '#3b3d49'],
-  steel: ['#858aa0', '#626277'],
-  wh: ['#fdfdfe', '#bcbcd4'],
+  steel: ['#b7c3c6', '#54666f'],
+  wh: ['#fdfdfe', '#c8d3d4'],
   peri: ['#c4cdf5', '#767c94'],
-  pur: ['#a677e7', '#5c39b8'],
+  pur: ['#827ea5', '#524e78'],
   pink: ['#f4c7f0', '#d69bdb'],
   /** Mantas y colchas: gris azulado apagado, para que el naranja, el rojo y el verde queden para los estados. */
   quilt: ['#d3dbef', '#8e98bb'],
 } as const satisfies Record<string, Grad>;
 
-export const BG = '#4b4a5c';
+export const BG = '#435968';
 
 const ca = new THREE.Color();
 const cb = new THREE.Color();
@@ -76,13 +70,15 @@ export function paint(geo: THREE.BufferGeometry, g: Grad | string): THREE.Buffer
 export function box(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
   const rr = Math.min(r, w / 2 - 0.002, h / 2 - 0.002, d / 2 - 0.002);
   // Un bisel menor de 1,4 cm no se ve desde la cámara: se ahorra el 95 % de los triángulos de la pieza.
-  return rr >= BEVEL_MIN ? new RoundedBoxGeometry(w, h, d, 2, rr) : new THREE.BoxGeometry(w, h, d);
+  return rr >= BEVEL_MIN
+    ? new RoundedBoxGeometry(w, h, d, rr > 0.075 ? 2 : 1, rr)
+    : new THREE.BoxGeometry(w, h, d);
 }
 
 const BEVEL_MIN = 0.014;
 
-/** Material común: mate puro. Lambert se ve igual que un PBR sin brillo y cuesta mucho menos en móviles. */
-export const MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
+/** Superficie satinada para mobiliario y uniformes. */
+export const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.025 });
 const glowCache = new Map<string, THREE.MeshStandardMaterial>();
 
 /** Material que brilla un poco (indicadores, LED, selección). */

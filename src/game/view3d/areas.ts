@@ -1,3 +1,5 @@
+import { coffeeBar, lunch, labIsland, coldStore } from './amenities';
+import { finish as F } from './palette';
 // Mobiliario y gente de las zonas comunes. Es puro ambiente: no depende del estado de la partida.
 
 import * as THREE from 'three';
@@ -5,7 +7,7 @@ import { areaSplit } from '../../scenarios/common-areas';
 import type { Layout } from '../logic/layout';
 import { PathCache, type Point } from '../logic/pathfinding';
 import { Chibi, STAFF_SCALE } from './characters';
-import { G, bake, bakeGlow, block, cyl, type Grad } from './kit';
+import { G, bake, bakeGlow, block } from './kit';
 import { blob, plant } from './models';
 import * as P from './props';
 
@@ -29,30 +31,12 @@ export function dressArea(level: number, width: number): AreaSet {
     group.add(o);
     take(x, z, w, d);
   };
-  const table = (x: number, z: number, c: Grad) => {
-    cyl(group, 0.36, 0.36, 0.05, G.wh, x, 0.36, z, { sides: 14 });
-    cyl(group, 0.05, 0.08, 0.34, G.steel, x, 0.17, z);
-    take(x, z);
-    for (const s of [-1, 1]) {
-      block(group, 0.3, 0.08, 0.3, c, x + s * 0.6, 0.21, z, 0.04);
-      block(group, 0.07, 0.3, 0.3, c, x + s * 0.76, 0.36, z, 0.03);
-    }
+  const table = (x: number, z: number, i: number) => {
+    lunch(group, x, z, i);
+    take(x, z, 1.92, 0.93);
   };
   const seats = (x: number, z: number, n: number, ry: number) => {
     for (let i = 0; i < n; i++) put(P.officeChair(i % 2 ? G.ora : G.blu), x + i * 0.55, z, ry, 0.3, 0.3);
-  };
-  /** Mesa de trabajo con microscopio, muestras y pantalla. */
-  const bench = (x: number, z: number, k: number) => {
-    block(group, 2.2, 0.06, 0.7, G.wh, x, 0.42, z, 0.02);
-    block(group, 2.1, 0.38, 0.6, G.lavD, x, 0.2, z, 0.03);
-    block(group, 0.18, 0.04, 0.24, G.ink, x - 0.7, 0.47, z, 0.01);
-    block(group, 0.06, 0.26, 0.06, G.slate, x - 0.7, 0.6, z - 0.08, 0.015);
-    cyl(group, 0.04, 0.04, 0.2, G.ink, x - 0.7, 0.72, z, { rx: -0.6 });
-    for (let i = 0; i < 6; i++)
-      cyl(group, 0.03, 0.03, 0.14, [G.red, G.yel, G.grn][(i + k) % 3]!, x - 0.2 + i * 0.09, 0.52, z);
-    block(group, 0.4, 0.28, 0.05, G.slate, x + 0.7, 0.65, z - 0.15, 0.015);
-    block(group, 0.34, 0.22, 0.02, G.sky, x + 0.7, 0.65, z - 0.115, 0.005);
-    take(x, z, 2.2, 0.7);
   };
   /** Camilla de box de Urgencias. */
   const stretcher = (x: number, z: number) => {
@@ -67,12 +51,31 @@ export function dressArea(level: number, width: number): AreaSet {
 
   if (level === 0) {
     // Cafetería.
-    counter(2, 7, 2);
-    for (let x = 2.6; x < a - 1; x += 2.4) {
-      table(x, 9.3, G.grn);
-      table(x + 1.1, 10.9, G.ora);
+    coffeeBar(group);
+    take(4.5, 2.5, 5.08, 0.98);
+    for (let i = 0; i < 15; i++)
+      block(group, a - 1.08, 0.004, 0.018, F.caramel, (a + 1) / 2, 0.006, 8.07 + i * 0.264, 0);
+    for (let x = 2.49, i = 0; x < a - 0.8; x += 2.66, i++) {
+      table(x, 9.1, i);
+      if (x + 0.65 < a - 0.78) table(x + 0.65, 11, i + 1);
     }
-    for (let x = 8.6; x < a - 1; x += 2.4) table(x, 2.6, G.blu);
+    for (let x = 8.62; x < a - 0.8; x += 2.66) table(x, 2.57, 1);
+    for (let x = 2.25; x < a - 0.5; x += 3.1) {
+      block(group, 1.8, 0.289, 0.37, F.wood, x, 0.145, 7.99, 0.024);
+      for (let j = 0; j < 6; j++)
+        block(
+          group,
+          0.273,
+          0.22 + 0.12 * (j % 2),
+          0.29,
+          j % 2 ? F.scrub : F.sage,
+          x - 0.74 + j * 0.295,
+          0.384,
+          7.99,
+          0.049,
+        );
+      take(x, 7.99, 1.82, 0.39);
+    }
     // Vestíbulo: recepción, sala de espera y plantas.
     const mid = Math.round((a + b) / 2);
     counter(mid - 2, mid + 2, 3);
@@ -83,6 +86,8 @@ export function dressArea(level: number, width: number): AreaSet {
     for (const x of [a + 1.5, b - 0.5]) {
       plant(group, x, 1.6, 1);
       plant(group, x, 11.4, 0);
+      take(x, 1.6);
+      take(x, 11.4);
     }
     // Urgencias: boxes con camilla, gotero y cortina, y el carro de paradas.
     for (let x = b + 2; x < width - 2.5; x += 3) {
@@ -97,14 +102,19 @@ export function dressArea(level: number, width: number): AreaSet {
   } else {
     const half = Math.round(width / 2);
     // Laboratorio de microbiología.
-    for (let x = 2.8, i = 0; x < half - 2; x += 3.3, i++) {
-      bench(x, 2.2, i);
-      bench(x, 10.4, i + 1);
-      put(P.officeChair(G.slate), x, 3.1, Math.PI, 0.3, 0.3);
-      put(P.officeChair(G.slate), x, 9.5, 0, 0.3, 0.3);
+    for (let x = 2.74, i = 0; x < half - 1.46; x += 3.72, i++) {
+      labIsland(group, x, 2.75, i);
+      labIsland(group, x, 10.26, i + 1);
+      for (const z of [2.75, 10.26]) take(x, z, 2.92, 0.98);
+      put(P.officeChair(G.slate), x + 0.65, 3.69, Math.PI, 0.51, 0.51);
+      put(P.officeChair(G.slate), x + 0.65, 9.32, 0, 0.51, 0.51);
     }
-    put(P.biohazardBin(), half - 1.4, 1.6);
-    put(P.biohazardBin(), 1.6, 11.4);
+    for (let x = 1.89; x < half - 1.21; x += 2.86) {
+      coldStore(group, x, 1.07);
+      take(x, 1.07, 1.14, 0.96);
+    }
+    put(P.biohazardBin(), half - 0.42, 4.27);
+    put(P.biohazardBin(), 1.42, 11.49);
     // Farmacia: estanterías y palés.
     counter(half + 3, half + 8, 3);
     for (let x = half + 2.5, i = 0; x < width - 3; x += 1.6, i++) put(P.shelfUnit(i), x, 9, 0, 0.9, 0.4);
@@ -112,6 +122,11 @@ export function dressArea(level: number, width: number): AreaSet {
     put(P.pallet(), width - 2.6, 4.4);
     put(P.pallet(), half + 1.8, 2);
   }
+  // Señalización en el pavimento sin texto.
+  for (const z of [5.14, 7.84])
+    for (const x of [2.08, width - 2.08]) {
+      block(group, 1.28, 0.006, 0.07, F.petrol, x, 0.008, z, 0);
+    }
   bake(group);
   bakeGlow(group);
   return { group, blocked };

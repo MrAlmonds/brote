@@ -1,5 +1,5 @@
 /*
- * Sistema de diseño de BROTE: «juguete» en lavanda, a juego con el diorama 3D.
+ * Sistema de diseño de Higiea: «juguete» en lavanda, a juego con el diorama 3D.
  *
  * - Superficies claras con canto inferior (las piezas de la planta también son más oscuras abajo).
  * - Naranja = acción principal · azul = elegido o activo · verde / amarillo / rojo = estado.
@@ -556,32 +556,40 @@ input[aria-invalid='true'] {
   width: 100%;
   height: auto;
 }
-.logo-edge,
-.logo-edge .logo-virus {
+.logo-edge {
   fill: #7672a0;
 }
 .logo-face {
   fill: var(--white);
 }
-.logo-spikes {
-  fill: none;
-  stroke: var(--ora-2);
-  stroke-width: 4.5;
-  stroke-linecap: round;
-}
-.logo-virus {
+.logo-face .logo-cup {
   fill: var(--ora-2);
 }
-.logo-edge .logo-spikes {
-  stroke: var(--ora-3);
-}
-.logo-edge .logo-virus {
+.logo-edge .logo-cup {
   fill: var(--ora-3);
 }
-.logo-dots {
+.logo-snake,
+.logo-snake-edge {
   fill: none;
-  stroke: #8f3213;
-  stroke-width: 3.6;
+  stroke-linecap: round;
+}
+.logo-snake-edge {
+  stroke: var(--white);
+  stroke-width: 5.6;
+}
+.logo-snake {
+  stroke: var(--grn-2);
+  stroke-width: 3.2;
+}
+.logo-head {
+  fill: var(--grn-2);
+  stroke: var(--white);
+  stroke-width: 1.2;
+}
+.logo-eye {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 1.8;
   stroke-linecap: round;
 }
 
@@ -2891,7 +2899,7 @@ ol.db-list {
   .sidepanel:not(.open) .tab[aria-selected='true'] {
     background: none;
     box-shadow: none;
-    color: var(--ink-2);
+    color: var(--ward-foam);
   }
   .tutorial-balloon:not([style]) {
     bottom: calc(84px + env(safe-area-inset-bottom));
@@ -3516,8 +3524,8 @@ button.lift-floor:hover:not(:disabled) {
   }
 }
 
-/* Tableta y móvil: el ascensor se pliega en las flechas y la planta actual; la lista se abre hacia arriba. */
-@media (max-width: 1099px) {
+/* Ascensor compacto en todas las plantas. */
+@media (min-width: 0px) {
   .lift-panel {
     top: auto;
     bottom: 12px;
@@ -3583,6 +3591,18 @@ button.lift-floor:hover:not(:disabled) {
     box-shadow: inset 0 -2px 0 var(--blu-3);
     color: var(--white);
   }
+}
+@media (min-width: 1100px) {
+  .lift-panel {
+    top: 5rem;
+    bottom: auto;
+  }
+  .lift-list {
+    top: calc(100% + var(--s2));
+    bottom: auto;
+  }
+}
+@media (max-width: 1099px) {
   /* Los controles del plano dejan sitio al ascensor a la izquierda. */
   .map-controls {
     left: auto;
@@ -3672,4 +3692,383 @@ button.lift-floor:hover:not(:disabled) {
     bottom: 150px;
     right: var(--s3);
   }
+}
+
+/* ECOS */
+.daily,
+.echo {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 10% 110%, #126764, transparent 58%), linear-gradient(120deg, #132647, #332961);
+  border: 1px solid #536999;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow:
+    0 4px 0 #161e3b,
+    0 10px 24px #22214a22;
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+.daily {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: transform 0.18s;
+}
+.daily:hover {
+  transform: translateY(-3px);
+}
+.daily svg,
+.daily > b {
+  color: #7df6da;
+  flex: none;
+}
+.daily > b {
+  font-size: 1.6rem;
+}
+.daily strong,
+.echo h3 {
+  display: block;
+  color: white;
+  font-size: 1.24rem;
+  letter-spacing: -0.03em;
+  margin: 2px 0 4px;
+}
+.daily small,
+.echo small {
+  font-weight: 850;
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #7df6da;
+}
+.echo p {
+  margin: 10px 0;
+  color: #e3e5ff;
+}
+.echo .btn {
+  font-size: 0.87rem;
+  margin: 4px 0;
+}
+.elines {
+  display: grid;
+  grid-template-columns: 1fr 22% 22%;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  background: none;
+  color: white;
+  border: 0;
+  border-radius: 7px;
+  padding: 5px 8px;
+}
+button.elines {
+  cursor: pointer;
+}
+button.elines:hover,
+.elines[aria-pressed='true'] {
+  background: #ffffff20;
+}
+.elines b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #78f3db;
+}
+.elines b:last-child {
+  color: #ffc37b;
+}
+.echo-end {
+  display: block;
+  background: none;
+  color: white;
+  font: inherit;
+  border: 0;
+  text-decoration: underline;
+  padding: 9px 0;
+  cursor: pointer;
+}
+.hud-menu {
+  position: relative;
+}
+.echo-badge {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  padding: 3px 8px;
+  background: #172848;
+  color: #8effdf;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: 5;
+  pointer-events: none;
+}
+.menu-card {
+  background: linear-gradient(145deg, #fff, #eeedfc);
+  border: 1px solid white;
+  box-shadow:
+    0 6px 0 #aca9d0,
+    0 20px 70px #17174055;
+}
+.menu-hero {
+  text-shadow: 0 2px 10px #201c53;
+}
+@media (min-width: 960px) {
+  .menu-hero {
+    position: sticky;
+    top: 4vh;
+    align-self: start;
+    margin-top: 3vh;
+  }
+}
+
+/* Edición clínica */
+:root {
+  --ink: #142d39;
+  --ink-2: #425e67;
+  --paper: #f5f9fa;
+  --paper-2: #e8f0f2;
+  --paper-3: #dce7ea;
+  --line: #cbd9dc;
+  --edge: #98afb5;
+  --plum: #233d4a;
+  --plum-2: #122f40;
+  --blu-1: #187783;
+  --blu-2: #095c70;
+  --blu-3: #123d4c;
+  --r-xl: 18px;
+  --r-lg: 14px;
+  --r-md: 10px;
+  --r-sm: 7px;
+}
+.menu {
+  background: linear-gradient(180deg, #365975 0%, #86aec3 40%, #fce4c7 66%, #819c81 66.1%, #527562 100%);
+}
+.menu-card,
+.hud,
+.modal.pause {
+  background: linear-gradient(150deg, #fff, #edf4f5);
+  box-shadow:
+    0 2px 3px #15334426,
+    0 12px 35px #0e273634;
+}
+.menu-card {
+  border: 1px solid #ffffffbd;
+}
+.menu-card .scenario-card.is-selected {
+  background: #e2f4f1;
+  border-color: #207682;
+}
+.daily,
+.echo {
+  background: linear-gradient(118deg, #113e4b, #0d263b);
+  border: 1px solid #245564;
+  border-radius: 14px;
+  box-shadow: 0 3px 8px #0c30342b;
+}
+@media (max-width: 540px) {
+  .map-controls {
+    gap: 3px;
+    max-width: calc(100vw - 72px);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+:root {
+  --ward-moon: #c0d5f1;
+  --ward-lamp: #ffcd91;
+  --ward-linen: #c1e3df;
+  --ward-stucco: #e7e4dc;
+  --ward-stone: #a7a5a0;
+  --ward-band: #388e96;
+  --ward-canopy: #145265;
+  --ward-shutter: #91b8cb;
+  --ward-clay: #d87d54;
+  --ward-toast: #e5b675;
+  --ward-sage: #93bfa6;
+  --ward-aqua: #80b6c1;
+  --ward-ice: #cbdfe3;
+  --ward-caramel: #a36a4c;
+  --ward-icu: #6287ac;
+  --ward-icuBay: #7199ae;
+  --ward-medical: #72a39f;
+  --ward-medicalBay: #89b7aa;
+  --ward-geriatric: #bf906b;
+  --ward-geriatricBay: #cba581;
+  --ward-surgical: #4d9495;
+  --ward-surgicalBay: #6baaa8;
+  --ward-theatre: #407d86;
+  --ward-hall: #eedfca;
+  --ward-supply: #8494a2;
+  --ward-cap: #24485d;
+  --ward-oak: #d4a875;
+  --ward-wood: #956842;
+  --ward-enamel: #fffaf0;
+  --ward-petrol: #16606a;
+  --ward-glass: #b5e1e4;
+  --ward-glow: #ffedc5;
+  --ward-dusk: #39556e;
+  --ward-foam: #f7fbfb;
+  --ward-scrub: #207a78;
+  --ward-indigo: #414f8a;
+  --ward-night: #1c3049;
+  --ward-skin: #c78568;
+  --ward-hazel: #382a26;
+  --ward-rose: #a4574d;
+  --ward-iris: #291e20;
+  --ward-white: #ffffff;
+  --ward-stripe: #e2f5ef;
+}
+
+/* Controles de la planta, con el mismo canto que el mobiliario. */
+:root {
+  --rail: linear-gradient(155deg, var(--ward-cap), var(--ward-night));
+  --key: linear-gradient(var(--white), var(--paper-2));
+  --sh-key: inset 0 1px 0 var(--white), 0 3px 0 var(--edge);
+  --sh-rail: inset 0 1px 0 var(--ward-glass), 0 4px 0 var(--plum-2), 0 8px 18px #122f4040;
+  --sh-active: inset 0 1px 0 var(--ward-stripe), 0 3px 0 var(--blu-3);
+}
+.menu-card,
+.sidepanel,
+.lift-compact,
+.hud.clock,
+.legend-strip {
+  box-shadow: var(--sh-card);
+}
+.sidepanel,
+.lift-compact,
+.legend-strip {
+  background: var(--key);
+}
+.menu-card .scenario-card.is-selected {
+  background: linear-gradient(110deg, var(--ward-stripe), var(--white));
+  border-color: var(--ward-scrub);
+  box-shadow: var(--sh-key);
+}
+.tabbar,
+.map-controls {
+  background: var(--rail);
+  box-shadow: var(--sh-rail);
+}
+.tabbar {
+  padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom));
+}
+.tabbar .tab {
+  color: var(--ward-foam);
+  border-radius: var(--r-md);
+}
+.tabbar .tab:hover {
+  background: var(--blu-1);
+}
+.tabbar .tab[aria-selected='true'] {
+  background: var(--key);
+  color: var(--blu-3);
+  box-shadow: var(--sh-key);
+}
+.action-row:not(.action-on) {
+  box-shadow: var(--sh-key);
+  border: 1px solid var(--paper-3);
+}
+.map-controls {
+  border-radius: var(--r-lg);
+  padding: var(--s1) var(--s1) var(--s2);
+  gap: var(--s1);
+}
+.map-controls .btn {
+  border-radius: var(--r-md);
+}
+.map-controls .btn:nth-child(6),
+.map-controls .btn[aria-pressed='true'] {
+  background: linear-gradient(var(--ward-scrub), var(--blu-2));
+  color: var(--white);
+  box-shadow: var(--sh-active);
+}
+.map-controls .btn:active {
+  box-shadow: none;
+}
+.echo-badge {
+  background: var(--ward-night);
+  color: var(--ward-stripe);
+  border-radius: var(--r-sm);
+}
+@media (min-width: 768px) {
+  .hud {
+    box-shadow: var(--sh-card);
+  }
+  .hud.clock {
+    background: var(--rail);
+    color: var(--white);
+    box-shadow: var(--sh-rail);
+  }
+  .clock-hour {
+    color: var(--ward-glass);
+  }
+  .hud-menu:has(.echo-badge) {
+    padding-bottom: 12px;
+  }
+  .echo-badge {
+    top: calc(100% - 13px);
+    padding-block: 0;
+  }
+}
+@media (min-width: 1100px) {
+  .lift-panel {
+    top: var(--s2);
+  }
+  .legend-strip {
+    max-width: calc(100% - 420px);
+  }
+}
+@media (max-width: 1099px) and (min-width: 768px) {
+  .map-controls {
+    max-width: calc(100% - 212px);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 767px) and (min-height: 521px), (max-width: 559px) {
+  .topbar:has(.echo-badge) .hud-menu {
+    margin-bottom: 24px;
+  }
+  .topbar:has(.echo-badge) .clock {
+    margin-bottom: 24px;
+  }
+  .echo-badge {
+    top: calc(100% + 3px);
+    padding-block: 1px;
+  }
+  .map-controls {
+    max-height: calc(100% - 16px);
+    flex-wrap: wrap-reverse;
+  }
+}
+
+/* El aviso y el selector comparten la fila superior solo en escritorio. */
+@media (min-width: 1100px) {
+  .floor-banner {
+    left: auto;
+    right: var(--s3);
+    max-width: calc(100% - 18rem);
+  }
+  .floor-banner + .lift-panel {
+    grid-template-columns: minmax(0, 1fr);
+    width: 16rem;
+    max-width: 16rem;
+  }
+}
+.lift-compact {
+  min-width: 0;
+}
+.lift-compact .lift-arrow {
+  flex-shrink: 0;
+}
+.lift-compact .lift-here {
+  min-width: 0;
 }

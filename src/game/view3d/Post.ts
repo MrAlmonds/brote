@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 
-const SAMPLES = 28;
+const SAMPLES = 16;
 
 export class Post {
   private target: THREE.WebGLRenderTarget | null = null;
@@ -51,7 +51,16 @@ export class Post {
             float k = smoothstep(r - 0.18, r + 0.02, c);
             sum += texture2D(tColor, uv).rgb * k; w += k;
           }
-          gl_FragColor = vec4(sum / w, 1.0);
+          float occ=0.0;
+          for(int i=0;i<10;i++){
+            float a=float(i)*2.399963;
+            float diff=d0-dist(vUv+vec2(cos(a),sin(a))*texel*(3.0+float(i)*1.12));
+            occ+=smoothstep(.004,.033,diff)*(1.0-smoothstep(.04,.19,diff));
+          }
+          vec2 offset=vUv-.5;
+          vec3 color=(sum/w)*(1.0-occ*.038)*(1.0-.26*dot(offset,offset));
+          gl_FragColor = vec4(color,1.);
+          #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     });
@@ -86,7 +95,7 @@ export class Post {
       this.release();
       this.target = new THREE.WebGLRenderTarget(size.x, size.y, {
         type: THREE.HalfFloatType,
-        samples: 4,
+        samples: 2,
         depthTexture: new THREE.DepthTexture(size.x, size.y),
       });
     }
@@ -95,8 +104,8 @@ export class Post {
     u.texel!.value.set(1 / size.x, 1 / size.y);
     u.near!.value = camera.near;
     u.far!.value = camera.far;
-    u.range!.value = u.focus!.value * 0.07;
-    u.radius!.value = this.strength * Math.min(18, size.y * 0.011);
+    u.range!.value = u.focus!.value * 0.11;
+    u.radius!.value = this.strength * Math.min(18, size.y * 0.007);
     camera.layers.set(0);
     renderer.setRenderTarget(this.target);
     renderer.render(scene, camera);
