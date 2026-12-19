@@ -1,5 +1,6 @@
-import { Echo } from './Echo';
-import { useRef } from 'preact/hooks';
+import { echo } from '../app/echo';
+import { Echo, echoReady } from './Echo';
+import { useRef, useState } from 'preact/hooks';
 import { t } from '../app/i18n';
 import { toMenu } from '../app/launch';
 import {
@@ -14,6 +15,7 @@ import {
 } from '../app/settings';
 import { getSession, pauseMenu, saveGame } from '../app/store';
 import { openBriefing } from './Briefing';
+import { Fold } from './Disclosure';
 import { useFocusTrap } from './focusTrap';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
@@ -45,8 +47,8 @@ const CONTROLS: readonly { id: string; keys?: readonly string[] }[] = [
   { id: 'bed' },
   { id: 'pause', keys: ['space'] },
   { id: 'speed', keys: ['1', '2', '3'] },
-  { id: 'heat', keys: ['C'] },
   { id: 'detective', keys: ['I'] },
+  { id: 'outside', keys: ['X'] },
 ];
 
 const VIEW_SWITCHES = [
@@ -57,25 +59,48 @@ const VIEW_SWITCHES = [
   { id: 'music', value: music },
 ] as const;
 
-/** Preferencias de la vista 3D: se guardan en el navegador. */
+type Switch = (typeof VIEW_SWITCHES)[number];
+
+/** Un ajuste: nombre e interruptor; la explicación, en el botón de información. */
+function Setting({ id, value }: Switch) {
+  const [open, setOpen] = useState(false);
+  const name = t(`ui.viewSettings.${id}`);
+  const label = t('ui.info.about', { name });
+  return (
+    <div class="setting">
+      <span class="setting-name" id={`set-${id}`}>
+        {name}
+      </span>
+      <button
+        type="button"
+        class="info-btn"
+        aria-expanded={open}
+        aria-controls={`hint-${id}`}
+        aria-label={label}
+        title={label}
+        onClick={() => setOpen(!open)}
+      />
+      <input
+        type="checkbox"
+        role="switch"
+        class="switch"
+        aria-labelledby={`set-${id}`}
+        checked={value.value}
+        onChange={(e) => (value.value = e.currentTarget.checked)}
+      />
+      <small id={`hint-${id}`} class="muted" hidden={!open}>
+        {t(`ui.viewSettings.${id}Hint`)}
+      </small>
+    </div>
+  );
+}
+
+/** Preferencias de la vista: se guardan en el navegador. */
 function ViewSettings() {
   return (
-    <section class="view-settings">
-      <h3>{t('ui.viewSettings.title')}</h3>
-      {VIEW_SWITCHES.map(({ id, value }) => (
-        <label key={id} class="check">
-          <span>
-            {t(`ui.viewSettings.${id}`)}
-            <small class="muted">{t(`ui.viewSettings.${id}Hint`)}</small>
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            class="switch"
-            checked={value.value}
-            onChange={(e) => (value.value = e.currentTarget.checked)}
-          />
-        </label>
+    <div class="view-settings">
+      {VIEW_SWITCHES.map((s) => (
+        <Setting key={s.id} {...s} />
       ))}
       <label class="check">
         <span>{t('ui.viewSettings.graphics')}</span>
@@ -87,7 +112,7 @@ function ViewSettings() {
           ))}
         </select>
       </label>
-    </section>
+    </div>
   );
 }
 
@@ -109,47 +134,60 @@ export function PauseMenu() {
           <h2 id="pause-title">{t('ui.pause.title')}</h2>
           <IconButton icon="close" label={t('ui.pause.resume')} variant="ghost" onClick={close} />
         </header>
-        <Echo />
-        <LanguageSelect visibleLabel />
-        <ViewSettings />
-        <h3>{t('ui.pause.controls')}</h3>
-        <dl class="controls-list">
-          {CONTROLS.map(({ id, keys }) => (
-            <div key={id}>
-              <dt>{t(`ui.pause.control.${id}`)}</dt>
-              <dd>
-                <span>{t(`ui.pause.gesture.${id}`)}</span>
-                {keys?.map((k) => (
-                  <kbd key={k}>{k === 'space' ? t('ui.pause.space') : k}</kbd>
-                ))}
-              </dd>
-            </div>
-          ))}
-        </dl>
         <div class="modal-options">
           <button type="button" class="btn btn-primary btn-lg" onClick={close} data-autofocus>
             <Icon name="play" />
             {t('ui.pause.resume')}
           </button>
-          <button
-            type="button"
-            class="btn btn-lg"
-            onClick={() => {
-              pauseMenu.value = false;
-              openBriefing();
-            }}
-          >
-            <Icon name="check" />
-            {t('ui.briefing.open')}
-          </button>
-          <button type="button" class="btn btn-lg" onClick={toMenu} aria-describedby="exit-hint">
-            <Icon name="exit" />
-            {t('ui.pause.exit')}
-          </button>
+          <div class="modal-pair">
+            <button
+              type="button"
+              class="btn"
+              onClick={() => {
+                pauseMenu.value = false;
+                openBriefing();
+              }}
+            >
+              <Icon name="check" size={20} />
+              {t('ui.briefing.open')}
+            </button>
+            <button type="button" class="btn" onClick={toMenu} aria-describedby="exit-hint">
+              <Icon name="exit" size={20} />
+              {t('ui.pause.exit')}
+            </button>
+          </div>
+          <p id="exit-hint" class="muted small">
+            {t('ui.pause.exitHint')}
+          </p>
         </div>
-        <p id="exit-hint" class="muted small">
-          {t('ui.pause.exitHint')}
-        </p>
+        {/* Una comparación en marcha se ve sin abrir nada. */}
+        {echo.value && <Echo />}
+        <div class="folds">
+          <Fold icon="settings" label={t('ui.viewSettings.title')}>
+            <LanguageSelect visibleLabel />
+            <ViewSettings />
+          </Fold>
+          <Fold icon="move" label={t('ui.pause.controls')}>
+            <dl class="controls-list">
+              {CONTROLS.map(({ id, keys }) => (
+                <div key={id}>
+                  <dt>{t(`ui.pause.control.${id}`)}</dt>
+                  <dd>
+                    <span>{t(`ui.pause.gesture.${id}`)}</span>
+                    {keys?.map((k) => (
+                      <kbd key={k}>{k === 'space' ? t('ui.pause.space') : k}</kbd>
+                    ))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Fold>
+          {!echo.value && echoReady() && (
+            <Fold icon="repeat" label={t('echo.title')}>
+              <Echo />
+            </Fold>
+          )}
+        </div>
       </div>
     </div>
   );

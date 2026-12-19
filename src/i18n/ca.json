@@ -108,7 +108,6 @@
       "speeds": "Velocitat del joc"
     },
     "map": {
-      "facade": "Veure la façana",
       "heat": "Mapa de calor",
       "legend": {
         "title": "Estat conegut",
@@ -367,7 +366,6 @@
       },
       "surgical": "Postoperatori",
       "transferIn": "Traslladat d’un altre hospital",
-      "results": "Resultats de laboratori",
       "noResults": "Encara sense resultats",
       "clinicalOnly": "Un cultiu clínic negatiu no descarta que sigui portador: cal un frotis de cribratge.",
       "result": "Dia {day} · {kind}: {value}",
@@ -410,14 +408,18 @@
         "title": "El pacient empitjora",
         "body": "Constants alterades i menys reactiu. No saps per què: pot ser una infecció o la seva malaltia de base. Escalar les cures (cultius, antibiòtic, valoració mèdica) el pot salvar, i com més aviat, millor.",
         "action": "Escalar cures",
-        "done": "Cures ja escalades: se'n vigila l'evolució."
+        "done": "Cures ja escalades: se'n vigila l'evolució.",
+        "short": "Com abans s'actuï, millor."
       },
       "surgery": {
         "pending": "Pendent d'operar",
         "inOr": "Al quiròfan {room}",
         "done": "Operat al {room}",
         "doneBefore": "Operat abans d'ingressar a la planta"
-      }
+      },
+      "lastResult": "Últim resultat",
+      "olderResults": "Resultats anteriors",
+      "moveOther": "Traslladar a un altre llit"
     },
     "alerts": {
       "empty": "Cap alerta de moment.",
@@ -658,10 +660,10 @@
     },
     "dialog": {
       "paused": "El joc està en pausa fins que decideixis.",
-      "default": "Si no decideixes en 48 h: {option}.",
       "later": "Decidir més tard",
       "deferredLabel": "Avisos per decidir",
-      "pending": "{title} · es decideix sol en {hours} h"
+      "pending": "{title} · es decideix sol en {hours} h",
+      "byDefault": "Si no decideixes en {hours} h, aquesta"
     },
     "end": {
       "completedTitle": "Fi de l’escenari",
@@ -744,7 +746,7 @@
         "detection": "Retard a detectar el brot: {value} dies"
       },
       "points": "{points} pts",
-      "compareTitle": "Contrafactual: mateixa llavor, mateixos pacients",
+      "compareTitle": "La mateixa partida, jugada d'altres maneres",
       "compareNote": "«Sense intervenció» és la mateixa partida sense cap acció teva. «Estratègia experta» és la mateixa partida jugada per una estratègia automàtica que només veu el mateix que tu. «Atenció habitual» és la mateixa partida amb precaucions només després d’un cultiu clínic positiu, sense cribratge.",
       "col": {
         "measure": "Resultat",
@@ -807,7 +809,6 @@
         "between95and998": "Al funnel plot eres entre el 95% i el 99,8%: zona d'avís, no d'alarma.",
         "beyond998": "Al funnel plot eres per sobre del 99,8%: un senyal fort."
       },
-      "lessonsTitle": "Lliçó estadística",
       "lesson": {
         "falsePositive": "L'alerta de la setmana {week} era un fals positiu. {zone} Amb pocs casos, una sola setmana alta pot ser atzar: mira l'IC i la tendència abans d'actuar.",
         "truePositive": "L'alerta de la setmana {week} va detectar transmissió real. {zone}",
@@ -943,6 +944,22 @@
         "crossings": "Entrades des d'una altra planta o des de casa. Trasllats de portadors: {transfers} ({unflagged} sense avís). Reingressos de portadors: {readmissions}. Contagis per material compartit d'una altra planta: {equipment}.",
         "reached": "El microorganisme de la missió també es va transmetre a: {floors}.",
         "note": "Durant la partida només es veu el que se sap de cada planta; aquesta taula és el que va passar de veritat, incloses les adquisicions que ningú no va detectar."
+      },
+      "tile": {
+        "avoided": "adquisicions evitades",
+        "extra": "adquisicions de més",
+        "hidden": "portadors sense detectar",
+        "deaths": "morts atribuïbles",
+        "label": "El més important"
+      },
+      "howCompare": "Com es compara",
+      "keyLesson": "El que t'emportes",
+      "moreLessons": "Més lliçons",
+      "detailTitle": "Per mirar-ho a fons",
+      "note": {
+        "detected": "{detected} de {real} detectats",
+        "none": "Cap",
+        "total": "{count} en total"
       }
     },
     "tutorial": {
@@ -963,6 +980,19 @@
         "floorsTouch": "La teva missió és en aquesta planta, però l'hospital en té més. Amb l'ascensor pots veure les altres: els trasllats, els reingressos i el material compartit poden portar el brot d'una planta a una altra.",
         "done": "És el dia 3: a partir d'ara, continues tu. Al final veuràs què va passar de veritat, inclosos els portadors que no vas detectar. Sort!",
         "clockTouch": "Pausa i reprèn amb el botó taronja de dalt, i canvia la velocitat amb ×1, ×2 i ×4. Els avisos importants aturen el joc sols."
+      },
+      "short": {
+        "welcome": "Hola! Soc la Pilar. Porta tu el control d'infeccions; jo t'acompanyo els primers dies.",
+        "map": "Toca un llit per veure la fitxa del pacient.",
+        "unknown": "El «?» gris vol dir sense cribrar: no saps si és portador.",
+        "resources": "Cada acció costa euros, hores o totes dues coses.",
+        "meters": "Si la confiança o la reputació arriben a zero, et cessen.",
+        "actions": "Aquí tens les teves mesures. Prova el cribratge a l'ingrés.",
+        "clock": "Pausa o accelera el temps quan vulguis.",
+        "lab": "Els resultats triguen dies. Segueix-los a Vigilància.",
+        "alerts": "Una alerta pot ser falsa: comprova-la abans d'actuar.",
+        "floors": "L'hospital té més plantes, i el brot hi pot passar. Mira també l'exterior.",
+        "done": "A partir d'aquí, segueixes tu. Sort!"
       }
     },
     "pause": {
@@ -980,9 +1010,9 @@
         "bed": "Veure un pacient",
         "pause": "Pausar",
         "speed": "Velocitat",
-        "heat": "Mapa de calor",
         "rotate": "Gira i inclina",
-        "detective": "Investiga"
+        "detective": "Investiga",
+        "outside": "Sortir a fora"
       },
       "gesture": {
         "move": "Arrossega",
@@ -991,9 +1021,9 @@
         "bed": "Toca el llit",
         "pause": "Botó del rellotge",
         "speed": "×1, ×2 i ×4",
-        "heat": "Botó del plànol",
         "rotate": "Botó dret o dos dits",
-        "detective": "Botó de la lupa"
+        "detective": "Botó de la lupa",
+        "outside": "Botó «Exterior»"
       }
     },
     "detective": {
@@ -1028,11 +1058,11 @@
       }
     },
     "viewSettings": {
-      "title": "Vista",
+      "title": "So, vista i idioma",
       "cinematic": "Càmera de cinema",
       "cinematicHint": "S'acosta sola a pacients i avisos",
       "dayNight": "Dia i nit",
-      "dayNightHint": "A ×4 la llum es queda fixa",
+      "dayNightHint": "La llum canvia amb l'hora. A fora s'encenen els fanals i les finestres.",
       "graphics": "Qualitat gràfica",
       "level": {
         "auto": "Automàtica",
@@ -1156,141 +1186,179 @@
       "done": "Fet! Ja ho has provat.",
       "steps": {
         "welcome": {
-          "text": "Hola! Soc la Pilar. Acabes d'arribar, així que avui encara no portes el control d'infeccions: t'ensenyo la casa. El rellotge està aturat."
+          "text": "Hola! Soc la Pilar. Acabes d'arribar, així que avui encara no portes el control d'infeccions: t'ensenyo la casa. El rellotge està aturat.",
+          "short": "Hola! Soc la Pilar. T'ensenyo la casa, sense pressa."
         },
         "box": {
           "text": "Aquesta planta té {boxes} boxs individuals, amb un sol pacient cadascun.",
-          "task": "Entra en un: toca un llit d'un box."
+          "task": "Entra en un: toca un llit d'un box.",
+          "short": "Hi ha {boxes} boxs individuals."
         },
         "boxClean": {
           "text": "En un box pots fer la neteja terminal del llit i desinfectar el desguàs en qualsevol moment, hi hagi pacient o no. La llum ultraviolada, només amb el box buit.",
-          "task": "Demana una neteja terminal o la desinfecció del desguàs, al final de la fitxa."
+          "task": "Demana una neteja terminal o la desinfecció del desguàs, al final de la fitxa.",
+          "short": "El llit i el desguàs es poden desinfectar."
         },
         "boxPrecautions": {
           "text": "Per evitar contagis tens les precaucions de contacte (bata i guants) i, en un box, també l'aïllament. Les ordres s'apliquen a l'hora següent.",
-          "task": "Posa precaucions de contacte o aïlla el box."
+          "task": "Posa precaucions de contacte o aïlla el box.",
+          "short": "Bata, guants i aïllament eviten contagis."
         },
         "bay": {
           "text": "A més dels boxs hi ha una sala oberta amb {bay} llits.",
-          "task": "Entra-hi: toca un llit de la sala oberta."
+          "task": "Entra-hi: toca un llit de la sala oberta.",
+          "short": "I una sala oberta amb {bay} llits."
         },
         "bayRules": {
-          "text": "Funciona com els boxs, amb dues diferències: per a la llum ultraviolada han d'estar buits els {bay} llits, i pots posar precaucions de contacte però no aïllar."
+          "text": "Funciona com els boxs, amb dues diferències: per a la llum ultraviolada han d'estar buits els {bay} llits, i pots posar precaucions de contacte però no aïllar.",
+          "short": "A la sala oberta no es pot aïllar."
         },
         "flow": {
-          "text": "Cada dia entren i surten pacients. Alguns ja arriben amb el bacteri i, a simple vista, no es nota."
+          "text": "Cada dia entren i surten pacients. Alguns ja arriben amb el bacteri i, a simple vista, no es nota.",
+          "short": "Alguns pacients arriben amb el bacteri i no es nota."
         },
         "screening": {
           "text": "Per saber qui el porta es fa cribratge: a l'ingrés, cada setmana o puntualment, a tota la planta o a un pacient des de la seva fitxa.",
-          "task": "Activa el cribratge a l'ingrés."
+          "task": "Activa el cribratge a l'ingrés.",
+          "short": "Per saber qui el porta, es criba."
         },
         "samples": {
-          "text": "El resultat no és immediat: el cultiu triga entre {min} i {max} hores, i la PCR entre {pcrMin} i {pcrMax}, tot i que és més cara. I un negatiu no ho descarta del tot."
+          "text": "El resultat no és immediat: el cultiu triga entre {min} i {max} hores, i la PCR entre {pcrMin} i {pcrMax}, tot i que és més cara. I un negatiu no ho descarta del tot.",
+          "short": "El resultat triga, i un negatiu no ho descarta del tot."
         },
         "symbols": {
-          "text": "Cada llit porta un símbol segons el que sabem, no segons la veritat."
+          "text": "Cada llit porta un símbol segons el que sabem, no segons la veritat.",
+          "short": "El símbol diu el que sabem, no la veritat."
         },
         "definitions": {
-          "text": "Un pacient colonitzat porta el microorganisme sense que li causi malaltia, però el pot transmetre. Un d'infectat està malalt per culpa seva."
+          "text": "Un pacient colonitzat porta el microorganisme sense que li causi malaltia, però el pot transmetre. Un d'infectat està malalt per culpa seva.",
+          "short": "Colonitzat: el porta. Infectat: n'està malalt."
         },
         "hygiene": {
-          "text": "La higiene de mans és la mesura que més pesa. Des d'Accions pots fer campanyes i auditories, i la resta de mesures. Tot costa euros, hores o totes dues coses."
+          "text": "La higiene de mans és la mesura que més pesa. Des d'Accions pots fer campanyes i auditories, i la resta de mesures. Tot costa euros, hores o totes dues coses.",
+          "short": "La higiene de mans és la mesura que més pesa."
         },
         "surveillance": {
-          "text": "A Vigilància veus les taxes i la corba de casos, per saber si alguna cosa va a més."
+          "text": "A Vigilància veus les taxes i la corba de casos, per saber si alguna cosa va a més.",
+          "short": "A Vigilància veus si alguna cosa va a més."
         },
         "alerts": {
-          "text": "A Alertes arriben els avisos quan les xifres surten del que s'espera."
+          "text": "A Alertes arriben els avisos quan les xifres surten del que s'espera.",
+          "short": "Alertes t'avisa quan les xifres se surten de l'esperat."
         },
         "floors": {
-          "text": "L'hospital té més plantes. Amb l'ascensor les pots visitar: els trasllats i el material compartit les connecten."
+          "text": "L'hospital té més plantes. Amb l'ascensor les pots visitar: els trasllats i el material compartit les connecten.",
+          "short": "Amb l'ascensor visites les altres plantes."
         },
         "done": {
-          "text": "Ja coneixes la casa. Quan vulguis, comença el teu primer torn: direcció et donarà l'encàrrec."
+          "text": "Ja coneixes la casa. Quan vulguis, comença el teu primer torn: direcció et donarà l'encàrrec.",
+          "short": "Ja coneixes la casa. Comencem?"
         }
       },
       "medicina-sarm": {
         "welcome": {
-          "text": "Això és Medicina interna i aquí ens preocupa el SARM. Ja coneixes les ordres de l'UCI, així que només t'explico el que canvia. El rellotge està aturat."
+          "text": "Això és Medicina interna i aquí ens preocupa el SARM. Ja coneixes les ordres de l'UCI, així que només t'explico el que canvia. El rellotge està aturat.",
+          "short": "Medicina interna: aquí el problema és el SARM."
         },
         "single": {
           "text": "Aquí les habitacions individuals escassegen: només n'hi ha {singles}. Són les úniques on pots aïllar.",
-          "task": "Entra en una: toca un llit d'una habitació individual."
+          "task": "Entra en una: toca un llit d'una habitació individual.",
+          "short": "Només {singles} habitacions individuals: les úniques on pots aïllar."
         },
         "double": {
           "text": "El més habitual són les {doubles} habitacions dobles, més {wards} sales de 4 llits. No s'hi pot aïllar, i la llum ultraviolada demana l'habitació buida.",
-          "task": "Toca un llit d'una habitació compartida."
+          "task": "Toca un llit d'una habitació compartida.",
+          "short": "Gairebé tot són habitacions compartides."
         },
         "hands": {
           "text": "El SARM passa sobretot per les mans, així que la higiene de mans és aquí la teva millor palanca.",
-          "task": "Llança una campanya o activa l'auditoria."
+          "task": "Llança una campanya o activa l'auditoria.",
+          "short": "El SARM passa sobretot per les mans."
         },
         "nasal": {
           "text": "El cribratge és un frotis nasal. El cultiu triga entre {min} i {max} hores, i la PCR entre {pcrMin} i {pcrMax}.",
-          "task": "Activa el cribratge a l'ingrés."
+          "task": "Activa el cribratge a l'ingrés.",
+          "short": "Es busca amb un frotis nasal."
         },
         "decolonize": {
-          "text": "Un portador conegut es pot descolonitzar des de la seva fitxa. No sempre funciona, però redueix el risc."
+          "text": "Un portador conegut es pot descolonitzar des de la seva fitxa. No sempre funciona, però redueix el risc.",
+          "short": "Un portador conegut es pot descolonitzar."
         },
         "cohort": {
-          "text": "Si s'acumulen positius, pots dedicar-los una sala oberta i personal: és la cohort. Ajuda a separar, però cansa l'equip."
+          "text": "Si s'acumulen positius, pots dedicar-los una sala oberta i personal: és la cohort. Ajuda a separar, però cansa l'equip.",
+          "short": "Amb molts positius, pots ajuntar-los en una cohort."
         },
         "done": {
-          "text": "Això és el que és propi de Medicina. Quan vulguis, comença el teu torn."
+          "text": "Això és el que és propi de Medicina. Quan vulguis, comença el teu torn.",
+          "short": "Això és Medicina. Comencem?"
         }
       },
       "geriatria-cdiff": {
         "welcome": {
-          "text": "Això és Geriatria i el problema és Clostridioides difficile. T'explico el que canvia respecte de l'UCI. El rellotge està aturat."
+          "text": "Això és Geriatria i el problema és Clostridioides difficile. T'explico el que canvia respecte de l'UCI. El rellotge està aturat.",
+          "short": "Geriatria: aquí el problema és C. difficile."
         },
         "rooms": {
           "text": "Hi ha {doubles} habitacions dobles, {wards} sala de 4 llits i {singles} individuals amb lavabo propi, molt valuoses davant les espores.",
-          "task": "Entra en una: toca un llit d'una habitació individual."
+          "task": "Entra en una: toca un llit d'una habitació individual.",
+          "short": "Les individuals amb lavabo propi són molt valuoses."
         },
         "spores": {
           "text": "Les seves espores resisteixen la solució hidroalcohòlica. Amb precaucions de contacte cal rentar-se amb aigua i sabó, que les arrossega.",
-          "task": "Activa l'aigua i sabó."
+          "task": "Activa l'aigua i sabó.",
+          "short": "Les espores resisteixen el gel: aigua i sabó."
         },
         "cleaning": {
           "text": "Les espores aguanten a les superfícies i els detergents habituals no les maten. La neteja reforçada fa servir esporicida.",
-          "task": "Activa la neteja reforçada."
+          "task": "Activa la neteja reforçada.",
+          "short": "Les espores aguanten a les superfícies."
         },
         "antibiotics": {
           "text": "Els antibiòtics d'ampli espectre alteren la flora intestinal i obren la porta a la infecció. El programa d'optimització ajuda a desescalar-los.",
-          "task": "Activa el PROA."
+          "task": "Activa el PROA.",
+          "short": "Els antibiòtics d'ampli espectre obren la porta a la infecció."
         },
         "samples": {
-          "text": "El resultat triga entre {min} i {max} hores, i la PCR entre {pcrMin} i {pcrMax}. Aquí no hi ha descolonització: cal evitar que passi."
+          "text": "El resultat triga entre {min} i {max} hores, i la PCR entre {pcrMin} i {pcrMax}. Aquí no hi ha descolonització: cal evitar que passi.",
+          "short": "El resultat triga, i aquí no hi ha descolonització."
         },
         "done": {
-          "text": "Això és el que és propi de Geriatria. Quan vulguis, comença el teu torn."
+          "text": "Això és el que és propi de Geriatria. Quan vulguis, comença el teu torn.",
+          "short": "Això és Geriatria. Comencem?"
         }
       },
       "cirugia-isq": {
         "welcome": {
-          "text": "Això és Cirurgia i vigilem la infecció de localització quirúrgica. T'explico el que canvia respecte de l'UCI. El rellotge està aturat."
+          "text": "Això és Cirurgia i vigilem la infecció de localització quirúrgica. T'explico el que canvia respecte de l'UCI. El rellotge està aturat.",
+          "short": "Cirurgia: vigilem la infecció de la ferida."
         },
         "flora": {
-          "text": "Moltes d'aquestes infeccions surten de la flora del mateix pacient, no d'un altre. Per això compta tant el que es fa abans, durant i després d'operar."
+          "text": "Moltes d'aquestes infeccions surten de la flora del mateix pacient, no d'un altre. Per això compta tant el que es fa abans, durant i després d'operar.",
+          "short": "Sovint el germen ve del mateix pacient."
         },
         "theatres": {
           "text": "Hi ha {theatres} quiròfans. Entre intervenció i intervenció pots triar una neteja més a fons, que triga més, i també demanar una neteja profunda.",
-          "task": "Canvia la neteja entre intervencions o demana una neteja profunda."
+          "task": "Canvia la neteja entre intervencions o demana una neteja profunda.",
+          "short": "Hi ha {theatres} quiròfans. La neteja entre operacions la tries tu."
         },
         "wound": {
           "text": "Els paquets de mesures són diverses pràctiques que es compleixen juntes. Aquí importa el de la ferida quirúrgica.",
-          "task": "Activa un paquet de mesures."
+          "task": "Activa un paquet de mesures.",
+          "short": "Un paquet són diverses pràctiques que es fan juntes."
         },
         "nasal": {
           "text": "El S. aureus es busca amb un frotis nasal. Un portador conegut es pot descolonitzar des de la seva fitxa.",
-          "task": "Activa el cribratge a l'ingrés."
+          "task": "Activa el cribratge a l'ingrés.",
+          "short": "S. aureus es busca amb un frotis nasal."
         },
         "followUp": {
           "text": "Moltes infeccions apareixen a casa, setmanes després de l'alta. Si no truques, no te n'assabentes.",
-          "task": "Activa el seguiment després de l'alta."
+          "task": "Activa el seguiment després de l'alta.",
+          "short": "Moltes infeccions apareixen a casa, després de l'alta."
         },
         "done": {
-          "text": "Això és el que és propi de Cirurgia. Quan vulguis, comença el teu torn."
+          "text": "Això és el que és propi de Cirurgia. Quan vulguis, comença el teu torn.",
+          "short": "Això és Cirurgia. Comencem?"
         }
       },
       "finish": "Torna a l'inici"
@@ -1471,7 +1539,45 @@
       "howItWorks": "Com funciona",
       "howRead": "Com llegir-ho",
       "game": "Sobre el joc",
-      "stars": "Com es donen les estrelles"
+      "stars": "Com es donen les estrelles",
+      "tellMore": "Explica-m'ho",
+      "why": "Per què importa"
+    },
+    "exterior": {
+      "open": "Exterior",
+      "openHint": "Veure l'entrada de l'hospital (X)",
+      "back": "Tornar a dins",
+      "news": "Hi ha novetats a l'entrada",
+      "title": "Ara a l'entrada",
+      "calm": "Tot tranquil",
+      "show": "Mostra: {name}",
+      "item": {
+        "press": "Premsa",
+        "health": "Salut Pública",
+        "audit": "Auditoria externa",
+        "flu": "Triatge de grip",
+        "closed": "Ingressos tancats",
+        "erQueue": "Cua a Urgències",
+        "transfer": "Trasllat acceptat",
+        "protest": "Queixes a la porta",
+        "truck": "Compra urgent de gel",
+        "hygiene": "Campanya d'higiene de mans",
+        "vaccination": "Vacunació del personal",
+        "cleaning": "Neteja reforçada",
+        "family": "Una família pregunta",
+        "thanks": "Agraïments"
+      },
+      "sign": {
+        "hospital": "HIGIEA",
+        "er": "URGÈNCIES",
+        "hygiene": "Mans netes",
+        "vaccination": "VACUNACIÓ",
+        "press": "PREMSA",
+        "health": "SALUT PÚBLICA",
+        "flu": "TRIATGE",
+        "closed": "Ingressos tancats",
+        "thanks": "Gràcies"
+      }
     }
   },
   "events": {

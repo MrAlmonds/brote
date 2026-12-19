@@ -58,6 +58,12 @@ export function Badge() {
     </span>
   );
 }
+/** ¿Se puede empezar o seguir una comparación en esta partida? */
+export function echoReady(): boolean {
+  const v = view.value;
+  if (!v || rookie.value !== null || tutorial.value.active || v.ending) return false;
+  return echo.value !== null || v.endTick - v.tick > 1;
+}
 export function Echo() {
   const metrics = [
     t('echo.positive'),

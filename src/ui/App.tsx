@@ -6,6 +6,7 @@ import {
   floorView,
   nextDialog,
   noWebGL,
+  outside,
   pauseMenu,
   screen,
   sheetOpen,
@@ -19,6 +20,7 @@ import { EndScreen } from './EndScreen';
 import { EventDialog } from './EventDialog';
 import { Legend } from './Legend';
 import { MapControls } from './MapControls';
+import { StreetCard } from './Exterior';
 import { Icon } from './Icon';
 import { Briefing } from './Briefing';
 import { DeferredDialogs } from './DeferredDialogs';
@@ -69,7 +71,7 @@ export function App() {
           <FloorBanner />
           <FloorPanel />
           {!noWebGL.value && <MapControls />}
-          <Legend compact />
+          {outside.value ? <StreetCard view={v} /> : <Legend compact />}
           <LiftDoors />
         </div>
         <SidePanel view={fv} missionView={v} />

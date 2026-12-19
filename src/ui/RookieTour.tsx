@@ -12,6 +12,7 @@ import {
   savedGame,
 } from '../app/store';
 import { formatNumber } from './format';
+import { More } from './Disclosure';
 import { StatusBadge } from './Icon';
 import { Portrait } from './Portrait';
 import { useFocusTrap } from './focusTrap';
@@ -144,7 +145,10 @@ export function RookieTour() {
           <Portrait id="mentor" size={72} />
           <div>
             <strong>{t('characters.mentor.name')}</strong>
-            <p id="rookie-text">{t(`${stepKey(scenario.id, step.id)}.text`, params)}</p>
+            <p id="rookie-text">{t(`${stepKey(scenario.id, step.id)}.short`, params)}</p>
+            <More key={step.id} label={t('ui.info.tellMore')}>
+              {t(`${stepKey(scenario.id, step.id)}.text`, params)}
+            </More>
           </div>
         </div>
         {step.symbols && (

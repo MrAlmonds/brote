@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../app/i18n';
 import { markTutorialSeen } from '../app/launch';
 import { activeTab, briefing, getSession, selectedBed, sheetOpen, tutorial, view } from '../app/store';
+import { More } from './Disclosure';
 import { Portrait } from './Portrait';
 import { useFocusTrap } from './focusTrap';
 import { stepDue, TUTORIAL_STEPS } from './tutorialSteps';
@@ -130,7 +131,10 @@ export function Tutorial() {
           <Portrait id="mentor" size={72} />
           <div>
             <strong>{t('characters.mentor.name')}</strong>
-            <p id="tut-text">{t(`ui.tutorial.steps.${stepText(step.id)}`)}</p>
+            <p id="tut-text">{t(`ui.tutorial.short.${step.id}`)}</p>
+            <More key={step.id} label={t('ui.info.tellMore')}>
+              {t(`ui.tutorial.steps.${stepText(step.id)}`)}
+            </More>
           </div>
         </div>
         <div class="tutorial-actions">

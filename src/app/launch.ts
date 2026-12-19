@@ -5,7 +5,6 @@ import { saveGame } from './store';
 
 import { areaLevel } from '../game/logic/floors';
 import { startGame } from '../game/startGame';
-import { prefersReducedMotion } from '../game/keyboard';
 import { loadJSON, saveJSON } from './storage';
 import {
   briefing,
@@ -25,6 +24,7 @@ import {
   startSession,
   tutorial,
 } from './store';
+import { travel } from './travel';
 
 let container: HTMLElement | null = null;
 let game: { destroy(): void } | null = null;
@@ -110,9 +110,6 @@ export function continueGame(): boolean {
   return true;
 }
 
-/** Duración (ms) de cada mitad del viaje en ascensor: puertas que se cierran y que se abren. */
-export const LIFT_MS = 380;
-
 /**
  * Cambia de planta: se cierran las puertas del ascensor, se monta la vista de la otra planta y se abren.
  * Con movimiento reducido el cambio es inmediato. La simulación sigue igual: solo cambia lo que se mira.
@@ -129,16 +126,7 @@ export function changeFloor(id: string): void {
     game?.destroy();
     game = tryStartGame(container!);
   };
-  if (prefersReducedMotion()) {
-    swap();
-    return;
-  }
-  lift.value = { to: id, phase: 'closing' };
-  setTimeout(() => {
-    swap();
-    lift.value = { to: id, phase: 'opening' };
-    setTimeout(() => (lift.value = null), LIFT_MS);
-  }, LIFT_MS);
+  travel(id, swap);
 }
 
 export function toMenu(): void {

@@ -3,7 +3,8 @@
 
 import { effect } from '@preact/signals';
 import { SPEEDS } from '../../app/clock';
-import { autoLevel, dayNight } from '../../app/settings';
+import { t } from '../../app/i18n';
+import { autoLevel, dayNight, graphics } from '../../app/settings';
 import {
   cameraCommand,
   clockState,
@@ -12,18 +13,23 @@ import {
   floor,
   floorView,
   getSession,
+  hospitalView,
   missionPathogen,
   moveCamera,
+  outside,
   rookie,
   selectedBed,
+  streetLook,
   view,
 } from '../../app/store';
+import { goOutside } from '../../app/travel';
 import { parseMap, type SimView } from '../../engine';
 import { scenarios } from '../../scenarios';
 import { buildAreaMap } from '../../scenarios/common-areas';
 import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
 import { bedVisual } from '../logic/bedState';
+import { streetItems, streetMoments } from '../logic/exterior';
 import { buildLayout, type Layout } from '../logic/layout';
 import { PathCache } from '../logic/pathfinding';
 import { occupancy, transfers } from '../logic/transfers';
@@ -40,6 +46,9 @@ declare global {
     Engine?: new (config: object) => { startGame: (override: object) => Promise<void> };
   }
 }
+
+/** Rótulos de la calle: los escribe la web para que sigan el idioma de la partida. */
+const SIGNS = ['hospital', 'er', 'hygiene', 'vaccination', 'press', 'health', 'flu', 'closed', 'thanks'];
 
 /** La animación va algo más rápida a ×2 y ×4, pero no al mismo ritmo que la simulación. */
 const VISUAL_SPEED: Record<number, number> = { 1: 1, 2: 1.5, 4: 2.5 };
@@ -96,6 +105,8 @@ export class GodotView {
   private sinceStaff = 0;
   private lastFrame = 0;
   private lastInset = '';
+  private lastLook = streetLook.value.n;
+  private momentsTick = view.value?.tick ?? -1;
   private raf = 0;
   private picked: string | null = null;
 
@@ -129,6 +140,13 @@ export class GodotView {
         if (this.host.ready && bed !== this.picked) this.send({ type: 'select', bed: bed ?? '' });
         this.picked = bed;
       }),
+    );
+    // Abrir la ficha de una cama desde un panel devuelve dentro.
+    this.disposers.push(
+      effect(() => {
+        if (selectedBed.value && outside.peek()) outside.value = false;
+      }),
+      effect(() => this.sendStreet()),
     );
     this.setupKeys();
     this.raf = requestAnimationFrame(this.frame);
@@ -185,6 +203,35 @@ export class GodotView {
     });
   }
 
+  /** La entrada del hospital: si se está mirando, qué hay y qué acaba de pasar (solo lo conocido). */
+  private sendStreet(): void {
+    const v = view.value;
+    const on = outside.value;
+    const still = this.still();
+    const words = Object.fromEntries(SIGNS.map((k) => [k, t(`ui.exterior.sign.${k}`)]));
+    if (!v || !this.host.ready) return;
+    if (!on) return this.send({ type: 'street', on, still });
+    const state: Record<string, unknown> = {};
+    for (const id of streetItems(v, hospitalView.value)) state[id] = true;
+    if (v.tick !== this.momentsTick) Object.assign(state, streetMoments(v));
+    this.momentsTick = v.tick;
+    const small = window.innerWidth < 768 || matchMedia('(pointer: coarse)').matches;
+    const lite = graphics.value === 'low' || (graphics.value === 'auto' && small);
+    this.send({ type: 'street', on, words, lite, still, hour: this.streetHour(v), state });
+  }
+
+  private still(): boolean {
+    return prefersReducedMotion() || autoLevel.value === 0;
+  }
+
+  private night(): boolean {
+    return dayNight.value && rookie.value === null && !detective.value;
+  }
+
+  private streetHour(v: SimView): number {
+    return this.night() ? v.hour + getSession().clock.fraction : 11;
+  }
+
   private agent(id: string, role: StaffAgent['role']): StaffAgent {
     let a = this.agents.get(id);
     if (!a) {
@@ -213,6 +260,7 @@ export class GodotView {
       this.wasReady = true;
       this.lastTick = -1;
       this.sendScene(v);
+      this.sendStreet();
     }
     const { speed, paused } = clockState.value;
     const step = paused ? 0 : dt * (VISUAL_SPEED[speed] ?? 1);
@@ -224,6 +272,11 @@ export class GodotView {
       this.lastCommand = command.n;
       this.send({ type: 'camera', cmd: command.cmd });
     }
+    const look = streetLook.value;
+    if (look.n !== this.lastLook) {
+      this.lastLook = look.n;
+      this.send({ type: 'look', id: look.id });
+    }
     this.sinceStaff += dt;
     if (this.sinceStaff < 1 / 30) return;
     this.sinceStaff = 0;
@@ -231,8 +284,8 @@ export class GodotView {
       type: 'frame',
       staff: this.staffFrames(),
       moving: !paused,
-      still: prefersReducedMotion() || autoLevel.value === 0,
-      night: dayNight.value && rookie.value === null && !detective.value,
+      still: this.still(),
+      night: this.night(),
       hour: v.hour + getSession().clock.fraction,
     });
   };
@@ -242,7 +295,11 @@ export class GodotView {
     const rect = document.querySelector('.map-layer')?.getBoundingClientRect();
     if (!rect || !rect.width) return;
     const x = (rect.left + rect.width / 2) / window.innerWidth - 0.5;
-    const y = (rect.top + rect.height / 2) / window.innerHeight - 0.5;
+    // En el móvil vertical la hoja tapa la mitad de abajo: el hueco libre acaba donde empieza ella.
+    const sheet = document.querySelector('.sidepanel.open .panel-body')?.getBoundingClientRect();
+    const covered = sheet && sheet.width >= window.innerWidth * 0.9 && sheet.top > rect.top + 80;
+    const bottom = covered ? Math.min(rect.bottom, sheet.top) : rect.bottom;
+    const y = (rect.top + bottom) / 2 / window.innerHeight - 0.5;
     const key = `${x.toFixed(3)},${y.toFixed(3)}`;
     if (key === this.lastInset) return;
     this.lastInset = key;
@@ -263,8 +320,16 @@ export class GodotView {
       else if (key === '0') moveCamera('center');
       else if (key === 'q') moveCamera('left');
       else if (key === 'e') moveCamera('right');
-      else if (key === 'i') detective.value = !detective.value;
-      else if (key === 'escape') selectedBed.value = null;
+      else if (key === 'r') moveCamera('higher');
+      else if (key === 'f') moveCamera('lower');
+      else if (key === 'i') {
+        outside.value = false;
+        detective.value = !detective.value;
+      } else if (key === 'x' && rookie.value === null) goOutside(!outside.value, this.unit);
+      else if (key === 'escape') {
+        if (outside.value) goOutside(false, this.unit);
+        else selectedBed.value = null;
+      }
     };
     window.addEventListener('keydown', onKey);
     this.disposers.push(() => window.removeEventListener('keydown', onKey));

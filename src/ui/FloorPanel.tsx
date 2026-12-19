@@ -2,9 +2,11 @@ import { useEffect, useState } from 'preact/hooks';
 import type { FloorView } from '../engine';
 import { t } from '../app/i18n';
 import { changeFloor } from '../app/launch';
-import { commonFloor, floor, hospitalView, lift, moveCamera } from '../app/store';
+import { commonFloor, floor, hospitalView, lift, noWebGL, outside, rookie } from '../app/store';
+import { STREET, goOutside } from '../app/travel';
 import { adjacentFloor, floorId, floorKey, floorsTopDown } from '../game/logic/floors';
 import { shortcutsBlocked } from '../game/keyboard';
+import { ExteriorButton } from './Exterior';
 import { Icon } from './Icon';
 
 /** Nombre corto de una planta: la unidad, o sus zonas comunes. */
@@ -49,7 +51,9 @@ export function FloorPanel() {
   const down = adjacentFloor(h, current, -1);
   const go = (id: string) => {
     setOpen(false);
-    changeFloor(id);
+    // Desde la calle, elegir la planta en la que ya se estaba es volver a entrar.
+    if (outside.value && id === current) goOutside(false, id);
+    else changeFloor(id);
   };
   return (
     <nav class={`lift-panel${open ? ' open' : ''}`} aria-label={t('ui.floors.label')}>
@@ -84,31 +88,14 @@ export function FloorPanel() {
         >
           <Icon name="down" size={20} />
         </button>
+        {!noWebGL.value && rookie.value === null && <ExteriorButton />}
       </div>
       <ol class="lift-list" id="lift-list">
-        {here && here.level > 0 && (
-          <li>
-            <button
-              type="button"
-              class="lift-floor lift-facade"
-              disabled={lift.value !== null}
-              onClick={() => {
-                setOpen(false);
-                moveCamera('facade');
-              }}
-            >
-              <span class="lift-key">
-                <Icon name="staffCam" size={18} />
-              </span>
-              <span class="lift-name">{t('ui.map.facade')}</span>
-            </button>
-          </li>
-        )}
         {floors.map((f) => (
           <li key={f.level}>
             <FloorRow
               f={f}
-              current={floorId(f) === current}
+              current={floorId(f) === current && !outside.value}
               mission={f.unitId === h.focus}
               absentAll={f.level === 0 ? h.flu.absentNow : 0}
               busy={lift.value !== null}
@@ -204,10 +191,10 @@ export function LiftDoors() {
     <div class={`lift-doors ${l.phase}`} aria-hidden="true">
       <div class="lift-door left" />
       <div class="lift-door right" />
-      {f && (
+      {(f || l.to === STREET) && (
         <div class="lift-sign">
-          <span class="lift-key">{floorKey(f.level)}</span>
-          <span>{floorName(f)}</span>
+          <span class="lift-key">{f ? floorKey(f.level) : <Icon name="exterior" size={20} />}</span>
+          <span>{f ? floorName(f) : t('ui.exterior.open')}</span>
         </div>
       )}
     </div>
@@ -218,7 +205,7 @@ export function LiftDoors() {
 export function FloorBanner() {
   const h = hospitalView.value;
   const current = currentFloor(h?.focus);
-  if (!h || !current || current === h.focus) return null;
+  if (!h || !current || current === h.focus || outside.value) return null;
   const f = h.floors.find((x) => floorId(x) === current);
   const m = h.floors.find((x) => x.unitId === h.focus);
   if (!f || !m) return null;

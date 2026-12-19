@@ -10,8 +10,11 @@ describe('visita guiada del primer día', () => {
         const node = stepKey(scenario, s.id)
           .split('.')
           .reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], es);
-        const text = node as { text?: string; task?: string } | undefined;
+        const text = node as { text?: string; short?: string; task?: string } | undefined;
         expect(text?.text, `${scenario}.${s.id}`).toBeTruthy();
+        expect(text?.short, `${scenario}.${s.id}`).toBeTruthy();
+        // Lo que se ve de entrada cabe de un vistazo; el resto se despliega.
+        expect(text!.short!.length, `${scenario}.${s.id}`).toBeLessThanOrEqual(90);
         expect(Boolean(text?.task), `${scenario}.${s.id}`).toBe(Boolean(s.task));
       }
     expect(Object.keys(ROOKIE_TOURS)).toEqual(CAMPAIGN_ORDER);

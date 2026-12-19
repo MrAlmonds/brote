@@ -317,17 +317,6 @@ func interior(s):
 			static_model("Planta",plant_x*T,.01,back+.48,1.526)
 	exterior(w,d)
 	finish()
-	box("d4d0bd",w*.5,1.24,d*.5,w+.08,3.54,d+.04)
-	for h in [.352,2.079]:
-		box(JADE,w*.5,h-.793,d*.5,w+.31,.081,d+.31)
-		for a in range(2,int(w-1),3):
-			box(MILK,a,h,d+.062,2.047,1.324,.181)
-			box("f7ce8c" if (a+int(h))%4<2 else "70909e",a,h,d+.069,1.803,1.127,.211)
-			box(MILK,a,h,d+.092,.062,1.139,.218)
-			box(MILK,a,h+.612,d+.173,2.133,.075,.29)
-	box(NAVY,w*.5,3.061,d*.5,w+.411,.22,d+.403)
-	cover=finish()
-	cover.visible=false
 	focus_mark=group(map_root)
 	var ring=MeshInstance3D.new()
 	var mesh=TorusMesh.new()
@@ -868,7 +857,6 @@ func transport(dt,still):
 	trolley.position=start.lerp(finish_pos,f-i)
 	trolley.rotation.y=atan2(finish_pos.x-start.x,finish_pos.z-start.z)
 
-var cover
 var foreground=[]
 var extra_people=[]
 var lamps=[]

@@ -17,6 +17,7 @@ import { downloadJson, downloadPng, SERIES_COLORS } from './exporting';
 import { orName } from './feedLine';
 import { formatNumber, leverLabel } from './format';
 import { ICON } from './glyphs';
+import { Fold, More } from './Disclosure';
 import { Icon, Logo, Stars, StatusBadge } from './Icon';
 import { Portrait } from './Portrait';
 
@@ -82,35 +83,37 @@ function Compare({ d }: { d: DebriefData }) {
   return (
     <section class="db-section">
       <h2>{t('ui.debrief.compareTitle')}</h2>
-      <table class="db-table db-compare">
-        <thead>
-          <tr>
-            <th scope="col">{t('ui.debrief.col.measure')}</th>
-            <th scope="col">{t('ui.debrief.col.you')}</th>
-            <th scope="col">{t('ui.debrief.col.none')}</th>
-            <th scope="col">{t('ui.debrief.col.usual')}</th>
-            <th scope="col">{t('ui.debrief.col.expert')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([id, you, none, usual, expert]) => (
-            <tr key={id}>
-              <th scope="row">{t(`ui.debrief.row.${id}`)}</th>
-              <td class="you">{n(you)}</td>
-              <td>{n(none)}</td>
-              <td>{usual === null ? ICON.dash : n(usual)}</td>
-              <td>{expert === null ? ICON.dash : n(expert)}</td>
+      <div class="db-scroll">
+        <table class="db-table db-compare">
+          <thead>
+            <tr>
+              <th scope="col">{t('ui.debrief.col.measure')}</th>
+              <th scope="col">{t('ui.debrief.col.you')}</th>
+              <th scope="col">{t('ui.debrief.col.none')}</th>
+              <th scope="col">{t('ui.debrief.col.usual')}</th>
+              <th scope="col">{t('ui.debrief.col.expert')}</th>
             </tr>
-          ))}
-          <tr>
-            <th scope="row">{t('ui.debrief.row.spent')}</th>
-            <td class="you">{n(spent)}</td>
-            <td>{n(0)}</td>
-            <td>{d.usual ? n(d.usual.spent) : ICON.dash}</td>
-            <td>{d.expert ? n(d.expert.spent) : ICON.dash}</td>
-          </tr>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map(([id, you, none, usual, expert]) => (
+              <tr key={id}>
+                <th scope="row">{t(`ui.debrief.row.${id}`)}</th>
+                <td class="you">{n(you)}</td>
+                <td>{n(none)}</td>
+                <td>{usual === null ? ICON.dash : n(usual)}</td>
+                <td>{expert === null ? ICON.dash : n(expert)}</td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">{t('ui.debrief.row.spent')}</th>
+              <td class="you">{n(spent)}</td>
+              <td>{n(0)}</td>
+              <td>{d.usual ? n(d.usual.spent) : ICON.dash}</td>
+              <td>{d.expert ? n(d.expert.spent) : ICON.dash}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p class={`note ${diff > 0 ? 'note-green' : diff < 0 ? 'note-yellow' : ''}`}>
         <Icon name={diff > 0 ? 'decolonize' : diff < 0 ? 'warning' : 'surveillance'} size={20} />
         <strong>
@@ -121,18 +124,20 @@ function Compare({ d }: { d: DebriefData }) {
               : t('ui.debrief.same')}
         </strong>
       </p>
-      <p role="status">
-        {range && range.n >= FUTURES
-          ? t('ui.debrief.futures', {
-              low: n(range.low),
-              high: n(range.high),
-              median: n(range.median),
-              n: range.n,
-              you: n(r.player.acquired),
-            })
-          : t('ui.debrief.futuresComputing', { done: futures.value.length, n: FUTURES })}
-      </p>
-      <p class="muted small">{t('ui.debrief.compareNote')}</p>
+      <More label={t('ui.debrief.howCompare')}>
+        <p>{t('ui.debrief.compareNote')}</p>
+        <p role="status">
+          {range && range.n >= FUTURES
+            ? t('ui.debrief.futures', {
+                low: n(range.low),
+                high: n(range.high),
+                median: n(range.median),
+                n: range.n,
+                you: n(r.player.acquired),
+              })
+            : t('ui.debrief.futuresComputing', { done: futures.value.length, n: FUTURES })}
+        </p>
+      </More>
     </section>
   );
 }
@@ -144,8 +149,11 @@ function Deaths({ d }: { d: DebriefData }) {
     (k) => deaths.byCause[k] > 0,
   );
   return (
-    <section class="db-section">
-      <h2>{t('ui.debrief.deaths.title')}</h2>
+    <Fold
+      icon="severity"
+      label={t('ui.debrief.deaths.title')}
+      note={t('ui.debrief.note.total', { count: deaths.total })}
+    >
       {deaths.total === 0 ? (
         <p>{t('ui.debrief.deaths.none')}</p>
       ) : (
@@ -180,7 +188,7 @@ function Deaths({ d }: { d: DebriefData }) {
       {deaths.escalations > 0 && (
         <p>{t('ui.debrief.deaths.care', { escalations: deaths.escalations, rescued: deaths.rescued })}</p>
       )}
-    </section>
+    </Fold>
   );
 }
 
@@ -191,8 +199,7 @@ function HospitalSection({ d }: { d: DebriefData }) {
   const c = floorCrossings(h);
   const name = (id: string) => t(`ui.floors.names.${id}`);
   return (
-    <section class="db-section">
-      <h2>{t('ui.debrief.hospital.title')}</h2>
+    <Fold icon="lift" label={t('ui.debrief.hospital.title')}>
       <div class="db-scroll">
         <table class="db-table">
           <thead>
@@ -244,7 +251,7 @@ function HospitalSection({ d }: { d: DebriefData }) {
         </p>
       )}
       <p class="muted small">{t('ui.debrief.hospital.note')}</p>
-    </section>
+    </Fold>
   );
 }
 
@@ -252,8 +259,7 @@ function HospitalSection({ d }: { d: DebriefData }) {
 function OperatingRoomsReview({ d }: { d: DebriefData }) {
   if (d.operatingRooms.length === 0) return null;
   return (
-    <section class="db-section">
-      <h2>{t('ui.debrief.or.title')}</h2>
+    <Fold icon="surgical" label={t('ui.debrief.or.title')}>
       <table class="db-table">
         <thead>
           <tr>
@@ -275,15 +281,21 @@ function OperatingRoomsReview({ d }: { d: DebriefData }) {
         </tbody>
       </table>
       <p class="muted small">{t('ui.debrief.or.note')}</p>
-    </section>
+    </Fold>
   );
 }
 
 function Reality({ d }: { d: DebriefData }) {
   const day = (i: number) => `${t('ui.debrief.axisDay')} ${i + 1}`;
   return (
-    <section class="db-section">
-      <h2>{t('ui.debrief.realityTitle')}</h2>
+    <Fold
+      icon="surveillance"
+      label={t('ui.debrief.realityTitle')}
+      note={t('ui.debrief.note.detected', {
+        detected: d.detection.detectedCarriers,
+        real: d.detection.realCarriers,
+      })}
+    >
       <p>
         {t('ui.debrief.detection', {
           real: d.detection.realCarriers,
@@ -355,7 +367,7 @@ function Reality({ d }: { d: DebriefData }) {
           ]}
         />
       </div>
-    </section>
+    </Fold>
   );
 }
 
@@ -363,8 +375,7 @@ function Decisions({ d }: { d: DebriefData }) {
   const shown = d.decisions.slice(0, MAX_DECISIONS);
   const rest = d.decisions.length - shown.length;
   return (
-    <section class="db-section">
-      <h2>{t('ui.debrief.decisionsTitle')}</h2>
+    <Fold icon="actions" label={t('ui.debrief.decisionsTitle')} note={d.decisions.length}>
       {shown.length === 0 ? (
         <p class="muted">{t('ui.debrief.noDecisions')}</p>
       ) : (
@@ -394,7 +405,7 @@ function Decisions({ d }: { d: DebriefData }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Fold>
   );
 }
 
@@ -410,8 +421,11 @@ function actionLabel(a: DebriefData['decisions'][number]['action']): string {
 
 function Alerts({ d }: { d: DebriefData }) {
   return (
-    <section class="db-section">
-      <h2>{t('ui.debrief.alertsTitle')}</h2>
+    <Fold
+      icon="alerts"
+      label={t('ui.debrief.alertsTitle')}
+      note={d.alerts.length || t('ui.debrief.note.none')}
+    >
       {d.alerts.length === 0 ? (
         <p class="muted">{t('ui.debrief.noAlerts')}</p>
       ) : (
@@ -433,7 +447,17 @@ function Alerts({ d }: { d: DebriefData }) {
           ))}
         </ul>
       )}
-    </section>
+    </Fold>
+  );
+}
+
+/** Cifra grande del resumen. */
+function Tile({ value, label, tone }: { value: string; label: string; tone: '' | 'good' | 'warn' }) {
+  return (
+    <li class={tone}>
+      <strong>{value}</strong>
+      <span>{label}</span>
+    </li>
   );
 }
 
@@ -458,6 +482,8 @@ export function Debrief() {
   const pdWeek = weeks.length ? weeks.reduce((a, w) => a + w.patientDays, 0) / weeks.length : 0;
   const lessons = pickLessons(d, pdWeek);
   const n = (v: number) => formatNumber(loc, v);
+  const avoided = r.counterfactual.acquired - r.player.acquired;
+  const hidden = d.detection.neverDetected;
   const fileBase = `brote-${sim.scenario.id}-${seed}`;
 
   return (
@@ -481,17 +507,24 @@ export function Debrief() {
           </div>
         </header>
 
+        <ul class="db-tiles" aria-label={t('ui.debrief.tile.label')}>
+          <Tile
+            value={n(Math.abs(avoided))}
+            label={t(avoided < 0 ? 'ui.debrief.tile.extra' : 'ui.debrief.tile.avoided')}
+            tone={avoided > 0 ? 'good' : avoided < 0 ? 'warn' : ''}
+          />
+          <Tile value={n(hidden)} label={t('ui.debrief.tile.hidden')} tone={hidden > 0 ? 'warn' : 'good'} />
+          <Tile value={n(r.player.attributableDeaths)} label={t('ui.debrief.tile.deaths')} tone="" />
+        </ul>
+
         <div class="db-two">
           <section class="db-section">
             <h2>{t('ui.debrief.objectives')}</h2>
             <ul class="objectives">
               {r.objectives.map((o) => (
                 <li key={o.id}>
-                  <StatusBadge kind={o.met ? 'negative' : 'missed'} size={32} />
-                  <span>
-                    <strong class={o.met ? 'good' : 'error'}>
-                      {o.met ? t('ui.debrief.met') : t('ui.debrief.unmet')}
-                    </strong>
+                  <StatusBadge kind={o.met ? 'negative' : 'missed'} size={28} />
+                  <More label={t(`ui.briefing.short.${o.id}`)}>
                     {o.id === 'earlyDetection' && o.value === null
                       ? t(`ui.debrief.objective.earlyDetection${o.outbreak ? 'None' : 'NoOutbreak'}`, {
                           target: o.target ?? 0,
@@ -500,91 +533,116 @@ export function Debrief() {
                           value: formatNumber(loc, o.value ?? 0, o.id === 'noClosure' ? 1 : 0),
                           target: o.target ?? 0,
                         })}
-                  </span>
+                  </More>
+                  <strong class={o.met ? 'good' : 'error'}>
+                    {o.met ? t('ui.debrief.met') : t('ui.debrief.unmet')}
+                  </strong>
                 </li>
               ))}
             </ul>
-            <p class="muted small">{t('ui.debrief.starsRule')}</p>
+            {r.stars === 0 && r.objectives.some((o) => o.met) && (
+              <p class="muted small">{t('ui.debrief.starsRule')}</p>
+            )}
           </section>
           <section class="db-section">
-            <h2>{t('ui.debrief.scoreTitle')}</h2>
-            <table class="db-table">
-              <tbody>
-                {r.items.map((i) => (
-                  <tr key={i.id}>
-                    <th scope="row">
-                      {t(`ui.debrief.item.${i.id}`, {
-                        value: formatNumber(loc, i.value, i.value % 1 ? 1 : 0),
-                      })}
-                    </th>
-                    <td>{t('ui.debrief.points', { points: formatNumber(loc, i.points) })}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <h2>{t('ui.debrief.keyLesson')}</h2>
+            <div class="speaker">
+              <Portrait id="microbiologist" size={72} />
+              <div>
+                <p>{lessons[0] && lessonText(lessons[0])}</p>
+                {lessons.length > 1 && (
+                  <More label={t('ui.debrief.moreLessons')}>
+                    <ul class="db-list">
+                      {lessons.slice(1).map((l, i) => (
+                        <li key={i}>{lessonText(l)}</li>
+                      ))}
+                    </ul>
+                  </More>
+                )}
+              </div>
+            </div>
           </section>
         </div>
 
         <Compare d={d} />
-        <Reality d={d} />
-        <Deaths d={d} />
-        <OperatingRoomsReview d={d} />
-        <HospitalSection d={d} />
-        <Alerts d={d} />
 
         <section class="db-section">
-          <h2>{t('ui.debrief.lessonsTitle')}</h2>
-          <div class="speaker">
-            <Portrait id="microbiologist" size={88} />
-            <ul class="db-list">
-              {lessons.map((l, i) => (
-                <li key={i}>{lessonText(l)}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <Decisions d={d} />
-
-        <section class="db-section">
-          <h2>{t('ui.debrief.evidenceTitle')}</h2>
-          <p class="muted small">{t('ui.debrief.evidenceNote')}</p>
-          <div class="cards">
-            {CARD_IDS.map((id) => (
-              <article key={id} class={`card${used.has(id) ? ' card-used' : ''}`}>
-                <h3>{t(`ui.debrief.card.${id}.title`)}</h3>
-                {used.has(id) && (
-                  <span class="chip chip-green">
-                    <Icon name="check" size={16} />
-                    {t('ui.debrief.used')}
-                  </span>
-                )}
-                <p>{t(`ui.debrief.card.${id}.body`)}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section class="db-section">
-          <h2>{t('ui.debrief.exportTitle')}</h2>
-          <div class="db-actions">
-            <button
-              type="button"
-              class="btn"
-              onClick={() =>
-                downloadJson(
-                  exportSummary(d, { scenario: sim.scenario.id, seed, locale: loc, version: EXPORT_VERSION }),
-                  `${fileBase}.json`,
-                )
-              }
+          <h2>{t('ui.debrief.detailTitle')}</h2>
+          <div class="folds">
+            <Fold
+              icon="check"
+              label={t('ui.debrief.scoreTitle')}
+              note={t('ui.debrief.points', { points: n(r.score) })}
             >
-              <Icon name="download" />
-              {t('ui.debrief.exportJson')}
-            </button>
-            <button type="button" class="btn" onClick={() => downloadPng(d, t, loc, seed, `${fileBase}.png`)}>
-              <Icon name="download" />
-              {t('ui.debrief.exportPng')}
-            </button>
+              <table class="db-table">
+                <tbody>
+                  {r.items.map((i) => (
+                    <tr key={i.id}>
+                      <th scope="row">
+                        {t(`ui.debrief.item.${i.id}`, {
+                          value: formatNumber(loc, i.value, i.value % 1 ? 1 : 0),
+                        })}
+                      </th>
+                      <td>{t('ui.debrief.points', { points: formatNumber(loc, i.points) })}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p class="muted small">{t('ui.debrief.starsRule')}</p>
+            </Fold>
+            <Reality d={d} />
+            <Deaths d={d} />
+            <OperatingRoomsReview d={d} />
+            <HospitalSection d={d} />
+            <Alerts d={d} />
+            <Decisions d={d} />
+            <Fold icon="hygiene" label={t('ui.debrief.evidenceTitle')}>
+              <p class="muted small">{t('ui.debrief.evidenceNote')}</p>
+              <div class="cards">
+                {CARD_IDS.map((id) => (
+                  <article key={id} class={`card${used.has(id) ? ' card-used' : ''}`}>
+                    <h3>{t(`ui.debrief.card.${id}.title`)}</h3>
+                    {used.has(id) && (
+                      <span class="chip chip-green">
+                        <Icon name="check" size={16} />
+                        {t('ui.debrief.used')}
+                      </span>
+                    )}
+                    <p>{t(`ui.debrief.card.${id}.body`)}</p>
+                  </article>
+                ))}
+              </div>
+            </Fold>
+            <Fold icon="download" label={t('ui.debrief.exportTitle')}>
+              <div class="db-actions">
+                <button
+                  type="button"
+                  class="btn"
+                  onClick={() =>
+                    downloadJson(
+                      exportSummary(d, {
+                        scenario: sim.scenario.id,
+                        seed,
+                        locale: loc,
+                        version: EXPORT_VERSION,
+                      }),
+                      `${fileBase}.json`,
+                    )
+                  }
+                >
+                  <Icon name="download" />
+                  {t('ui.debrief.exportJson')}
+                </button>
+                <button
+                  type="button"
+                  class="btn"
+                  onClick={() => downloadPng(d, t, loc, seed, `${fileBase}.png`)}
+                >
+                  <Icon name="download" />
+                  {t('ui.debrief.exportPng')}
+                </button>
+              </div>
+            </Fold>
           </div>
         </section>
 

@@ -23,6 +23,7 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
   useFocusTrap(ref, dialog.id);
   if (answered) return null;
   const params = dialog.data;
+  const hours = Math.max(0, dialog.expiresTick - (view.value?.tick ?? dialog.openedTick));
   const speaker = EVENT_SPEAKERS[dialog.eventId];
   const choose = (option: string) => {
     dispatch({ type: 'resolveEvent', dialogId: dialog.id, option });
@@ -46,7 +47,7 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
       >
         {speaker && (
           <div class="speaker speaker-lg">
-            <Portrait id={speaker} size={104} />
+            <Portrait id={speaker} size={80} />
             <div>
               <strong>{t(`characters.${speaker}.name`)}</strong>
               <span class="muted small">{t(`characters.${speaker}.role`)}</span>
@@ -70,6 +71,9 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
               >
                 <span>
                   {t(`events.${dialog.eventId}.options.${o}`, params)}
+                  {o === dialog.defaultOption && (
+                    <small class="option-default">{t('ui.dialog.byDefault', { hours })}</small>
+                  )}
                   {cost && <small class="option-cost">{formatCost(t, locale.value, cost)}</small>}
                   {why && <small class="option-cost">{t(`ui.reasons.${why}`)}</small>}
                 </span>
@@ -82,12 +86,6 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
             <Icon name="wait" size={18} />
             {t('ui.dialog.later')}
           </button>
-          <p class="note">
-            <Icon name="hours" size={18} />
-            {t('ui.dialog.default', {
-              option: t(`events.${dialog.eventId}.options.${dialog.defaultOption}`, params),
-            })}
-          </p>
         </div>
       </div>
     </div>

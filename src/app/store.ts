@@ -75,6 +75,22 @@ export const selectedBed = signal<string | null>(null);
 export const heatLayer = signal(false);
 /** Visión de investigador: la planta se oscurece y se dibujan los vínculos conocidos. */
 export const detective = signal(false);
+/** Se mira la entrada del hospital en lugar de la planta. La partida sigue igual. */
+export const outside = signal(false);
+/** Cosa de la entrada a la que se acerca la cámara; `n` cambia en cada pulsación. */
+export const streetLook = signal<{ id: string; n: number }>({ id: '', n: 0 });
+export function lookAt(id: string): void {
+  streetLook.value = { id, n: streetLook.value.n + 1 };
+}
+/** Sale a la entrada o vuelve a la planta: fuera no hay cama ni cuaderno abiertos. */
+export function setOutside(on: boolean): void {
+  if (on) {
+    selectedBed.value = null;
+    detective.value = false;
+    sheetOpen.value = false;
+  }
+  outside.value = on;
+}
 /** Orden de cámara de los botones de la interfaz; `n` cambia en cada pulsación. */
 export type CameraCommand =
   'facade' | 'staff' | 'in' | 'out' | 'center' | 'left' | 'right' | 'higher' | 'lower';
@@ -245,6 +261,7 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restor
   pauseMenu.value = false;
   heatLayer.value = false;
   detective.value = false;
+  outside.value = false;
   activeTab.value = 'actions';
   screen.value = 'game';
   view.value = sim.getView();
@@ -420,6 +437,7 @@ export function dispatchHospital(action: HospitalAction): void {
 export function goToFloor(unitId: string): void {
   if (!session || !session.sim.units[unitId]) return;
   commonFloor.value = null;
+  outside.value = false;
   floor.value = unitId;
   selectedBed.value = null;
   // El cuaderno del investigador es de la planta de la misión.

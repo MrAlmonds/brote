@@ -108,7 +108,6 @@
       "speeds": "Velocidad del juego"
     },
     "map": {
-      "facade": "Ver fachada",
       "heat": "Mapa de calor",
       "legend": {
         "title": "Estado conocido",
@@ -367,7 +366,6 @@
       },
       "surgical": "Posoperatorio",
       "transferIn": "Trasladado de otro hospital",
-      "results": "Resultados de laboratorio",
       "noResults": "Sin resultados todavía",
       "clinicalOnly": "Un cultivo clínico negativo no descarta que sea portador: hace falta un frotis de cribado.",
       "result": "Día {day} · {kind}: {value}",
@@ -410,14 +408,18 @@
         "title": "El paciente empeora",
         "body": "Constantes alteradas y menos reactivo. No sabes por qué: puede ser una infección o su enfermedad de base. Escalar los cuidados (cultivos, antibiótico, valoración médica) puede salvarle, y cuanto antes, mejor.",
         "action": "Escalar cuidados",
-        "done": "Cuidados ya escalados: se vigila su evolución."
+        "done": "Cuidados ya escalados: se vigila su evolución.",
+        "short": "Cuanto antes se actúe, mejor."
       },
       "surgery": {
         "pending": "Pendiente de operar",
         "inOr": "En quirófano {room}",
         "done": "Operado en {room}",
         "doneBefore": "Operado antes de ingresar en la planta"
-      }
+      },
+      "lastResult": "Último resultado",
+      "olderResults": "Resultados anteriores",
+      "moveOther": "Trasladar a otra cama"
     },
     "alerts": {
       "empty": "Sin alertas por ahora.",
@@ -658,10 +660,10 @@
     },
     "dialog": {
       "paused": "El juego está en pausa hasta que decidas.",
-      "default": "Si no decides en 48 h: {option}.",
       "later": "Decidir luego",
       "deferredLabel": "Avisos por decidir",
-      "pending": "{title} · se decide solo en {hours} h"
+      "pending": "{title} · se decide solo en {hours} h",
+      "byDefault": "Si no decides en {hours} h, esta"
     },
     "end": {
       "completedTitle": "Fin del escenario",
@@ -744,7 +746,7 @@
         "detection": "Retraso en detectar el brote: {value} días"
       },
       "points": "{points} pts",
-      "compareTitle": "Contrafactual: misma semilla, mismos pacientes",
+      "compareTitle": "La misma partida, jugada de otras formas",
       "compareNote": "«Sin intervención» es la misma partida sin ninguna acción tuya. «Estrategia experta» es la misma partida jugada por una estrategia automática que solo ve lo mismo que tú. «Atención habitual» es la misma partida con precauciones solo tras un cultivo clínico positivo, sin cribar.",
       "col": {
         "measure": "Resultado",
@@ -807,7 +809,6 @@
         "between95and998": "En el funnel plot estabas entre el 95% y el 99,8%: zona de aviso, no de alarma.",
         "beyond998": "En el funnel plot estabas por encima del 99,8%: una señal fuerte."
       },
-      "lessonsTitle": "Lección estadística",
       "lesson": {
         "falsePositive": "La alerta de la semana {week} era un falso positivo. {zone} Con pocos casos, una sola semana alta puede ser azar: mira el IC y la tendencia antes de actuar.",
         "truePositive": "La alerta de la semana {week} detectó transmisión real. {zone}",
@@ -943,6 +944,22 @@
         "crossings": "Entradas desde otra planta o desde casa. Traslados de portadores: {transfers} ({unflagged} sin aviso). Reingresos de portadores: {readmissions}. Contagios por material compartido de otra planta: {equipment}.",
         "reached": "El microorganismo de la misión también se transmitió en: {floors}.",
         "note": "Durante la partida solo se ve lo conocido de cada planta; esta tabla es lo que pasó de verdad, incluidas las adquisiciones que nadie detectó."
+      },
+      "tile": {
+        "avoided": "adquisiciones evitadas",
+        "extra": "adquisiciones de más",
+        "hidden": "portadores sin detectar",
+        "deaths": "muertes atribuibles",
+        "label": "Lo más importante"
+      },
+      "howCompare": "Cómo se compara",
+      "keyLesson": "Lo que te llevas",
+      "moreLessons": "Más lecciones",
+      "detailTitle": "Para verlo a fondo",
+      "note": {
+        "detected": "{detected} de {real} detectados",
+        "none": "Ninguna",
+        "total": "{count} en total"
       }
     },
     "tutorial": {
@@ -963,6 +980,19 @@
         "floorsTouch": "Tu misión está en esta planta, pero el hospital tiene más. Con el ascensor puedes ver las otras: los traslados, los reingresos y el material compartido pueden llevar el brote de una planta a otra.",
         "done": "Es el día 3: a partir de aquí, sigues tú. Al final verás qué pasó de verdad, incluidos los portadores que no detectaste. ¡Suerte!",
         "clockTouch": "Pausa y reanuda con el botón naranja de arriba, y cambia la velocidad con ×1, ×2 y ×4. Los avisos importantes pausan el juego solos."
+      },
+      "short": {
+        "welcome": "¡Hola! Soy Pilar. Tú llevas el control de infecciones; yo te acompaño los primeros días.",
+        "map": "Toca una cama para ver la ficha del paciente.",
+        "unknown": "El «?» gris es sin cribar: no sabes si es portador.",
+        "resources": "Cada acción cuesta euros, horas o ambas cosas.",
+        "meters": "Si la confianza o la reputación llegan a cero, te cesan.",
+        "actions": "Aquí están tus medidas. Prueba el cribado al ingreso.",
+        "clock": "Pausa o acelera el tiempo cuando quieras.",
+        "lab": "Los resultados tardan días. Síguelos en Vigilancia.",
+        "alerts": "Una alerta puede ser falsa: compruébala antes de actuar.",
+        "floors": "El hospital tiene más plantas, y el brote puede saltar a ellas. Mira también el exterior.",
+        "done": "A partir de aquí, sigues tú. ¡Suerte!"
       }
     },
     "pause": {
@@ -980,9 +1010,9 @@
         "bed": "Ver un paciente",
         "pause": "Pausar",
         "speed": "Velocidad",
-        "heat": "Mapa de calor",
         "rotate": "Girar e inclinar",
-        "detective": "Investigar"
+        "detective": "Investigar",
+        "outside": "Salir fuera"
       },
       "gesture": {
         "move": "Arrastra",
@@ -991,9 +1021,9 @@
         "bed": "Toca su cama",
         "pause": "Botón del reloj",
         "speed": "×1, ×2 y ×4",
-        "heat": "Botón del plano",
         "rotate": "Botón derecho o dos dedos",
-        "detective": "Botón de la lupa"
+        "detective": "Botón de la lupa",
+        "outside": "Botón «Exterior»"
       }
     },
     "detective": {
@@ -1028,11 +1058,11 @@
       }
     },
     "viewSettings": {
-      "title": "Vista",
+      "title": "Sonido, vista e idioma",
       "cinematic": "Cámara de cine",
       "cinematicHint": "Se acerca sola a pacientes y avisos",
       "dayNight": "Día y noche",
-      "dayNightHint": "A ×4 la luz se queda fija",
+      "dayNightHint": "La luz cambia con la hora. Fuera se encienden las farolas y las ventanas.",
       "graphics": "Calidad gráfica",
       "level": {
         "auto": "Automática",
@@ -1156,141 +1186,179 @@
       "done": "¡Hecho! Lo has probado.",
       "steps": {
         "welcome": {
-          "text": "¡Hola! Soy Pilar. Acabas de llegar, así que hoy no llevas todavía el control de infecciones: te enseño la casa. El reloj está parado."
+          "text": "¡Hola! Soy Pilar. Acabas de llegar, así que hoy no llevas todavía el control de infecciones: te enseño la casa. El reloj está parado.",
+          "short": "¡Hola! Soy Pilar. Te enseño la casa, sin prisa."
         },
         "box": {
           "text": "Esta planta tiene {boxes} boxes individuales, con un solo paciente cada uno.",
-          "task": "Entra en uno: toca una cama de un box."
+          "task": "Entra en uno: toca una cama de un box.",
+          "short": "Hay {boxes} boxes individuales."
         },
         "boxClean": {
           "text": "En un box puedes hacer la limpieza terminal de la cama y desinfectar el desagüe en cualquier momento, haya paciente o no. La luz ultravioleta, solo con el box vacío.",
-          "task": "Pide una limpieza terminal o la desinfección del desagüe, al final de la ficha."
+          "task": "Pide una limpieza terminal o la desinfección del desagüe, al final de la ficha.",
+          "short": "La cama y el desagüe se pueden desinfectar."
         },
         "boxPrecautions": {
           "text": "Para evitar contagios tienes las precauciones de contacto (bata y guantes) y, en un box, además el aislamiento. Las órdenes se aplican en la hora siguiente.",
-          "task": "Pon precauciones de contacto o aísla el box."
+          "task": "Pon precauciones de contacto o aísla el box.",
+          "short": "Bata, guantes y aislamiento evitan contagios."
         },
         "bay": {
           "text": "Además de los boxes hay una sala abierta con {bay} camas.",
-          "task": "Entra: toca una cama de la sala abierta."
+          "task": "Entra: toca una cama de la sala abierta.",
+          "short": "Y una sala abierta con {bay} camas."
         },
         "bayRules": {
-          "text": "Funciona como los boxes, con dos diferencias: para la luz ultravioleta tienen que estar las {bay} camas vacías, y puedes poner precauciones de contacto pero no aislar."
+          "text": "Funciona como los boxes, con dos diferencias: para la luz ultravioleta tienen que estar las {bay} camas vacías, y puedes poner precauciones de contacto pero no aislar.",
+          "short": "En la sala abierta no se puede aislar."
         },
         "flow": {
-          "text": "Cada día entran y salen pacientes. Algunos llegan ya con la bacteria y, a simple vista, no se nota."
+          "text": "Cada día entran y salen pacientes. Algunos llegan ya con la bacteria y, a simple vista, no se nota.",
+          "short": "Algunos pacientes llegan con la bacteria y no se nota."
         },
         "screening": {
           "text": "Para saber quién la lleva se criba: al ingreso, cada semana o de forma puntual, a toda la planta o a un paciente desde su ficha.",
-          "task": "Activa el cribado al ingreso."
+          "task": "Activa el cribado al ingreso.",
+          "short": "Para saber quién la lleva, se criba."
         },
         "samples": {
-          "text": "El resultado no es inmediato: el cultivo tarda entre {min} y {max} horas, y la PCR entre {pcrMin} y {pcrMax}, aunque cuesta más. Y un negativo no lo descarta del todo."
+          "text": "El resultado no es inmediato: el cultivo tarda entre {min} y {max} horas, y la PCR entre {pcrMin} y {pcrMax}, aunque cuesta más. Y un negativo no lo descarta del todo.",
+          "short": "El resultado tarda, y un negativo no lo descarta del todo."
         },
         "symbols": {
-          "text": "Cada cama lleva un símbolo según lo que sabemos, no según la verdad."
+          "text": "Cada cama lleva un símbolo según lo que sabemos, no según la verdad.",
+          "short": "El símbolo dice lo que sabemos, no la verdad."
         },
         "definitions": {
-          "text": "Un paciente colonizado lleva el microorganismo sin que le cause enfermedad, pero puede transmitirlo. Uno infectado está enfermo por su culpa."
+          "text": "Un paciente colonizado lleva el microorganismo sin que le cause enfermedad, pero puede transmitirlo. Uno infectado está enfermo por su culpa.",
+          "short": "Colonizado: la lleva. Infectado: está enfermo por ella."
         },
         "hygiene": {
-          "text": "La higiene de manos es la medida que más pesa. Desde Acciones puedes lanzar campañas y hacer auditorías, junto con el resto de medidas. Todo cuesta euros, horas o ambas cosas."
+          "text": "La higiene de manos es la medida que más pesa. Desde Acciones puedes lanzar campañas y hacer auditorías, junto con el resto de medidas. Todo cuesta euros, horas o ambas cosas.",
+          "short": "La higiene de manos es la medida que más pesa."
         },
         "surveillance": {
-          "text": "En Vigilancia ves las tasas y la curva de casos, para saber si algo va a más."
+          "text": "En Vigilancia ves las tasas y la curva de casos, para saber si algo va a más.",
+          "short": "En Vigilancia ves si algo va a más."
         },
         "alerts": {
-          "text": "En Alertas llegan los avisos cuando las cifras se salen de lo esperado."
+          "text": "En Alertas llegan los avisos cuando las cifras se salen de lo esperado.",
+          "short": "Alertas te avisa cuando las cifras se salen de lo esperado."
         },
         "floors": {
-          "text": "El hospital tiene más plantas. Con el ascensor puedes visitarlas: los traslados y el material compartido las conectan."
+          "text": "El hospital tiene más plantas. Con el ascensor puedes visitarlas: los traslados y el material compartido las conectan.",
+          "short": "Con el ascensor visitas las otras plantas."
         },
         "done": {
-          "text": "Ya conoces la casa. Cuando quieras, empieza tu primer turno: dirección te dará el encargo."
+          "text": "Ya conoces la casa. Cuando quieras, empieza tu primer turno: dirección te dará el encargo.",
+          "short": "Ya conoces la casa. ¿Empezamos?"
         }
       },
       "medicina-sarm": {
         "welcome": {
-          "text": "Esto es Medicina interna y aquí nos preocupa el SARM. Ya conoces las órdenes de la UCI, así que te cuento solo lo que cambia. El reloj está parado."
+          "text": "Esto es Medicina interna y aquí nos preocupa el SARM. Ya conoces las órdenes de la UCI, así que te cuento solo lo que cambia. El reloj está parado.",
+          "short": "Medicina interna: aquí el problema es el SARM."
         },
         "single": {
           "text": "Aquí las habitaciones individuales escasean: solo hay {singles}. Son las únicas donde puedes aislar.",
-          "task": "Entra en una: toca una cama de una habitación individual."
+          "task": "Entra en una: toca una cama de una habitación individual.",
+          "short": "Solo {singles} habitaciones individuales: las únicas donde puedes aislar."
         },
         "double": {
           "text": "Lo habitual son las {doubles} habitaciones dobles, más {wards} salas de 4 camas. En ellas no se puede aislar, y la luz ultravioleta pide la habitación vacía.",
-          "task": "Toca una cama de una habitación compartida."
+          "task": "Toca una cama de una habitación compartida.",
+          "short": "Casi todo son habitaciones compartidas."
         },
         "hands": {
           "text": "El SARM pasa sobre todo por las manos, así que la higiene de manos es aquí tu mejor palanca.",
-          "task": "Lanza una campaña o activa la auditoría."
+          "task": "Lanza una campaña o activa la auditoría.",
+          "short": "El SARM pasa sobre todo por las manos."
         },
         "nasal": {
           "text": "El cribado es un frotis nasal. El cultivo tarda entre {min} y {max} horas, y la PCR entre {pcrMin} y {pcrMax}.",
-          "task": "Activa el cribado al ingreso."
+          "task": "Activa el cribado al ingreso.",
+          "short": "Se busca con un frotis nasal."
         },
         "decolonize": {
-          "text": "A un portador conocido se le puede descolonizar desde su ficha. No siempre funciona, pero reduce el riesgo."
+          "text": "A un portador conocido se le puede descolonizar desde su ficha. No siempre funciona, pero reduce el riesgo.",
+          "short": "A un portador conocido se le puede descolonizar."
         },
         "cohort": {
-          "text": "Si se acumulan positivos, puedes dedicar una sala abierta y personal a ellos: es la cohorte. Ayuda a separar, pero cansa al equipo."
+          "text": "Si se acumulan positivos, puedes dedicar una sala abierta y personal a ellos: es la cohorte. Ayuda a separar, pero cansa al equipo.",
+          "short": "Con muchos positivos, puedes juntarlos en una cohorte."
         },
         "done": {
-          "text": "Eso es lo propio de Medicina. Cuando quieras, empieza tu turno."
+          "text": "Eso es lo propio de Medicina. Cuando quieras, empieza tu turno.",
+          "short": "Eso es Medicina. ¿Empezamos?"
         }
       },
       "geriatria-cdiff": {
         "welcome": {
-          "text": "Esto es Geriatría y el problema es Clostridioides difficile. Te cuento lo que cambia respecto a la UCI. El reloj está parado."
+          "text": "Esto es Geriatría y el problema es Clostridioides difficile. Te cuento lo que cambia respecto a la UCI. El reloj está parado.",
+          "short": "Geriatría: aquí el problema es C. difficile."
         },
         "rooms": {
           "text": "Hay {doubles} habitaciones dobles, {wards} sala de 4 camas y {singles} individuales con aseo propio, muy valiosas frente a las esporas.",
-          "task": "Entra en una: toca una cama de una habitación individual."
+          "task": "Entra en una: toca una cama de una habitación individual.",
+          "short": "Las individuales con aseo propio son muy valiosas."
         },
         "spores": {
           "text": "Sus esporas resisten la solución hidroalcohólica. Con precauciones de contacto hay que lavarse con agua y jabón, que las arrastra.",
-          "task": "Activa el agua y jabón."
+          "task": "Activa el agua y jabón.",
+          "short": "Las esporas resisten el gel: agua y jabón."
         },
         "cleaning": {
           "text": "Las esporas aguantan en las superficies y los detergentes habituales no las matan. La limpieza reforzada usa esporicida.",
-          "task": "Activa la limpieza reforzada."
+          "task": "Activa la limpieza reforzada.",
+          "short": "Las esporas aguantan en las superficies."
         },
         "antibiotics": {
           "text": "Los antibióticos de amplio espectro alteran la flora intestinal y abren la puerta a la infección. El programa de optimización ayuda a desescalarlos.",
-          "task": "Activa el PROA."
+          "task": "Activa el PROA.",
+          "short": "Los antibióticos de amplio espectro abren la puerta a la infección."
         },
         "samples": {
-          "text": "El resultado tarda entre {min} y {max} horas, y la PCR entre {pcrMin} y {pcrMax}. Aquí no existe una descolonización: hay que evitar que pase."
+          "text": "El resultado tarda entre {min} y {max} horas, y la PCR entre {pcrMin} y {pcrMax}. Aquí no existe una descolonización: hay que evitar que pase.",
+          "short": "El resultado tarda, y aquí no hay descolonización."
         },
         "done": {
-          "text": "Eso es lo propio de Geriatría. Cuando quieras, empieza tu turno."
+          "text": "Eso es lo propio de Geriatría. Cuando quieras, empieza tu turno.",
+          "short": "Eso es Geriatría. ¿Empezamos?"
         }
       },
       "cirugia-isq": {
         "welcome": {
-          "text": "Esto es Cirugía y vigilamos la infección de sitio quirúrgico. Te cuento lo que cambia respecto a la UCI. El reloj está parado."
+          "text": "Esto es Cirugía y vigilamos la infección de sitio quirúrgico. Te cuento lo que cambia respecto a la UCI. El reloj está parado.",
+          "short": "Cirugía: vigilamos la infección de la herida."
         },
         "flora": {
-          "text": "Muchas de estas infecciones salen de la flora del propio paciente, no de otro. Por eso cuenta tanto lo que se hace antes, durante y después de operar."
+          "text": "Muchas de estas infecciones salen de la flora del propio paciente, no de otro. Por eso cuenta tanto lo que se hace antes, durante y después de operar.",
+          "short": "A menudo el germen viene del propio paciente."
         },
         "theatres": {
           "text": "Hay {theatres} quirófanos. Entre intervención e intervención puedes elegir una limpieza más a fondo, que tarda más, y también pedir una limpieza profunda.",
-          "task": "Cambia la limpieza entre intervenciones o pide una limpieza profunda."
+          "task": "Cambia la limpieza entre intervenciones o pide una limpieza profunda.",
+          "short": "Hay {theatres} quirófanos. La limpieza entre operaciones la eliges tú."
         },
         "wound": {
           "text": "Los paquetes de medidas son varias prácticas que se cumplen juntas. Aquí importa el de la herida quirúrgica.",
-          "task": "Activa un paquete de medidas."
+          "task": "Activa un paquete de medidas.",
+          "short": "Un paquete son varias prácticas que se cumplen juntas."
         },
         "nasal": {
           "text": "El S. aureus se busca con un frotis nasal. A un portador conocido se le puede descolonizar desde su ficha.",
-          "task": "Activa el cribado al ingreso."
+          "task": "Activa el cribado al ingreso.",
+          "short": "S. aureus se busca con un frotis nasal."
         },
         "followUp": {
           "text": "Muchas infecciones aparecen en casa, semanas después del alta. Si no llamas, no te enteras.",
-          "task": "Activa el seguimiento tras el alta."
+          "task": "Activa el seguimiento tras el alta.",
+          "short": "Muchas infecciones aparecen en casa, tras el alta."
         },
         "done": {
-          "text": "Eso es lo propio de Cirugía. Cuando quieras, empieza tu turno."
+          "text": "Eso es lo propio de Cirugía. Cuando quieras, empieza tu turno.",
+          "short": "Eso es Cirugía. ¿Empezamos?"
         }
       },
       "finish": "Volver al inicio"
@@ -1471,7 +1539,45 @@
       "howItWorks": "Cómo funciona",
       "howRead": "Cómo leerlo",
       "game": "Acerca del juego",
-      "stars": "Cómo se dan las estrellas"
+      "stars": "Cómo se dan las estrellas",
+      "tellMore": "Cuéntame más",
+      "why": "Por qué importa"
+    },
+    "exterior": {
+      "open": "Exterior",
+      "openHint": "Ver la entrada del hospital (X)",
+      "back": "Volver dentro",
+      "news": "Hay novedades en la entrada",
+      "title": "Ahora en la entrada",
+      "calm": "Todo tranquilo",
+      "show": "Mostrar: {name}",
+      "item": {
+        "press": "Prensa",
+        "health": "Salud Pública",
+        "audit": "Auditoría externa",
+        "flu": "Triaje de gripe",
+        "closed": "Ingresos cerrados",
+        "erQueue": "Cola en Urgencias",
+        "transfer": "Traslado aceptado",
+        "protest": "Quejas en la puerta",
+        "truck": "Compra urgente de gel",
+        "hygiene": "Campaña de higiene de manos",
+        "vaccination": "Vacunación del personal",
+        "cleaning": "Limpieza reforzada",
+        "family": "Una familia pregunta",
+        "thanks": "Agradecimientos"
+      },
+      "sign": {
+        "hospital": "HIGIEA",
+        "er": "URGENCIAS",
+        "hygiene": "Manos limpias",
+        "vaccination": "VACUNACIÓN",
+        "press": "PRENSA",
+        "health": "SALUD PÚBLICA",
+        "flu": "TRIAJE",
+        "closed": "Ingresos cerrados",
+        "thanks": "Gracias"
+      }
     }
   },
   "events": {

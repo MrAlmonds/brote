@@ -1,5 +1,6 @@
 extends Node3D
 const Plant=preload("res://planta.gd")
+const Street=preload("res://exterior/exterior.gd")
 const INK="143443"
 const TEAL="087974"
 const PAPER="eef3f1"
@@ -58,6 +59,15 @@ var web=OS.has_feature("web")
 var host=false
 var inset=Vector2.ZERO
 var moving=false
+# Exterior: cámara en perspectiva propia; `goal` es adonde va y `lens` dónde está.
+var street
+var street_hour=11.0
+const FOV=28.0
+const FRONT={"target":Vector3(3.6,3.9,5),"yaw":.07,"pitch":.165,"dist":54.0}
+const SPOTS={"press":[Vector3(-7.6,1.4,14),24.0],"health":[Vector3(4.6,1.4,10),27.0],"audit":[Vector3(-3.6,1.4,9),26.0],"truck":[Vector3(-11.6,1.4,14.5),24.0],"hygiene":[Vector3(0,3.6,2),29.0],"vaccination":[Vector3(-7.4,1.5,7),22.0],"flu":[Vector3(6.4,1.5,9.5),22.0],"closed":[Vector3(0,1.6,10),21.0],"erQueue":[Vector3(17.5,1.8,6),30.0],"transfer":[Vector3(16.5,1.8,6),28.0],"cleaning":[Vector3(2.4,3.4,2.5),26.0],"family":[Vector3(2.8,1.2,7),19.0],"protest":[Vector3(0,1.6,14.5),24.0],"thanks":[Vector3(0,5.6,2),28.0]}
+var goal=FRONT.duplicate()
+var lens=FRONT.duplicate()
+var touches={}
 
 func t(k):
 	return str(lex[lang].get(k,k))
@@ -177,6 +187,7 @@ func receive(s):
 	ui()
 
 func light_scene():
+	if on_front:return
 	var daylight=1.0 if mode==0 else (0.0 if mode==1 else smoothstep(5,9,data.hour)*(1.0-smoothstep(17,21,data.hour)))
 	# Con la interfaz web la noche se queda a media luz: las camas tienen que leerse.
 	if host:daylight=lerpf(.55,1.0,daylight)
@@ -193,7 +204,7 @@ func resized():
 func center():
 	follow_id=""
 	ward.crew_view(false)
-	on_front=false
+	leave_street()
 	var size=ward.map_size
 	target=Vector3(minf(size.x*.5,19.5),0.55,size.y*.5)
 	yaw=.096
@@ -203,7 +214,9 @@ func center():
 func update_camera():
 	var view=get_viewport().get_visible_rect().size
 	ward.local_lighting(target,illumination)
-	ward.cover.visible=on_front
+	if on_front:
+		aim()
+		return
 	cam.size=zoom
 	var dir3=Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
 	var right=Vector3(cos(yaw),0,-sin(yaw))
@@ -214,14 +227,90 @@ func update_camera():
 func outside():
 	follow_id=""
 	ward.crew_view(false)
+	enter_street({})
+# ── Exterior ─────────────────────────────────────────────────────────────────
+func enter_street(words,lite=false):
+	if street==null:
+		street=Street.new()
+		add_child(street)
+	street.words=words
+	street.build(ward.parts,lite)
+	street.set_words(words)
 	on_front=true
-	target=Vector3(ward.map_size.x*.5+.813,-2.613,ward.map_size.y+2)
-	yaw=.085
-	pitch=.103
-	zoom=17.11
-	update_camera()
-func amenities_detail():
+	ward.visible=false
+	street.visible=true
+	cam.projection=Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov=FOV
+	cam.near=.5
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL if lite else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance=105
+	sun.shadow_bias=.09
+	sun.shadow_normal_bias=2.2
+	goal=home()
+	lens=goal.duplicate()
+	# Llegada: la cámara baja desde lo alto y se asienta.
+	if not reduced:
+		lens.dist*=1.22
+		lens.pitch+=.16
+	street.daylight(street_hour,sun,env)
+	aim()
+func leave_street():
+	if not on_front:return
 	on_front=false
+	street.visible=false
+	ward.visible=true
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	cam.near=.15
+	cam.h_offset=0
+	cam.v_offset=0
+	env.fog_enabled=false
+	sun.rotation_degrees=Vector3(-53,-32,0)
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance=136
+	sun.shadow_bias=.046
+	sun.shadow_normal_bias=.67
+	light_scene()
+	update_camera()
+# Encuadre para que quepan la entrada y Urgencias en el hueco que dejan los paneles.
+# En el móvil vertical no caben las dos: la cámara se aleja lo justo y mira más desde arriba.
+func home():
+	var g=FRONT.duplicate()
+	var view=get_viewport().get_visible_rect().size
+	var ratio=view.x*(1.0-2.0*absf(inset.x))/(view.y*(1.0-2.0*absf(inset.y)))
+	var tall=clampf((1.0-ratio)/.5,0,1)
+	g.dist=clampf(76.0/ratio,FRONT.dist,84.0)
+	g.pitch=lerpf(FRONT.pitch,.36,tall)
+	g.target=FRONT.target+Vector3(1.4+.6*tall,1.0+1.6*tall,0)
+	return g
+func look(id):
+	if not SPOTS.has(id):return
+	goal={"target":SPOTS[id][0],"yaw":.12,"pitch":.2,"dist":SPOTS[id][1]}
+	var view=get_viewport().get_visible_rect().size
+	if view.x<view.y:goal.dist*=1.25
+	if reduced:lens=goal.duplicate()
+	aim()
+func aim():
+	var view=get_viewport().get_visible_rect().size
+	var high=2.0*lens.dist*tan(deg_to_rad(FOV/2))
+	cam.h_offset=-inset.x*high*view.x/view.y
+	cam.v_offset=inset.y*high
+	var dir3=Vector3(sin(lens.yaw)*cos(lens.pitch),sin(lens.pitch),cos(lens.yaw)*cos(lens.pitch))
+	cam.position=lens.target+dir3*lens.dist
+	cam.look_at(lens.target)
+	street.sky.position=Vector3(cam.position.x,0,cam.position.z)
+func street_process(dt):
+	var k=1.0 if reduced else 1-exp(-dt*(5.5 if mouse_down else 3.4))
+	for key in goal:lens[key]=lerp(lens[key],goal[key],k)
+	aim()
+	street.daylight(street_hour,sun,env)
+	street.animate(dt,reduced)
+func street_limits():
+	goal.yaw=clampf(goal.yaw,-.95,.95)
+	goal.pitch=clampf(goal.pitch,.07,1.15)
+	goal.dist=clampf(goal.dist,13,96)
+	goal.target=Vector3(clampf(goal.target.x,-24,26),clampf(goal.target.y,1,8),clampf(goal.target.z,0,18))
+func amenities_detail():
+	leave_street()
 	follow_id=""
 	zoom=8.69
 	yaw=-.228
@@ -232,7 +321,7 @@ func team():
 	follow_id=""
 	ward.crew_view(true)
 	if not data.staff.size():return
-	on_front=false
+	leave_street()
 	var a=ward.actors[data.staff[1 if data.staff.size()>1 else 0].id].root
 	target=a.position+Vector3(1.03,1.29,-.83)
 	pitch=.431
@@ -242,7 +331,7 @@ func team():
 func follow():
 	if not data.staff.size() or reduced:return
 	ward.crew_view(false)
-	on_front=false
+	leave_street()
 	var ids=[]
 	for nurse in data.staff:ids.append(nurse.id)
 	follow_id=ids[(ids.find(follow_id)+1)%ids.size()]
@@ -257,7 +346,7 @@ func focus(id):
 	selection=id
 	tab="care"
 	scroll_y=0
-	on_front=false
+	leave_street()
 	var dir=ward.beds[id].sign_dir
 	target=ward.beds[id].pos+Vector3(.68,1.08,.29*dir)
 	pitch=.636
@@ -286,9 +375,29 @@ func hosted(msg):
 				mode=wanted
 				data.hour=msg.hour
 				light_scene()
-			ward.follow_staff(data.staff)
+			# Sin ciclo de día y noche, fuera siempre es media mañana.
+			street_hour=msg.hour if msg.night else 11.0
+			if not on_front:ward.follow_staff(data.staff)
+		"street":
+			reduced=msg.still
+			if not msg.on:
+				if on_front:center()
+				return
+			if msg.has("hour"):street_hour=msg.hour
+			var fresh=not on_front
+			if fresh:
+				ward.crew_view(false)
+				enter_street(msg.words,msg.lite)
+			elif street.words!=msg.words:
+				street.words=msg.words
+				street.set_words(msg.words)
+			street.set_state(msg.state,fresh)
+		"look":
+			if on_front:look(msg.id)
 		"inset":
+			var same=inset==Vector2.ZERO
 			inset=Vector2(msg.x,msg.y)
+			if on_front and same:goal=home()
 			if not data.is_empty():update_camera()
 		"camera":
 			if data.is_empty():return
@@ -297,8 +406,11 @@ func hosted(msg):
 				"out":zoom_by(1.2)
 				"left":rotate_view(-1)
 				"right":rotate_view(1)
-				"center":center()
-				"staff":team()
+				"center":
+					if on_front:goal=home()
+					else:center()
+				"staff":
+					if not on_front:team()
 				"higher":tilt(.12)
 				"lower":tilt(-.12)
 		"select":
@@ -311,6 +423,10 @@ func hosted(msg):
 				update_camera()
 
 func tilt(k):
+	if on_front:
+		goal.pitch+=k
+		street_limits()
+		return
 	pitch=clampf(pitch+k,.133,1.54)
 	update_camera()
 
@@ -320,6 +436,9 @@ func _process(dt):
 		if queued.begins_with("["):
 			for msg in JSON.parse_string(queued):hosted(msg)
 		if data.is_empty():return
+		if on_front:
+			street_process(dt)
+			return
 		ward.animate_hosted(dt if moving else 0.0,dt,reduced)
 		ward.transport(dt,reduced)
 		return
@@ -356,6 +475,7 @@ func _process(dt):
 func _unhandled_input(e):
 	if data.is_empty():return
 	if host and e is InputEventKey:return
+	if pinch(e):return
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_SPACE:play(1 if speed==0 else 0)
@@ -394,6 +514,15 @@ func _unhandled_input(e):
 		if not dragged:return
 		follow_id=""
 		ward.crew_view(false)
+		if on_front:
+			if e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+				goal.yaw-=e.relative.x*.005
+				goal.pitch+=e.relative.y*.004
+			else:
+				var unit=2.0*lens.dist*tan(deg_to_rad(FOV/2))/get_viewport().get_visible_rect().size.y
+				goal.target-=Vector3(e.relative.x*unit,0,e.relative.y*unit*1.6).rotated(Vector3.UP,lens.yaw)
+			street_limits()
+			return
 		if e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
 			yaw-=e.relative.x*.006
 			pitch=clampf(pitch+e.relative.y*.005,.133,1.54)
@@ -403,10 +532,48 @@ func _unhandled_input(e):
 			target.x=clampf(target.x,0,ward.map_size.x)
 			target.z=clampf(target.z,0,ward.map_size.y+4)
 		update_camera()
+# Dos dedos: pellizcar acerca, girar los dedos gira y arrastrar en vertical inclina.
+func pinch(e):
+	if e is InputEventScreenTouch:
+		if e.pressed:touches[e.index]=e.position
+		else:touches.erase(e.index)
+		if touches.size()>1:mouse_down=false
+		return false
+	if not e is InputEventScreenDrag or touches.size()<2:return touches.size()>1
+	if not touches.has(e.index):return true
+	var other=Vector2.ZERO
+	for k in touches:
+		if k!=e.index:other=touches[k]
+	var was=touches[e.index]-other
+	var now=e.position-other
+	var tilt_by=(e.position.y-touches[e.index].y)*.0025
+	touches[e.index]=e.position
+	if was.length()<8 or now.length()<8:return true
+	var turn=was.angle_to(now)
+	if on_front:
+		goal.dist*=was.length()/now.length()
+		goal.yaw+=turn
+		goal.pitch+=tilt_by
+		street_limits()
+	else:
+		zoom=clampf(zoom*was.length()/now.length(),4,82)
+		yaw+=turn
+		pitch=clampf(pitch+tilt_by,.133,1.54)
+		follow_id=""
+		update_camera()
+	return true
 func rotate_view(k):
+	if on_front:
+		goal.yaw+=k*.32
+		street_limits()
+		return
 	yaw+=k*PI/4
 	update_camera()
 func zoom_by(factor):
+	if on_front:
+		goal.dist*=factor
+		street_limits()
+		return
 	zoom=clampf(zoom*factor,4,82)
 	update_camera()
 func play(k):

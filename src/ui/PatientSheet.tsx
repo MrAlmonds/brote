@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
 import type { Action, SimView } from '../engine';
 import { locale, t } from '../app/i18n';
-import { dispatch, isPending, missionPathogen, selectedBed, viewedScenario } from '../app/store';
+import { dispatch, isPending, missionPathogen, rookie, selectedBed, viewedScenario } from '../app/store';
 import { bedVisual } from '../game/logic/bedState';
+import { Fold, More } from './Disclosure';
 import { orName } from './feedLine';
 import { formatCost } from './format';
 import { Icon, StatusBadge, type IconName } from './Icon';
@@ -45,11 +46,26 @@ function Order({ action, icon, label, cost, hint, active = false }: OrderProps) 
   );
 }
 
-function Fact({ icon, children }: { icon: IconName; children: string }) {
+function Fact({ icon, wide = false, children }: { icon: IconName; wide?: boolean; children: string }) {
   return (
-    <li>
+    <li class={wide ? 'wide' : undefined}>
       <Icon name={icon} size={20} />
       <span>{children}</span>
+    </li>
+  );
+}
+
+function Result({ r }: { r: SimView['lab']['results'][number] }) {
+  return (
+    <li>
+      <StatusBadge kind={r.positive ? 'colonized' : 'negative'} size={22} />
+      <span class={r.positive ? 'res-pos' : ''}>
+        {t('ui.patient.result', {
+          day: Math.floor(r.takenTick / 24) + 1,
+          kind: t(`ui.patient.kind.${r.kind}`),
+          value: t(`ui.patient.value.${r.positive ? 'positive' : 'negative'}`),
+        })}
+      </span>
     </li>
   );
 }
@@ -124,7 +140,7 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
               <Icon name="warning" size={20} />
               <div>
                 <strong>{t('ui.patient.deterioration.title')}</strong>
-                <p>{t('ui.patient.deterioration.body')}</p>
+                <p>{t('ui.patient.deterioration.short')}</p>
                 {p.escalated ? (
                   <p class="muted">{t('ui.patient.deterioration.done')}</p>
                 ) : (
@@ -141,6 +157,7 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
                     <span class="order-cost">{escalateCost}</span>
                   </>
                 )}
+                <More label={t('ui.info.why')}>{t('ui.patient.deterioration.body')}</More>
               </div>
             </div>
           )}
@@ -171,7 +188,6 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
               <Icon name="warning" size={20} />
               <div>
                 <strong>{t('ui.patient.noPrecautions.title')}</strong>
-                <p>{t('ui.patient.noPrecautions.body')}</p>
                 <button
                   type="button"
                   class="btn btn-sm btn-primary"
@@ -181,6 +197,7 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
                   <Icon name="contact" size={18} />
                   {t('ui.patient.noPrecautions.action')}
                 </button>
+                <More label={t('ui.info.why')}>{t('ui.patient.noPrecautions.body')}</More>
               </div>
             </div>
           )}
@@ -191,11 +208,6 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
               {!p.abx.active
                 ? t('ui.patient.abx.none')
                 : t(`ui.patient.abx.${p.abx.broad ? 'broad' : 'narrow'}`, { days: p.abx.days })}
-            </Fact>
-            <Fact icon="device">
-              {devices.length > 0
-                ? t('ui.bed.devices', { list: devices.map((d) => t(`ui.bed.device.${d}`)).join(', ') })
-                : t('ui.bed.noDevices')}
             </Fact>
             {p.surgical && <Fact icon="surgical">{t('ui.patient.surgical')}</Fact>}
             {p.surgery && (
@@ -208,29 +220,34 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
               </Fact>
             )}
             {p.transferIn && <Fact icon="transfer">{t('ui.patient.transferIn')}</Fact>}
+            <Fact icon="device" wide={devices.length > 1}>
+              {devices.length > 0
+                ? t('ui.bed.devices', { list: devices.map((d) => t(`ui.bed.device.${d}`)).join(', ') })
+                : t('ui.bed.noDevices')}
+            </Fact>
           </ul>
 
-          <h3>{t('ui.patient.results')}</h3>
-          {results.length === 0 ? (
-            <p class="muted">{t('ui.patient.noResults')}</p>
-          ) : (
-            <ul class="results">
-              {results.slice(0, 6).map((r) => (
-                <li key={r.sampleId}>
-                  <StatusBadge kind={r.positive ? 'colonized' : 'negative'} size={22} />
-                  <span class={r.positive ? 'res-pos' : ''}>
-                    {t('ui.patient.result', {
-                      day: Math.floor(r.takenTick / 24) + 1,
-                      kind: t(`ui.patient.kind.${r.kind}`),
-                      value: t(`ui.patient.value.${r.positive ? 'positive' : 'negative'}`),
-                    })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <div class="last-result">
+            <h3>{t('ui.patient.lastResult')}</h3>
+            {results[0] ? (
+              <ul class="results">
+                <Result r={results[0]} />
+              </ul>
+            ) : (
+              <p class="muted">{t('ui.patient.noResults')}</p>
+            )}
+          </div>
           {vis.state === 'unknown' && results.some((r) => r.kind === 'clinical' && !r.positive) && (
             <p class="muted small">{t('ui.patient.clinicalOnly')}</p>
+          )}
+          {results.length > 1 && (
+            <Fold icon="surveillance" label={t('ui.patient.olderResults')} note={results.length - 1}>
+              <ul class="results">
+                {results.slice(1, 7).map((r) => (
+                  <Result key={r.sampleId} r={r} />
+                ))}
+              </ul>
+            </Fold>
           )}
 
           <h3>{t('ui.patient.actions')}</h3>
@@ -267,65 +284,69 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
               />
             )}
           </ul>
-          <div class="move-row">
-            <label class="field">
-              <span>{t('ui.patient.moveTo')}</span>
-              <select
-                value={moveTo}
-                onChange={(e) => setMoveTo((e.currentTarget as HTMLSelectElement).value)}
-                disabled={freeBeds.length === 0}
-              >
-                <option value="">
-                  {freeBeds.length === 0 ? t('ui.patient.noFreeBeds') : t('ui.patient.chooseBed')}
-                </option>
-                {freeBeds.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {t('ui.patient.moveBed', { id: b.id, room: roomKind(b.roomKind) })}
+          <Fold icon="move" label={t('ui.patient.moveOther')}>
+            <div class="move-row">
+              <label class="field">
+                <span>{t('ui.patient.moveTo')}</span>
+                <select
+                  value={moveTo}
+                  onChange={(e) => setMoveTo((e.currentTarget as HTMLSelectElement).value)}
+                  disabled={freeBeds.length === 0}
+                >
+                  <option value="">
+                    {freeBeds.length === 0 ? t('ui.patient.noFreeBeds') : t('ui.patient.chooseBed')}
                   </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              class="btn"
-              disabled={!moveTo}
-              onClick={() => {
-                dispatch({ type: 'movePatient', patientId: p.id, bedId: moveTo });
-                setMoveTo('');
-              }}
-            >
-              <Icon name="move" size={20} />
-              {t('ui.patient.move')}
-            </button>
-            <span class="order-cost">{moveCost}</span>
-          </div>
+                  {freeBeds.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {t('ui.patient.moveBed', { id: b.id, room: roomKind(b.roomKind) })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                class="btn"
+                disabled={!moveTo}
+                onClick={() => {
+                  dispatch({ type: 'movePatient', patientId: p.id, bedId: moveTo });
+                  setMoveTo('');
+                }}
+              >
+                <Icon name="move" size={20} />
+                {t('ui.patient.move')}
+              </button>
+              <span class="order-cost">{moveCost}</span>
+            </div>
+          </Fold>
         </>
       )}
 
-      <h3>{t('ui.patient.roomActions')}</h3>
-      <ul class="orders orders-room">
-        <Order
-          action={{ type: 'terminalClean', bedId: bed.id }}
-          icon="clean"
-          label={t('ui.patient.terminalClean')}
-          cost={cost('terminalCleaning')}
-        />
-        <Order
-          action={{ type: 'drainDisinfection', roomId: bed.roomId }}
-          icon="drain"
-          label={t('ui.patient.drain')}
-          cost={cost('drainDisinfection')}
-        />
-        {roomEmpty && (
+      {/* Sin paciente es lo único que se puede hacer; en la visita guiada, lo que se señala. */}
+      <Fold icon="clean" label={t('ui.patient.roomActions')} open={!p || rookie.value !== null}>
+        <ul class="orders orders-room">
           <Order
-            action={{ type: 'uvDisinfection', roomId: bed.roomId }}
-            icon="uv"
-            label={t('ui.patient.uv')}
-            hint={t('ui.patient.uvHint')}
-            cost={cost('uvDisinfection')}
+            action={{ type: 'terminalClean', bedId: bed.id }}
+            icon="clean"
+            label={t('ui.patient.terminalClean')}
+            cost={cost('terminalCleaning')}
           />
-        )}
-      </ul>
+          <Order
+            action={{ type: 'drainDisinfection', roomId: bed.roomId }}
+            icon="drain"
+            label={t('ui.patient.drain')}
+            cost={cost('drainDisinfection')}
+          />
+          {roomEmpty && (
+            <Order
+              action={{ type: 'uvDisinfection', roomId: bed.roomId }}
+              icon="uv"
+              label={t('ui.patient.uv')}
+              hint={t('ui.patient.uvHint')}
+              cost={cost('uvDisinfection')}
+            />
+          )}
+        </ul>
+      </Fold>
     </section>
   );
 }

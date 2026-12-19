@@ -108,7 +108,6 @@
       "speeds": "Game speed"
     },
     "map": {
-      "facade": "View façade",
       "heat": "Heat map",
       "legend": {
         "title": "Known status",
@@ -367,7 +366,6 @@
       },
       "surgical": "Post-operative",
       "transferIn": "Transferred from another hospital",
-      "results": "Laboratory results",
       "noResults": "No results yet",
       "clinicalOnly": "A negative clinical culture does not rule out carriage: a screening swab is needed.",
       "result": "Day {day} · {kind}: {value}",
@@ -410,14 +408,18 @@
         "title": "The patient is getting worse",
         "body": "Abnormal vital signs and less responsive. You do not know why: it could be an infection or their underlying disease. Escalating care (cultures, antibiotics, medical review) may save them, and the sooner the better.",
         "action": "Escalate care",
-        "done": "Care already escalated: their progress is being watched."
+        "done": "Care already escalated: their progress is being watched.",
+        "short": "The sooner you act, the better."
       },
       "surgery": {
         "pending": "Waiting for surgery",
         "inOr": "In operating room {room}",
         "done": "Operated in {room}",
         "doneBefore": "Operated before arriving on the ward"
-      }
+      },
+      "lastResult": "Latest result",
+      "olderResults": "Earlier results",
+      "moveOther": "Move to another bed"
     },
     "alerts": {
       "empty": "No alerts so far.",
@@ -658,10 +660,10 @@
     },
     "dialog": {
       "paused": "The game is paused until you decide.",
-      "default": "If you don’t decide within 48 h: {option}.",
       "later": "Decide later",
       "deferredLabel": "Notices to decide",
-      "pending": "{title} · decides itself in {hours} h"
+      "pending": "{title} · decides itself in {hours} h",
+      "byDefault": "If you don't decide in {hours} h, this one"
     },
     "end": {
       "completedTitle": "End of scenario",
@@ -744,7 +746,7 @@
         "detection": "Delay in detecting the outbreak: {value} days"
       },
       "points": "{points} pts",
-      "compareTitle": "Counterfactual: same seed, same patients",
+      "compareTitle": "The same game, played other ways",
       "compareNote": "\"No intervention\" is the same game with none of your actions. \"Expert strategy\" is the same game played by an automatic strategy that sees only what you saw. “Usual care” is the same game with precautions only after a positive clinical culture, and no screening.",
       "col": {
         "measure": "Outcome",
@@ -807,7 +809,6 @@
         "between95and998": "On the funnel plot you were between 95% and 99.8%: a warning zone, not an alarm.",
         "beyond998": "On the funnel plot you were above 99.8%: a strong signal."
       },
-      "lessonsTitle": "Statistics lesson",
       "lesson": {
         "falsePositive": "The week {week} alert was a false positive. {zone} With few cases, one high week can be chance: check the CI and the trend before acting.",
         "truePositive": "The week {week} alert caught real transmission. {zone}",
@@ -943,6 +944,22 @@
         "crossings": "Arrivals from another floor or from home. Carrier transfers: {transfers} ({unflagged} without warning). Carrier readmissions: {readmissions}. Acquisitions from shared equipment from another floor: {equipment}.",
         "reached": "The mission's organism was also transmitted on: {floors}.",
         "note": "During the game you only see what is known about each floor; this table is what really happened, including acquisitions nobody detected."
+      },
+      "tile": {
+        "avoided": "acquisitions avoided",
+        "extra": "extra acquisitions",
+        "hidden": "undetected carriers",
+        "deaths": "attributable deaths",
+        "label": "Key results"
+      },
+      "howCompare": "How this is compared",
+      "keyLesson": "What to take away",
+      "moreLessons": "More lessons",
+      "detailTitle": "Look deeper",
+      "note": {
+        "detected": "{detected} of {real} detected",
+        "none": "None",
+        "total": "{count} in total"
       }
     },
     "tutorial": {
@@ -963,6 +980,19 @@
         "floorsTouch": "Your mission is on this floor, but the hospital has more. Use the lift to look at the others: transfers, readmissions and shared equipment can carry the outbreak from one floor to another.",
         "done": "It's day 3: from here on, you're on your own. At the end you'll see what really happened, including the carriers you missed. Good luck!",
         "clockTouch": "Pause and resume with the orange button at the top, and change speed with ×1, ×2 and ×4. Important notices pause the game on their own."
+      },
+      "short": {
+        "welcome": "Hi! I'm Pilar. You run infection control; I'll be with you for the first few days.",
+        "map": "Tap a bed to see the patient's record.",
+        "unknown": "A grey “?” means not screened: you don't know if they are a carrier.",
+        "resources": "Every action costs money, hours or both.",
+        "meters": "If trust or reputation hits zero, you are fired.",
+        "actions": "These are your measures. Try admission screening.",
+        "clock": "Pause or speed up time whenever you like.",
+        "lab": "Results take days. Follow them in Surveillance.",
+        "alerts": "An alert can be false: check it before you act.",
+        "floors": "The hospital has more floors, and the outbreak can reach them. Look outside, too.",
+        "done": "From here on, it's all yours. Good luck!"
       }
     },
     "pause": {
@@ -980,9 +1010,9 @@
         "bed": "See a patient",
         "pause": "Pause",
         "speed": "Speed",
-        "heat": "Heat map",
         "rotate": "Rotate and tilt",
-        "detective": "Investigate"
+        "detective": "Investigate",
+        "outside": "Go outside"
       },
       "gesture": {
         "move": "Drag",
@@ -991,9 +1021,9 @@
         "bed": "Tap their bed",
         "pause": "Clock button",
         "speed": "×1, ×2 and ×4",
-        "heat": "Plan button",
         "rotate": "Right button or two fingers",
-        "detective": "Magnifier button"
+        "detective": "Magnifier button",
+        "outside": "“Outside” button"
       }
     },
     "detective": {
@@ -1028,11 +1058,11 @@
       }
     },
     "viewSettings": {
-      "title": "View",
+      "title": "Sound, view and language",
       "cinematic": "Cinematic camera",
       "cinematicHint": "Moves in on patients and events by itself",
       "dayNight": "Day and night",
-      "dayNightHint": "Light stays fixed at ×4",
+      "dayNightHint": "The light follows the time of day. Outside, street lamps and windows light up.",
       "graphics": "Graphics quality",
       "level": {
         "auto": "Automatic",
@@ -1156,141 +1186,179 @@
       "done": "Done! You have tried it.",
       "steps": {
         "welcome": {
-          "text": "Hi! I am Pilar. You have just arrived, so you are not running infection control yet: let me show you around. The clock is stopped."
+          "text": "Hi! I am Pilar. You have just arrived, so you are not running infection control yet: let me show you around. The clock is stopped.",
+          "short": "Hi! I'm Pilar. Let me show you around, no rush."
         },
         "box": {
           "text": "This ward has {boxes} single rooms, each with one patient.",
-          "task": "Step into one: tap a bed in a single room."
+          "task": "Step into one: tap a bed in a single room.",
+          "short": "There are {boxes} single rooms."
         },
         "boxClean": {
           "text": "In a single room you can order a terminal clean of the bed space and disinfect the drain at any time, with or without a patient. Ultraviolet light only when the room is empty.",
-          "task": "Order a terminal clean or a drain disinfection, at the bottom of the patient sheet."
+          "task": "Order a terminal clean or a drain disinfection, at the bottom of the patient sheet.",
+          "short": "The bed and the drain can be disinfected."
         },
         "boxPrecautions": {
           "text": "To stop transmission you have contact precautions (gown and gloves) and, in a single room, isolation too. Orders take effect in the next hour.",
-          "task": "Set contact precautions or isolate the room."
+          "task": "Set contact precautions or isolate the room.",
+          "short": "Gowns, gloves and isolation prevent spread."
         },
         "bay": {
           "text": "Besides the single rooms there is an open bay with {bay} beds.",
-          "task": "Go in: tap a bed in the open bay."
+          "task": "Go in: tap a bed in the open bay.",
+          "short": "And an open bay with {bay} beds."
         },
         "bayRules": {
-          "text": "It works like the single rooms, with two differences: ultraviolet light needs all {bay} beds empty, and you can set contact precautions but not isolate."
+          "text": "It works like the single rooms, with two differences: ultraviolet light needs all {bay} beds empty, and you can set contact precautions but not isolate.",
+          "short": "You can't isolate in the open bay."
         },
         "flow": {
-          "text": "Patients come and go every day. Some arrive already carrying the bacterium, and you cannot tell by looking."
+          "text": "Patients come and go every day. Some arrive already carrying the bacterium, and you cannot tell by looking.",
+          "short": "Some patients arrive with the bacteria, and it doesn't show."
         },
         "screening": {
           "text": "To find out who carries it you screen: on admission, weekly or as a one-off, for the whole ward or for one patient from their sheet.",
-          "task": "Turn on admission screening."
+          "task": "Turn on admission screening.",
+          "short": "To find out who carries it, you screen."
         },
         "samples": {
-          "text": "Results are not immediate: culture takes {min} to {max} hours and PCR {pcrMin} to {pcrMax}, though it costs more. And a negative result does not fully rule it out."
+          "text": "Results are not immediate: culture takes {min} to {max} hours and PCR {pcrMin} to {pcrMax}, though it costs more. And a negative result does not fully rule it out.",
+          "short": "Results take time, and a negative doesn't rule it out completely."
         },
         "symbols": {
-          "text": "Each bed has a symbol based on what we know, not on the truth."
+          "text": "Each bed has a symbol based on what we know, not on the truth.",
+          "short": "The symbol shows what we know, not the truth."
         },
         "definitions": {
-          "text": "A colonised patient carries the organism without being ill from it, but can pass it on. An infected patient is ill because of it."
+          "text": "A colonised patient carries the organism without being ill from it, but can pass it on. An infected patient is ill because of it.",
+          "short": "Colonised: carries it. Infected: ill because of it."
         },
         "hygiene": {
-          "text": "Hand hygiene is the measure that weighs the most. From Actions you can run campaigns and audits, along with the other measures. Everything costs euros, hours or both."
+          "text": "Hand hygiene is the measure that weighs the most. From Actions you can run campaigns and audits, along with the other measures. Everything costs euros, hours or both.",
+          "short": "Hand hygiene is the measure that matters most."
         },
         "surveillance": {
-          "text": "Surveillance shows the rates and the case curve, so you can see whether something is growing."
+          "text": "Surveillance shows the rates and the case curve, so you can see whether something is growing.",
+          "short": "Surveillance shows you if something is growing."
         },
         "alerts": {
-          "text": "Alerts arrive when the figures move outside what is expected."
+          "text": "Alerts arrive when the figures move outside what is expected.",
+          "short": "Alerts warn you when the numbers are not as expected."
         },
         "floors": {
-          "text": "The hospital has more floors. You can visit them with the lift: transfers and shared equipment connect them."
+          "text": "The hospital has more floors. You can visit them with the lift: transfers and shared equipment connect them.",
+          "short": "Take the lift to visit the other floors."
         },
         "done": {
-          "text": "Now you know your way around. Start your first shift whenever you like: management will brief you."
+          "text": "Now you know your way around. Start your first shift whenever you like: management will brief you.",
+          "short": "Now you know the place. Shall we start?"
         }
       },
       "medicina-sarm": {
         "welcome": {
-          "text": "This is Internal Medicine, and here we worry about MRSA. You know the orders from the ICU, so I will only tell you what changes. The clock is stopped."
+          "text": "This is Internal Medicine, and here we worry about MRSA. You know the orders from the ICU, so I will only tell you what changes. The clock is stopped.",
+          "short": "Internal medicine: here the problem is MRSA."
         },
         "single": {
           "text": "Single rooms are scarce here: there are only {singles}. They are the only ones where you can isolate.",
-          "task": "Step into one: tap a bed in a single room."
+          "task": "Step into one: tap a bed in a single room.",
+          "short": "Only {singles} single rooms: the only ones where you can isolate."
         },
         "double": {
           "text": "Most are the {doubles} double rooms, plus {wards} four-bed bays. You cannot isolate in them, and ultraviolet light needs the room empty.",
-          "task": "Tap a bed in a shared room."
+          "task": "Tap a bed in a shared room.",
+          "short": "Almost all rooms are shared."
         },
         "hands": {
           "text": "MRSA travels mostly on hands, so hand hygiene is your best lever here.",
-          "task": "Run a campaign or turn on the audit."
+          "task": "Run a campaign or turn on the audit.",
+          "short": "MRSA spreads mostly by hands."
         },
         "nasal": {
           "text": "Screening is a nasal swab. Culture takes {min} to {max} hours and PCR {pcrMin} to {pcrMax}.",
-          "task": "Turn on admission screening."
+          "task": "Turn on admission screening.",
+          "short": "You look for it with a nasal swab."
         },
         "decolonize": {
-          "text": "A known carrier can be decolonised from their sheet. It does not always work, but it lowers the risk."
+          "text": "A known carrier can be decolonised from their sheet. It does not always work, but it lowers the risk.",
+          "short": "A known carrier can be decolonised."
         },
         "cohort": {
-          "text": "If positives pile up, you can give them an open bay and dedicated staff: that is cohorting. It helps separate, but tires the team."
+          "text": "If positives pile up, you can give them an open bay and dedicated staff: that is cohorting. It helps separate, but tires the team.",
+          "short": "With many positives, you can group them in a cohort."
         },
         "done": {
-          "text": "That is what is particular to Medicine. Start your shift whenever you like."
+          "text": "That is what is particular to Medicine. Start your shift whenever you like.",
+          "short": "That's Medicine. Shall we start?"
         }
       },
       "geriatria-cdiff": {
         "welcome": {
-          "text": "This is Geriatrics, and the problem is Clostridioides difficile. I will tell you what changes from the ICU. The clock is stopped."
+          "text": "This is Geriatrics, and the problem is Clostridioides difficile. I will tell you what changes from the ICU. The clock is stopped.",
+          "short": "Geriatrics: here the problem is C. difficile."
         },
         "rooms": {
           "text": "There are {doubles} double rooms, {wards} four-bed bay and {singles} single rooms with their own toilet, very valuable against spores.",
-          "task": "Step into one: tap a bed in a single room."
+          "task": "Step into one: tap a bed in a single room.",
+          "short": "Single rooms with their own toilet are precious."
         },
         "spores": {
           "text": "Its spores survive alcohol hand rub. With contact precautions, staff need soap and water, which washes them off.",
-          "task": "Turn on soap and water."
+          "task": "Turn on soap and water.",
+          "short": "Spores resist hand rub: use soap and water."
         },
         "cleaning": {
           "text": "Spores linger on surfaces and ordinary detergents do not kill them. Enhanced cleaning uses a sporicide.",
-          "task": "Turn on enhanced cleaning."
+          "task": "Turn on enhanced cleaning.",
+          "short": "Spores survive on surfaces."
         },
         "antibiotics": {
           "text": "Broad-spectrum antibiotics disturb the gut flora and open the door to infection. The stewardship programme helps de-escalate them.",
-          "task": "Turn on antimicrobial stewardship."
+          "task": "Turn on antimicrobial stewardship.",
+          "short": "Broad-spectrum antibiotics open the door to infection."
         },
         "samples": {
-          "text": "Results take {min} to {max} hours, and PCR {pcrMin} to {pcrMax}. There is no decolonisation here: you have to stop it happening."
+          "text": "Results take {min} to {max} hours, and PCR {pcrMin} to {pcrMax}. There is no decolonisation here: you have to stop it happening.",
+          "short": "Results take time, and there is no decolonisation here."
         },
         "done": {
-          "text": "That is what is particular to Geriatrics. Start your shift whenever you like."
+          "text": "That is what is particular to Geriatrics. Start your shift whenever you like.",
+          "short": "That's Geriatrics. Shall we start?"
         }
       },
       "cirugia-isq": {
         "welcome": {
-          "text": "This is Surgery, and we watch for surgical site infection. I will tell you what changes from the ICU. The clock is stopped."
+          "text": "This is Surgery, and we watch for surgical site infection. I will tell you what changes from the ICU. The clock is stopped.",
+          "short": "Surgery: we watch for wound infections."
         },
         "flora": {
-          "text": "Many of these infections come from the patient's own flora, not from someone else. That is why what happens before, during and after surgery matters so much."
+          "text": "Many of these infections come from the patient's own flora, not from someone else. That is why what happens before, during and after surgery matters so much.",
+          "short": "The germ often comes from the patient's own flora."
         },
         "theatres": {
           "text": "There are {theatres} operating theatres. Between cases you can choose a more thorough clean, which takes longer, and you can also order a deep clean.",
-          "task": "Change the cleaning between cases or order a deep clean."
+          "task": "Change the cleaning between cases or order a deep clean.",
+          "short": "There are {theatres} theatres. You choose the cleaning between operations."
         },
         "wound": {
           "text": "A care bundle is a set of practices done together. The one that matters here is for the surgical wound.",
-          "task": "Turn on a care bundle."
+          "task": "Turn on a care bundle.",
+          "short": "A bundle is several practices done together."
         },
         "nasal": {
           "text": "S. aureus is looked for with a nasal swab. A known carrier can be decolonised from their sheet.",
-          "task": "Turn on admission screening."
+          "task": "Turn on admission screening.",
+          "short": "You look for S. aureus with a nasal swab."
         },
         "followUp": {
           "text": "Many infections show up at home, weeks after discharge. If you do not call, you never find out.",
-          "task": "Turn on post-discharge follow-up."
+          "task": "Turn on post-discharge follow-up.",
+          "short": "Many infections show up at home, after discharge."
         },
         "done": {
-          "text": "That is what is particular to Surgery. Start your shift whenever you like."
+          "text": "That is what is particular to Surgery. Start your shift whenever you like.",
+          "short": "That's Surgery. Shall we start?"
         }
       },
       "finish": "Back to the start"
@@ -1471,7 +1539,45 @@
       "howItWorks": "How it works",
       "howRead": "How to read it",
       "game": "About the game",
-      "stars": "How stars are awarded"
+      "stars": "How stars are awarded",
+      "tellMore": "Tell me more",
+      "why": "Why it matters"
+    },
+    "exterior": {
+      "open": "Outside",
+      "openHint": "See the hospital entrance (X)",
+      "back": "Back inside",
+      "news": "There is something new at the entrance",
+      "title": "At the entrance now",
+      "calm": "All quiet",
+      "show": "Show: {name}",
+      "item": {
+        "press": "Press",
+        "health": "Public Health",
+        "audit": "External audit",
+        "flu": "Flu triage",
+        "closed": "Admissions closed",
+        "erQueue": "Queue at Emergency",
+        "transfer": "Transfer accepted",
+        "protest": "Complaints at the door",
+        "truck": "Emergency hand-rub order",
+        "hygiene": "Hand hygiene campaign",
+        "vaccination": "Staff vaccination",
+        "cleaning": "Enhanced cleaning",
+        "family": "A family is asking",
+        "thanks": "Thank-you messages"
+      },
+      "sign": {
+        "hospital": "HIGIEA",
+        "er": "EMERGENCY",
+        "hygiene": "Clean hands",
+        "vaccination": "VACCINATION",
+        "press": "PRESS",
+        "health": "PUBLIC HEALTH",
+        "flu": "TRIAGE",
+        "closed": "Admissions closed",
+        "thanks": "Thank you"
+      }
     }
   },
   "events": {
