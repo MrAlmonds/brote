@@ -13,6 +13,7 @@ import {
   floor,
   floorView,
   getSession,
+  heatLayer,
   hospitalView,
   missionPathogen,
   moveCamera,
@@ -23,17 +24,19 @@ import {
   view,
 } from '../../app/store';
 import { goOutside } from '../../app/travel';
-import { parseMap, type SimView } from '../../engine';
+import { parseMap, type ParsedMap, type SimView } from '../../engine';
 import { scenarios } from '../../scenarios';
 import { buildAreaMap } from '../../scenarios/common-areas';
 import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
-import { bedVisual } from '../logic/bedState';
+import { bedVisual, HEAT_COLOR, heatRect } from '../logic/bedState';
 import { levelOf } from '../logic/floors';
 import { streetItems, streetMoments } from '../logic/exterior';
 import { buildLayout, type Layout } from '../logic/layout';
 import { PathCache } from '../logic/pathfinding';
+import { DETECTIVE_COLORS } from '../logic/statusGlyphs';
 import { occupancy, transfers } from '../logic/transfers';
+import { drawIcon, type IconKind } from '../view3d/models';
 
 interface Host {
   queue: unknown[];
@@ -50,6 +53,14 @@ declare global {
 
 /** Rótulos de la calle: los escribe la web para que sigan el idioma de la partida. */
 const SIGNS = ['hospital', 'er', 'hygiene', 'vaccination', 'press', 'health', 'flu', 'closed', 'thanks'];
+
+/** Las chapas de estado se dibujan aquí, con los mismos símbolos que la leyenda, y Godot las usa tal cual. */
+const ICONS: IconKind[] = ['unknown', 'negative', 'colonized', 'infected', 'pending', 'missed', 'closed'];
+let icons: Record<string, string> | null = null;
+
+function iconImages(): Record<string, string> {
+  return (icons ??= Object.fromEntries(ICONS.map((k) => [k, drawIcon(k).toDataURL().split(',')[1]!])));
+}
 
 /** La animación va algo más rápida a ×2 y ×4, pero no al mismo ritmo que la simulación. */
 const VISUAL_SPEED: Record<number, number> = { 1: 1, 2: 1.5, 4: 2.5 };
@@ -95,7 +106,7 @@ export class GodotView {
   private readonly unit: string;
   private readonly layout: Layout;
   private readonly tiles: unknown;
-  private readonly rooms: unknown;
+  private readonly rooms: ParsedMap['rooms'];
   private readonly ctx: AgentContext;
   private readonly agents = new Map<string, StaffAgent>();
   private readonly disposers: (() => void)[] = [];
@@ -133,6 +144,7 @@ export class GodotView {
     this.rooms = map.rooms;
     this.ctx = { layout: this.layout, paths: new PathCache(this.layout.walkable) };
 
+    this.send({ type: 'icons', images: iconImages() });
     this.disposers.push(
       effect(() => {
         const v = floorView.value ?? view.value;
@@ -150,6 +162,8 @@ export class GodotView {
         if (selectedBed.value && outside.peek()) outside.value = false;
       }),
       effect(() => this.sendStreet()),
+      effect(() => this.sendHeat()),
+      effect(() => this.sendClues()),
     );
     this.setupKeys();
     this.raf = requestAnimationFrame(this.frame);
@@ -174,7 +188,15 @@ export class GodotView {
     const pathogen = common
       ? missionPathogen()
       : (scenarios[this.unit]?.pathogens[0]?.id ?? missionPathogen());
-    const beds = common ? [] : v.beds.map((b) => ({ ...b, ...bedVisual(b, pathogen) }));
+    const beds = common
+      ? []
+      : v.beds.map((b) => {
+          const visual = bedVisual(b, pathogen);
+          const place = this.layout.bedById.get(b.id);
+          const color = HEAT_COLOR[visual.state];
+          const heat = place && color ? { ...heatRect(place, this.rooms), color } : null;
+          return { ...b, ...visual, heat };
+        });
     let transfer: object | null = null;
     if (!common) {
       for (const s of v.staff) this.agent(s.id, s.role);
@@ -228,6 +250,34 @@ export class GodotView {
     this.send({ type: 'street', on, words, lite: this.lite(), still, hour: this.streetHour(v), state });
   }
 
+  private sendHeat(): void {
+    const on = heatLayer.value && commonFloor.value === null;
+    if (this.host.ready) this.send({ type: 'heat', on });
+  }
+
+  /** Visión de investigador: solo los vínculos que se pueden deducir de lo observado. */
+  private sendClues(): void {
+    const on = detective.value && commonFloor.value === null;
+    const v = view.value;
+    const bed = selectedBed.value;
+    if (!this.host.ready || !v) return;
+    if (!on) {
+      this.send({ type: 'clues', on });
+      return;
+    }
+    const { log, sim } = getSession();
+    const found = log.findings(v, sim.scenario.pathogens[0]!.id, bed);
+    this.send({
+      type: 'clues',
+      on,
+      colors: DETECTIVE_COLORS,
+      links: found.links,
+      clusters: found.clusters,
+      positives: found.positives,
+      route: found.focus?.route ?? [],
+    });
+  }
+
   private words(): Record<string, string> {
     return Object.fromEntries(SIGNS.map((k) => [k, t(`ui.exterior.sign.${k}`)]));
   }
@@ -261,9 +311,16 @@ export class GodotView {
   }
 
   private staffFrames(): object[] {
+    const audit = this.current()?.levers.audit.active ?? false;
     return [...this.agents.values()].map((a) => {
       const yaw = a.facing === 'down' ? 0 : a.facing === 'up' ? Math.PI : (a.flip ? -1 : 1) * (Math.PI / 2);
-      return { id: a.id, role: a.role, frames: [[a.x + 0.5, a.y + 0.5, a.pose, yaw, a.gownAmount]] };
+      return {
+        id: a.id,
+        role: a.role,
+        frames: [[a.x + 0.5, a.y + 0.5, a.pose, yaw, a.gownAmount]],
+        // La higiene omitida solo se ve con la auditoría activa (observación directa).
+        missed: audit && a.missedHygiene,
+      };
     });
   }
 
@@ -278,6 +335,8 @@ export class GodotView {
       this.lastTick = -1;
       this.sendScene(v);
       this.sendStreet();
+      this.sendHeat();
+      this.sendClues();
     }
     const { speed, paused } = clockState.value;
     const step = paused ? 0 : dt * (VISUAL_SPEED[speed] ?? 1);
@@ -342,7 +401,8 @@ export class GodotView {
       else if (key === 'i') {
         outside.value = false;
         detective.value = !detective.value;
-      } else if (key === 'x' && rookie.value === null) goOutside(!outside.value, this.unit);
+      } else if (key === 'c') heatLayer.value = !heatLayer.value;
+      else if (key === 'x' && rookie.value === null) goOutside(!outside.value, this.unit);
       else if (key === 'escape') {
         if (outside.value) goOutside(false, this.unit);
         else selectedBed.value = null;

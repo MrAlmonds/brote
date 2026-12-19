@@ -1011,6 +1011,7 @@
         "pause": "Pausar",
         "speed": "Velocitat",
         "rotate": "Gira i inclina",
+        "heat": "Mapa de calor",
         "detective": "Investiga",
         "outside": "Sortir a fora"
       },
@@ -1075,7 +1076,8 @@
       "sound": "So",
       "soundHint": "Tons breus amb un positiu, una alerta, una mort o un avís. Tot es veu també a la pantalla.",
       "music": "Música de fons",
-      "musicHint": "Un bucle tranquil de cordes i arpa, sintetitzat. És només ambient: no afegeix informació."
+      "musicHint": "Un tema tranquil en bucle. És només ambient: no afegeix informació.",
+      "musicCredit": "Música generada amb IA de Google"
     },
     "briefing": {
       "title": "Els teus objectius per a aquestes dotze setmanes",

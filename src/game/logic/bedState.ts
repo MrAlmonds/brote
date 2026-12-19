@@ -1,6 +1,7 @@
 // Estado visual de una cama a partir de lo CONOCIDO (nunca del estado real). Puro.
 
-import type { BedView, BundleId, PathogenId } from '../../engine';
+import type { BedView, BundleId, ParsedMap, PathogenId } from '../../engine';
+import type { BedLayout } from './layout';
 
 export type BedVisualState = 'empty' | 'closed' | 'unknown' | 'negative' | 'colonized' | 'infected';
 
@@ -45,4 +46,23 @@ export function bundleVisual(
     urineBag: devices.urinary ? (bundles.urinary.active ? 'hung' : 'floor') : null,
     cvcDressing: devices.cvc ? (bundles.cvc.active ? 'clean' : 'worn') : null,
   };
+}
+
+/** Color del mapa de calor por estado conocido (las camas vacías o cerradas no se pintan). */
+export const HEAT_COLOR: Partial<Record<BedVisualState, string>> = {
+  unknown: '#4e5068',
+  negative: '#2f9e6c',
+  colonized: '#ff6a2c',
+  infected: '#d23a3a',
+};
+
+/** Zona del mapa de calor de una cama: el box entero, o un rectángulo alrededor en la sala abierta. */
+export function heatRect(
+  b: BedLayout,
+  rooms: ParsedMap['rooms'],
+): { x: number; y: number; w: number; h: number } {
+  const room = rooms.find((r) => r.id === b.roomId);
+  if (room && room.kind === 'single')
+    return { x: room.rect.x, y: room.rect.y, w: room.rect.w, h: room.rect.h };
+  return { x: b.x - 1, y: b.y - (b.headDown ? 1 : 0), w: 3, h: 2 };
 }

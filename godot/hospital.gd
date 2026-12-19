@@ -67,6 +67,7 @@ const FOV=28.0
 const LONG=17.0
 const LEVELS={"lab":-1,"cafe":0,"cirugia-isq":1,"medicina-sarm":2,"uci-kpc":3,"geriatria-cdiff":4}
 var words={}
+var pixel_ratio=1.0
 var lite=false
 var settled=false
 const FRONT={"target":Vector3(3.6,3.9,5),"yaw":.07,"pitch":.165,"dist":54.0}
@@ -203,6 +204,11 @@ func light_scene():
 	sun.light_color=Color("9fbfff").lerp(Color("fff1d2"),daylight)
 	env.ambient_light_color=Color("a7c7ed").lerp(Color("edf7ff"),daylight)
 	env.ambient_light_energy=lerpf(.245,.335,daylight)
+	# Investigando, la planta queda a oscuras y solo destacan las pistas.
+	if ward.clues!=null:
+		sun.light_energy=.09
+		env.ambient_light_color=Color("7486c4")
+		env.ambient_light_energy=.17
 	surround()
 
 func resized():
@@ -230,6 +236,7 @@ func update_camera():
 	if host:point=target-right*(inset.x*view.x*zoom/view.y)+Vector3.UP.slide(dir3).normalized()*(inset.y*zoom)
 	cam.position=point+dir3*dist
 	cam.look_at(point)
+	if host:pixel_ratio=view.y/maxf(1.0,float(JavaScriptBridge.eval("window.innerHeight",true)))
 	# El plano cercano se adelanta con la cámara: así las sombras gastan su resolución en la planta.
 	cam.near=maxf(.5,dist-70)
 	sun.directional_shadow_max_distance=dist+46
@@ -391,6 +398,20 @@ func hosted(msg):
 				selection=""
 				center()
 			light_scene()
+		"icons":
+			ward.set_icons(msg.images)
+		"heat":
+			ward.set_heat(msg.on)
+		"clues":
+			var was=ward.clues!=null
+			ward.set_clues(msg)
+			if was!=msg.on and not data.is_empty() and not on_front:
+				center()
+				if msg.on:
+					pitch=1.08
+					zoom=38.0
+					update_camera()
+				light_scene()
 		"frame":
 			if data.is_empty():return
 			data.staff=msg.staff
@@ -467,6 +488,9 @@ func _process(dt):
 			return
 		ward.animate_hosted(dt if moving else 0.0,dt,reduced)
 		ward.transport(dt,reduced)
+		var unit=2.0*tan(deg_to_rad(cam.fov/2))*pixel_ratio/get_viewport().get_visible_rect().size.y
+		ward.place_chips(cam,unit,reduced)
+		ward.flow_clues(dt,reduced)
 		around(dt)
 		return
 	if pid>0 and not offline:

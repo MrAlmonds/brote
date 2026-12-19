@@ -45,7 +45,7 @@ import {
   type Vec3,
 } from '../logic/orbit';
 import { PathCache } from '../logic/pathfinding';
-import { bedVisual, bundleVisual, type BedVisualState } from '../logic/bedState';
+import { bedVisual, bundleVisual, type BedVisualState, HEAT_COLOR, heatRect } from '../logic/bedState';
 import { occupancy, transfers, type Transfer } from '../logic/transfers';
 import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 import { G, SCREEN_GLOW_MAT, bake, disposeTree, type Grad } from './kit';
@@ -121,12 +121,6 @@ const STATE_GRAD: Partial<Record<BedVisualState, Grad>> = {
   negative: G.grn,
   colonized: G.ora,
   infected: G.red,
-};
-const HEAT_COLOR: Partial<Record<BedVisualState, string>> = {
-  unknown: '#4e5068',
-  negative: '#2f9e6c',
-  colonized: '#ff6a2c',
-  infected: '#d23a3a',
 };
 
 interface StaffModel {
@@ -490,7 +484,7 @@ export class HospitalView {
       this.scene.add(r);
       rings.set(state, r);
     }
-    const rect = heatRect(b, this.map);
+    const rect = heatRect(b, this.map.rooms);
     const heat = new THREE.Mesh(new THREE.PlaneGeometry(rect.w, rect.h), plateMaterial('#ffffff', false, 0));
     heat.rotation.x = -Math.PI / 2;
     heat.position.set(rect.x + rect.w / 2, 0.015, rect.y + rect.h / 2);
@@ -1015,7 +1009,7 @@ export class HospitalView {
 
   /** Desinfección ultravioleta: una torre violeta que sube y baja despacio de intensidad (sin destellos). */
   private ultraviolet(b: BedLayout): void {
-    const rect = heatRect(b, this.map);
+    const rect = heatRect(b, this.map.rooms);
     const group = new THREE.Group();
     group.position.set(rect.x + rect.w / 2, 0, rect.y + rect.h / 2);
     const mat = () =>
@@ -1518,14 +1512,6 @@ function hashId(id: string): number {
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return h;
-}
-
-/** Zona del mapa de calor de una cama: el box entero, o un rectángulo alrededor en la sala abierta. */
-function heatRect(b: BedLayout, map: ParsedMap): { x: number; y: number; w: number; h: number } {
-  const room = map.rooms.find((r) => r.id === b.roomId);
-  if (room && room.kind === 'single')
-    return { x: room.rect.x, y: room.rect.y, w: room.rect.w, h: room.rect.h };
-  return { x: b.x - 1, y: b.y - (b.headDown ? 1 : 0), w: 3, h: 2 };
 }
 
 /** Fondo: rejilla de rombos oscura alrededor del diorama. */

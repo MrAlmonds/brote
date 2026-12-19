@@ -1011,6 +1011,7 @@
         "pause": "Pausar",
         "speed": "Velocidad",
         "rotate": "Girar e inclinar",
+        "heat": "Mapa de calor",
         "detective": "Investigar",
         "outside": "Salir fuera"
       },
@@ -1075,7 +1076,8 @@
       "sound": "Sonido",
       "soundHint": "Tonos breves con un positivo, una alerta, una muerte o un aviso. Todo se ve también en pantalla.",
       "music": "Música de fondo",
-      "musicHint": "Un bucle tranquilo de cuerdas y arpa, sintetizado. Es solo ambiente: no añade información."
+      "musicHint": "Un tema tranquilo en bucle. Es solo ambiente: no añade información.",
+      "musicCredit": "Música generada con IA de Google"
     },
     "briefing": {
       "title": "Tus objetivos para estas doce semanas",

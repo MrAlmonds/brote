@@ -1462,7 +1462,7 @@ export type IconKind = Extract<
 >;
 
 /** Chapa redonda con borde blanco. El símbolo, no solo el color, distingue el estado. */
-function drawIcon(kind: IconKind): HTMLCanvasElement {
+export function drawIcon(kind: IconKind): HTMLCanvasElement {
   const glyph = STATUS_GLYPHS[kind];
   const c = document.createElement('canvas');
   c.width = c.height = 160;

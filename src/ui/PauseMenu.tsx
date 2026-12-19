@@ -47,6 +47,7 @@ const CONTROLS: readonly { id: string; keys?: readonly string[] }[] = [
   { id: 'bed' },
   { id: 'pause', keys: ['space'] },
   { id: 'speed', keys: ['1', '2', '3'] },
+  { id: 'heat', keys: ['C'] },
   { id: 'detective', keys: ['I'] },
   { id: 'outside', keys: ['X'] },
 ];
@@ -91,6 +92,7 @@ function Setting({ id, value }: Switch) {
       <small id={`hint-${id}`} class="muted" hidden={!open}>
         {t(`ui.viewSettings.${id}Hint`)}
       </small>
+      {id === 'music' && <small class="muted">{t('ui.viewSettings.musicCredit')}</small>}
     </div>
   );
 }

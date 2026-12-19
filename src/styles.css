@@ -829,13 +829,13 @@ input[aria-invalid='true'] {
 
 .clues {
   position: absolute;
-  top: 6px;
+  top: 68px; /* bajo el selector de planta */
   left: 12px;
   z-index: 2;
   display: grid;
   gap: var(--s2);
   width: 17.5rem;
-  max-height: calc(100% - 84px);
+  max-height: calc(100% - 146px);
   overflow-y: auto;
   padding: var(--s2) var(--s3) var(--s3);
   border: 1px solid rgba(196, 205, 245, 0.3);
@@ -2829,6 +2829,7 @@ ol.db-list {
     max-width: calc(100% - 72px);
   }
   .clues {
+    top: 6px; /* en el móvil el selector de planta va abajo */
     left: 8px;
     right: 64px;
     width: auto;

@@ -1011,6 +1011,7 @@
         "pause": "Pause",
         "speed": "Speed",
         "rotate": "Rotate and tilt",
+        "heat": "Heat map",
         "detective": "Investigate",
         "outside": "Go outside"
       },
@@ -1075,7 +1076,8 @@
       "sound": "Sound",
       "soundHint": "Short tones for a positive, an alert, a death or a notice. Everything is also shown on screen.",
       "music": "Background music",
-      "musicHint": "A calm, synthesized loop of strings and harp. It is ambience only: it adds no information."
+      "musicHint": "A calm looping theme. It is ambience only: it adds no information.",
+      "musicCredit": "Music generated with Google AI"
     },
     "briefing": {
       "title": "Your objectives for these twelve weeks",

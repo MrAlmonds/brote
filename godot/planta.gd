@@ -29,6 +29,14 @@ var doors=[]
 var glass
 var frame
 var instanced={}
+# Capas de información: chapas de estado, mapa de calor y visión de investigador.
+var icons={}
+var heat_on=false
+var clues=null
+var clue_nodes
+var dashes=[]
+var hatch
+var overlay_time=0.0
 func _ready():
 	var kit=load("res://assets/Clinica.glb").instantiate()
 	for obj in kit.find_children("*","MeshInstance3D",true,false):
@@ -277,10 +285,16 @@ func interior(s):
 			cart_at=Vector3((b.door.x+.5)*T+1.55,.02,(b.door.y+.5)*T+south*.5)
 			cart_turn=0.0 if south==1 else PI
 		var cart=model(map_root,"Carro",cart_at,1.35,cart_turn)
-		var badge=sign3("",pos+Vector3(.935,1.78,.74),.439,MILK)
+		var badge=chip()
+		var pending=chip()
+		var plate=MeshInstance3D.new()
+		plate.mesh=PlaneMesh.new()
+		plate.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		plate.visible=false
+		map_root.add_child(plate)
 		var id_label=sign3(b.id,pos+Vector3(0,.008,1.825*dir),.417,MILK,true)
 		id_label.outline_size=2
-		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"cart":cart,"badge":badge,"head":head}
+		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"cart":cart,"badge":badge,"pending":pending,"plate":plate,"heat":false,"head":head}
 		pickables.append([pos,b.id])
 	for room in s.rooms:
 		var r=room.rect
@@ -988,7 +1002,8 @@ func actor(info,index):
 
 func sync(s):
 	scene_data=s
-	if last!=s.unit:interior(s)
+	var rebuilt=last!=s.unit
+	if rebuilt:interior(s)
 	for info in s.beds:
 		var rec=beds[info.id]
 		var p=info.patient
@@ -1001,8 +1016,16 @@ func sync(s):
 		rec.cloth.visible=occupied or info.deceased
 		rec.vent.visible=occupied and p.devices.mv
 		rec.cart.visible=occupied and p.precautions.contact
-		rec.badge.text="…" if info.pending else {"infected":"!","colonized":"+","unknown":"?","negative":"OK","closed":"×","empty":""}.get(info.state,"")
-		rec.badge.modulate=Color({"infected":"ff7558","colonized":"ffbf51","negative":"75f6c4"}.get(info.state,MILK))
+		rec.state=info.state
+		rec.waiting=info.pending
+		paint(rec)
+		var h=info.get("heat")
+		rec.heat=h!=null
+		if h:
+			rec.plate.mesh.size=Vector2(h.w*T-.14,h.h*T-.14)
+			rec.plate.position=Vector3((h.x+h.w/2.0)*T,.05,(h.y+h.h/2.0)*T)
+			rec.plate.material_override=heat_material(h.color,info.state=="unknown")
+		rec.plate.visible=heat_on and rec.heat
 	if is_instance_valid(trolley):trolley.queue_free()
 	trolley=null
 	if s.transfer:
@@ -1023,6 +1046,7 @@ func sync(s):
 		if not keep.has(id):
 			actors[id].root.queue_free()
 			actors.erase(id)
+	if rebuilt:draw_clues()
 	sync_time=0
 	animate(0,false)
 
@@ -1032,6 +1056,7 @@ func follow_staff(staff):
 	scene_data.staff=staff
 	for i in staff.size():
 		if not actors.has(staff[i].id):actors[staff[i].id]=actor(staff[i],i)
+		mark_missed(staff[i])
 
 func animate_hosted(step,delta,still):
 	hosted=true
@@ -1162,3 +1187,194 @@ func extra(x,y,z,kind,index,ang,sc):
 		a.rig.set_bone_pose_rotation(k*2,Quaternion(Vector3.RIGHT,-.39))
 		a.rig.set_bone_pose_rotation(k*2+1,Quaternion(Vector3.RIGHT,-.77))
 	extra_people.append(a)
+
+# ── Capas de información ─────────────────────────────────────────────────────
+func chip():
+	var s=Sprite3D.new()
+	s.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	s.no_depth_test=true
+	s.shaded=false
+	s.render_priority=20
+	s.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	s.visible=false
+	map_root.add_child(s)
+	return s
+
+func set_icons(images):
+	if not icons.is_empty():return
+	for k in images:
+		var img=Image.new()
+		img.load_png_from_buffer(Marshalls.base64_to_raw(images[k]))
+		img.generate_mipmaps()
+		icons[k]=ImageTexture.create_from_image(img)
+	for id in beds:paint(beds[id])
+
+func paint(rec):
+	rec.badge.texture=icons.get(rec.get("state",""))
+	rec.badge.visible=rec.badge.texture!=null
+	rec.pending.texture=icons.get("pending")
+	rec.pending.visible=rec.get("waiting",false) and rec.pending.texture!=null
+
+# `unit` es el alto en el mundo de un píxel de pantalla a una unidad de distancia.
+func place_chips(cam,unit,still):
+	var right=cam.global_transform.basis.x
+	var bob=0.0 if still else sin(Time.get_ticks_msec()/420.0)*.06
+	for id in beds:
+		var rec=beds[id]
+		var dist=cam.global_position.distance_to(rec.pos)
+		var big=clampf(34.0*unit*dist,.6,2.4)
+		rec.badge.pixel_size=big/160.0
+		rec.badge.position=rec.pos+Vector3(0,1.5+big/2+bob,0)+right*maxf(.95,big*.7)
+		rec.pending.pixel_size=big*.8/160.0
+		rec.pending.position=rec.badge.position-right*big*.82
+	for id in actors:
+		var a=actors[id]
+		if a.has("missed") and a.missed.visible:
+			a.missed.pixel_size=clampf(28.0*unit*cam.global_position.distance_to(a.root.position),.5,1.8)/160.0
+
+func mark_missed(info):
+	var a=actors[info.id]
+	var missed=info.get("missed",false)
+	if not a.has("missed"):
+		if not missed or not icons.has("missed"):return
+		var s=chip()
+		s.reparent(a.root,false)
+		s.texture=icons.missed
+		s.position=Vector3(0,2.1,0)
+		a.missed=s
+	a.missed.visible=missed
+
+func flat_material(color,through=true):
+	var m=StandardMaterial3D.new()
+	m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color=color
+	m.no_depth_test=through
+	m.disable_fog=true
+	if through:m.render_priority=8
+	return m
+
+# «Sin cribar» se distingue por el rayado, no solo por el color.
+func heat_material(color,hatched):
+	var m=flat_material(Color(Color(color),.8 if hatched else .6),false)
+	if hatched:
+		if not hatch:
+			var img=Image.create(64,64,true,Image.FORMAT_RGBA8)
+			for i in 64:
+				for j in 64:img.set_pixel(i,j,Color(1,1,1,1.0 if (i+j)%16<6 else .35))
+			img.generate_mipmaps()
+			hatch=ImageTexture.create_from_image(img)
+		m.albedo_texture=hatch
+		m.uv1_scale=Vector3(3,3,1)
+	return m
+
+func set_heat(on):
+	heat_on=on
+	for id in beds:beds[id].plate.visible=on and beds[id].heat
+
+func set_clues(msg):
+	clues=msg if msg.on else null
+	draw_clues()
+
+func draw_clues():
+	if is_instance_valid(clue_nodes):clue_nodes.free()
+	dashes.clear()
+	if clues==null or not is_instance_valid(map_root):return
+	clue_nodes=group(map_root)
+	var colors=clues.colors
+	for id in clues.positives:
+		if beds.has(id):beam(beds[id].pos,Color(colors.positive))
+	var most=1.0
+	for l in clues.links:most=maxf(most,l.count)
+	for l in clues.links:arc(l.a,l.b,.07+.13*l.count/most,.7,Color(colors.contact),true)
+	for c in clues.clusters:
+		for i in range(1,c.beds.size()):arc(c.beds[i-1],c.beds[i],.13,2.1,Color(colors.clone),false)
+		for id in c.beds:
+			if not beds.has(id):continue
+			var lab=Label3D.new()
+			lab.text=c.label
+			lab.font_size=96
+			lab.pixel_size=.016
+			lab.outline_size=52
+			lab.outline_modulate=Color(colors.clone)
+			lab.modulate=Color("2e2b45")
+			lab.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			lab.no_depth_test=true
+			lab.render_priority=30
+			lab.outline_render_priority=29
+			lab.position=beds[id].pos+Vector3(0,4.3,0)
+			clue_nodes.add_child(lab)
+	for i in range(1,clues.route.size()):
+		var p=clues.route[i-1]
+		var q=clues.route[i]
+		if beds.has(p) and beds.has(q):
+			tube(beds[p].pos+Vector3.UP*.2,(beds[p].pos+beds[q].pos)/2+Vector3.UP*.2,beds[q].pos+Vector3.UP*.2,.15,Color(colors.route),true)
+
+func arc(a,b,radius,lift,color,dashed):
+	if not beds.has(a) or not beds.has(b):return
+	var p=beds[a].pos+Vector3.UP*1.3
+	var q=beds[b].pos+Vector3.UP*1.3
+	tube(p,p.lerp(q,.5)+Vector3.UP*(lift+p.distance_to(q)*.22),q,radius,color,dashed)
+
+func tube(p,mid,q,radius,color,dashed):
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings=[]
+	var run=0.0
+	var prev=p
+	for i in 29:
+		var t=i/28.0
+		var at=p.lerp(mid,t).lerp(mid.lerp(q,t),t)
+		var ahead=(mid-p).lerp(q-mid,t).normalized()
+		var side=ahead.cross(Vector3.UP if absf(ahead.y)<.99 else Vector3.RIGHT).normalized()
+		var up=side.cross(ahead)
+		run+=prev.distance_to(at)
+		prev=at
+		var ring=[]
+		for k in 7:ring.append([at+(side*cos(k*TAU/6)+up*sin(k*TAU/6))*radius,Vector2(run/1.1,0)])
+		rings.append(ring)
+	for i in 28:
+		for k in 6:
+			for v in [rings[i][k],rings[i+1][k],rings[i+1][k+1],rings[i][k],rings[i+1][k+1],rings[i][k+1]]:
+				st.set_uv(v[1])
+				st.add_vertex(v[0])
+	var m=flat_material(color)
+	m.cull_mode=BaseMaterial3D.CULL_BACK
+	if dashed:
+		var img=Image.create(64,4,false,Image.FORMAT_RGBA8)
+		for i in 64:
+			for j in 4:img.set_pixel(i,j,Color(1,1,1,1.0 if i>=6 and i<42 else .16))
+		m.albedo_texture=ImageTexture.create_from_image(img)
+		dashes.append(m)
+	var mi=MeshInstance3D.new()
+	mi.mesh=st.commit()
+	mi.material_override=m
+	clue_nodes.add_child(mi)
+
+# Haz de luz que se desvanece hacia arriba sobre cada positivo conocido.
+func beam(at,color):
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 20:
+		var a=Vector3(cos(k*TAU/20),0,sin(k*TAU/20))
+		var b=Vector3(cos((k+1)*TAU/20),0,sin((k+1)*TAU/20))
+		var low=[a*1.3,b*1.3]
+		var high=[a*1.05+Vector3.UP*6.5,b*1.05+Vector3.UP*6.5]
+		for v in [[low[0],.5],[low[1],.5],[high[1],0.0],[low[0],.5],[high[1],0.0],[high[0],0.0]]:
+			st.set_color(Color(color,v[1]))
+			st.add_vertex(v[0])
+	var m=flat_material(Color.WHITE)
+	m.vertex_color_use_as_albedo=true
+	m.vertex_color_is_srgb=true
+	m.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode=BaseMaterial3D.CULL_DISABLED
+	var mi=MeshInstance3D.new()
+	mi.mesh=st.commit()
+	mi.material_override=m
+	mi.position=at
+	clue_nodes.add_child(mi)
+
+func flow_clues(delta,still):
+	if still:return
+	overlay_time+=delta
+	for m in dashes:m.uv1_offset.x=-overlay_time*.9
