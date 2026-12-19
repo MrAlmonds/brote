@@ -4,6 +4,7 @@ import { formatNumber } from '../format';
 import { linePath, linearScale, niceTicks, round } from '../charts/scale';
 import { Tip, useTip } from '../charts/Tip';
 import { controlSeries, risingRun } from './derive';
+import { More } from '../Disclosure';
 
 const W = 340;
 const H = 200;
@@ -137,7 +138,9 @@ export function ControlChart({ view: v }: { view: SimView }) {
           <strong>{t('ui.surv.control.risingTitle')}</strong> {t('ui.surv.control.rising')}
         </p>
       )}
-      <p class="chart-caveat">{t('ui.surv.control.caveat')}</p>
+      <More label={t('ui.info.howRead')}>
+        <p class="chart-caveat">{t('ui.surv.control.caveat')}</p>
+      </More>
     </figure>
   );
 }

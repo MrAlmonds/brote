@@ -3,6 +3,7 @@ import { t } from '../app/i18n';
 import { detective, getSession, selectedBed } from '../app/store';
 import { DETECTIVE_COLORS as C } from '../game/logic/statusGlyphs';
 import { IconButton } from './IconButton';
+import { More } from './Disclosure';
 
 type Mark = 'contact' | 'clone' | 'route' | 'positive';
 
@@ -73,7 +74,9 @@ export function DetectivePanel({ view: v }: { view: SimView }) {
           <li>{t('ui.detective.hint')}</li>
         )}
       </ul>
-      <p class="clues-caveat">{t('ui.detective.caveat')}</p>
+      <More label={t('ui.info.howRead')}>
+        <p class="clues-caveat">{t('ui.detective.caveat')}</p>
+      </More>
     </section>
   );
 }

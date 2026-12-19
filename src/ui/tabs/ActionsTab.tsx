@@ -1,4 +1,6 @@
 import type { ComponentChildren } from 'preact';
+import { useId, useState } from 'preact/hooks';
+import { More } from '../Disclosure';
 import { openBriefing } from '../Briefing';
 import type { Action, BundleId, Cost, SimView } from '../../engine';
 import { locale, t } from '../../app/i18n';
@@ -32,11 +34,26 @@ interface RowProps {
 }
 
 export function Row({ label, hint, cost, unit, status, on = false, children }: RowProps) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
   return (
     <li class={`action-row${on ? ' action-on' : ''}`}>
       <div class="action-text">
-        <span class="action-label">{label}</span>
-        <span class="action-hint">{hint}</span>
+        <span class="action-head">
+          <span class="action-label">{label}</span>
+          <button
+            type="button"
+            class="info-btn"
+            aria-expanded={open}
+            aria-controls={id}
+            aria-label={t('ui.info.about', { name: label })}
+            title={t('ui.info.about', { name: label })}
+            onClick={() => setOpen(!open)}
+          />
+        </span>
+        <span class="action-hint" id={id} hidden={!open}>
+          {hint}
+        </span>
         <span class="action-meta">
           {cost && <span class="cost">{formatCost(t, locale.value, cost, unit)}</span>}
           {status && <span class="action-status">{status}</span>}
@@ -474,7 +491,9 @@ function OperatingRooms({ view: v }: { view: SimView }) {
   const hour = (tick: number) => String(tick % 24).padStart(2, '0');
   return (
     <Section id="surgery">
-      <li class="action-hint">{t('ui.or.hint')}</li>
+      <li>
+        <More label={t('ui.info.howItWorks')}>{t('ui.or.hint')}</More>
+      </li>
       <Row
         label={t('ui.or.turnover.title')}
         hint={t(`ui.or.turnover.${v.orTurnover}Hint`)}
@@ -515,7 +534,9 @@ function OperatingRooms({ view: v }: { view: SimView }) {
           />
         </Row>
       ))}
-      <li class="muted small">{t('ui.or.deepCleanHint')}</li>
+      <li>
+        <More label={t('ui.or.deepClean')}>{t('ui.or.deepCleanHint')}</More>
+      </li>
     </Section>
   );
 }

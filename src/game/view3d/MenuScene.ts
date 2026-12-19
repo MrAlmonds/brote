@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { prefersReducedMotion } from '../keyboard';
-import { Chibi, type ChibiPose } from './characters';
+import { effect } from '@preact/signals';
+import { buildActor, loadCast, parts, type Actor as Figure, type Uniform } from './cast';
 import { G, MAT, bake, block, disposeTree, type Grad } from './kit';
 import {
   BASE,
@@ -30,10 +31,9 @@ const GLASS_DARK: Grad = ['#91b8cb', '#294657'];
 const FLOOR_H = 1.5;
 const LIT = new THREE.MeshBasicMaterial({ vertexColors: true });
 
-interface Actor {
-  chibi: Chibi;
-  pose: ChibiPose;
-  yaw: number;
+interface Actor extends Figure {
+  rub: boolean;
+  phase: number;
 }
 
 /** Cuerpo de edificio con filas de ventanas (una parte encendidas), cornisa y zócalo. */
@@ -138,7 +138,7 @@ export class MenuScene {
   private readonly still = prefersReducedMotion();
   private readonly ro: ResizeObserver;
   private raf = 0;
-  private last = 0;
+  private stopCast: (() => void) | null = null;
 
   constructor(private readonly parent: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -175,6 +175,7 @@ export class MenuScene {
 
   destroy(): void {
     cancelAnimationFrame(this.raf);
+    this.stopCast?.();
     this.ro.disconnect();
     disposeTree(this.scene);
     this.renderer.dispose();
@@ -279,24 +280,25 @@ export class MenuScene {
 
     bake(set);
     bakeLit(set);
-    const add = (
-      role: ConstructorParameters<typeof Chibi>[0],
-      variant: number,
-      x: number,
-      z: number,
-      yaw: number,
-      pose: ChibiPose,
-    ) => {
-      const chibi = new Chibi(role, variant);
-      chibi.root.scale.setScalar(1.45);
-      chibi.root.position.set(x, TOP + 0.02, z);
-      this.scene.add(chibi.root);
-      this.actors.push({ chibi, pose, yaw });
-    };
-    add('doctor', 2, -2.2, 4.4, 0.55, 'stand');
-    add('nurse', 0, -0.7, 5.0, 0.15, 'rub');
-    add('aux', 5, 0.9, 4.9, -0.2, 'stand');
-    add('cleaner', 1, 2.4, 4.5, -0.55, 'stand');
+    this.stopCast = effect(() => {
+      const kit = parts.value;
+      if (!kit || this.actors.length) return;
+      const add = (role: Uniform, face: number, x: number, z: number, yaw: number, rub = false) => {
+        const figure = buildActor(kit, role, face);
+        figure.root.scale.setScalar(1.0);
+        figure.root.position.set(x, TOP + 0.02, z);
+        figure.root.rotation.y = yaw;
+        figure.root.traverse((o) => (o.castShadow = true));
+        this.scene.add(figure.root);
+        this.actors.push({ ...figure, rub, phase: face * 1.7 });
+      };
+      add('doctor', 2, -2.2, 4.4, 0.55);
+      add('nurse', 0, -0.7, 5.0, 0.15, true);
+      add('aux', 5, 0.9, 4.9, -0.2);
+      add('cleaner', 1, 2.4, 4.5, -0.55);
+      if (this.still) this.renderer.render(this.scene, this.camera);
+    });
+    loadCast();
   }
 
   private resize(): void {
@@ -334,10 +336,18 @@ export class MenuScene {
 
   private readonly frame = (now: number): void => {
     this.raf = requestAnimationFrame(this.frame);
-    const dt = Math.min(0.1, (now - this.last) / 1000);
-    this.last = now;
     const t = now / 1000;
-    for (const a of this.actors) a.chibi.update(a.pose, t, a.yaw, dt, false);
+    for (const a of this.actors) {
+      a.head.rotation.y = 0.17 * Math.sin(0.82 * t + a.phase);
+      a.eyes.scale.y = (t + a.phase) % 3.6 < 0.12 ? 0.15 : 1;
+      if (!a.rub) continue;
+      // Fricción de manos: las dos manos delante, frotando.
+      a.arms.forEach((arm, i) => {
+        const side = i ? 1 : -1;
+        arm.rotation.set(-0.85 + 0.09 * side * Math.sin(t * 8), -0.58 * side, -side * 0.33);
+        a.elbows[i]!.rotation.x = -0.92 - 0.27 * side * Math.sin(t * 8);
+      });
+    }
     // Destellos alternos de la ambulancia: un detalle pequeño que da vida a la escena de bienvenida.
     const pulse = (Math.sin(t * 11) + 1) * 0.5;
     this.emergencyLights.forEach((mesh, i) => {

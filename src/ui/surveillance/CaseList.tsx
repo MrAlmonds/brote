@@ -4,6 +4,7 @@ import { selectedBed } from '../../app/store';
 import { dayOf, hourOf } from '../../engine';
 import { formatNumber } from '../format';
 import type { CaseRow } from './derive';
+import { More } from '../Disclosure';
 
 type Filter = 'all' | 'acquired' | 'imported';
 const FILTERS: readonly Filter[] = ['all', 'acquired', 'imported'];
@@ -110,7 +111,9 @@ export function CaseList({ rows }: { rows: readonly CaseRow[] }) {
             : t('ui.surv.cases.more', { count: shown.length - SHORT })}
         </button>
       )}
-      <p class="chart-caveat">{t('ui.surv.cases.caveat')}</p>
+      <More label={t('ui.info.howRead')}>
+        <p class="chart-caveat">{t('ui.surv.cases.caveat')}</p>
+      </More>
     </section>
   );
 }

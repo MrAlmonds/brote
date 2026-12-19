@@ -4,6 +4,7 @@ import { toDraft, toRule, type Draft } from '../alertRule';
 import { locale, t } from '../../app/i18n';
 import { dispatch, isPending } from '../../app/store';
 import { capitalize, formatNumber } from '../format';
+import { More } from '../Disclosure';
 
 const METHODS: readonly AlertRule['method'][] = ['threshold', 'cusum'];
 const METRICS: readonly SurveillanceMetric[] = ['acquisition', 'infection'];
@@ -112,7 +113,9 @@ export function AlertRuleForm({ rule }: { rule: AlertRule }) {
           </>
         )}
       </div>
-      <p class="action-hint">{t(`ui.alerts.config.explain.${draft.method}`)}</p>
+      <More label={t('ui.info.howItWorks')}>
+        <p class="action-hint">{t(`ui.alerts.config.explain.${draft.method}`)}</p>
+      </More>
       <div class="rule-apply">
         <button
           type="button"

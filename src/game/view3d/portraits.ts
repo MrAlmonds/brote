@@ -2,8 +2,9 @@
 // personal de la planta. Se dibujan una vez fuera de pantalla y la interfaz los usa como imagen.
 
 import * as THREE from 'three';
-import { Chibi, type CharacterLook } from './characters';
-import { G, disposeTree, type Grad } from './kit';
+import { buildActor, loadCast, parts, type Uniform } from './cast';
+import type { CharacterLook } from './characters';
+import { G, type Grad } from './kit';
 
 export interface PortraitLook extends CharacterLook {
   /** Fondo de la tarjeta (color plano). */
@@ -90,29 +91,30 @@ export const PORTRAIT_LOOKS: Record<string, PortraitLook> = {
   },
 };
 
-/** Busto: la misma cabeza que el personal (HEAD_SCALE), hombros y accesorios de la mano. */
-export function buildBust(look: CharacterLook): THREE.Group {
-  const actor = new Chibi('doctor', 1, look);
-  actor.update('stand', 0, 0, 1, true);
-  const g = new THREE.Group();
-  actor.root.scale.setScalar(1.48);
-  actor.root.position.y = -0.582 * 1.48;
-  g.add(actor.root);
-  return g;
-}
+/** Qué uniforme y qué cara del juego corresponde a cada personaje. */
+const CAST_OF: Record<string, [Uniform, number]> = {
+  director: ['doctor', 0],
+  surgeon: ['nurse', 3],
+  supervisor: ['aux', 4],
+  journalist: ['cleaner', 1],
+  microbiologist: ['doctor', 5],
+  pharmacist: ['doctor', 2],
+  chief: ['doctor', 3],
+  mentor: ['nurse', 1],
+};
 
 const SIZE = 256;
 let cache: Map<string, string> | null = null;
 
 /** Dibuja todos los retratos de una vez (un solo contexto WebGL, que se libera al acabar). */
-function renderAll(): Map<string, string> {
+function renderAll(kit: Map<string, THREE.Object3D>): Map<string, string> {
   const out = new Map<string, string>();
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setSize(SIZE, SIZE, false);
   const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
-  cam.position.set(0.4, 0.28, 1.9);
-  cam.lookAt(0, -0.08, 0);
+  cam.position.set(0.45, 1.12, 2.35);
+  cam.lookAt(0, 0.88, 0);
   for (const [id, look] of Object.entries(PORTRAIT_LOOKS)) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(look.backdrop);
@@ -120,21 +122,26 @@ function renderAll(): Map<string, string> {
     const sun = new THREE.DirectionalLight('#fff4ea', 1.6);
     sun.position.set(-1.5, 2.4, 2.6);
     scene.add(sun);
-    scene.add(buildBust(look));
+    const [role, face] = CAST_OF[id] ?? ['nurse', 0];
+    scene.add(buildActor(kit, role, face).root);
     renderer.render(scene, cam);
     out.set(id, renderer.domElement.toDataURL('image/png'));
-    disposeTree(scene);
   }
   renderer.dispose();
   renderer.forceContextLoss();
   return out;
 }
 
-/** Imagen (data URL) del retrato de un personaje, o null si no hay WebGL. */
+/** Imagen (data URL) del retrato de un personaje; null mientras cargan los modelos o sin WebGL. */
 export function portraitUrl(id: string): string | null {
+  const kit = parts.value;
+  if (!kit) {
+    loadCast();
+    return null;
+  }
   if (!cache) {
     try {
-      cache = renderAll();
+      cache = renderAll(kit);
     } catch {
       cache = new Map();
     }

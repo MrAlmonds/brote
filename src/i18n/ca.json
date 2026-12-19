@@ -1056,6 +1056,12 @@
         "earlyDetection": "Detectar el brot com a màxim {days} dies després que entri a la unitat.",
         "noClosure": "No tancar ingressos.",
         "sustainableCare": "Cuidar sense paralitzar l'hospital: com a màxim {bedDays} dies-llit perduts, moral del personal de {morale} o més i com a màxim {closed} dies amb els ingressos tancats."
+      },
+      "short": {
+        "controlTransmission": "Controlar la transmissió",
+        "earlyDetection": "Detectar aviat el brot",
+        "noClosure": "No tancar ingressos",
+        "sustainableCare": "No paralitzar l'hospital"
       }
     },
     "death": {
@@ -1459,6 +1465,13 @@
         "title": "Comparar amb altres hospitals",
         "hint": "El SIR compara els teus casos amb els esperats segons la taxa de referència. Útil per informar la Direcció; per actuar, mira els casos."
       }
+    },
+    "info": {
+      "about": "Què fa: {name}",
+      "howItWorks": "Com funciona",
+      "howRead": "Com llegir-ho",
+      "game": "Sobre el joc",
+      "stars": "Com es donen les estrelles"
     }
   },
   "events": {

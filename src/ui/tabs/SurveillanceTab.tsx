@@ -14,6 +14,7 @@ import { DailyCurve } from '../surveillance/DailyCurve';
 import { ProcessTiles } from '../surveillance/ProcessTiles';
 import { SituationBanner } from '../surveillance/SituationBanner';
 import { caseRows, processIndicators, situation } from '../surveillance/derive';
+import { More } from '../Disclosure';
 
 const METRICS: readonly SurveillanceMetric[] = ['acquisition', 'infection'];
 /** Lectura del SIR cuando aún se espera menos de un caso. */
@@ -55,7 +56,9 @@ export function SurveillanceTab({ view: v }: { view: SimView }) {
 
       <details class="benchmark">
         <summary>{t('ui.surv.benchmark.title')}</summary>
-        <p class="muted small">{t('ui.surv.benchmark.hint')}</p>
+        <More label={t('ui.info.howRead')}>
+          <p class="muted small">{t('ui.surv.benchmark.hint')}</p>
+        </More>
         <div class="segmented" role="radiogroup" aria-label={t('ui.surveillance.indicator')}>
           {METRICS.map((id) => (
             <button

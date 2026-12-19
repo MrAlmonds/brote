@@ -1056,6 +1056,12 @@
         "earlyDetection": "Detectar el brote como mucho {days} días después de que entre en la unidad.",
         "noClosure": "No cerrar ingresos.",
         "sustainableCare": "Cuidar sin paralizar el hospital: como mucho {bedDays} días-cama perdidos, moral del personal de {morale} o más y como mucho {closed} días con los ingresos cerrados."
+      },
+      "short": {
+        "controlTransmission": "Controlar la transmisión",
+        "earlyDetection": "Detectar pronto el brote",
+        "noClosure": "No cerrar ingresos",
+        "sustainableCare": "No paralizar el hospital"
       }
     },
     "death": {
@@ -1459,6 +1465,13 @@
         "title": "Comparar con otros hospitales",
         "hint": "El SIR compara tus casos con los esperados según la tasa de referencia. Útil para informar a Dirección; para actuar, mira los casos."
       }
+    },
+    "info": {
+      "about": "Qué hace: {name}",
+      "howItWorks": "Cómo funciona",
+      "howRead": "Cómo leerlo",
+      "game": "Acerca del juego",
+      "stars": "Cómo se dan las estrellas"
     }
   },
   "events": {

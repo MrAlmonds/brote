@@ -5,6 +5,7 @@ import { formatNumber } from '../format';
 import { linePath, linearScale, niceTicks, round } from '../charts/scale';
 import { Tip, useTip } from '../charts/Tip';
 import { dailyBins, movingAverage, reportingLagDays, type CaseRow } from './derive';
+import { More } from '../Disclosure';
 
 const W = 340;
 const H = 190;
@@ -176,11 +177,13 @@ export function DailyCurve({ view: v, rows }: { view: SimView; rows: readonly Ca
         </svg>
         <Tip tip={tip} width={W} height={H} />
       </div>
-      <p class="chart-caveat">
-        {lag === null
-          ? t('ui.surv.curve.caveatNoLag')
-          : t('ui.surv.curve.caveat', { days: formatNumber(loc, lag, 1) })}
-      </p>
+      <More label={t('ui.info.howRead')}>
+        <p class="chart-caveat">
+          {lag === null
+            ? t('ui.surv.curve.caveatNoLag')
+            : t('ui.surv.curve.caveat', { days: formatNumber(loc, lag, 1) })}
+        </p>
+      </More>
     </figure>
   );
 }

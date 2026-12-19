@@ -11,6 +11,7 @@ import { CAMPAIGN_ORDER } from '../scenarios';
 import { Icon, Logo, Stars } from './Icon';
 import { LanguageSelect } from './LanguageSelect';
 import { Portrait } from './Portrait';
+import { More } from './Disclosure';
 import { parseSeed } from './seed';
 
 /** Semilla de la URL (?seed=123), para que un docente reparta el mismo enlace a toda la clase. */
@@ -125,7 +126,6 @@ export function Menu() {
                 <Icon name="play" />
                 {t('ui.menu.continue', { day: Math.floor(save.tick / 24) + 1 })}
               </button>
-              <p class="muted small">{t('ui.menu.continueHint')}</p>
             </div>
           )}
           {failed && (
@@ -135,11 +135,15 @@ export function Menu() {
             </p>
           )}
           <div class="menu-rookie">
-            <button type="button" class="btn btn-lg" onClick={() => startRookie(scenarioId)}>
+            <button
+              type="button"
+              class="btn btn-lg"
+              title={t('ui.menu.rookieHint')}
+              onClick={() => startRookie(scenarioId)}
+            >
               <Icon name="screening" />
               {t('ui.menu.rookie')}
             </button>
-            <p class="muted small">{t('ui.menu.rookieHint')}</p>
           </div>
           <form
             class="menu-form"
@@ -196,8 +200,11 @@ export function Menu() {
               {t('ui.menu.stats')}
             </label>
           )}
-          <p class="muted small menu-note">{t('ui.menu.synthetic')}</p>
-          <p class="muted small menu-note">{t('ui.menu.copyright')}</p>
+          <More label={t('ui.info.game')}>
+            <p>{t('ui.menu.synthetic')}</p>
+            <p>{t('ui.menu.continueHint')}</p>
+            <p>{t('ui.menu.copyright')}</p>
+          </More>
         </div>
       </div>
     </main>

@@ -1056,6 +1056,12 @@
         "earlyDetection": "Detect the outbreak within {days} days of it entering the unit.",
         "noClosure": "Do not close admissions.",
         "sustainableCare": "Care without paralysing the hospital: at most {bedDays} bed-days lost, staff morale of {morale} or more and at most {closed} days with admissions closed."
+      },
+      "short": {
+        "controlTransmission": "Control transmission",
+        "earlyDetection": "Detect the outbreak early",
+        "noClosure": "Keep admissions open",
+        "sustainableCare": "Do not paralyse the hospital"
       }
     },
     "death": {
@@ -1459,6 +1465,13 @@
         "title": "Compare with other hospitals",
         "hint": "The SIR compares your cases with those expected from the reference rate. Useful to report to Management; to act, look at the cases."
       }
+    },
+    "info": {
+      "about": "What it does: {name}",
+      "howItWorks": "How it works",
+      "howRead": "How to read it",
+      "game": "About the game",
+      "stars": "How stars are awarded"
     }
   },
   "events": {

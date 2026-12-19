@@ -3,6 +3,7 @@ import { selectedBed } from '../../app/store';
 import type { SimView } from '../../engine';
 import { round } from '../charts/scale';
 import { bedMap, type BedMark, type CaseRow } from './derive';
+import { More } from '../Disclosure';
 
 const W = 340;
 const PAD = 16;
@@ -133,7 +134,9 @@ export function CaseMap({ view: v, rows }: { view: SimView; rows: readonly CaseR
           })}
         </svg>
       </div>
-      <p class="chart-caveat">{t('ui.surv.map.caveat')}</p>
+      <More label={t('ui.info.howRead')}>
+        <p class="chart-caveat">{t('ui.surv.map.caveat')}</p>
+      </More>
     </figure>
   );
 }

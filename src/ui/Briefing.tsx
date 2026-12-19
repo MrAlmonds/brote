@@ -1,6 +1,7 @@
 import { useRef } from 'preact/hooks';
 import { t } from '../app/i18n';
 import { briefing, getSession } from '../app/store';
+import { More } from './Disclosure';
 import { useFocusTrap } from './focusTrap';
 import { Icon } from './Icon';
 import { Portrait } from './Portrait';
@@ -44,7 +45,7 @@ export function Briefing() {
           {objectives.map((o) => (
             <li key={o.id}>
               <Icon name="check" />
-              <span>
+              <More label={t(`ui.briefing.short.${o.id}`)}>
                 {t(`ui.briefing.goal.${o.id}`, {
                   days: 'withinDays' in o ? o.withinDays : 0,
                   percent: 'maxRatio' in o ? Math.round(o.maxRatio * 100) : 0,
@@ -53,11 +54,11 @@ export function Briefing() {
                   morale: 'minMorale' in o ? o.minMorale : 0,
                   closed: 'maxClosedDays' in o ? o.maxClosedDays : 0,
                 })}
-              </span>
+              </More>
             </li>
           ))}
         </ul>
-        <p class="muted small">{t('ui.debrief.starsRule')}</p>
+        <More label={t('ui.info.stars')}>{t('ui.debrief.starsRule')}</More>
         <div class="modal-options">
           <button type="button" class="btn btn-primary btn-lg" onClick={close} data-autofocus>
             <Icon name="play" />
