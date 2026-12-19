@@ -4,7 +4,7 @@ import i18next from 'eslint-plugin-i18next';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['public/godot/**', 'dist', 'node_modules', 'reports', 'coverage'] },
+  { ignores: ['public/godot/**', 'godot/**', 'dist', 'node_modules', 'reports', 'coverage'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

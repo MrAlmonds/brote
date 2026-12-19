@@ -7,3 +7,8 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .claude/settings.local.json
+
+# Godot: cachés y compilados
+godot/.godot/
+godot/build/
+godot/sim/motor.cjs

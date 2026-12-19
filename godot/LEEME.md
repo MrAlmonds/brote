@@ -1,0 +1,20 @@
+# Higiea: hospital en Godot
+
+Godot 4.8 dibuja el hospital de la partida. El motor y los paneles son los de la web: `src/game/godot/GodotView.ts`
+envía a Godot el estado conocido y recibe los clics.
+
+## Publicar un cambio
+
+1. Instala Godot 4.8 estándar y sus plantillas de exportación web.
+2. Ejecuta desde la raíz del repositorio, con `GODOT` apuntando al ejecutable de consola:
+   `node godot/exportar.cjs`
+3. Prueba con `npm run dev` y guarda también `public/godot/`: es lo que se despliega.
+
+## Archivos
+
+- `hospital.gd`: cámara, luz y comunicación con la web (`hosted`). `planta.gd`: montaje de la planta y animaciones.
+- `fuentes/Brote.blend` y `fuentes/taller.py`: modelos originales, que se exportan a `assets/Clinica.glb`.
+  La portada y los retratos usan ese mismo fichero.
+- `sim/` y `web/`: modo autónomo anterior, con el motor dentro de Godot. La web publicada no lo usa.
+
+Todo el contenido es original. Godot Engine se usa bajo licencia MIT (`public/godot/LICENSE-GODOT.txt`).

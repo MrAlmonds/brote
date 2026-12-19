@@ -1,0 +1,785 @@
+extends Node3D
+const Plant=preload("res://planta.gd")
+const INK="143443"
+const TEAL="087974"
+const PAPER="eef3f1"
+const DIM="526c75"
+const WHITE="ffffff"
+const GOLD="ffbd65"
+const IDs=["uci-kpc","medicina-sarm","geriatria-cdiff","cirugia-isq"]
+const LANG=["es","ca","en"]
+var lang="es"
+var lex={}
+var ward
+var cam
+var sun
+var env
+var hud
+var clock
+var layer
+var side
+var toast
+var toast_time=0.0
+var beat=0.0
+var tick_time=0.0
+var speed=0
+var tab="actions"
+var selection=""
+var data={}
+var pid=-1
+var busy=false
+var timer=0.0
+var offline=false
+var dir
+var prev={}
+var reduced=false
+var mode=0
+var target=Vector3.ZERO
+var follow_id=""
+var illumination=1.0
+var yaw=.095
+var pitch=.876
+var zoom=30.0
+var mouse_down=false
+var origin=Vector2.ZERO
+var dragged=false
+var on_front=false
+var stage
+var ready_at=0
+var auto=false
+var phase=0
+var progress=0.0
+var mission_id=""
+var scroll_y=0
+var scroll
+var wants_focus=false
+var web=OS.has_feature("web")
+# Dentro de la interfaz web: Godot solo dibuja el hospital; el motor y los paneles son los de la web.
+var host=false
+var inset=Vector2.ZERO
+var moving=false
+
+func t(k):
+	return str(lex[lang].get(k,k))
+
+func _ready():
+	lex=JSON.parse_string(FileAccess.get_file_as_string("res://datos/catalog.json"))
+	for line in FileAccess.get_file_as_string("res://textos.txt").split("\n",false):
+		var bits=line.strip_edges().split("|")
+		for i in 3:lex[LANG[i]][bits[0]]=bits[i+1]
+	lang=OS.get_locale_language() if LANG.has(OS.get_locale_language()) else "es"
+	if OS.get_cmdline_user_args().has("test"):lang="es";auto=true
+	ward=Plant.new()
+	add_child(ward)
+	env=Environment.new()
+	env.background_mode=Environment.BG_COLOR
+	env.background_color=Color("accbd1")
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("edf7ff")
+	env.ambient_light_energy=0.84
+	env.tonemap_mode=Environment.TONE_MAPPER_LINEAR
+	env.tonemap_exposure=.92
+	env.tonemap_white=4.0
+	var world=WorldEnvironment.new()
+	world.environment=env
+	add_child(world)
+	sun=DirectionalLight3D.new()
+	add_child(sun)
+	sun.rotation_degrees=Vector3(-53,-32,0)
+	sun.shadow_enabled=true
+	sun.shadow_bias=.046
+	sun.shadow_normal_bias=.67
+	sun.directional_shadow_max_distance=136
+	sun.shadow_blur=1.55
+	cam=Camera3D.new()
+	add_child(cam)
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	cam.current=true
+	cam.near=.15
+	cam.far=350
+	layer=CanvasLayer.new()
+	add_child(layer)
+	get_viewport().size_changed.connect(resized)
+	host=web and str(JavaScriptBridge.eval("window.higieaHost?1:0",true)).begins_with("1")
+	if host:
+		JavaScriptBridge.eval("higieaHost.ready=true",true)
+		return
+	var folder="user://sesion_"+str(OS.get_process_id())+"_"+str(Time.get_ticks_usec())
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	dir=ProjectSettings.globalize_path(folder)+"/"
+	var node="node.exe" if OS.get_name()=="Windows" else "node"
+	var local=ProjectSettings.globalize_path("res://sim/"+node)
+	if FileAccess.file_exists(local):node=local
+	elif OS.get_name()=="Windows":
+		var path=OS.get_environment("ProgramFiles").path_join("nodejs/node.exe")
+		if FileAccess.file_exists(path):node=path
+	elif FileAccess.file_exists("/opt/homebrew/bin/node"):node="/opt/homebrew/bin/node"
+	elif FileAccess.file_exists("/usr/local/bin/node"):node="/usr/local/bin/node"
+	if web:pid=1
+	else:pid=OS.create_process(node,[ProjectSettings.globalize_path("res://sim/motor.cjs"),dir])
+	ui()
+	if pid<=0:preview()
+	else:send({"op":"new","id":IDs[0],"seed":20261218})
+
+func preview():
+	offline=true
+	busy=false
+	receive(JSON.parse_string(FileAccess.get_file_as_string("res://datos/demo.json")))
+
+func send(msg):
+	if busy or offline:return
+	msg.lang=lang
+	if not msg.op in ["new","load"]:msg.unit=msg.get("unit",data.get("unit",""))
+	prev=msg
+	busy=msg.op!="ping"
+	timer=0.0
+	beat=0
+	if web:
+		JavaScriptBridge.eval("broteSend("+JSON.stringify(JSON.stringify(msg))+")",true)
+		return
+	var file=FileAccess.open(dir+"tmp",FileAccess.WRITE)
+	file.store_string(JSON.stringify(msg))
+	file.close()
+	DirAccess.rename_absolute(dir+"tmp",dir+"in")
+
+func _exit_tree():
+	if web:return
+	if pid>0 and OS.is_process_running(pid):OS.kill(pid)
+	if dir:
+		for n in ["in","out","tmp","out.tmp"]: 
+			if FileAccess.file_exists(dir+n):DirAccess.remove_absolute(dir+n)
+		DirAccess.remove_absolute(dir)
+
+func receive(s):
+	busy=false
+	if s.has("error"):
+		speed=0
+		notify(t("error"))
+		if data.is_empty():preview()
+		return
+	var changed=s.unit!=data.get("unit","") or prev.get("op") in ["new","load","view"]
+	if changed:
+		selection=""
+		tab="actions" if s.focus==s.unit else "view"
+		scroll_y=0
+		speed=0
+	if s.dialog!=null or s.ending!=null:speed=0
+	data=s
+	ward.sync(data)
+	if changed:
+		center()
+		if is_instance_valid(toast):toast.visible=false
+	light_scene()
+	if s.transfer!=null:center()
+	if s.notice:notify(s.notice)
+	elif prev.get("op")=="save":notify(t("saved"))
+	elif prev.has("action"):notify(t("applied"))
+	ui()
+
+func light_scene():
+	var daylight=1.0 if mode==0 else (0.0 if mode==1 else smoothstep(5,9,data.hour)*(1.0-smoothstep(17,21,data.hour)))
+	# Con la interfaz web la noche se queda a media luz: las camas tienen que leerse.
+	if host:daylight=lerpf(.55,1.0,daylight)
+	illumination=daylight
+	ward.local_lighting(target,illumination)
+	sun.light_energy=lerpf(.205,.385,daylight)
+	sun.light_color=Color("9fbfff").lerp(Color("fff1d2"),daylight)
+	env.ambient_light_color=Color("a7c7ed").lerp(Color("edf7ff"),daylight)
+	env.ambient_light_energy=lerpf(.245,.335,daylight)
+	env.background_color=Color("17344d").lerp(Color("a5c9d7"),daylight)
+
+func resized():
+	if not data.is_empty():update_camera();ui()
+func center():
+	follow_id=""
+	ward.crew_view(false)
+	on_front=false
+	var size=ward.map_size
+	target=Vector3(minf(size.x*.5,19.5),0.55,size.y*.5)
+	yaw=.096
+	pitch=.812
+	zoom=29.3
+	update_camera()
+func update_camera():
+	var view=get_viewport().get_visible_rect().size
+	ward.local_lighting(target,illumination)
+	ward.cover.visible=on_front
+	cam.size=zoom
+	var dir3=Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
+	var right=Vector3(cos(yaw),0,-sin(yaw))
+	var point=target+right*(190.0*zoom/view.y)
+	if host:point=target-right*(inset.x*view.x*zoom/view.y)+Vector3.UP.slide(dir3).normalized()*(inset.y*zoom)
+	cam.position=point+dir3*89
+	cam.look_at(point)
+func outside():
+	follow_id=""
+	ward.crew_view(false)
+	on_front=true
+	target=Vector3(ward.map_size.x*.5+.813,-2.613,ward.map_size.y+2)
+	yaw=.085
+	pitch=.103
+	zoom=17.11
+	update_camera()
+func amenities_detail():
+	on_front=false
+	follow_id=""
+	zoom=8.69
+	yaw=-.228
+	pitch=.53
+	target=Vector3(8.33,1.14,21.28) if data.unit=="cafe" else Vector3(10.49,1.18,5.975)
+	update_camera()
+func team():
+	follow_id=""
+	ward.crew_view(true)
+	if not data.staff.size():return
+	on_front=false
+	var a=ward.actors[data.staff[1 if data.staff.size()>1 else 0].id].root
+	target=a.position+Vector3(1.03,1.29,-.83)
+	pitch=.431
+	yaw=-.293
+	zoom=7.39
+	update_camera()
+func follow():
+	if not data.staff.size() or reduced:return
+	ward.crew_view(false)
+	on_front=false
+	var ids=[]
+	for nurse in data.staff:ids.append(nurse.id)
+	follow_id=ids[(ids.find(follow_id)+1)%ids.size()]
+	target=ward.actors[follow_id].root.position+Vector3.UP
+	pitch=.776
+	yaw=-.237
+	zoom=7.43
+	update_camera()
+func focus(id):
+	follow_id=""
+	ward.crew_view(false)
+	selection=id
+	tab="care"
+	scroll_y=0
+	on_front=false
+	var dir=ward.beds[id].sign_dir
+	target=ward.beds[id].pos+Vector3(.68,1.08,.29*dir)
+	pitch=.636
+	yaw=-.316 if dir==1 else PI+.316
+	zoom=6.75
+	update_camera()
+	ui()
+
+func hosted(msg):
+	match msg.type:
+		"scene":
+			var first=data.is_empty() or data.unit!=msg.unit
+			data=msg
+			ward.sync(data)
+			if first:
+				selection=""
+				center()
+			light_scene()
+		"frame":
+			if data.is_empty():return
+			data.staff=msg.staff
+			moving=msg.moving
+			reduced=msg.still
+			var wanted=2 if msg.night else 0
+			if mode!=wanted or int(msg.hour)!=int(data.hour):
+				mode=wanted
+				data.hour=msg.hour
+				light_scene()
+			ward.follow_staff(data.staff)
+		"inset":
+			inset=Vector2(msg.x,msg.y)
+			if not data.is_empty():update_camera()
+		"camera":
+			if data.is_empty():return
+			match msg.cmd:
+				"in":zoom_by(.833)
+				"out":zoom_by(1.2)
+				"left":rotate_view(-1)
+				"right":rotate_view(1)
+				"center":center()
+				"staff":team()
+				"higher":tilt(.12)
+				"lower":tilt(-.12)
+		"select":
+			selection=msg.bed
+			ward.focus_mark.visible=ward.beds.has(selection)
+			if ward.focus_mark.visible:ward.focus_mark.position=ward.beds[selection].pos+Vector3.UP*.046
+			if ward.beds.has(selection):
+				target=ward.beds[selection].pos+Vector3(0,1.0,0)
+				zoom=minf(zoom,17.0)
+				update_camera()
+
+func tilt(k):
+	pitch=clampf(pitch+k,.133,1.54)
+	update_camera()
+
+func _process(dt):
+	if host:
+		var queued=str(JavaScriptBridge.eval("higieaHost.queue.length?JSON.stringify(higieaHost.queue.splice(0)):''",true))
+		if queued.begins_with("["):
+			for msg in JSON.parse_string(queued):hosted(msg)
+		if data.is_empty():return
+		ward.animate_hosted(dt if moving else 0.0,dt,reduced)
+		ward.transport(dt,reduced)
+		return
+	if pid>0 and not offline:
+		beat+=dt
+		timer+=dt
+		var raw=""
+		if busy and web:raw=str(JavaScriptBridge.eval("broteTake()",true))
+		elif busy and FileAccess.file_exists(dir+"out"):
+			raw=FileAccess.get_file_as_string(dir+"out")
+			DirAccess.remove_absolute(dir+"out")
+		if raw!="":
+			var reply=JSON.parse_string(raw)
+			if reply is Dictionary:receive(reply)
+			else:preview()
+		elif busy and (timer>25 or (not web and not OS.is_process_running(pid))):preview()
+		elif not busy and beat>26:send({"op":"ping"})
+	if data.is_empty():return
+	if toast_time>0:
+		toast_time-=dt
+		if toast_time<=0 and is_instance_valid(toast):toast.visible=false
+	if speed>0 and not offline and not busy:
+		tick_time+=dt*speed
+		ward.animate(dt*speed,reduced)
+		if tick_time>=8:
+			tick_time=0
+			send({"op":"step"})
+	if follow_id!="" and ward.actors.has(follow_id) and not reduced:
+		target=target.lerp(ward.actors[follow_id].root.position+Vector3.UP,1-exp(-dt*12.0))
+		update_camera()
+	ward.transport(dt,reduced)
+	if auto and not busy:test_sequence(dt)
+
+func _unhandled_input(e):
+	if data.is_empty():return
+	if host and e is InputEventKey:return
+	if e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_SPACE:play(1 if speed==0 else 0)
+			KEY_ESCAPE:selection="";center();show_tab("actions")
+			KEY_Q:rotate_view(-1)
+			KEY_E:rotate_view(1)
+			KEY_F:center()
+			KEY_T:team()
+			KEY_G:follow()
+			KEY_N:lights()
+	if e is InputEventMouseButton:
+		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and e.pressed:
+			zoom_by(.833 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.2)
+		elif e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+			if e.pressed:
+				mouse_down=true
+				origin=e.position
+				dragged=false
+			elif mouse_down:
+				mouse_down=false
+				if not dragged and not on_front and e.button_index==MOUSE_BUTTON_LEFT:
+					var v=cam.project_ray_normal(e.position)
+					var q=cam.project_ray_origin(e.position)
+					var p=q+v*((.91-q.y)/v.y)
+					var best=1.0
+					var chosen=""
+					for pair in ward.pickables:
+						var r=p-pair[0]
+						var dist=Vector2(r.x/1.26,r.z/1.94).length()
+						if dist<best:best=dist;chosen=pair[1]
+					if host:JavaScriptBridge.eval("higieaHost.pick("+JSON.stringify(chosen)+")",true)
+					elif chosen:focus(chosen)
+	if e is InputEventMouseMotion and mouse_down:
+		if not e.button_mask:mouse_down=false;return
+		if e.position.distance_to(origin)>5:dragged=true
+		if not dragged:return
+		follow_id=""
+		ward.crew_view(false)
+		if e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+			yaw-=e.relative.x*.006
+			pitch=clampf(pitch+e.relative.y*.005,.133,1.54)
+		else:
+			var offset=Vector3(e.relative.x,0,e.relative.y/maxf(sin(pitch),.36))
+			target-=offset.rotated(Vector3.UP,yaw)*zoom/get_viewport().get_visible_rect().size.y
+			target.x=clampf(target.x,0,ward.map_size.x)
+			target.z=clampf(target.z,0,ward.map_size.y+4)
+		update_camera()
+func rotate_view(k):
+	yaw+=k*PI/4
+	update_camera()
+func zoom_by(factor):
+	zoom=clampf(zoom*factor,4,82)
+	update_camera()
+func play(k):
+	if not offline and data.dialog==null and data.ending==null:
+		speed=k
+		ui()
+func lights():
+	mode=(mode+1)%3
+	light_scene()
+	ui()
+func show_tab(key):
+	tab=key
+	scroll_y=0
+	ui()
+func act(a):
+	if busy or offline or data.ending!=null:return
+	speed=0
+	tick_time=0
+	var msg={"op":"step","unit":data.unit}
+	if a.size():
+		msg.action=a
+		if a.type=="resolveEvent":msg.unit=data.focus
+	send(msg)
+func view(id):
+	if not busy:
+		speed=0
+		send({"op":"view","unit":id})
+func new_mission(id):
+	mission_id=id
+	speed=0
+	show_tab("confirm")
+func begin():
+	send({"op":"new","id":mission_id,"seed":randi_range(1,999999999)})
+func switch_language():
+	lang=LANG[(LANG.find(lang)+1)%3]
+	if not offline:send({"op":"refresh"})
+	ui()
+func motion():
+	reduced=not reduced
+	follow_id=""
+	ward.animate(0,reduced)
+	ui()
+
+func skin(color,r=14,edge="",pad=10):
+	var st=StyleBoxFlat.new()
+	st.bg_color=Color(color)
+	st.set_corner_radius_all(r)
+	st.content_margin_left=pad
+	st.content_margin_right=pad
+	st.content_margin_top=pad*.72
+	st.content_margin_bottom=pad*.72
+	if edge!="":
+		st.border_color=Color(edge)
+		st.border_width_bottom=3
+		st.shadow_color=Color(0,0.06,0.105,.18)
+		st.shadow_size=5
+		st.shadow_offset=Vector2(0,3)
+	return st
+
+func label(parent,text,size=16,c=INK,bold=false):
+	var l=Label.new()
+	l.text=str(text)
+	l.add_theme_font_size_override("font_size",size)
+	l.add_theme_color_override("font_color",Color(c))
+	if bold:
+		l.add_theme_constant_override("outline_size",1)
+		l.add_theme_color_override("font_outline_color",Color(c))
+	parent.add_child(l)
+	return l
+func paragraph(parent,text,sz=15,color=DIM):
+	var l=label(parent,text,sz,color)
+	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	return l
+func row(parent,gap=8):
+	var n=HBoxContainer.new()
+	parent.add_child(n)
+	n.add_theme_constant_override("separation",gap)
+	return n
+func col(parent,gap=8):
+	var n=VBoxContainer.new()
+	parent.add_child(n)
+	n.add_theme_constant_override("separation",gap)
+	return n
+func card(parent,color=PAPER,pad=12):
+	var p=PanelContainer.new()
+	p.add_theme_stylebox_override("panel",skin(color,17,"102939" if color==INK else "90a9ac",pad))
+	parent.add_child(p)
+	p.mouse_filter=Control.MOUSE_FILTER_STOP
+	return p
+func flex(n):
+	n.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	return n
+func btn(p,txt,fn,style=0,sz=15,w=0):
+	var b=Button.new()
+	if p==side:b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	p.add_child(b)
+	b.text=txt
+	b.custom_minimum_size=Vector2(w,42)
+	b.add_theme_font_size_override("font_size",sz)
+	var bg=[WHITE,TEAL,GOLD,"294b5b","deeceb","aa433b"][style]
+	var edge=["bbcacc","054d50","ce8547","102c3b","a6c4c4","702821"][style]
+	var fg=WHITE if style in [1,3,5] else INK
+	b.add_theme_stylebox_override("normal",skin(bg,10,edge,9))
+	b.add_theme_stylebox_override("hover",skin(Color(bg).lightened(.1),10,edge,9))
+	b.add_theme_stylebox_override("pressed",skin(Color(bg).darkened(.09),10,"",9))
+	for k in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:b.add_theme_color_override(k,Color(fg))
+	b.focus_mode=Control.FOCUS_NONE
+	if fn.is_valid():b.pressed.connect(fn)
+	return b
+func metric(p,key,val):
+	var v=col(p,1)
+	flex(v)
+	label(v,t(key),13,"aed0d3")
+	label(v,val,19,WHITE,true)
+func place(c,x,y,width,height=0):
+	c.position=Vector2(x,y)
+	c.size=Vector2(width,height)
+func notify(text):
+	if is_instance_valid(toast):toast.queue_free()
+	toast=card(layer,INK)
+	toast.z_index=5
+	label(toast,text,16,WHITE)
+	toast.position=Vector2(23,105)
+	toast_time=4
+func section(title):
+	var l=label(side,t(title).to_upper(),13,TEAL,true)
+	l.custom_minimum_size.y=26
+	l.vertical_alignment=VERTICAL_ALIGNMENT_BOTTOM
+func line(k,value):
+	var r=row(side)
+	flex(label(r,t(k),15,DIM))
+	label(r,value,15,INK,true)
+func toggle(k):
+	var flag=data.switches[k]
+	var actn={"type":k}
+	if k=="setAdmissionsOpen":actn.open=not flag
+	elif k=="setScreeningMethod":actn.method="culture" if flag else "pcr"
+	else:actn.enabled=not flag
+	var value=t("on" if flag else "off")
+	if k=="setScreeningMethod":value=t("pcr") if flag else t("culture")
+	var b=btn(side,"  "+initial(t(k))+"    "+value,act.bind(actn),1 if flag else 0,14)
+	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+func single(k,args={}):
+	var a=args.duplicate()
+	a.type=k
+	var b=btn(side,initial(t(k)),act.bind(a),4,14)
+	b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	return b
+func ui():
+	if host:return
+	if is_instance_valid(scroll) and tab!="confirm":scroll_y=scroll.scroll_vertical
+	if is_instance_valid(hud):
+		layer.remove_child(hud)
+		hud.queue_free()
+	hud=Control.new()
+	layer.add_child(hud)
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var size=get_viewport().get_visible_rect().size
+	if data.is_empty():
+		var loading=card(hud,INK)
+		label(loading,t("loading"),22,WHITE)
+		place(loading,32,32,336)
+		return
+	var top=card(hud,INK,16)
+	place(top,20,17,size.x-40,74)
+	var bar=row(top,18)
+	var logo=col(bar,0)
+	var mark=TextureRect.new()
+	mark.texture=preload("res://assets/logo.svg")
+	mark.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.custom_minimum_size=Vector2(112,30)
+	mark.tooltip_text=t("logo")
+	logo.add_child(mark)
+	label(logo,t(data.unit).to_upper(),12,"8ae0ce")
+	var divider=VSeparator.new()
+	bar.add_child(divider)
+	metric(bar,t_key_day(),"%02d:00"%int(data.hour))
+	if not offline:
+		var timing=row(bar,5)
+		btn(timing,"II" if speed else ">",play.bind(0 if speed else 1),2,18,46).tooltip_text=t("pause" if speed else "play")
+		for k in [1,2,4]:btn(timing,"×"+str(k),play.bind(k),1 if speed==k else 3,14,39)
+		btn(timing,t("oneHour"),act.bind({}),3,14).tooltip_text=t("step")
+	metric(bar,"budget",str(int(data.meters.budget))+" €")
+	metric(bar,"hours","%.1f"%data.meters.pciHours)
+	metric(bar,"beds","%d / %d"%[data.occupied,data.meters.operativeBeds])
+	metric(bar,"trust",str(roundi(data.meters.trust)))
+	metric(bar,"morale",str(roundi(data.meters.morale)))
+	btn(bar,lang.to_upper(),switch_language,3,14,48)
+	var panel=card(hud,PAPER,15)
+	place(panel,size.x-373,108,353,size.y-128)
+	var stack=col(panel,11)
+	var tabs=row(stack,5)
+	for k in ["actions","care","view","settings"]:
+		flex(btn(tabs,t(k),show_tab.bind(k),1 if tab==k else 0,13))
+	scroll=ScrollContainer.new()
+	stack.add_child(scroll)
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	var margin=MarginContainer.new()
+	scroll.add_child(margin)
+	flex(margin)
+	margin.add_theme_constant_override("margin_right",10)
+	side=col(margin,9)
+	flex(side)
+	if offline:paragraph(side,t("offline"),15,"aa433b")
+	if data.ending!=null:
+		section("done")
+		label(side,t(data.ending.reason),21,INK,true)
+		for k in [["admit","admitted"],["deaths","died"],["discharge","discharged"]]:line(k[0],str(int(data.stats[k[1]])))
+		if tab!="confirm":btn(side,t("new"),new_mission.bind(data.focus),2)
+	if data.dialog!=null and data.ending==null:
+		section("notice")
+		paragraph(side,data.dialog.title,20,INK)
+		paragraph(side,data.dialog.body,15,DIM)
+		for opt in data.dialog.options:
+			var b=btn(side,opt[1],act.bind({"type":"resolveEvent","dialogId":data.dialog.id,"option":opt[0]}),2,15)
+			b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	if data.unit!=data.focus and not offline:btn(side,t("back"),view.bind(data.focus),2)
+	if tab=="confirm":
+		paragraph(side,t(mission_id),24,INK)
+		paragraph(side,t("warning"))
+		btn(side,t("confirm"),begin,2)
+		btn(side,t("cancel"),show_tab.bind("settings"))
+	elif tab=="settings":
+		section("settings")
+		btn(side,t("motion")+"    "+t("on" if reduced else "off"),motion,4)
+		btn(side,t(["light","night","cycle"][mode]),lights,4)
+		if not offline:
+			btn(side,t("save"),send.bind({"op":"save"}),1)
+			if FileAccess.file_exists("user://turno.json"):btn(side,t("load"),send.bind({"op":"load"}))
+			section("new")
+			for k in IDs:btn(side,t(k),new_mission.bind(k))
+	elif tab=="view" or data.unit in ["cafe","lab"]:
+		if data.unit in ["lab","cafe"]:btn(side,t("details"),amenities_detail,1)
+		section("unit")
+		for k in IDs+["cafe","lab"]:
+			var b=btn(side,t(k),view.bind(k),1 if data.unit==k else 0)
+			b.disabled=offline
+		btn(side,t("exterior"),outside,3)
+		paragraph(side,t("move"))
+	elif tab=="surv":
+		btn(side,t("actions"),show_tab.bind("actions"),4)
+		label(side,t("surv"),23,INK,true)
+		line("alarm",str(int(data.alerts)))
+		for k in ["acquisition","infection"]:
+			section(k)
+			var r=data.sir[k]
+			line("obs","%d / %.2f"%[r.observed,r.expected])
+			line("ratio","%.2f [%.2f, %.2f]"%[r.ratio,r.ci.lower,r.ci.upper] if r.ratio!=null else "—")
+			for w in data.weeks:
+				var rate=w[k].rate
+				var row_item=row(side,9)
+				flex(label(row_item,t("week")+" "+str(int(w.week)+1),14,DIM))
+				label(row_item,"%.2f"%rate if rate!=null else "—",15,INK)
+		paragraph(side,t("rates"))
+	elif tab=="care":
+		if ward.beds.has(selection):
+			var b=data.beds.filter(func(v):return v.id==selection)[0]
+			label(side,t("room")+"  "+selection,23,INK,true)
+			line("status",t(b.state))
+			if b.patient:
+				var p=b.patient
+				line("stay",str(int(p.daysInUnit)))
+				line("pending",str(int(p.pendingSamples)))
+				if not offline:
+					var args={"patientId":p.id}
+					single("screenPatient",args)
+					for a in ["contact","isolation"]:
+						var k="setContactPrecautions" if a=="contact" else "setIsolation"
+						btn(side,initial(t(k))+"    "+t("on" if p.precautions[a] else "off"),act.bind({"type":k,"patientId":p.id,"enabled":not p.precautions[a]}),1 if p.precautions[a] else 0,14)
+					if p.deteriorating and not p.escalated:single("escalateCare",args)
+					if b.state=="colonized":single("decolonize",args)
+					for dest in data.beds:
+						if dest.state=="empty":
+							btn(side,initial(t("movePatient"))+"   »   "+dest.id,act.bind({"type":"movePatient","patientId":p.id,"bedId":dest.id}),4,14)
+				for k in ["mv","urinary","cvc"]:
+					if p.devices[k]:line(k,t("on"))
+			elif not offline:single("terminalClean",{"bedId":b.id})
+			if not offline:
+				single("uvDisinfection",{"roomId":b.roomId})
+				single("drainDisinfection",{"roomId":b.roomId})
+				paragraph(side,t("timecost"),13)
+		else:paragraph(side,t("tap"))
+		section("beds")
+		var grid=GridContainer.new()
+		grid.columns=4
+		side.add_child(grid)
+		for b in data.beds:flex(btn(grid,b.id,focus.bind(b.id),1 if b.id==selection else (5 if b.state=="infected" else 0),14,65))
+	elif not offline and data.ending==null:
+		btn(side,t("surv")+"    ·    "+str(int(data.alerts)),show_tab.bind("surv"),3)
+		label(side,t("prevention"),23,INK,true)
+		paragraph(side,t("timecost"),14)
+		section("screen")
+		for k in ["setAdmissionScreening","setWeeklyScreening","setScreeningMethod"]:toggle(k)
+		single("pointPrevalenceScreening")
+		section("actions")
+		single("hygieneCampaign")
+		for k in ["setAudit","setReinforcedCleaning","setSoapWater","setCohort","setStewardship","setFollowUp"]:toggle(k)
+		section("setBundle")
+		for k in ["mv","urinary","cvc","ssi"]:
+			if k=="ssi" and data.unit!="cirugia-isq":continue
+			var active=data.bundles[k].active
+			btn(side,t(k)+"    "+t("on" if active else "off"),act.bind({"type":"setBundle","bundle":k,"enabled":not active}),1 if active else 0,14)
+		if data.unit=="cirugia-isq":
+			btn(side,t("thorough")+"    "+t("on" if data.thorough else "off"),act.bind({"type":"setOrTurnover","mode":"standard" if data.thorough else "thorough"}),1 if data.thorough else 0,14)
+			for room in data.rooms:
+				if room.kind=="operating":btn(side,initial(t("deepCleanOr"))+"  "+room.id,act.bind({"type":"deepCleanOr","roomId":room.id}),4,14)
+		section("management")
+		btn(side,t("managementTo"),act.bind({"type":"communicate","to":"management"}),4,14)
+		btn(side,t("healthTo"),act.bind({"type":"communicate","to":"publicHealth"}),4,14)
+		toggle("setAdmissionsOpen")
+		single("startInvestigation")
+		line("reputation",str(int(data.meters.reputation)))
+	if tab in ["actions","care"] and data.beds.size():
+		section("result")
+		line("pending",str(int(data.pending)))
+		for result in data.results:paragraph(side,result.bedId+"   ·   "+result.pathogen+"   ·   "+t("pos" if result.positive else "neg"),14)
+	scroll.set_deferred("scroll_vertical",scroll_y if data.dialog==null else 0)
+	var ribbon=card(hud,INK,9)
+	place(ribbon,20,size.y-83,488,61)
+	var tools=row(ribbon,6)
+	btn(tools,"−",zoom_by.bind(1.24),3,21,45)
+	btn(tools,"+",zoom_by.bind(.805),3,21,45)
+	btn(tools,"‹",rotate_view.bind(-1),3,20,43)
+	btn(tools,"›",rotate_view.bind(1),3,20,43)
+	btn(tools,t("center"),center,4,14)
+	if data.staff.size():btn(tools,t("team"),team,3,14)
+	if data.staff.size() and not reduced:btn(tools,t("follow"),follow,3,14)
+	btn(tools,t("exterior"),outside,3,14)
+	btn(tools,t(["light","night","cycle"][mode]),lights,3,14)
+	ward.focus_mark.visible=ward.beds.has(selection)
+	if ward.focus_mark.visible:ward.focus_mark.position=ward.beds[selection].pos+Vector3.UP*.046
+
+func t_key_day():
+	var k="clock"
+	lex[lang][k]=t("day")+" %d / %d"%[data.day,ceil(data.end/24)]
+	return k
+
+func test_sequence(dt):
+	progress+=dt
+	if progress<.13:return
+	progress=0
+	if OS.has_environment("BROTE_CAPTURES") and DisplayServer.get_name()!="headless":
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("BROTE_CAPTURES").path_join("brote"+str(phase)+".png"))
+	print("TEST ",phase," ",data.unit," ",data.tick," offline=",offline)
+	phase+=1
+	match phase:
+		1:focus(data.beds.filter(func(b):return b.patient!=null)[0].id)
+		2:act({"type":"setAdmissionScreening","enabled":true})
+		3:view("cafe")
+		4:view("lab")
+		5:view("medicina-sarm")
+		6:view("geriatria-cdiff")
+		7:view("cirugia-isq")
+		8:outside()
+		9:view("uci-kpc")
+		10:team()
+		11:show_tab("surv")
+		12:lights();focus("B01")
+		13:
+			var dest=data.beds.filter(func(b):return b.state=="empty")
+			if dest.size():act({"type":"movePatient","patientId":data.beds[1].patient.id,"bedId":dest[0].id})
+		14:
+			print("Transfer ",data.transfer!=null," ",data.notice, " ", data.beds[0].state)
+			follow()
+			ward.animate(2.4,false)
+		15:lights();mode=0;light_scene();view("cafe")
+		16:amenities_detail()
+		17:view("lab")
+		18:amenities_detail()
+		19:get_tree().quit()
+
+func initial(value):
+	return value.left(1).to_upper()+value.substr(1)

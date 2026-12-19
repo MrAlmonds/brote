@@ -1,0 +1,82 @@
+day|Día|Dia|Day
+budget|Presupuesto|Pressupost|Budget
+hours|Horas PCI|Hores PCI|IPC hours
+beds|Ocupación|Ocupació|Occupancy
+trust|Confianza|Confiança|Trust
+morale|Moral|Moral|Morale
+mission|Misión|Missió|Mission
+unit|Planta|Planta|Ward
+lab|Laboratorio y farmacia|Laboratori i farmàcia|Laboratory & pharmacy
+cafe|Cafetería y urgencias|Cafeteria i urgències|Café & emergency
+patient|Paciente|Pacient|Patient
+status|Estado conocido|Estat conegut|Known status
+stay|Días ingresado|Dies ingressat|Days admitted
+pending|Muestras pendientes|Mostres pendents|Pending samples
+result|Resultados recientes|Resultats recents|Recent results
+pos|Positivo|Positiu|Positive
+neg|Negativo|Negatiu|Negative
+care|Atención|Atenció|Care
+actions|Medidas|Mesures|Actions
+screen|Cribado|Cribratge|Screening
+prevention|Prevención|Prevenció|Prevention
+management|Organización|Organització|Management
+room|Cama|Llit|Bed
+tap|Selecciona una cama para ver la ficha y actuar.|Selecciona un llit per veure la fitxa i actuar.|Select a bed for details and actions.
+save|Guardar|Desa|Save
+load|Cargar|Carrega|Load
+saved|Partida guardada|Partida desada|Saved
+new|Nueva misión|Nova missió|New mission
+confirm|Iniciar partida|Comença la partida|Start game
+cancel|Volver|Torna|Back
+warning|Se reiniciará el turno. Guarda antes si quieres retomarlo.|Es reiniciarà el torn. Desa abans si el vols reprendre.|The shift will restart. Save first to resume later.
+off|No|No|Off
+on|Sí|Sí|On
+play|Reanudar|Reprèn|Resume
+pause|Pausa|Pausa|Pause
+paused|En pausa|En pausa|Paused
+step|Avanzar una hora|Avança una hora|Advance an hour
+center|Centrar|Centra|Center
+exterior|Fachada|Façana|Façade
+motion|Reducir movimiento|Redueix el moviment|Reduce motion
+night|Luz de noche|Llum de nit|Night lighting
+cycle|Ciclo solar|Cicle solar|Day cycle
+light|Luz de día|Llum de dia|Daylight
+loading|Preparando el turno…|Preparant el torn…|Preparing shift…
+error|No se pudo completar la operación.|No s’ha pogut completar l’operació.|Could not complete the operation.
+offline|Vista estática. Instala Node.js 20 o posterior y reinicia Godot para jugar.|Vista estàtica. Instal·la Node.js 20 o posterior i reinicia Godot per jugar.|Static preview. Install Node.js 20 or later and restart Godot to play.
+notice|Decisión pendiente|Decisió pendent|Decision needed
+done|Turno finalizado|Torn finalitzat|Shift complete
+completed|Misión completada|Missió completada|Mission complete
+fired|Fin de la misión|Fi de la missió|Mission over
+admit|Ingresos|Ingressos|Admitted
+deaths|Fallecimientos|Defuncions|Deaths
+discharge|Altas|Altes|Discharged
+reputation|Reputación|Reputació|Reputation
+back|Volver a la misión|Torna a la missió|Back to mission
+applied|Decisión enviada|Decisió enviada|Decision sent
+timecost|Cada decisión avanza una hora.|Cada decisió avança una hora.|Each decision advances one hour.
+view|Explorar|Explora|Explore
+details|Detalle|Detall|Detail
+settings|Opciones|Opcions|Settings
+culture|Cultivo|Cultiu|Culture
+move|Arrastra para mover · Rueda para acercar|Arrossega per moure · Roda per apropar|Drag to pan · Scroll to zoom
+team|Equipo|Equip|Team
+surv|Vigilancia|Vigilància|Surveillance
+alarm|Alertas|Alertes|Alerts
+acquisition|Adquisiciones|Adquisicions|Acquisitions
+infection|Infecciones|Infeccions|Infections
+ratio|RIE e IC del 95 %|RIE i IC del 95 %|SIR and 95% CI
+obs|Observados / esperados|Observats / esperats|Observed / expected
+week|Semana|Setmana|Week
+rates|Tasas por 1.000 pacientes-día. La última semana puede estar incompleta.|Taxes per 1.000 pacients-dia. La darrera setmana pot ser incompleta.|Rates per 1,000 patient-days. The last week may be incomplete.
+cvc|Catéter venoso central|Catèter venós central|Central line
+urinary|Sonda urinaria|Sonda urinària|Urinary catheter
+mv|Ventilación mecánica|Ventilació mecànica|Mechanical ventilation
+ssi|Cirugía segura|Cirurgia segura|Safe surgery
+managementTo|Informar a dirección|Informar direcció|Notify management
+healthTo|Avisar a salud pública|Avisar salut pública|Notify public health
+thorough|Limpieza exhaustiva de quirófano|Neteja exhaustiva de quiròfan|Thorough OR cleaning
+logo|HIGIEA|HIGIEA|HIGIEA
+oneHour|+1 h|+1 h|+1 h
+pcr|PCR|PCR|PCR
+follow|Seguir|Segueix|Follow
