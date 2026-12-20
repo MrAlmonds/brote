@@ -302,6 +302,10 @@
         "vaccination": {
           "label": "Staff flu vaccination",
           "hint": "Fewer staff off sick when flu reaches the cafeteria and changing rooms. It can only be run once."
+        },
+        "lineCare": {
+          "label": "Systematic line checks",
+          "hint": "A phlebitis score every shift, dressings and removal of lines no longer in use. Fewer phlebitis cases, and seen sooner."
         }
       },
       "bundle": {
@@ -588,6 +592,17 @@
       "supply": {
         "runout": "The alcohol hand rub has run out: soap and water only.",
         "arrived": "The hand rub order has arrived."
+      },
+      "phlebitis": "Bed {bed}: the peripheral line shows local signs.",
+      "bloodPositive": "Bed {bed}: positive blood cultures (Gram-positive cocci in clusters).",
+      "bloodNegative": "Bed {bed}: blood cultures negative.",
+      "antibiogram": {
+        "resistant": "Bed {bed}: susceptibility result, methicillin-resistant (MRSA).",
+        "susceptible": "Bed {bed}: susceptibility result, methicillin-susceptible (MSSA)."
+      },
+      "imaging": {
+        "positive": "Bed {bed}: the imaging test finds a complication.",
+        "negative": "Bed {bed}: the imaging test finds nothing."
       }
     },
     "actionNames": {
@@ -619,7 +634,12 @@
       "escalateCare": "escalate care",
       "setOrTurnover": "cleaning between operations",
       "deepCleanOr": "operating room deep clean",
-      "setScreeningMethod": "screening method"
+      "setScreeningMethod": "screening method",
+      "removeLine": "remove line",
+      "setLineCare": "line checks",
+      "bloodCultures": "blood cultures",
+      "startTherapy": "antibiotic treatment",
+      "orderImaging": "imaging test"
     },
     "levers": {
       "audit": "audit",
@@ -628,7 +648,8 @@
       "bundle": "care bundle",
       "weeklyScreening": "weekly screening",
       "admissionScreening": "admission screening",
-      "reinforcedCleaning": "reinforced cleaning"
+      "reinforcedCleaning": "reinforced cleaning",
+      "lineCare": "line checks"
     },
     "reasons": {
       "noBudget": "not enough budget",
@@ -656,7 +677,11 @@
       "single": "not possible in a single room",
       "leverSuspended": "suspended",
       "notDeteriorating": "the patient is not getting worse",
-      "noSurgery": "this scenario has no operating rooms"
+      "noSurgery": "this scenario has no operating rooms",
+      "noLine": "the patient does not have that line",
+      "alreadyOrdered": "already ordered",
+      "noLines": "this scenario does not model lines",
+      "unknownAction": "unknown action"
     },
     "dialog": {
       "paused": "The game is paused until you decide.",
@@ -1580,6 +1605,60 @@
         "closed": "Admissions closed",
         "thanks": "Thank you"
       }
+    },
+    "lines": {
+      "title": "Lines and bacteraemia",
+      "pvc": "Peripheral line · {days} d",
+      "noPvc": "No peripheral line",
+      "signs": "Local signs at the line: redness, pain, palpable cord",
+      "noSigns": "No local signs in sight",
+      "fever": "Fever",
+      "bloodstream": {
+        "none": "No recent blood cultures",
+        "suspected": "Blood cultures in process",
+        "confirmed": "Positive blood cultures: bacteraemia confirmed",
+        "cleared": "Control blood cultures negative"
+      },
+      "organism": {
+        "unknown": "Susceptibility pending",
+        "resistant": "Methicillin-resistant (MRSA)",
+        "susceptible": "Methicillin-susceptible (MSSA)"
+      },
+      "endocarditis": "Endocarditis diagnosed",
+      "metastatic": "Distant focus diagnosed",
+      "pendingTests": "Tests in progress: {count}",
+      "therapy": "{regimen} · day {done} of {planned}",
+      "noTherapy": "No targeted treatment",
+      "regimen": {
+        "betalactam": "Anti-staphylococcal beta-lactam",
+        "glycopeptide": "Glycopeptide (covers MRSA)",
+        "broad": "Broad spectrum"
+      },
+      "regimenHint": {
+        "betalactam": "Best for a susceptible S. aureus. Does not cover MRSA.",
+        "glycopeptide": "Covers MRSA, but is worse than a beta-lactam if the organism is susceptible.",
+        "broad": "Covers MRSA poorly and drives resistance and C. difficile."
+      },
+      "sections": {
+        "line": "Line and source",
+        "therapy": "Treatment",
+        "tests": "Tests"
+      },
+      "removePvc": "Remove the peripheral line",
+      "removeCvc": "Remove the central line",
+      "cultures": "Order blood cultures",
+      "cultureHint": "Two sets before the antibiotic. Gram stain in a day, susceptibility shortly after.",
+      "tests": {
+        "tte": "Transthoracic echocardiogram",
+        "tee": "Transoesophageal echocardiogram",
+        "imaging": "Look for distant foci (imaging)"
+      },
+      "testHint": {
+        "tte": "Quick and cheap, but it can miss endocarditis.",
+        "tee": "More sensitive. Slower and costlier.",
+        "imaging": "Spine, joints and deep abscesses."
+      },
+      "why": "A phlebitis nobody spots in time can seed the blood. S. aureus in a blood culture is never a contaminant: remove the source, match the antibiotic to the susceptibility result and look for endocarditis and distant foci. A short course does not cure a complication nobody has looked for."
     }
   },
   "events": {

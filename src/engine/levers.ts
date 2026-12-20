@@ -26,6 +26,7 @@ import type {
 } from './types';
 import { orderScreening } from './lab';
 import { applyEscalation } from './deterioration';
+import { linesWeeklyCommit } from './lines';
 import { deepCleanOperatingRoom } from './surgery';
 
 export const BUNDLES: readonly BundleId[] = ['cvc', 'urinary', 'mv', 'ssi'];
@@ -427,6 +428,7 @@ export function weeklyRenewal(
       commit(c.bundlePerWeek, `bundle:${b}`, () => (L.bundles[b] = { active: false, since: null }));
   if (L.investigationTick !== null)
     commit(c.investigationPerWeek, 'investigation', () => (L.investigationTick = null));
+  linesWeeklyCommit(state, scenario, commit);
 }
 
 /** Costes diarios en € de las palancas continuas (pueden dejar el presupuesto en negativo). */

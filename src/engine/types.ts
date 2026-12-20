@@ -488,6 +488,8 @@ export interface ScenarioDef {
   labOps: LabOpsDef;
   /** Notificación obligatoria de un brote a Salud Pública. */
   notification: NotificationDef;
+  /** Vías y complicaciones: flebitis, bacteriemia por S. aureus y sus complicaciones. Opcional. */
+  lines?: LinesDef;
 }
 
 export type ScreeningMethod = 'culture' | 'pcr';
@@ -670,6 +672,8 @@ export interface Patient {
   /** Causa real de la muerte prevista (null si va a recibir el alta). */
   deathCause: DeathCause | null;
   deterioration: Deterioration | null;
+  /** Vías y complicaciones (solo en los escenarios con `lines`). Verdad: la vista no lo recibe tal cual. */
+  lines?: PatientLines;
 }
 
 export interface Bed {
@@ -862,6 +866,8 @@ export interface DepartedPatient {
   deathCause: DeathCause | null;
   /** Quirófano en que se operó (null si no se operó). */
   orId: RoomId | null;
+  /** Vías y bacteriemia (solo en los escenarios con `lines`). */
+  lines?: PatientLines;
 }
 
 // ─── Laboratorio y estado conocido ────────────────────────────────────────────
@@ -1006,6 +1012,17 @@ export type Action =
   /** Política de limpieza entre casos en los quirófanos. */
   | { type: 'setOrTurnover'; mode: 'standard' | 'thorough' }
   | { type: 'deepCleanOr'; roomId: RoomId }
+  // Vías y bacteriemia (solo en los escenarios con `lines`):
+  /** Retirar una vía (el foco): la periférica o el catéter central. */
+  | { type: 'removeLine'; patientId: PatientId; line: 'pvc' | 'cvc' }
+  /** Revisión sistemática de las vías: escala de flebitis, retirada de las que no se usan. */
+  | { type: 'setLineCare'; enabled: boolean }
+  /** Pedir hemocultivos (con antibiograma al positivizar). */
+  | { type: 'bloodCultures'; patientId: PatientId }
+  /** Empezar (o cambiar) el tratamiento antibiótico de una bacteriemia. */
+  | { type: 'startTherapy'; patientId: PatientId; regimen: TherapyRegimen }
+  /** Buscar complicaciones: ecocardiograma transtorácico o transesofágico, o imagen de focos a distancia. */
+  | { type: 'orderImaging'; patientId: PatientId; test: ImagingTest }
   | { type: 'resolveEvent'; dialogId: string; option: string };
 
 // ─── Vigilancia ───────────────────────────────────────────────────────────────
@@ -1083,6 +1100,8 @@ export type SimEvent =
   /** El gel se ha acabado, o ha llegado el pedido. */
   | { type: 'supply'; tick: number; state: 'runout' | 'arrived' }
   | { type: 'action'; tick: number; action: Action }
+  /** Solo lo ve el jugador si la enfermería lo nota: signos locales en la vía. */
+  | { type: 'phlebitisSeen'; tick: number; patientId: PatientId; bedId: BedId }
   | { type: 'shiftChange'; tick: number; shift: number }
   | { type: 'contact'; tick: number; staffId: StaffId; bedId: BedId; order: number }
   | { type: 'handHygiene'; tick: number; staffId: StaffId; bedId: BedId; moment: 'before' | 'after' }
@@ -1120,7 +1139,25 @@ export type SimEvent =
       route: AcquisitionRoute;
       strainId: string;
     }
-  | { type: 'infection'; tick: number; patientId: PatientId; pathogen: PathogenId; site: InfectionSite };
+  | { type: 'infection'; tick: number; patientId: PatientId; pathogen: PathogenId; site: InfectionSite }
+  | { type: 'bacteremiaOnset'; tick: number; patientId: PatientId; source: 'pvc' | 'cvc'; resistant: boolean }
+  | { type: 'bacteremiaStage'; tick: number; patientId: PatientId; stage: BacteremiaStage }
+  | {
+      type: 'bloodCultureResult';
+      tick: number;
+      patientId: PatientId;
+      bedId: BedId;
+      result: 'positive' | 'negative' | 'antibiogram';
+      organism: 'resistant' | 'susceptible' | null;
+    }
+  | {
+      type: 'imagingResult';
+      tick: number;
+      patientId: PatientId;
+      bedId: BedId;
+      test: ImagingTest;
+      positive: boolean;
+    };
 
 export interface SimStats {
   initialCensus: number;
@@ -1159,6 +1196,11 @@ export interface SimStats {
   transfersOut: number;
   transfersIn: number;
   readmissions: number;
+  /** Vías: flebitis, bacteriemias, endocarditis y focos a distancia (verdad). */
+  phlebitis: number;
+  bacteremias: number;
+  endocarditis: number;
+  metastatic: number;
 }
 
 /** Paciente que espera cama en esta planta: viene de otra planta o reingresa desde casa. */
@@ -1216,10 +1258,232 @@ export interface SimState {
    * Solo `observed` es conocido; `real` es verdad y solo aparece en el informe final.
    */
   hygieneWeeks: HygieneWeek[];
+  /** Vías, hemocultivos y pruebas de imagen (solo en los escenarios con `lines`). */
+  lines?: LinesState;
 }
 
 export interface HygieneWeek {
   week: number;
   observed: { opportunities: number; actions: number };
   real: { opportunities: number; actions: number };
+}
+
+// ─── Vías, bacteriemia y complicaciones (opcional por escenario) ──────────────
+//
+// Cadena que modela el motor, de lo local a lo grave:
+//   vía periférica puesta → flebitis (local) → bacteriemia por S. aureus → endocarditis o foco a distancia.
+// Lo que el jugador ve es solo lo que se nota en planta y lo que informa el laboratorio.
+
+export type TherapyRegimen = 'betalactam' | 'glycopeptide' | 'broad';
+export type ImagingTest = 'tte' | 'tee' | 'imaging';
+export type BacteremiaStage = 'bacteremia' | 'endocarditis' | 'metastatic';
+export type PhlebitisGrade = 1 | 2 | 3;
+
+export interface LinesDef {
+  /** Probabilidad de llevar una vía periférica al ingresar (y entre los ya ingresados al empezar). */
+  pvcAtAdmission: number;
+  /** Probabilidad diaria de que se canalice una vía nueva a quien no la lleva. */
+  pvcNewPerDay: number;
+  /** Probabilidad diaria de que se retire la vía porque ya no se necesita (sin revisión sistemática). */
+  pvcRemovalPerDay: number;
+  /** Días de permanencia a partir de los cuales el riesgo de flebitis crece. */
+  dwellThresholdDays: number;
+  phlebitis: {
+    /** Riesgo diario basal con la vía puesta. */
+    perDay: number;
+    /** Aumento relativo del riesgo por cada día de permanencia por encima del umbral. */
+    perExtraDay: number;
+    /** Probabilidad diaria de que enfermería note los signos (sin revisión sistemática / con ella). */
+    recognizePerDay: number;
+    recognizeWithCarePerDay: number;
+    /** Fracción del riesgo que quita la revisión sistemática (escala, apósito, cambios a tiempo). */
+    careRiskReduction: number;
+    /** Multiplica la retirada diaria de vías sin indicación con la revisión sistemática. */
+    careRemovalMultiplier: number;
+    /** Pesos de la gravedad al aparecer (grado 1, 2, 3). */
+    gradeWeights: readonly [number, number, number];
+    /** Probabilidad diaria de que una flebitis sin tratar empeore un grado (hasta el 3). */
+    worsenPerDay: number;
+  };
+  bacteremia: {
+    /** Probabilidad diaria de bacteriemia por grado de flebitis, con la vía aún puesta. */
+    perDayByGrade: readonly [number, number, number];
+    /** Multiplicador si el paciente está colonizado por el microorganismo de la misión. */
+    colonizedFactor: number;
+    /** Probabilidad diaria de bacteriemia asociada a un catéter central (además de la flebitis). */
+    cvcPerDay: number;
+    /** Fracción de bacteriemias en no colonizados que son resistentes (antes de la presión antibiótica). */
+    baseResistantShare: number;
+    /** Aumento de esa fracción por cada punto de presión antibiótica acumulada. */
+    resistantSharePerPressure: number;
+    /** Tope de la fracción resistente. */
+    maxResistantShare: number;
+    /** Estancia extra al aparecer una bacteriemia (días, mediana y sigma). */
+    extraLos: LosDef;
+  };
+  /** Qué ve el equipo y cuánto tarda el laboratorio. */
+  diagnosis: {
+    /** Probabilidad diaria de que se pidan hemocultivos por fiebre u otros signos, sin que el jugador lo pida. */
+    clinicalCulturePerDay: number;
+    /** Multiplicador de esa probabilidad si ya se habían visto signos locales en la vía. */
+    afterPhlebitisFactor: number;
+    /** Sensibilidad de un juego de hemocultivos con bacteriemia. */
+    sensitivity: number;
+    /** Práctica habitual del equipo médico: al ver el Gram positivo empieza un glicopéptido empírico. */
+    usualEmpiricOnGram: boolean;
+    /** Horas hasta ver el Gram (positivo) y hasta el antibiograma (desde la toma). */
+    gramTurnaround: HoursRange;
+    antibiogramExtra: HoursRange;
+    /** Sensibilidad de las pruebas de imagen frente a la complicación que buscan. */
+    imagingSensitivity: Record<ImagingTest, number>;
+    /** Horas hasta el resultado de cada prueba. */
+    imagingTurnaround: Record<ImagingTest, HoursRange>;
+  };
+  /** Evolución de la bacteriemia (por día). */
+  course: {
+    /** Probabilidad diaria de limpiar la sangre con tratamiento eficaz y foco retirado (sin retirarlo, el factor). */
+    clearPerDay: number;
+    /** Si el foco sigue puesto, la limpieza cuesta más: multiplica `clearPerDay`. */
+    focusPresentFactor: number;
+    /** Eficacia relativa de un glicopéptido sobre un S. aureus sensible (frente al betalactámico). */
+    glycopeptideOnSusceptible: number;
+    /** Eficacia relativa de un amplio espectro sobre un S. aureus sensible. */
+    broadOnSusceptible: number;
+    /** Probabilidad diaria de pasar a endocarditis (sin tratamiento eficaz / con él). */
+    toEndocarditisPerDay: { untreated: number; treated: number };
+    /** Probabilidad diaria de un foco a distancia (osteoarticular, absceso). */
+    toMetastaticPerDay: { untreated: number; treated: number };
+    /** Probabilidad diaria de que la sepsis termine en muerte, sin tratamiento eficaz. */
+    sepsisDeathPerDay: number;
+    /** Multiplicador de esa probabilidad en la fase de endocarditis o foco a distancia. */
+    complicatedDeathFactor: number;
+    /** Días de tratamiento que se pautan: bacteriemia no complicada y complicación conocida. */
+    courseDays: { uncomplicated: number; complicated: number };
+    /** Días tras los que se para un tratamiento empírico si no hay bacteriemia. */
+    empiricMaxDays: number;
+    /** Probabilidad de que la bacteriemia cause fiebre visible mientras la sangre no se limpia. */
+    feverProb: number;
+  };
+  /** Presión antibiótica: cada día de glicopéptido o amplio espectro empuja la resistencia. */
+  pressure: {
+    /** Puntos por día de tratamiento con glicopéptido y con amplio espectro. */
+    perTherapyDay: { glycopeptide: number; broad: number };
+    /** Fracción que se pierde cada día (la presión decae). */
+    decayPerDay: number;
+  };
+  costs: {
+    removeLine: Cost;
+    lineCarePerWeek: Cost;
+    bloodCultures: Cost;
+    startTherapy: Cost;
+    imaging: Record<ImagingTest, Cost>;
+  };
+}
+
+/** Vías de un paciente y lo que le pasa (verdad). */
+export interface PatientLines {
+  /** Vía periférica: null si no la lleva. */
+  pvc: PeripheralLine | null;
+  /** Bacteriemia en curso o ya resuelta (null si nunca la tuvo). */
+  bacteremia: BacteremiaCase | null;
+  /** Tratamiento antibiótico que se le ha pautado (decisión del jugador). */
+  therapy: { regimen: TherapyRegimen; sinceTick: number; daysDone: number } | null;
+  /** Historia del paciente para el informe: eslabones de la cadena (verdad). */
+  chain: ChainLink[];
+}
+
+export interface PeripheralLine {
+  insertedTick: number;
+  /** Flebitis activa: grado y cuándo empezó. */
+  phlebitis: { onsetTick: number; grade: PhlebitisGrade; seen: boolean } | null;
+}
+
+export interface BacteremiaCase {
+  onsetTick: number;
+  source: 'pvc' | 'cvc';
+  resistant: boolean;
+  stage: BacteremiaStage;
+  stageTick: number;
+  /** El foco (vía) se retiró en este tick (null si sigue puesto o no había). */
+  focusRemovedTick: number | null;
+  /** La sangre se ha limpiado (null mientras haya bacteriemia). */
+  clearedTick: number | null;
+  /** Fiebre visible en planta mientras la sangre no se limpia. */
+  febrile: boolean;
+  /** Se ha curado (sin tratamiento pendiente) o ha muerto. */
+  resolved: 'cured' | 'died' | null;
+  /** Recaída tras un curso demasiado corto para una complicación no diagnosticada. */
+  relapses: number;
+}
+
+/** Eslabón de la cadena que lleva a una complicación (para el debrief). */
+export interface ChainLink {
+  tick: number;
+  kind:
+    | 'lineInserted'
+    | 'lineLong'
+    | 'phlebitis'
+    | 'phlebitisSeen'
+    | 'lineRemoved'
+    | 'bacteremia'
+    | 'cultureOrdered'
+    | 'gram'
+    | 'antibiogram'
+    | 'therapyStarted'
+    | 'therapyIneffective'
+    | 'imaging'
+    | 'endocarditis'
+    | 'metastatic'
+    | 'relapse'
+    | 'cured'
+    | 'death';
+  /** Dato útil para el texto (grado, régimen, días de permanencia, prueba...). */
+  detail?: string | number;
+}
+
+export interface BloodCulture {
+  id: string;
+  patientId: PatientId;
+  takenTick: number;
+  /** Resultado decidido al tomar (verdad): positivo y organismo. */
+  positive: boolean;
+  resistant: boolean;
+  gramTick: number;
+  antibiogramTick: number;
+  /** Quién lo pidió: el jugador o la sospecha clínica habitual. */
+  by: 'player' | 'clinical';
+}
+
+export interface ImagingOrder {
+  id: string;
+  patientId: PatientId;
+  test: ImagingTest;
+  orderedTick: number;
+  resultTick: number;
+  /** Decidido al pedir (verdad): encuentra la complicación. */
+  positive: boolean;
+}
+
+/** Lo que el equipo sabe de las vías y la bacteriemia de un paciente. */
+export interface KnownLines {
+  /** Última vez que se vieron signos locales en la vía (null = nunca). */
+  phlebitisSeenTick: number | null;
+  /** Qué dice el antibiograma (null mientras no haya resultado). */
+  organism: 'unknown' | 'resistant' | 'susceptible';
+  bloodstream: 'none' | 'suspected' | 'confirmed' | 'cleared';
+  endocarditis: boolean;
+  metastatic: boolean;
+}
+
+export interface LinesState {
+  cultures: BloodCulture[];
+  imaging: ImagingOrder[];
+  known: Record<PatientId, KnownLines>;
+  /** Revisión sistemática de las vías (palanca semanal). */
+  lineCare: { active: boolean; since: number | null };
+  /** Presión antibiótica acumulada (verdad): empuja la fracción de bacteriemias resistentes. */
+  pressure: number;
+  /** Días de glicopéptido o amplio espectro sobre un microorganismo sensible (uso innecesario). */
+  needlessBroadDays: number;
+  nextId: number;
 }

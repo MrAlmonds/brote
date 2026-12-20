@@ -7,6 +7,9 @@ import { Icon } from './Icon';
 /** Lo que el jugador tiene que ver aunque no mire el registro: el resto solo va a la pestaña Planta. */
 const SHOWN: ReadonlySet<ObservableEvent['type']> = new Set([
   'labResult',
+  'phlebitisSeen',
+  'bloodCultureResult',
+  'imagingResult',
   'death',
   'deterioration',
   'alert',

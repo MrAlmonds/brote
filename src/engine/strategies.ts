@@ -66,6 +66,52 @@ function answerDialogs(v: SimView, pick: (id: EventId, options: string[]) => str
   return out;
 }
 
+/**
+ * Vías y bacteriemia (solo si el escenario las modela): revisión de vías, retirar la que da signos,
+ * hemocultivos ante la fiebre, tratamiento según el antibiograma y búsqueda de endocarditis.
+ */
+function lineManagement(v: SimView, mem: StrategyMemory): Action[] {
+  const out: Action[] = [];
+  if (!v.lineCare) return out;
+  if (once(mem, 'lineCare', v.tick)) out.push({ type: 'setLineCare', enabled: true });
+  for (const b of occupied(v)) {
+    const p = b.patient;
+    const l = p.lines;
+    if (!l) continue;
+    if (l.localSigns && l.pvc && once(mem, `rm:${p.id}:${l.pvcDays}`, v.tick))
+      out.push({ type: 'removeLine', patientId: p.id, line: 'pvc' });
+    if (
+      l.febrile &&
+      l.bloodstream !== 'confirmed' &&
+      l.pendingCultures === 0 &&
+      every(mem, `cx:${p.id}`, v.tick, day(1))
+    )
+      out.push({ type: 'bloodCultures', patientId: p.id });
+    if (l.bloodstream === 'confirmed') {
+      if (l.pvc && once(mem, `focus:${p.id}`, v.tick)) {
+        out.push({ type: 'removeLine', patientId: p.id, line: 'pvc' });
+        if (p.devices.cvc) out.push({ type: 'removeLine', patientId: p.id, line: 'cvc' });
+      }
+      const want =
+        l.organism === 'susceptible'
+          ? 'betalactam'
+          : l.organism === 'resistant'
+            ? 'glycopeptide'
+            : 'glycopeptide';
+      if (!l.therapy || (l.organism !== 'unknown' && l.therapy.regimen !== want))
+        out.push({ type: 'startTherapy', patientId: p.id, regimen: want });
+      // Una bacteriemia por S. aureus pide buscar endocarditis; si la fiebre sigue, la prueba más sensible.
+      if (!l.endocarditis && l.pendingImaging === 0) {
+        if (once(mem, `tte:${p.id}`, v.tick))
+          out.push({ type: 'orderImaging', patientId: p.id, test: 'tte' });
+        else if (l.febrile && once(mem, `tee:${p.id}`, v.tick))
+          out.push({ type: 'orderImaging', patientId: p.id, test: 'tee' });
+      }
+    }
+  }
+  return out;
+}
+
 const SENSIBLE: Partial<Record<EventId, string>> = {
   kpcTransfer: 'acceptPrecautions',
   mrsaTransfer: 'acceptPrecautions',
@@ -247,6 +293,7 @@ const reasonable: Strategy = {
     }
     out.push(...targetedControl(v, mem, { cohortAt: 3 }));
     out.push(...escalateDeteriorating(v, mem), ...orCluster(v, mem, { clusterAt: 2 }));
+    out.push(...lineManagement(v, mem));
     out.push(...escalation(v, mem, { weeklyAt: 1, investigateAt: 2 }));
     out.push(...answerDialogs(v, (id) => SENSIBLE[id] ?? null));
     return out;
@@ -329,6 +376,7 @@ const expert: Strategy = {
       out.push({ type: 'setOrTurnover', mode: 'thorough' });
     out.push(...targetedControl(v, mem, { cohortAt: 2 }));
     out.push(...escalateDeteriorating(v, mem), ...orCluster(v, mem, { clusterAt: 2 }));
+    out.push(...lineManagement(v, mem));
     out.push(...escalation(v, mem, { weeklyAt: 0, investigateAt: 1 }));
     out.push(...answerDialogs(v, (id) => SENSIBLE[id] ?? null));
     return out;

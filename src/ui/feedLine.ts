@@ -24,6 +24,14 @@ export function feedLine(e: ObservableEvent, v: SimView): string | null {
       return t(`ui.ward.diverted.${e.reason}`);
     case 'labResult':
       return t('ui.ward.positive', { bed: e.result.bedId, kind: t(`ui.patient.kind.${e.result.kind}`) });
+    case 'phlebitisSeen':
+      return t('ui.ward.phlebitis', { bed: e.bedId });
+    case 'bloodCultureResult':
+      return e.result === 'antibiogram'
+        ? t(`ui.ward.antibiogram.${e.organism ?? 'susceptible'}`, { bed: e.bedId })
+        : t(e.result === 'positive' ? 'ui.ward.bloodPositive' : 'ui.ward.bloodNegative', { bed: e.bedId });
+    case 'imagingResult':
+      return t(`ui.ward.imaging.${e.positive ? 'positive' : 'negative'}`, { bed: e.bedId });
     case 'typingResult': {
       const labels = Object.values(e.result.clusters);
       return t('ui.ward.typing', { clones: new Set(labels).size, count: labels.length });
@@ -103,6 +111,9 @@ const STYLE: Partial<Record<ObservableEvent['type'], { tone: FeedTone; icon: Ico
   orCleaned: { tone: 'neutral', icon: 'clean' },
   diverted: { tone: 'neutral', icon: 'transfer' },
   labResult: { tone: 'bad', icon: 'screening' },
+  phlebitisSeen: { tone: 'warn', icon: 'device' },
+  bloodCultureResult: { tone: 'warn', icon: 'screening' },
+  imagingResult: { tone: 'warn', icon: 'surveillance' },
   typingResult: { tone: 'info', icon: 'outbreak' },
   alert: { tone: 'warn', icon: 'alerts' },
   actionRejected: { tone: 'warn', icon: 'warning' },

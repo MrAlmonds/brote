@@ -3,6 +3,7 @@
 // solo lo que el laboratorio ha informado (estado conocido) y lo que se ve en planta.
 
 import type { ParsedMap } from './map';
+import { plannedCourseDays } from './lines';
 import { buildSurveillanceView, type SurveillanceView } from './surveillance';
 import { dayOf, hourOf, TICKS_PER_DAY } from './time';
 import type {
@@ -14,9 +15,12 @@ import type {
   Dialog,
   EventId,
   GameOutcome,
+  ImagingTest,
   InfectionSite,
+  KnownLines,
   LeverState,
   Meters,
+  Patient,
   ResolvedDialog,
   ScenarioDef,
   KnownCarriage,
@@ -31,6 +35,7 @@ import type {
   SimState,
   StaffId,
   StaffRole,
+  TherapyRegimen,
   TypingResult,
 } from './types';
 
@@ -79,6 +84,27 @@ export interface PatientView {
   escalated: boolean;
   /** Circuito quirúrgico (null si no tiene cirugía prevista). */
   surgery: { status: 'pending' | 'inOr' | 'done'; orId: RoomId | null } | null;
+  /** Vías y bacteriemia: solo lo que se ve en planta y lo que informa el laboratorio (null sin `lines`). */
+  lines: LinesView | null;
+}
+
+export interface LinesView {
+  /** Hay una vía periférica puesta (se ve) y desde hace cuántos días. */
+  pvc: boolean;
+  pvcDays: number;
+  /** Enfermería ha visto signos locales (enrojecimiento, dolor, cordón) en la vía actual. */
+  localSigns: boolean;
+  /** Fiebre visible. No dice de dónde viene. */
+  febrile: boolean;
+  /** Hemocultivos: sin pedir, en proceso, positivos, o negativos tras uno positivo. */
+  bloodstream: KnownLines['bloodstream'];
+  organism: KnownLines['organism'];
+  endocarditis: boolean;
+  metastatic: boolean;
+  pendingCultures: number;
+  pendingImaging: number;
+  /** Tratamiento que ha pautado el jugador, con los días cumplidos y los pautados. */
+  therapy: { regimen: TherapyRegimen; daysDone: number; plannedDays: number } | null;
 }
 
 export interface BedView {
@@ -110,6 +136,23 @@ export type ObservableEvent =
   | { type: 'surgeryStart'; tick: number; patientId: PatientId; roomId: RoomId }
   | { type: 'surgeryEnd'; tick: number; patientId: PatientId; roomId: RoomId; bedId: BedId }
   | { type: 'orCleaned'; tick: number; roomId: RoomId; kind: 'deep' }
+  | { type: 'phlebitisSeen'; tick: number; patientId: PatientId; bedId: BedId }
+  | {
+      type: 'bloodCultureResult';
+      tick: number;
+      patientId: PatientId;
+      bedId: BedId;
+      result: 'positive' | 'negative' | 'antibiogram';
+      organism: 'resistant' | 'susceptible' | null;
+    }
+  | {
+      type: 'imagingResult';
+      tick: number;
+      patientId: PatientId;
+      bedId: BedId;
+      test: ImagingTest;
+      positive: boolean;
+    }
   | { type: 'transferOut'; tick: number; patientId: PatientId; bedId: BedId; to: string }
   | {
       type: 'transferIn';
@@ -216,6 +259,8 @@ export interface SimView {
   meters: Meters;
   /** Estado de las palancas (lo decide el jugador: es observable). */
   levers: LeverState;
+  /** Revisión sistemática de las vías (null si el escenario no modela vías). */
+  lineCare: { active: boolean } | null;
   dialogs: { open: Dialog[]; resolved: ResolvedDialog[] };
   /** Efectos temporales en curso que el jugador conoce (rotura de stock, gripe...). */
   activeEffects: { source: EventId; kind: string; untilTick: number }[];
@@ -231,19 +276,49 @@ function observable(e: SimEvent, state: SimState): ObservableEvent | null {
   switch (e.type) {
     case 'acquisition':
     case 'infection':
+    case 'bacteremiaOnset':
+    case 'bacteremiaStage':
       return null;
     case 'diverted':
       return { type: 'diverted', tick: e.tick, reason: e.reason };
     case 'death': {
       const c = e.cause;
       const known = c.kind === 'infection' ? state.lab.known[e.patientId]?.status[c.pathogen] : null;
+      // Una bacteriemia confirmada por hemocultivos también consta como infección.
+      const bloodConfirmed = state.lines?.known[e.patientId]?.bloodstream === 'confirmed';
       const cause: ObservedCause =
-        c.kind !== 'infection' || known === 'infected' ? c : { kind: 'multiOrgan' };
+        c.kind !== 'infection' || known === 'infected' || (bloodConfirmed && c.site === 'bloodstream')
+          ? c
+          : { kind: 'multiOrgan' };
       return { type: 'death', tick: e.tick, patientId: e.patientId, bedId: e.bedId, cause };
     }
     default:
       return structuredClone(e);
   }
+}
+
+function linesViewOf(state: SimState, scenario: ScenarioDef, p: Patient): LinesView | null {
+  const def = scenario.lines;
+  const L = state.lines;
+  if (!def || !L || !p.lines) return null;
+  const k = L.known[p.id];
+  const bc = p.lines.bacteremia;
+  const th = p.lines.therapy;
+  return {
+    pvc: p.lines.pvc !== null,
+    pvcDays: p.lines.pvc ? Math.floor((state.tick - p.lines.pvc.insertedTick) / TICKS_PER_DAY) : 0,
+    localSigns: !!p.lines.pvc?.phlebitis?.seen,
+    febrile: !!bc && bc.resolved === null && bc.clearedTick === null && bc.febrile,
+    bloodstream: k?.bloodstream ?? 'none',
+    organism: k?.organism ?? 'unknown',
+    endocarditis: k?.endocarditis ?? false,
+    metastatic: k?.metastatic ?? false,
+    pendingCultures: L.cultures.filter((c) => c.patientId === p.id && c.antibiogramTick > state.tick).length,
+    pendingImaging: L.imaging.filter((o) => o.patientId === p.id && o.resultTick > state.tick).length,
+    therapy: th
+      ? { regimen: th.regimen, daysDone: th.daysDone, plannedDays: plannedCourseDays(def, k) }
+      : null,
+  };
 }
 
 export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMap): SimView {
@@ -280,6 +355,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
             deteriorationSinceTick: p.deterioration?.sinceTick ?? null,
             escalated: p.deterioration?.escalated ?? false,
             surgery: p.surgery ? { status: p.surgery.status, orId: p.surgery.orId } : null,
+            lines: linesViewOf(state, scenario, p),
           }
         : null,
       deceased: b.hold !== null,
@@ -374,6 +450,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     surveillance: buildSurveillanceView(state, scenario),
     meters: { ...state.meters },
     levers: structuredClone(state.levers),
+    lineCare: state.lines ? { active: state.lines.lineCare.active } : null,
     dialogs: { open: structuredClone(state.dialogs.open), resolved: state.dialogs.resolved.slice() },
     activeEffects: state.dialogs.effects
       .filter((e) => e.untilTick > state.tick)

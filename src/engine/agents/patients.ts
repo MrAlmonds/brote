@@ -6,6 +6,7 @@
 // o aunque otros subsistemas hayan consumido más números.
 
 import { Rng, type RngStreams } from '../rng';
+import { initialLines } from '../lines';
 import { daysToTicks, TICKS_PER_DAY } from '../time';
 import type {
   BaselineDeathCause,
@@ -119,6 +120,9 @@ export function createPatient(
     surgery,
     deathCause,
     deterioration: null,
+    ...(scenario.lines
+      ? { lines: initialLines(scenario.lines, streams, arrival.arrivalIndex, admittedTick, tick) }
+      : {}),
   };
 }
 
@@ -160,6 +164,7 @@ export function release(
     carriage: structuredClone(patient.carriage),
     deathCause: patient.outcome === 'death' ? patient.deathCause : null,
     orId: patient.surgery?.orId ?? null,
+    ...(patient.lines ? { lines: structuredClone(patient.lines) } : {}),
   };
   state.departed.push(departed);
   return departed;

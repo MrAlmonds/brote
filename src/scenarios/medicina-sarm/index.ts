@@ -1,5 +1,6 @@
 import type { ScenarioDef } from '../../engine/types';
 import { labOps, notification } from '../organization';
+import { medicinaLines } from './lines';
 import { medicinaMap } from './map';
 import { mrsa } from './pathogen-mrsa';
 import {
@@ -67,4 +68,5 @@ export const medicinaSarm: ScenarioDef = {
   },
   labOps, // laboratorio y fin de semana (src/scenarios/organization.ts)
   notification, // notificación obligatoria de brotes
+  lines: medicinaLines, // vías, flebitis y bacteriemia por S. aureus
 };

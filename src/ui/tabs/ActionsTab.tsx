@@ -149,6 +149,7 @@ const ITEM_IDS = [
   'reinforcedCleaning',
   'stewardship',
   'bundles',
+  'lineCare',
   'investigation',
   'typing',
   'management',
@@ -366,6 +367,20 @@ export function ActionsTab({ view: v }: { view: SimView }) {
             action={(enabled) => ({ type: 'setStewardship', enabled })}
           />
         </Row>
+        {v.lineCare && scenario.lines && (
+          <Row
+            {...I.lineCare}
+            on={v.lineCare.active}
+            cost={scenario.lines.costs.lineCarePerWeek}
+            unit="perWeek"
+          >
+            <Toggle
+              on={v.lineCare.active}
+              label={I.lineCare.label}
+              action={(enabled) => ({ type: 'setLineCare', enabled })}
+            />
+          </Row>
+        )}
         {BUNDLE_IDS.map((b) => (
           <Row
             key={b}

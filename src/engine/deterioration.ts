@@ -8,6 +8,7 @@
 // El sorteo del rescate sale de un generador derivado del paciente (igual en la partida y su contrafactual).
 
 import { clamp } from './math';
+import { linesEscalation, linesRescued } from './lines';
 import type { RngStreams } from './rng';
 import { TICKS_PER_DAY } from './time';
 import type { Patient, ScenarioDef, SimEvent, SimState } from './types';
@@ -84,6 +85,8 @@ export function applyEscalation(
     dueTick: tick + 1,
     site: c?.site ?? 'other',
   });
+  // Vías: la escalada pide hemocultivos y, si no había tratamiento, empieza uno empírico.
+  linesEscalation(state, scenario, streams, p, tick);
   let result: 'stabilised' | 'noResponse' = 'stabilised';
   if (d.fatal) {
     const saved =
@@ -96,6 +99,7 @@ export function applyEscalation(
       d.fatal = false;
       d.untilTick = tick + cfg.scareHours;
       state.stats.rescued++;
+      linesRescued(p);
     } else result = 'noResponse';
   }
   events.push({ type: 'careEscalated', tick, patientId: p.id, bedId: p.bedId, result });

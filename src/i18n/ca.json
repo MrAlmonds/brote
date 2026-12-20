@@ -302,6 +302,10 @@
         "vaccination": {
           "label": "Vacunació de la grip del personal",
           "hint": "Menys baixes quan la grip arribi a la cafeteria i als vestidors. Es fa una sola vegada."
+        },
+        "lineCare": {
+          "label": "Revisió sistemàtica de les vies",
+          "hint": "Escala de flebitis a cada torn, apòsit i retirada de les vies que ja no s'usen. Menys flebitis, i es veuen abans."
         }
       },
       "bundle": {
@@ -588,6 +592,17 @@
       "supply": {
         "runout": "S'ha acabat el gel hidroalcohòlic: només aigua i sabó.",
         "arrived": "Ha arribat la comanda de gel hidroalcohòlic."
+      },
+      "phlebitis": "Llit {bed}: la via perifèrica mostra signes locals.",
+      "bloodPositive": "Llit {bed}: hemocultius positius (coccs grampositius en raïms).",
+      "bloodNegative": "Llit {bed}: hemocultius negatius.",
+      "antibiogram": {
+        "resistant": "Llit {bed}: antibiograma, resistent a la meticil·lina (SARM).",
+        "susceptible": "Llit {bed}: antibiograma, sensible a la meticil·lina (SASM)."
+      },
+      "imaging": {
+        "positive": "Llit {bed}: la prova d'imatge troba una complicació.",
+        "negative": "Llit {bed}: la prova d'imatge no troba res."
       }
     },
     "actionNames": {
@@ -619,7 +634,12 @@
       "escalateCare": "escalar cures",
       "setOrTurnover": "neteja entre intervencions",
       "deepCleanOr": "neteja profunda del quiròfan",
-      "setScreeningMethod": "tècnica del cribratge"
+      "setScreeningMethod": "tècnica del cribratge",
+      "removeLine": "retirar via",
+      "setLineCare": "revisió de vies",
+      "bloodCultures": "hemocultius",
+      "startTherapy": "tractament antibiòtic",
+      "orderImaging": "prova d'imatge"
     },
     "levers": {
       "audit": "auditoria",
@@ -628,7 +648,8 @@
       "bundle": "paquet de mesures",
       "weeklyScreening": "cribratge setmanal",
       "admissionScreening": "cribratge a l'ingrés",
-      "reinforcedCleaning": "neteja reforçada"
+      "reinforcedCleaning": "neteja reforçada",
+      "lineCare": "revisió de vies"
     },
     "reasons": {
       "noBudget": "no hi ha pressupost",
@@ -656,7 +677,11 @@
       "single": "no es pot en un box",
       "leverSuspended": "suspès",
       "notDeteriorating": "el pacient no empitjora",
-      "noSurgery": "aquest escenari no té quiròfans"
+      "noSurgery": "aquest escenari no té quiròfans",
+      "noLine": "el pacient no porta aquesta via",
+      "alreadyOrdered": "ja està demanat",
+      "noLines": "aquest escenari no modela les vies",
+      "unknownAction": "acció desconeguda"
     },
     "dialog": {
       "paused": "El joc està en pausa fins que decideixis.",
@@ -1580,6 +1605,60 @@
         "closed": "Ingressos tancats",
         "thanks": "Gràcies"
       }
+    },
+    "lines": {
+      "title": "Vies i bacterièmia",
+      "pvc": "Via perifèrica · {days} d",
+      "noPvc": "Sense via perifèrica",
+      "signs": "Signes locals a la via: envermelliment, dolor, cordó",
+      "noSigns": "Sense signes locals a la vista",
+      "fever": "Febre",
+      "bloodstream": {
+        "none": "Sense hemocultius recents",
+        "suspected": "Hemocultius en procés",
+        "confirmed": "Hemocultius positius: bacterièmia confirmada",
+        "cleared": "Hemocultius de control negatius"
+      },
+      "organism": {
+        "unknown": "Antibiograma pendent",
+        "resistant": "Resistent a la meticil·lina (SARM)",
+        "susceptible": "Sensible a la meticil·lina (SASM)"
+      },
+      "endocarditis": "Endocarditis diagnosticada",
+      "metastatic": "Focus a distància diagnosticat",
+      "pendingTests": "Proves en curs: {count}",
+      "therapy": "{regimen} · dia {done} de {planned}",
+      "noTherapy": "Sense tractament dirigit",
+      "regimen": {
+        "betalactam": "Betalactàmic antiestafilocòccic",
+        "glycopeptide": "Glicopèptid (cobreix SARM)",
+        "broad": "Ampli espectre"
+      },
+      "regimenHint": {
+        "betalactam": "El millor per a un S. aureus sensible. No cobreix SARM.",
+        "glycopeptide": "Cobreix SARM, però és pitjor que el betalactàmic si el germen és sensible.",
+        "broad": "Cobreix malament el SARM i empeny les resistències i C. difficile."
+      },
+      "sections": {
+        "line": "Via i focus",
+        "therapy": "Tractament",
+        "tests": "Proves"
+      },
+      "removePvc": "Retirar la via perifèrica",
+      "removeCvc": "Retirar el catèter central",
+      "cultures": "Demanar hemocultius",
+      "cultureHint": "Dos jocs abans de l'antibiòtic. Gram en un dia i antibiograma poc després.",
+      "tests": {
+        "tte": "Ecocardiograma transtoràcic",
+        "tee": "Ecocardiograma transesofàgic",
+        "imaging": "Cercar focus a distància (imatge)"
+      },
+      "testHint": {
+        "tte": "Ràpid i barat, però pot passar per alt una endocarditis.",
+        "tee": "Més sensible. Triga més i costa més.",
+        "imaging": "Columna, articulacions i abscessos profunds."
+      },
+      "why": "Una flebitis que ningú veu a temps pot sembrar la sang. Un S. aureus en un hemocultiu mai no és un contaminant: cal retirar el focus, ajustar l'antibiòtic a l'antibiograma i cercar endocarditis i focus a distància. Un curs curt no cura una complicació que ningú ha cercat."
     }
   },
   "events": {

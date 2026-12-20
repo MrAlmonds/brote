@@ -302,6 +302,10 @@
         "vaccination": {
           "label": "Vacunación de la gripe del personal",
           "hint": "Menos bajas cuando la gripe llegue a la cafetería y a los vestuarios. Se hace una sola vez."
+        },
+        "lineCare": {
+          "label": "Revisión sistemática de las vías",
+          "hint": "Escala de flebitis en cada turno, apósito y retirada de las vías que ya no se usan. Menos flebitis, y se ven antes."
         }
       },
       "bundle": {
@@ -588,6 +592,17 @@
       "supply": {
         "runout": "Se ha acabado el gel hidroalcohólico: solo agua y jabón.",
         "arrived": "Ha llegado el pedido de gel hidroalcohólico."
+      },
+      "phlebitis": "Cama {bed}: la vía periférica muestra signos locales.",
+      "bloodPositive": "Cama {bed}: hemocultivos positivos (cocos grampositivos en racimos).",
+      "bloodNegative": "Cama {bed}: hemocultivos negativos.",
+      "antibiogram": {
+        "resistant": "Cama {bed}: antibiograma, resistente a meticilina (SARM).",
+        "susceptible": "Cama {bed}: antibiograma, sensible a meticilina (SASM)."
+      },
+      "imaging": {
+        "positive": "Cama {bed}: la prueba de imagen encuentra una complicación.",
+        "negative": "Cama {bed}: la prueba de imagen no encuentra nada."
       }
     },
     "actionNames": {
@@ -619,7 +634,12 @@
       "escalateCare": "escalar cuidados",
       "setOrTurnover": "limpieza entre intervenciones",
       "deepCleanOr": "limpieza profunda del quirófano",
-      "setScreeningMethod": "técnica del cribado"
+      "setScreeningMethod": "técnica del cribado",
+      "removeLine": "retirar vía",
+      "setLineCare": "revisión de vías",
+      "bloodCultures": "hemocultivos",
+      "startTherapy": "tratamiento antibiótico",
+      "orderImaging": "prueba de imagen"
     },
     "levers": {
       "audit": "auditoría",
@@ -628,7 +648,8 @@
       "bundle": "paquete de medidas",
       "weeklyScreening": "cribado semanal",
       "admissionScreening": "cribado al ingreso",
-      "reinforcedCleaning": "limpieza reforzada"
+      "reinforcedCleaning": "limpieza reforzada",
+      "lineCare": "revisión de vías"
     },
     "reasons": {
       "noBudget": "no hay presupuesto",
@@ -656,7 +677,11 @@
       "single": "no se puede en un box",
       "leverSuspended": "suspendido",
       "notDeteriorating": "el paciente no empeora",
-      "noSurgery": "este escenario no tiene quirófanos"
+      "noSurgery": "este escenario no tiene quirófanos",
+      "noLine": "el paciente no lleva esa vía",
+      "alreadyOrdered": "ya está pedido",
+      "noLines": "este escenario no modela las vías",
+      "unknownAction": "acción desconocida"
     },
     "dialog": {
       "paused": "El juego está en pausa hasta que decidas.",
@@ -1580,6 +1605,60 @@
         "closed": "Ingresos cerrados",
         "thanks": "Gracias"
       }
+    },
+    "lines": {
+      "title": "Vías y bacteriemia",
+      "pvc": "Vía periférica · {days} d",
+      "noPvc": "Sin vía periférica",
+      "signs": "Signos locales en la vía: enrojecimiento, dolor, cordón",
+      "noSigns": "Sin signos locales a la vista",
+      "fever": "Fiebre",
+      "bloodstream": {
+        "none": "Sin hemocultivos recientes",
+        "suspected": "Hemocultivos en proceso",
+        "confirmed": "Hemocultivos positivos: bacteriemia confirmada",
+        "cleared": "Hemocultivos de control negativos"
+      },
+      "organism": {
+        "unknown": "Antibiograma pendiente",
+        "resistant": "Resistente a meticilina (SARM)",
+        "susceptible": "Sensible a meticilina (SASM)"
+      },
+      "endocarditis": "Endocarditis diagnosticada",
+      "metastatic": "Foco a distancia diagnosticado",
+      "pendingTests": "Pruebas en curso: {count}",
+      "therapy": "{regimen} · día {done} de {planned}",
+      "noTherapy": "Sin tratamiento dirigido",
+      "regimen": {
+        "betalactam": "Betalactámico antiestafilocócico",
+        "glycopeptide": "Glicopéptido (cubre SARM)",
+        "broad": "Amplio espectro"
+      },
+      "regimenHint": {
+        "betalactam": "El mejor para un S. aureus sensible. No cubre SARM.",
+        "glycopeptide": "Cubre SARM, pero es peor que el betalactámico si el germen es sensible.",
+        "broad": "Cubre mal el SARM y empuja las resistencias y C. difficile."
+      },
+      "sections": {
+        "line": "Vía y foco",
+        "therapy": "Tratamiento",
+        "tests": "Pruebas"
+      },
+      "removePvc": "Retirar la vía periférica",
+      "removeCvc": "Retirar el catéter central",
+      "cultures": "Pedir hemocultivos",
+      "cultureHint": "Dos juegos antes del antibiótico. Gram en un día y antibiograma poco después.",
+      "tests": {
+        "tte": "Ecocardiograma transtorácico",
+        "tee": "Ecocardiograma transesofágico",
+        "imaging": "Buscar focos a distancia (imagen)"
+      },
+      "testHint": {
+        "tte": "Rápido y barato, pero puede pasar por alto una endocarditis.",
+        "tee": "Más sensible. Tarda más y cuesta más.",
+        "imaging": "Columna, articulaciones y abscesos profundos."
+      },
+      "why": "Una flebitis que nadie ve a tiempo puede sembrar la sangre. Un S. aureus en un hemocultivo nunca es un contaminante: hay que retirar el foco, ajustar el antibiótico al antibiograma y buscar endocarditis y focos a distancia. Un curso corto no cura una complicación que nadie ha buscado."
     }
   },
   "events": {

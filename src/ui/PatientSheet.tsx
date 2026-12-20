@@ -8,6 +8,7 @@ import { orName } from './feedLine';
 import { formatCost } from './format';
 import { Icon, StatusBadge, type IconName } from './Icon';
 import { IconButton } from './IconButton';
+import { LinesSection } from './LinesSection';
 
 const SEVERITY = ['low', 'medium', 'high'] as const;
 
@@ -284,6 +285,7 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
               />
             )}
           </ul>
+          {p.lines && <LinesSection patient={p} />}
           <Fold icon="move" label={t('ui.patient.moveOther')}>
             <div class="move-row">
               <label class="field">

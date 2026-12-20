@@ -63,6 +63,7 @@ import {
   weeklyTrust,
 } from './meters';
 import { lateHour, scheduleLate } from './postdischarge';
+import { applyLinesAction, clinicalCultureHour, createLinesState, isLinesAction, linesHour } from './lines';
 import { deteriorationHour } from './deterioration';
 import { dailyClinicalUpdate, progressionHour } from './progression';
 import { createOperatingRooms, surgeryHour } from './surgery';
@@ -236,10 +237,15 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       transfersOut: 0,
       transfersIn: 0,
       readmissions: 0,
+      phlebitis: 0,
+      bacteremias: 0,
+      endocarditis: 0,
+      metastatic: 0,
     },
     inbound: [],
     absentStaff: {},
     hygieneWeeks: [],
+    ...(scenario.lines ? { lines: createLinesState() } : {}),
   };
 }
 
@@ -274,6 +280,7 @@ function applyAction(
       return rejected;
     }
     default:
+      if (isLinesAction(action)) return applyLinesAction(state, scenario, action, streams, tick);
       if (isLeverAction(action)) return applyLeverAction(state, scenario, action, streams, tick, events);
       return applyLabAction(state, scenario, action, streams.stream('labActions'), tick);
   }
@@ -489,6 +496,8 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
       if (p.plannedLeaveTick > tick) continue;
       // No se da el alta en mitad de una operación ni antes de operar (hasta una semana de espera).
       if (p.surgery?.status === 'inOr') continue;
+      // Una bacteriemia sin resolver retiene al paciente: no se va a casa con la sangre sin limpiar.
+      if (p.outcome !== 'death' && p.lines?.bacteremia && p.lines.bacteremia.resolved === null) continue;
       if (
         p.outcome !== 'death' &&
         p.surgery?.status === 'pending' &&
@@ -569,6 +578,8 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
 
     // 7. Evolución clínica y descolonizaciones.
     progressionHour(state, scenario, streams, tick, events);
+    linesHour(state, scenario, streams, tick, events);
+    clinicalCultureHour(state, scenario, streams, tick);
     processDecolonizations(state, scenario, streams, tick);
     if (hour === 0 && tick > 0) dailyClinicalUpdate(state, scenario, streams, tick);
 
