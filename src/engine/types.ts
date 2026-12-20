@@ -453,7 +453,9 @@ export type ObjectiveDef =
    * ≥ `minMorale` y como mucho `maxClosedDays` días con ingresos cerrados. Choca a propósito con el control
    * de la transmisión: la respuesta más contundente es la que más cuesta en camas y en personal.
    */
-  | { id: 'sustainableCare'; maxLostBedDays: number; minMorale: number; maxClosedDays: number };
+  | { id: 'sustainableCare'; maxLostBedDays: number; minMorale: number; maxClosedDays: number }
+  /** Vías: como mucho `maxComplications` endocarditis o focos a distancia y `maxDeaths` muertes por bacteriemia. */
+  | { id: 'safeLines'; maxComplications: number; maxDeaths: number };
 
 export interface ScenarioDef {
   id: string;

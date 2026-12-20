@@ -116,6 +116,18 @@ function evaluateObjective(
         target: o.maxLostBedDays,
       };
     }
+    case 'safeLines': {
+      // Muertes por bacteriemia (verdad) y complicaciones que llegaron a aparecer, se diagnosticaran o no.
+      const all = [...Object.values(state.patients), ...state.departed];
+      const deaths = all.filter((p) => p.lines?.bacteremia?.resolved === 'died').length;
+      const complications = state.stats.endocarditis + state.stats.metastatic;
+      return {
+        id: o.id,
+        met: deaths <= o.maxDeaths && complications <= o.maxComplications,
+        value: deaths + complications,
+        target: o.maxDeaths + o.maxComplications,
+      };
+    }
     case 'noClosure':
       return {
         id: o.id,

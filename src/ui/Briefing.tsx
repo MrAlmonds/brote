@@ -53,6 +53,8 @@ export function Briefing() {
                   bedDays: 'maxLostBedDays' in o ? o.maxLostBedDays : 0,
                   morale: 'minMorale' in o ? o.minMorale : 0,
                   closed: 'maxClosedDays' in o ? o.maxClosedDays : 0,
+                  complications: 'maxComplications' in o ? o.maxComplications : 0,
+                  deaths: 'maxDeaths' in o ? o.maxDeaths : 0,
                 })}
               </More>
             </li>

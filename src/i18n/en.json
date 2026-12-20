@@ -54,10 +54,10 @@
     },
     "medicina-sarm": {
       "title": "Internal medicine: methicillin-resistant Staphylococcus aureus (MRSA)",
-      "body": "Twelve weeks in charge of infection prevention and control in a 30-bed medical ward. A transfer from a nursing home may bring in MRSA. Here almost everything goes through hands, and the nasal carrier can be decolonised.",
+      "body": "Twelve weeks leading infection prevention and control on a 30-bed medical ward. A transfer from a care home may bring an MRSA. Here almost everything goes through the hands, nasal carriage can be decolonised, and a phlebitis nobody spots in time can end in an S. aureus bacteraemia and endocarditis.",
       "unit": "medical ward",
       "pathogen": "MRSA",
-      "briefing": "Welcome to the team. The medical ward has thirty beds, a lot of traffic and an MRSA nobody is looking for. I am asking you for three things, and please don’t blow my budget.",
+      "briefing": "Welcome to the team. Medicine has thirty beds, plenty of foot traffic, lines that stay in and an MRSA nobody is looking for. I ask four things of you, and please don't blow the budget.",
       "site": "nasal"
     },
     "geriatria-cdiff": {
@@ -754,7 +754,8 @@
         "earlyDetectionNone": "Detect the outbreak within {target} days of its arrival: not detected",
         "earlyDetectionNoOutbreak": "Detect the outbreak within {target} days of its arrival: there was no outbreak",
         "noClosure": "Keep admissions open: {value} days closed",
-        "sustainableCare": "Care without paralysing the hospital: {value} bed-days lost (maximum {target})"
+        "sustainableCare": "Care without paralysing the hospital: {value} bed-days lost (maximum {target})",
+        "safeLines": "Keep a phlebitis from ending badly: {value} complicated or fatal bacteraemias (maximum {target})"
       },
       "met": "Met",
       "unmet": "Not met",
@@ -1179,13 +1180,15 @@
         "controlTransmission": "Control transmission: at most half the acquisitions there would be with no action ({percent}%; at least {min} are allowed).",
         "earlyDetection": "Detect the outbreak within {days} days of it entering the unit.",
         "noClosure": "Do not close admissions.",
-        "sustainableCare": "Care without paralysing the hospital: at most {bedDays} bed-days lost, staff morale of {morale} or more and at most {closed} days with admissions closed."
+        "sustainableCare": "Care without paralysing the hospital: at most {bedDays} bed-days lost, staff morale of {morale} or more and at most {closed} days with admissions closed.",
+        "safeLines": "Keep a line from ending in tragedy: at most {complications} endocarditis or distant focus and {deaths} deaths from bacteraemia."
       },
       "short": {
         "controlTransmission": "Control transmission",
         "earlyDetection": "Detect the outbreak early",
         "noClosure": "Keep admissions open",
-        "sustainableCare": "Do not paralyse the hospital"
+        "sustainableCare": "Do not paralyse the hospital",
+        "safeLines": "Keep a phlebitis from ending badly"
       }
     },
     "death": {

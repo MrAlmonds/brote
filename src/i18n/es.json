@@ -54,10 +54,10 @@
     },
     "medicina-sarm": {
       "title": "Medicina: Staphylococcus aureus resistente a meticilina (SARM)",
-      "body": "Doce semanas al frente de la prevención y el control de infecciones de una planta de medicina de 30 camas. Un traslado desde una residencia puede traer un SARM. Aquí casi todo pasa por las manos, y el portador nasal se puede descolonizar.",
+      "body": "Doce semanas al frente de la prevención y el control de infecciones de una planta de medicina de 30 camas. Un traslado desde una residencia puede traer un SARM. Aquí casi todo pasa por las manos, el portador nasal se puede descolonizar y una flebitis que nadie ve a tiempo puede acabar en una bacteriemia por S. aureus y en una endocarditis.",
       "unit": "planta de medicina",
       "pathogen": "SARM",
-      "briefing": "Te doy la bienvenida al equipo. En medicina hay treinta camas, mucho trasiego y un SARM que nadie busca. Te pido tres cosas, y que no me dispares el presupuesto.",
+      "briefing": "Te doy la bienvenida al equipo. En medicina hay treinta camas, mucho trasiego, vías que se quedan puestas y un SARM que nadie busca. Te pido cuatro cosas, y que no me dispares el presupuesto.",
       "site": "nasal"
     },
     "geriatria-cdiff": {
@@ -754,7 +754,8 @@
         "earlyDetectionNone": "Detectar el brote como mucho {target} días después de que entre: no se detectó",
         "earlyDetectionNoOutbreak": "Detectar el brote como mucho {target} días después de que entre: no hubo brote",
         "noClosure": "No cerrar ingresos: {value} días cerrados",
-        "sustainableCare": "Cuidar sin paralizar el hospital: {value} días-cama perdidos (máximo {target})"
+        "sustainableCare": "Cuidar sin paralizar el hospital: {value} días-cama perdidos (máximo {target})",
+        "safeLines": "Que una flebitis no acabe mal: {value} bacteriemias complicadas o mortales (máximo {target})"
       },
       "met": "Cumplido",
       "unmet": "No cumplido",
@@ -1179,13 +1180,15 @@
         "controlTransmission": "Controlar la transmisión: como mucho la mitad de adquisiciones que si no se hiciera nada ({percent} %; como mínimo se admiten {min}).",
         "earlyDetection": "Detectar el brote como mucho {days} días después de que entre en la unidad.",
         "noClosure": "No cerrar ingresos.",
-        "sustainableCare": "Cuidar sin paralizar el hospital: como mucho {bedDays} días-cama perdidos, moral del personal de {morale} o más y como mucho {closed} días con los ingresos cerrados."
+        "sustainableCare": "Cuidar sin paralizar el hospital: como mucho {bedDays} días-cama perdidos, moral del personal de {morale} o más y como mucho {closed} días con los ingresos cerrados.",
+        "safeLines": "Que una vía no acabe en tragedia: como mucho {complications} endocarditis o foco a distancia y {deaths} muertes por bacteriemia."
       },
       "short": {
         "controlTransmission": "Controlar la transmisión",
         "earlyDetection": "Detectar pronto el brote",
         "noClosure": "No cerrar ingresos",
-        "sustainableCare": "No paralizar el hospital"
+        "sustainableCare": "No paralizar el hospital",
+        "safeLines": "Que una flebitis no acabe mal"
       }
     },
     "death": {

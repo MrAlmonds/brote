@@ -55,4 +55,5 @@ export const medicinaObjectives: readonly ObjectiveDef[] = [
   { id: 'controlTransmission', maxRatio: 0.5, minAbsolute: 3 },
   { id: 'earlyDetection', withinDays: 7 },
   { id: 'sustainableCare', maxLostBedDays: 220, minMorale: 38, maxClosedDays: 3 }, // diseño de juego
+  { id: 'safeLines', maxComplications: 1, maxDeaths: 0 }, // diseño de juego (que una flebitis no acabe en endocarditis ni en muerte)
 ];

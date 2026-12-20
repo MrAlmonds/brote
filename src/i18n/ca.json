@@ -54,10 +54,10 @@
     },
     "medicina-sarm": {
       "title": "Medicina: Staphylococcus aureus resistent a la meticil·lina (SARM)",
-      "body": "Dotze setmanes al capdavant de la prevenció i el control d'infeccions d'una planta de medicina de 30 llits. Un trasllat des d'una residència pot portar un SARM. Aquí gairebé tot passa per les mans, i el portador nasal es pot descolonitzar.",
+      "body": "Dotze setmanes al capdavant de la prevenció i el control d’infeccions d’una planta de medicina de 30 llits. Un trasllat des d’una residència pot portar un SARM. Aquí gairebé tot passa per les mans, el portador nasal es pot descolonitzar i una flebitis que ningú no veu a temps pot acabar en una bacterièmia per S. aureus i en una endocarditis.",
       "unit": "planta de medicina",
       "pathogen": "SARM",
-      "briefing": "Et dono la benvinguda a l’equip. A medicina hi ha trenta llits, molt de trasbals i un SARM que ningú no busca. Et demano tres coses, i que no em disparis el pressupost.",
+      "briefing": "Et dono la benvinguda a l’equip. A medicina hi ha trenta llits, molt de trasbals, vies que es queden posades i un SARM que ningú no cerca. Et demano quatre coses, i que no em disparis el pressupost.",
       "site": "nasal"
     },
     "geriatria-cdiff": {
@@ -754,7 +754,8 @@
         "earlyDetectionNone": "Detectar el brot com a màxim {target} dies després que entri: no es va detectar",
         "earlyDetectionNoOutbreak": "Detectar el brot com a màxim {target} dies després que entri: no hi va haver brot",
         "noClosure": "No tancar ingressos: {value} dies tancats",
-        "sustainableCare": "Cuidar sense paralitzar l'hospital: {value} dies-llit perduts (màxim {target})"
+        "sustainableCare": "Cuidar sense paralitzar l'hospital: {value} dies-llit perduts (màxim {target})",
+        "safeLines": "Que una flebitis no acabi malament: {value} bacterièmies complicades o mortals (màxim {target})"
       },
       "met": "Assolit",
       "unmet": "No assolit",
@@ -1179,13 +1180,15 @@
         "controlTransmission": "Controlar la transmissió: com a molt la meitat d’adquisicions que si no es fes res ({percent} %; com a mínim se n’admeten {min}).",
         "earlyDetection": "Detectar el brot com a màxim {days} dies després que entri a la unitat.",
         "noClosure": "No tancar ingressos.",
-        "sustainableCare": "Cuidar sense paralitzar l'hospital: com a màxim {bedDays} dies-llit perduts, moral del personal de {morale} o més i com a màxim {closed} dies amb els ingressos tancats."
+        "sustainableCare": "Cuidar sense paralitzar l'hospital: com a màxim {bedDays} dies-llit perduts, moral del personal de {morale} o més i com a màxim {closed} dies amb els ingressos tancats.",
+        "safeLines": "Que una via no acabi en tragèdia: com a molt {complications} endocarditis o focus a distància i {deaths} morts per bacterièmia."
       },
       "short": {
         "controlTransmission": "Controlar la transmissió",
         "earlyDetection": "Detectar aviat el brot",
         "noClosure": "No tancar ingressos",
-        "sustainableCare": "No paralitzar l'hospital"
+        "sustainableCare": "No paralitzar l'hospital",
+        "safeLines": "Que una flebitis no acabi malament"
       }
     },
     "death": {
