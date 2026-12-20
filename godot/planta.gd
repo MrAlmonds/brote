@@ -1396,3 +1396,79 @@ func monitor_lines():
 		monitor_mats.append(mat)
 func monitors_still(still):
 	for mat in monitor_mats:mat.set_shader_parameter("speed",0.0 if still else .24)
+
+# ── Cierre para el recorrido en primera persona ──────────────────────────────
+# En la vista de planta los tabiques son bajos para poder ver dentro; al recorrerla se suben hasta un techo.
+const CEIL=3.0
+var shell
+func build_shell(s):
+	if is_instance_valid(shell):shell.free()
+	shell=group(self)
+	shell.visible=false
+	var rows=s.tiles.size()
+	var w=map_size.x
+	var d=map_size.y
+	for j in range(1,rows):
+		var row=s.tiles[j]
+		for i in row.size():
+			var x=(i+.5)*T
+			var z=(j+.5)*T
+			if row[i]=="door":
+				# Dintel sobre la puerta corredera.
+				box("e7ebe7",x,(2.1+CEIL)/2,z,T+.12,CEIL-2.1,.3)
+			if row[i]!="wall" or gate(s,i,j):continue
+			var arms=[]
+			for n in [Vector2i(-1,0),Vector2i(1,0),Vector2i(0,-1),Vector2i(0,1)]:
+				if not solid(s,i+n.x,j+n.y):continue
+				arms.append([n,row_height(j,rows) if n.y==0 else side_height(s,i,j,n.y)])
+			var post=.38
+			for arm in arms:post=maxf(post,arm[1])
+			shell_box(x,z,.245,.245,post)
+			for arm in arms:
+				var n=arm[0]
+				var half=T/2-.1225
+				var off=.1225+half/2
+				shell_box(x+n.x*off,z+n.y*off,half if n.x!=0 else .24,half if n.y!=0 else .245,arm[1])
+	var wall_mesh=finish()
+	map_root.remove_child(wall_mesh)
+	shell.add_child(wall_mesh)
+	# Techo liso: no proyecta sombra, para que la luz de fuera siga entrando como en la vista de planta.
+	var ceiling=MeshInstance3D.new()
+	var slab=BoxMesh.new()
+	slab.size=Vector3(w-T+.3,.12,d-T+.3)
+	var paint_ceiling=StandardMaterial3D.new()
+	paint_ceiling.albedo_color=Color("f1f4f1")
+	paint_ceiling.roughness=1.0
+	paint_ceiling.emission_enabled=true
+	paint_ceiling.emission=Color("dfe5e1")
+	paint_ceiling.emission_energy_multiplier=1.0
+	slab.material=paint_ceiling
+	ceiling.mesh=slab
+	ceiling.position=Vector3(w/2,CEIL+.06,d/2)
+	ceiling.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shell.add_child(ceiling)
+	# Luminarias empotradas cada tres baldosas, sobre suelo transitable.
+	var spots=[]
+	for j in range(1,rows-1):
+		for i in s.tiles[j].size():
+			if i%3==1 and j%3==1 and s.tiles[j][i] in ["floor","bed","nurse"]:spots.append(Vector3((i+.5)*T,CEIL-.01,(j+.5)*T))
+	var panel=BoxMesh.new()
+	panel.size=Vector3(1.3,.03,.5)
+	var glow=StandardMaterial3D.new()
+	glow.albedo_color=Color("ffffff")
+	glow.emission_enabled=true
+	glow.emission=Color("fff4dc")
+	glow.emission_energy_multiplier=1.4
+	panel.material=glow
+	var multi=MultiMesh.new()
+	multi.transform_format=MultiMesh.TRANSFORM_3D
+	multi.mesh=panel
+	multi.instance_count=spots.size()
+	for k in spots.size():multi.set_instance_transform(k,Transform3D(Basis.IDENTITY,spots[k]))
+	var lamps=MultiMeshInstance3D.new()
+	lamps.multimesh=multi
+	lamps.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shell.add_child(lamps)
+func shell_box(x,z,dx,dz,h):
+	if h>=CEIL-.1:return
+	box("e7ebe7",x,(h+.075+CEIL)/2,z,dx,CEIL-h-.075,dz)

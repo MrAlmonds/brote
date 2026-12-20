@@ -1075,6 +1075,8 @@ func walk_on():
 	follow_id=""
 	ward.crew_view(false)
 	build_grid()
+	ward.build_shell(data)
+	ward.shell.visible=true
 	var bed=selection if ward.beds.has(selection) else str(data.layout[0].id)
 	wpos=tile_centre(stand_tile(bed))
 	wpath.clear()
@@ -1088,6 +1090,7 @@ func walk_on():
 	walk_cam()
 func walk_off():
 	walking=false
+	if is_instance_valid(ward.shell):ward.shell.visible=false
 	wpath.clear()
 	wkeys=Vector3.ZERO
 	cam.fov=LONG
