@@ -1923,6 +1923,36 @@
         "wait": "Wait for the repair"
       },
       "quote": "No results, no outbreak… until there is one. Tell me which samples go first."
+    },
+    "redLine": {
+      "title": "A red line site",
+      "body": "On the round, the supervisor sees that the peripheral line in bed {bed} is red and hard to the touch. What do you do?",
+      "options": {
+        "removeAndSample": "Remove it and order blood cultures",
+        "removeOnly": "Remove it and keep watching",
+        "watch": "Wait for the next check"
+      },
+      "quote": "Red, warm and with a cord. I don't like it one bit."
+    },
+    "feverCase": {
+      "title": "Fever with a line in",
+      "body": "The patient in bed {bed} has a fever and chills. They have a line in and no blood cultures have been ordered. How do you act?",
+      "options": {
+        "cultureAndTherapy": "Blood cultures and start a glycopeptide now",
+        "cultures": "Blood cultures only",
+        "wait": "Treat the fever and wait"
+      },
+      "quote": "Fever and a line in: blood first, then the antibiotic, and both as soon as possible."
+    },
+    "echoRequest": {
+      "title": "S. aureus in the blood: echocardiogram?",
+      "body": "In bed {bed}, blood cultures grew S. aureus and the patient is improving. The team wonders whether to look for endocarditis or the short course is enough.",
+      "options": {
+        "tee": "Transoesophageal echocardiogram",
+        "tte": "Transthoracic echocardiogram",
+        "skip": "Not needed, they are improving"
+      },
+      "quote": "S. aureus in the blood is never a contaminant. If we do not look for it, we will not see it."
     }
   },
   "characters": {

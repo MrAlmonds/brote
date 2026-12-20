@@ -35,4 +35,7 @@ export const EVENT_SPEAKERS: Record<string, CharacterId> = {
   labOutage: 'microbiologist',
   infectionCommittee: 'director',
   skepticalChief: 'chief',
+  redLine: 'mentor',
+  feverCase: 'chief',
+  echoRequest: 'microbiologist',
 };

@@ -1923,6 +1923,36 @@
         "wait": "Esperar la reparació"
       },
       "quote": "Sense resultats no hi ha brot… fins que n'hi ha. Digueu-me quines mostres surten primer."
+    },
+    "redLine": {
+      "title": "Una via envermellida",
+      "body": "A la ronda, la supervisora veu que la via perifèrica del llit {bed} està vermella i dura al tacte. Què es fa?",
+      "options": {
+        "removeAndSample": "Retirar-la i demanar hemocultius",
+        "removeOnly": "Retirar-la i vigilar",
+        "watch": "Esperar a la propera revisió"
+      },
+      "quote": "Vermella, calenta i amb un cordó. A mi no m'agrada gens."
+    },
+    "feverCase": {
+      "title": "Febre amb una via posada",
+      "body": "El pacient del llit {bed} té febre i calfreds. Porta una via posada i no s'han demanat hemocultius. Com s'actua?",
+      "options": {
+        "cultureAndTherapy": "Hemocultius i començar un glicopèptid ja",
+        "cultures": "Només hemocultius",
+        "wait": "Tractar la febre i esperar"
+      },
+      "quote": "Febre i una via posada: primer la sang, després l'antibiòtic, i tots dos com abans millor."
+    },
+    "echoRequest": {
+      "title": "S. aureus en sang: ecocardiograma?",
+      "body": "Al llit {bed}, els hemocultius han donat S. aureus i el pacient millora. L'equip dubta si cal cercar una endocarditis o n'hi ha prou amb el curs curt.",
+      "options": {
+        "tee": "Ecocardiograma transesofàgic",
+        "tte": "Ecocardiograma transtoràcic",
+        "skip": "No cal, millora"
+      },
+      "quote": "Un S. aureus en sang mai no és un contaminant. Si no el cerquem, no el veurem."
     }
   },
   "characters": {

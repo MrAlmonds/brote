@@ -408,7 +408,10 @@ export type EventId =
   | 'microbiologyCall'
   | 'infectionCommittee'
   | 'skepticalChief'
-  | 'labOutage';
+  | 'labOutage'
+  | 'redLine'
+  | 'feverCase'
+  | 'echoRequest';
 
 export type EventTrigger =
   /** Ocurre una vez, en un día sorteado dentro de la ventana. */

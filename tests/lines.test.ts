@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createSim, playStrategy, reviewLines, TICKS_PER_DAY, type Sim } from '../src/engine';
+import { createSim, EVENT_SPECS, playStrategy, reviewLines, TICKS_PER_DAY, type Sim } from '../src/engine';
+import { openDialog } from '../src/engine/events';
 import type { Patient } from '../src/engine/types';
 import { medicinaSarm, uciKpc } from '../src/scenarios';
 
@@ -292,5 +293,72 @@ describe('vías, flebitis y bacteriemia', () => {
       return n;
     };
     expect(avoidable('expert')).toBeLessThan(avoidable('nothing'));
+  });
+
+  describe('casos clínicos', () => {
+    function open(sim: Sim, id: 'redLine' | 'feverCase' | 'echoRequest') {
+      const state = sim.getTruth() as Sim['state'];
+      const d = openDialog({ state, scenario, tick: state.tick, events: [], streams: undefined }, id);
+      return d;
+    }
+    const answer = (sim: Sim, dialogId: string, option: string) => {
+      sim.dispatch({ type: 'resolveEvent', dialogId, option });
+      sim.step();
+    };
+
+    it('la vía enrojecida: retirarla y pedir hemocultivos la deja a la vista y sin vía', () => {
+      const sim = createSim(calm(scenario), 13);
+      const p = withLine(sim);
+      p.lines!.pvc!.phlebitis = { onsetTick: sim.state.tick, grade: 2, seen: false };
+      expect(EVENT_SPECS.redLine.requires!(sim.state)).toBe(true);
+      const d = open(sim, 'redLine');
+      expect(d.data.patientId).toBe(p.id);
+      answer(sim, d.id, 'removeAndSample');
+      expect(sim.state.patients[p.id]!.lines!.pvc).toBeNull();
+      expect(sim.state.lines!.known[p.id]!.phlebitisSeenTick).not.toBeNull();
+      expect(sim.state.lines!.cultures.some((c) => c.patientId === p.id)).toBe(true);
+    });
+
+    it('esperar deja la vía puesta, pero ya se ha visto', () => {
+      const sim = createSim(calm(scenario), 13);
+      const p = withLine(sim);
+      p.lines!.pvc!.phlebitis = { onsetTick: sim.state.tick, grade: 2, seen: false };
+      answer(sim, open(sim, 'redLine').id, 'watch');
+      expect(sim.state.patients[p.id]!.lines!.pvc).not.toBeNull();
+      expect(sim.state.patients[p.id]!.lines!.pvc!.phlebitis!.seen).toBe(true);
+    });
+
+    it('fiebre con vía: hemocultivos y glicopéptido empírico', () => {
+      const sim = createSim(calm(scenario), 14);
+      const p = withLine(sim);
+      inject(sim, p);
+      expect(EVENT_SPECS.feverCase.requires!(sim.state)).toBe(true);
+      answer(sim, open(sim, 'feverCase').id, 'cultureAndTherapy');
+      expect(sim.state.patients[p.id]!.lines!.therapy?.regimen).toBe('glycopeptide');
+      expect(sim.state.lines!.cultures.length).toBeGreaterThan(0);
+    });
+
+    it('con S. aureus en sangre confirmado, el aviso del ecocardiograma pide la prueba', () => {
+      const sim = createSim(calm(scenario), 15);
+      const p = withLine(sim);
+      inject(sim, p, { stage: 'endocarditis' });
+      sim.state.lines!.known[p.id] = {
+        phlebitisSeenTick: null,
+        organism: 'susceptible',
+        bloodstream: 'confirmed',
+        endocarditis: false,
+        metastatic: false,
+      };
+      expect(EVENT_SPECS.echoRequest.requires!(sim.state)).toBe(true);
+      answer(sim, open(sim, 'echoRequest').id, 'tee');
+      expect(sim.state.lines!.imaging.some((o) => o.patientId === p.id && o.test === 'tee')).toBe(true);
+    });
+
+    it('los avisos no salen en escenarios sin vías', () => {
+      const sim = createSim({ ...uciKpc, events: [] }, 3);
+      sim.run(24);
+      for (const id of ['redLine', 'feverCase', 'echoRequest'] as const)
+        expect(EVENT_SPECS[id].requires!(sim.state)).toBe(false);
+    });
   });
 });

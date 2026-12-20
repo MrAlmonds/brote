@@ -21,6 +21,7 @@ import type {
   ChainLink,
   KnownLines,
   LinesDef,
+  ImagingTest,
   LinesState,
   Patient,
   PatientId,
@@ -449,7 +450,7 @@ function deliverLines(state: SimState, scenario: ScenarioDef, tick: number, even
 }
 
 /** Toma de hemocultivos (por el jugador o por la sospecha clínica habitual). */
-function takeCultures(
+export function takeCultures(
   state: SimState,
   def: LinesDef,
   streams: RngStreams,
@@ -524,6 +525,49 @@ export function linesRescued(p: Patient): void {
   if (bc && bc.resolved === 'died') bc.resolved = null;
 }
 
+/** Pide una prueba de imagen (el resultado se decide ahora, con la sensibilidad de la prueba; se ve más tarde). */
+export function placeImaging(
+  state: SimState,
+  def: LinesDef,
+  streams: RngStreams,
+  p: Patient,
+  test: ImagingTest,
+  tick: number,
+): void {
+  const L = state.lines!;
+  const r = streams.deriveChance(`lines:img:${p.arrivalIndex}:${tick}`);
+  const bc = p.lines?.bacteremia;
+  const target: BacteremiaStage = test === 'imaging' ? 'metastatic' : 'endocarditis';
+  const positive =
+    !!bc &&
+    bc.stage === target &&
+    bc.resolved !== 'died' &&
+    r.bernoulli(def.diagnosis.imagingSensitivity[test]);
+  L.imaging.push({
+    id: `I${String(L.nextId++).padStart(4, '0')}`,
+    patientId: p.id,
+    test,
+    orderedTick: tick,
+    resultTick: tick + Math.max(1, between(r, def.diagnosis.imagingTurnaround[test])),
+    positive,
+  });
+}
+
+/** Pone un tratamiento (cambiar de régimen reinicia el curso). */
+export function setTherapy(p: Patient, regimen: TherapyRegimen, tick: number): void {
+  if (!p.lines) return;
+  p.lines.therapy = { regimen, sinceTick: tick, daysDone: 0 };
+  link(p, tick, 'therapyStarted', regimen);
+}
+
+/** Retira la vía periférica o el catéter central. */
+export function removeLineOf(p: Patient, line: 'pvc' | 'cvc', tick: number): void {
+  if (!p.lines) return;
+  if (line === 'pvc') p.lines.pvc = null;
+  else p.devices.cvc = false;
+  link(p, tick, 'lineRemoved', line);
+}
+
 /** Acciones del jugador sobre las vías. Devuelve el motivo de rechazo o null. */
 export function applyLinesAction(
   state: SimState,
@@ -551,9 +595,7 @@ export function applyLinesAction(
       if (action.line === 'pvc' ? !p.lines.pvc : !p.devices.cvc) return 'noLine';
       const why = pay(state, scenario, def.costs.removeLine, 'removeLine');
       if (why) return why;
-      if (action.line === 'pvc') p.lines.pvc = null;
-      else p.devices.cvc = false;
-      link(p, tick, 'lineRemoved', action.line);
+      removeLineOf(p, action.line, tick);
       return null;
     }
     case 'bloodCultures': {
@@ -572,9 +614,7 @@ export function applyLinesAction(
       if (p.lines.therapy?.regimen === action.regimen) return 'noChange';
       const why = pay(state, scenario, def.costs.startTherapy, 'therapy');
       if (why) return why;
-      // Cambiar de régimen reinicia el curso (no se cuentan los días de un tratamiento que no cubría).
-      p.lines.therapy = { regimen: action.regimen, sinceTick: tick, daysDone: 0 };
-      link(p, tick, 'therapyStarted', action.regimen);
+      setTherapy(p, action.regimen, tick);
       return null;
     }
     case 'orderImaging': {
@@ -584,22 +624,7 @@ export function applyLinesAction(
         return 'alreadyOrdered';
       const why = pay(state, scenario, def.costs.imaging[action.test], `imaging:${action.test}`);
       if (why) return why;
-      const r = streams.deriveChance(`lines:img:${p.arrivalIndex}:${tick}`);
-      const bc = p.lines.bacteremia;
-      const target: BacteremiaStage = action.test === 'imaging' ? 'metastatic' : 'endocarditis';
-      const positive =
-        !!bc &&
-        bc.stage === target &&
-        bc.resolved !== 'died' &&
-        r.bernoulli(def.diagnosis.imagingSensitivity[action.test]);
-      L.imaging.push({
-        id: `I${String(L.nextId++).padStart(4, '0')}`,
-        patientId: p.id,
-        test: action.test,
-        orderedTick: tick,
-        resultTick: tick + Math.max(1, between(r, def.diagnosis.imagingTurnaround[action.test])),
-        positive,
-      });
+      placeImaging(state, def, streams, p, action.test, tick);
       return null;
     }
     default:

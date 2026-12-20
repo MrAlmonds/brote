@@ -44,6 +44,10 @@ export const medicinaEvents: readonly ScenarioEventDef[] = [
   { id: 'infectionCommittee', trigger: { kind: 'scripted', fromDay: 28, toDay: 42 } }, // diseño de juego
   { id: 'skepticalChief', trigger: { kind: 'random', fromDay: 7, toDay: 70, perDay: 0.06, maxTimes: 1 } }, // diseño de juego (solo con precauciones de contacto)
   { id: 'labOutage', trigger: { kind: 'random', fromDay: 20, toDay: 65, perDay: 0.04, maxTimes: 1 } }, // diseño de juego
+  // Casos clínicos de las vías (solo salen si hay un paciente que los justifique): diseño de juego.
+  { id: 'redLine', trigger: { kind: 'random', fromDay: 6, toDay: 82, perDay: 0.2, maxTimes: 3 } },
+  { id: 'feverCase', trigger: { kind: 'random', fromDay: 8, toDay: 82, perDay: 0.25, maxTimes: 3 } },
+  { id: 'echoRequest', trigger: { kind: 'random', fromDay: 8, toDay: 82, perDay: 0.35, maxTimes: 3 } },
   { id: 'journalist', trigger: { kind: 'conditional', fromDay: 7, toDay: 84, maxTimes: 2 } },
 ];
 

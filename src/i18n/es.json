@@ -1923,6 +1923,36 @@
         "wait": "Esperar a la reparación"
       },
       "quote": "Sin resultados no hay brote… hasta que lo hay. Decidme qué muestras salen primero."
+    },
+    "redLine": {
+      "title": "Una vía enrojecida",
+      "body": "En la ronda, la supervisora ve que la vía periférica de la cama {bed} está roja y dura al tacto. ¿Qué se hace?",
+      "options": {
+        "removeAndSample": "Retirarla y pedir hemocultivos",
+        "removeOnly": "Retirarla y vigilar",
+        "watch": "Esperar a la próxima revisión"
+      },
+      "quote": "Roja, caliente y con un cordón. A mí no me gusta nada."
+    },
+    "feverCase": {
+      "title": "Fiebre con una vía puesta",
+      "body": "El paciente de la cama {bed} tiene fiebre y escalofríos. Lleva una vía puesta y no se han pedido hemocultivos. ¿Cómo se actúa?",
+      "options": {
+        "cultureAndTherapy": "Hemocultivos y empezar un glicopéptido ya",
+        "cultures": "Solo hemocultivos",
+        "wait": "Tratar la fiebre y esperar"
+      },
+      "quote": "Fiebre y una vía puesta: primero la sangre, luego el antibiótico, y los dos cuanto antes."
+    },
+    "echoRequest": {
+      "title": "S. aureus en sangre: ¿ecocardiograma?",
+      "body": "En la cama {bed}, los hemocultivos han dado S. aureus y el paciente mejora. El equipo duda de si hace falta buscar una endocarditis o basta el curso corto.",
+      "options": {
+        "tee": "Ecocardiograma transesofágico",
+        "tte": "Ecocardiograma transtorácico",
+        "skip": "No hace falta, mejora"
+      },
+      "quote": "Un S. aureus en sangre nunca es un contaminante. Si no lo buscamos, no lo vamos a ver."
     }
   },
   "characters": {

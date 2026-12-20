@@ -9,6 +9,7 @@
 
 import { adjustMeter, admissionBeds, charge, canAfford, communicationJustified, isCohortBed } from './levers';
 import { orderScreening, requestTyping } from './lab';
+import { knownLines, placeImaging, removeLineOf, setTherapy, takeCultures } from './lines';
 import type { RngStreams } from './rng';
 import { dayOf, hourOf, TICKS_PER_DAY } from './time';
 import { handHygieneCompliance } from './transmission';
@@ -124,6 +125,109 @@ function transferSpec(id: EventId): EventSpec {
   };
 }
 
+// ─── Casos clínicos de las vías (solo con `lines`) ───────────────────────────
+
+/** Paciente (por orden de id) que cumple la condición: de dónde sale el caso del aviso. */
+function firstPatient(state: SimState, pick: (p: SimState['patients'][string]) => boolean) {
+  for (const id of Object.keys(state.patients).sort()) {
+    const p = state.patients[id]!;
+    if (p.lines && pick(p)) return p;
+  }
+  return null;
+}
+
+/** Vía con una flebitis que nadie ha visto todavía (la supervisora la ve en la ronda). */
+const unseenPhlebitis = (p: SimState['patients'][string]) =>
+  !!p.lines?.pvc?.phlebitis && !p.lines.pvc.phlebitis.seen;
+/** Fiebre por una bacteriemia sin hemocultivos que la confirmen. */
+const feverUnconfirmed = (state: SimState) => (p: SimState['patients'][string]) =>
+  !!p.lines?.bacteremia &&
+  p.lines.bacteremia.resolved === null &&
+  p.lines.bacteremia.febrile &&
+  state.lines?.known[p.id]?.bloodstream !== 'confirmed';
+/** S. aureus confirmado en sangre y sin endocarditis diagnosticada ni prueba en marcha. */
+const confirmedWithoutEcho = (state: SimState) => (p: SimState['patients'][string]) => {
+  const k = state.lines?.known[p.id];
+  return (
+    !!p.lines?.bacteremia &&
+    p.lines.bacteremia.resolved === null &&
+    k?.bloodstream === 'confirmed' &&
+    !k.endocarditis &&
+    !state.lines?.imaging.some((o) => o.patientId === p.id && o.resultTick > state.tick)
+  );
+};
+
+const LINES_SPECS = {
+  // La supervisora ve una vía enrojecida en la ronda.
+  redLine: {
+    options: ['removeAndSample', 'removeOnly', 'watch'],
+    defaultOption: 'watch',
+    costs: { removeAndSample: { euros: 0, hours: 0.75 }, removeOnly: { euros: 0, hours: 0.25 } },
+    requires: (state) => !!state.lines && firstPatient(state, unseenPhlebitis) !== null,
+    onOpen(ctx) {
+      const p = firstPatient(ctx.state, unseenPhlebitis);
+      return { patientId: p?.id ?? '', bed: p?.bedId ?? '' };
+    },
+    resolve(ctx, option, dialog) {
+      const p = ctx.state.patients[String(dialog.data.patientId)];
+      if (!p?.lines?.pvc) return;
+      const k = knownLines(ctx.state, p.id);
+      const ph = p.lines.pvc.phlebitis;
+      // Verla es el primer paso: pasa a ser un signo conocido en la ficha, se retire o no la vía.
+      if (ph && !ph.seen) {
+        ph.seen = true;
+        k.phlebitisSeenTick = ctx.tick;
+      }
+      if (option === 'watch') return;
+      removeLineOf(p, 'pvc', ctx.tick);
+      if (option === 'removeAndSample')
+        takeCultures(ctx.state, ctx.scenario.lines!, ctx.streams!, p, ctx.tick, 'player');
+    },
+  },
+
+  // El médico de guardia pregunta qué hacer con un paciente que tiene fiebre y una vía puesta.
+  feverCase: {
+    options: ['cultureAndTherapy', 'cultures', 'wait'],
+    defaultOption: 'wait',
+    costs: { cultureAndTherapy: { euros: 0, hours: 0.75 }, cultures: { euros: 0, hours: 0.25 } },
+    requires: (state) => !!state.lines && firstPatient(state, feverUnconfirmed(state)) !== null,
+    onOpen(ctx) {
+      const p = firstPatient(ctx.state, feverUnconfirmed(ctx.state));
+      return { patientId: p?.id ?? '', bed: p?.bedId ?? '' };
+    },
+    resolve(ctx, option, dialog) {
+      const p = ctx.state.patients[String(dialog.data.patientId)];
+      if (!p?.lines || option === 'wait' || !ctx.streams) return;
+      takeCultures(ctx.state, ctx.scenario.lines!, ctx.streams, p, ctx.tick, 'player');
+      if (option === 'cultureAndTherapy' && !p.lines.therapy) setTherapy(p, 'glycopeptide', ctx.tick);
+    },
+  },
+
+  // Con S. aureus en sangre, el equipo médico se plantea si buscar endocarditis o dar el curso corto.
+  echoRequest: {
+    options: ['tee', 'tte', 'skip'],
+    defaultOption: 'skip',
+    costs: { tee: { euros: 0, hours: 1 }, tte: { euros: 0, hours: 0.5 } },
+    requires: (state) => !!state.lines && firstPatient(state, confirmedWithoutEcho(state)) !== null,
+    onOpen(ctx) {
+      const p = firstPatient(ctx.state, confirmedWithoutEcho(ctx.state));
+      return { patientId: p?.id ?? '', bed: p?.bedId ?? '' };
+    },
+    resolve(ctx, option, dialog) {
+      const p = ctx.state.patients[String(dialog.data.patientId)];
+      if (!p?.lines || option === 'skip' || !ctx.streams) return;
+      placeImaging(
+        ctx.state,
+        ctx.scenario.lines!,
+        ctx.streams,
+        p,
+        option === 'tee' ? 'tee' : 'tte',
+        ctx.tick,
+      );
+    },
+  },
+} satisfies Partial<Record<EventId, EventSpec>>;
+
 // ─── Personajes de la organización (bloque D) ───────────────────────────────
 
 const ORGANIZATION_SPECS = {
@@ -233,6 +337,7 @@ const ORGANIZATION_SPECS = {
 
 export const EVENT_SPECS: Record<EventId, EventSpec> = {
   ...ORGANIZATION_SPECS,
+  ...LINES_SPECS,
   kpcTransfer: transferSpec('kpcTransfer'),
   mrsaTransfer: transferSpec('mrsaTransfer'),
   cdiffTransfer: transferSpec('cdiffTransfer'),
