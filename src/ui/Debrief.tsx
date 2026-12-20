@@ -2,7 +2,7 @@ import type { Debrief as DebriefData } from '../engine';
 import { locale, t } from '../app/i18n';
 import { newGame, toMenu } from '../app/launch';
 import { debrief, futures, FUTURES, getSession, hasSession } from '../app/store';
-import { summarizeFutures } from '../engine';
+import { summarizeFutures, type LinesReview } from '../engine';
 import { LineChart } from './charts/LineChart';
 import {
   CARD_IDS,
@@ -188,6 +188,128 @@ function Deaths({ d }: { d: DebriefData }) {
       {deaths.escalations > 0 && (
         <p>{t('ui.debrief.deaths.care', { escalations: deaths.escalations, rescued: deaths.rescued })}</p>
       )}
+    </Fold>
+  );
+}
+
+/** Cada bacteriemia como una cadena de eslabones, con los puntos donde se podía haber cortado. */
+function LinesChains({ d }: { d: DebriefData }) {
+  const r = d.lines;
+  if (!r) return null;
+  const day = (tick: number) => Math.floor(tick / 24) + 1;
+  const linkText = (l: LinesReview['cases'][number]['links'][number]): string | null => {
+    const detail = l.detail === undefined ? '' : String(l.detail);
+    switch (l.kind) {
+      case 'lineInserted':
+      case 'cultureOrdered':
+      case 'gram':
+        return null; // ruido: solo cuentan los eslabones que cambian el curso
+      case 'lineLong':
+        return t('ui.debrief.lines.link.lineLong', { days: detail });
+      case 'phlebitis':
+        return t('ui.debrief.lines.link.phlebitis', { grade: detail });
+      case 'lineRemoved':
+        return t(`ui.debrief.lines.link.lineRemoved.${detail === 'cvc' ? 'cvc' : 'pvc'}`);
+      case 'therapyStarted':
+        return t('ui.debrief.lines.link.therapyStarted', { regimen: t(`ui.lines.regimen.${detail}`) });
+      case 'therapyIneffective':
+        return t('ui.debrief.lines.link.therapyIneffective', { regimen: t(`ui.lines.regimen.${detail}`) });
+      case 'antibiogram':
+        return t(`ui.debrief.lines.link.antibiogram.${detail === 'MRSA' ? 'mrsa' : 'mssa'}`);
+      case 'imaging': {
+        const [test, pos] = detail.split(':');
+        return t(`ui.debrief.lines.link.imaging.${pos === '1' ? 'positive' : 'negative'}`, {
+          test: t(`ui.lines.tests.${test}`),
+        });
+      }
+      case 'bacteremia':
+        return t(`ui.debrief.lines.link.bacteremia.${detail === 'cvc' ? 'cvc' : 'pvc'}`);
+      case 'relapse':
+        return t('ui.debrief.lines.link.relapse');
+      default:
+        return t(`ui.debrief.lines.link.${l.kind}`);
+    }
+  };
+  const bpText = (b: LinesReview['cases'][number]['breakpoints'][number]): string => {
+    switch (b.kind) {
+      case 'longDwell':
+      case 'lateSigns':
+      case 'signsIgnored':
+      case 'lateCulture':
+        return t(`ui.debrief.lines.bp.${b.kind}`, { days: b.days });
+      case 'lateTherapy':
+        return b.days === null
+          ? t('ui.debrief.lines.bp.noTherapy')
+          : t('ui.debrief.lines.bp.lateTherapy', { days: b.days });
+      case 'focusKept':
+        return b.days === null
+          ? t('ui.debrief.lines.bp.focusNever')
+          : t('ui.debrief.lines.bp.focusKept', { days: b.days });
+      case 'wrongRegimen':
+        return t('ui.debrief.lines.bp.wrongRegimen', { regimen: t(`ui.lines.regimen.${b.regimen}`) });
+      case 'missedComplication':
+        return t(`ui.debrief.lines.bp.missed.${b.stage}`);
+      case 'shortCourse':
+        return t('ui.debrief.lines.bp.shortCourse');
+      default:
+        return t(`ui.debrief.lines.bp.${b.kind}`);
+    }
+  };
+  return (
+    <Fold
+      icon="device"
+      label={t('ui.debrief.lines.title')}
+      note={t('ui.debrief.lines.note', { count: r.bacteremias })}
+    >
+      <p>
+        {t('ui.debrief.lines.summary', {
+          phlebitis: r.phlebitis,
+          bacteremias: r.bacteremias,
+          endocarditis: r.endocarditis,
+          metastatic: r.metastatic,
+        })}
+      </p>
+      {r.needlessBroadDays > 0 && (
+        <p class="note note-yellow">
+          <Icon name="antibiotics" size={20} />
+          {t('ui.debrief.lines.pressure', { days: r.needlessBroadDays, pressure: r.pressure })}
+        </p>
+      )}
+      {r.cases.length === 0 && <p>{t('ui.debrief.lines.none')}</p>}
+      {r.cases.map((c) => (
+        <article class="chain" key={c.patientId}>
+          <h4>
+            {t('ui.debrief.lines.case', {
+              id: c.patientId,
+              organism: t(`ui.debrief.lines.organism.${c.resistant ? 'mrsa' : 'mssa'}`),
+              outcome: t(`ui.debrief.lines.outcome.${c.outcome}`),
+            })}
+          </h4>
+          <ol class="chain-links">
+            {c.links.map((l, i) => {
+              const text = linkText(l);
+              return text ? (
+                <li key={i}>
+                  <span class="chain-day">{t('ui.debrief.lines.day', { day: day(l.tick) })}</span> {text}
+                </li>
+              ) : null;
+            })}
+          </ol>
+          {c.breakpoints.length > 0 ? (
+            <>
+              <strong>{t('ui.debrief.lines.breakpoints')}</strong>
+              <ul class="db-list">
+                {c.breakpoints.map((b, i) => (
+                  <li key={i}>{bpText(b)}</li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p class="muted">{t('ui.debrief.lines.clean')}</p>
+          )}
+        </article>
+      ))}
+      <More label={t('ui.info.why')}>{t('ui.debrief.lines.why')}</More>
     </Fold>
   );
 }
@@ -592,6 +714,7 @@ export function Debrief() {
             </Fold>
             <Reality d={d} />
             <Deaths d={d} />
+            <LinesChains d={d} />
             <OperatingRoomsReview d={d} />
             <HospitalSection d={d} />
             <Alerts d={d} />

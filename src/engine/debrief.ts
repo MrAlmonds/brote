@@ -10,6 +10,7 @@ import { TRANSFER_EVENTS } from './events';
 import { createSim, type Sim, type SimFactory } from './sim';
 import type { Crossing, HospitalSim } from './hospital';
 import { playStrategy } from './strategies';
+import { reviewLines, type LinesReview } from './linesReview';
 import { funnelLimit } from './surveillance';
 import { countsFor, detectedCases } from './surveillance/cases';
 import { dayOf, TICKS_PER_DAY, TICKS_PER_WEEK } from './time';
@@ -192,6 +193,8 @@ export interface Debrief {
   hygiene: HygieneReview;
   /** Todo el edificio (solo en las partidas de hospital). */
   hospital: HospitalReview | null;
+  /** Vías y bacteriemia: la cadena de cada caso y dónde se podía cortar (null sin `lines`). */
+  lines: LinesReview | null;
 }
 
 export interface HygieneReview {
@@ -427,5 +430,6 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     refusedReturnDay: refusedReturn(sim),
     hygiene: hygieneReview(state),
     hospital: hospitalReview(sim),
+    lines: reviewLines(state),
   };
 }

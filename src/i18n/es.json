@@ -985,6 +985,73 @@
         "detected": "{detected} de {real} detectados",
         "none": "Ninguna",
         "total": "{count} en total"
+      },
+      "lines": {
+        "title": "Cadena de la bacteriemia",
+        "note": "{count} casos",
+        "summary": "{phlebitis} flebitis, {bacteremias} bacteriemias, {endocarditis} endocarditis y {metastatic} focos a distancia. Cada caso es una cadena: aquí ves dónde se podía haber cortado.",
+        "none": "No hubo ninguna bacteriemia por S. aureus.",
+        "pressure": "Se dieron {days} días de glicopéptido o amplio espectro que no hacían falta. La presión antibiótica acumulada empuja el porcentaje de SARM entre los nuevos casos (puntos: {pressure}).",
+        "case": "Paciente {id} · {organism} · {outcome}",
+        "organism": {
+          "mrsa": "SARM",
+          "mssa": "SASM"
+        },
+        "outcome": {
+          "cured": "curado",
+          "died": "falleció",
+          "ongoing": "sin resolver al terminar"
+        },
+        "day": "Día {day}",
+        "breakpoints": "Dónde se podía cortar la cadena",
+        "clean": "No se encontró ningún punto evitable: la cadena se manejó bien.",
+        "why": "Estos eslabones son la verdad del caso, incluido lo que nadie pudo ver mientras pasaba. Sirven para entrenar el ojo: la flebitis que se ve a tiempo, la vía que se retira, el hemocultivo que se pide ante la fiebre y la búsqueda de endocarditis antes de acortar el curso.",
+        "link": {
+          "lineLong": "La vía llevaba {days} días puesta.",
+          "phlebitis": "Aparece una flebitis (grado {grade}).",
+          "phlebitisSeen": "Enfermería ve los signos locales.",
+          "lineRemoved": {
+            "pvc": "Se retira la vía periférica.",
+            "cvc": "Se retira el catéter central."
+          },
+          "bacteremia": {
+            "pvc": "La flebitis siembra la sangre: bacteriemia por S. aureus.",
+            "cvc": "El catéter central siembra la sangre: bacteriemia por S. aureus."
+          },
+          "antibiogram": {
+            "mrsa": "Antibiograma: SARM.",
+            "mssa": "Antibiograma: SASM."
+          },
+          "therapyStarted": "Empieza el tratamiento: {regimen}.",
+          "therapyIneffective": "El tratamiento ({regimen}) no cubre el germen.",
+          "imaging": {
+            "positive": "{test}: encuentra una complicación.",
+            "negative": "{test}: no encuentra nada."
+          },
+          "endocarditis": "La infección llega al corazón: endocarditis.",
+          "metastatic": "La infección siembra un foco a distancia.",
+          "relapse": "El tratamiento termina y la bacteriemia recae.",
+          "cured": "Curado.",
+          "death": "Fallece por la bacteriemia."
+        },
+        "bp": {
+          "longDwell": "La vía llevaba {days} días puesta cuando apareció la flebitis: una revisión sistemática la habría retirado antes.",
+          "lateSigns": "Pasaron {days} días entre la flebitis y el momento en que se vio.",
+          "neverSeen": "La flebitis no se vio nunca antes de la bacteriemia.",
+          "signsIgnored": "Se vieron los signos, pero la vía siguió puesta {days} días hasta la bacteriemia.",
+          "lateCulture": "Los hemocultivos se pidieron {days} días después de empezar la bacteriemia.",
+          "lateTherapy": "El tratamiento empezó {days} días después de la bacteriemia.",
+          "noTherapy": "La bacteriemia no llegó a recibir tratamiento dirigido.",
+          "wrongRegimen": "Se trató con {regimen}, que no cubre el germen: la sangre no se limpió.",
+          "needlessBroad": "Se mantuvo un glicopéptido o un amplio espectro sobre un germen sensible: peor tratamiento y más presión de resistencias.",
+          "focusKept": "El foco siguió puesto {days} días después de la bacteriemia.",
+          "focusNever": "La vía que causó la bacteriemia no se retiró.",
+          "missed": {
+            "endocarditis": "Había una endocarditis que nadie llegó a diagnosticar: ante un S. aureus en sangre hay que buscarla.",
+            "metastatic": "Había un foco a distancia que nadie llegó a diagnosticar."
+          },
+          "shortCourse": "El curso fue corto para lo que había y la bacteriemia recayó."
+        }
       }
     },
     "tutorial": {

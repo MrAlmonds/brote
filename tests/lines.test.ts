@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSim, playStrategy, TICKS_PER_DAY, type Sim } from '../src/engine';
+import { createSim, playStrategy, reviewLines, TICKS_PER_DAY, type Sim } from '../src/engine';
 import type { Patient } from '../src/engine/types';
 import { medicinaSarm, uciKpc } from '../src/scenarios';
 
@@ -258,5 +258,39 @@ describe('vías, flebitis y bacteriemia', () => {
       if (e && 'cause' in e) cause = e.cause.kind;
     }
     expect(cause).toBe('infection');
+  });
+
+  it('el informe señala dónde se podía cortar la cadena', () => {
+    // Una cadena montada a mano: vía larga, flebitis sin ver, sin hemocultivo, sin tratamiento.
+    const sim = createSim(calm(scenario), 12);
+    const p = withLine(sim);
+    const t0 = sim.state.tick;
+    p.lines!.chain.push(
+      { tick: t0, kind: 'lineLong', detail: 9 },
+      { tick: t0, kind: 'phlebitis', detail: 2 },
+    );
+    inject(sim, p);
+    p.lines!.chain.push({ tick: t0 + 24 * 3, kind: 'bacteremia', detail: 'pvc' });
+    p.lines!.bacteremia!.onsetTick = t0 + 24 * 3;
+    const r = reviewLines(sim.state)!;
+    const c = r.cases.find((x) => x.patientId === p.id)!;
+    const kinds = c.breakpoints.map((b) => b.kind);
+    expect(kinds).toContain('longDwell');
+    expect(kinds).toContain('neverSeen');
+    expect(kinds).toContain('lateTherapy');
+    expect(kinds).toContain('focusKept');
+    expect(c.outcome).toBe('ongoing');
+  });
+
+  it('el informe de una partida bien llevada tiene menos puntos evitables que la de no hacer nada', () => {
+    const avoidable = (id: 'nothing' | 'expert') => {
+      let n = 0;
+      for (let seed = 1; seed <= 6; seed++) {
+        const r = reviewLines(playStrategy(scenario, seed, id).state)!;
+        n += r.cases.reduce((a, c) => a + c.breakpoints.length, 0);
+      }
+      return n;
+    };
+    expect(avoidable('expert')).toBeLessThan(avoidable('nothing'));
   });
 });

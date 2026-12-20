@@ -985,6 +985,73 @@
         "detected": "{detected} de {real} detectats",
         "none": "Cap",
         "total": "{count} en total"
+      },
+      "lines": {
+        "title": "Cadena de la bacterièmia",
+        "note": "{count} casos",
+        "summary": "{phlebitis} flebitis, {bacteremias} bacterièmies, {endocarditis} endocarditis i {metastatic} focus a distància. Cada cas és una cadena: aquí veus on es podia haver tallat.",
+        "none": "No hi va haver cap bacterièmia per S. aureus.",
+        "pressure": "Es van donar {days} dies de glicopèptid o ampli espectre que no calien. La pressió antibiòtica acumulada empeny el percentatge de SARM entre els nous casos (punts: {pressure}).",
+        "case": "Pacient {id} · {organism} · {outcome}",
+        "organism": {
+          "mrsa": "SARM",
+          "mssa": "SASM"
+        },
+        "outcome": {
+          "cured": "curat",
+          "died": "va morir",
+          "ongoing": "sense resoldre en acabar"
+        },
+        "day": "Dia {day}",
+        "breakpoints": "On es podia tallar la cadena",
+        "clean": "No s'ha trobat cap punt evitable: la cadena es va gestionar bé.",
+        "why": "Aquests eslabons són la veritat del cas, inclòs el que ningú no va poder veure mentre passava. Serveixen per entrenar l'ull: la flebitis que es veu a temps, la via que es retira, l'hemocultiu que es demana davant la febre i la cerca d'endocarditis abans d'acurçar el curs.",
+        "link": {
+          "lineLong": "La via portava {days} dies posada.",
+          "phlebitis": "Apareix una flebitis (grau {grade}).",
+          "phlebitisSeen": "Infermeria veu els signes locals.",
+          "lineRemoved": {
+            "pvc": "Es retira la via perifèrica.",
+            "cvc": "Es retira el catèter central."
+          },
+          "bacteremia": {
+            "pvc": "La flebitis sembra la sang: bacterièmia per S. aureus.",
+            "cvc": "El catèter central sembra la sang: bacterièmia per S. aureus."
+          },
+          "antibiogram": {
+            "mrsa": "Antibiograma: SARM.",
+            "mssa": "Antibiograma: SASM."
+          },
+          "therapyStarted": "Comença el tractament: {regimen}.",
+          "therapyIneffective": "El tractament ({regimen}) no cobreix el germen.",
+          "imaging": {
+            "positive": "{test}: troba una complicació.",
+            "negative": "{test}: no troba res."
+          },
+          "endocarditis": "La infecció arriba al cor: endocarditis.",
+          "metastatic": "La infecció sembra un focus a distància.",
+          "relapse": "El tractament acaba i la bacterièmia recau.",
+          "cured": "Curat.",
+          "death": "Mor per la bacterièmia."
+        },
+        "bp": {
+          "longDwell": "La via portava {days} dies posada quan va aparèixer la flebitis: una revisió sistemàtica l'hauria retirat abans.",
+          "lateSigns": "Van passar {days} dies entre la flebitis i el moment en què es va veure.",
+          "neverSeen": "La flebitis no es va veure mai abans de la bacterièmia.",
+          "signsIgnored": "Es van veure els signes, però la via va seguir posada {days} dies fins a la bacterièmia.",
+          "lateCulture": "Els hemocultius es van demanar {days} dies després de començar la bacterièmia.",
+          "lateTherapy": "El tractament va començar {days} dies després de la bacterièmia.",
+          "noTherapy": "La bacterièmia no va arribar a rebre tractament dirigit.",
+          "wrongRegimen": "Es va tractar amb {regimen}, que no cobreix el germen: la sang no es va netejar.",
+          "needlessBroad": "Es va mantenir un glicopèptid o un ampli espectre sobre un germen sensible: pitjor tractament i més pressió de resistències.",
+          "focusKept": "El focus va seguir posat {days} dies després de la bacterièmia.",
+          "focusNever": "La via que va causar la bacterièmia no es va retirar.",
+          "missed": {
+            "endocarditis": "Hi havia una endocarditis que ningú no va arribar a diagnosticar: davant un S. aureus en sang cal cercar-la.",
+            "metastatic": "Hi havia un focus a distància que ningú no va arribar a diagnosticar."
+          },
+          "shortCourse": "El curs va ser curt per al que hi havia i la bacterièmia va recaure."
+        }
       }
     },
     "tutorial": {

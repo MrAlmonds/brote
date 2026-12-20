@@ -41,6 +41,7 @@ export {
   type ScoreItem,
   type ObjectiveResult,
 } from './scoring';
+export { reviewLines, type Breakpoint, type CaseChain, type LinesReview } from './linesReview';
 export { dialogOptionCost, EVENT_SPECS } from './events';
 export { screeningCoverage } from './meters';
 export { BUNDLES, canAfford } from './levers';

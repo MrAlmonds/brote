@@ -985,6 +985,73 @@
         "detected": "{detected} of {real} detected",
         "none": "None",
         "total": "{count} in total"
+      },
+      "lines": {
+        "title": "Bacteraemia chain",
+        "note": "{count} cases",
+        "summary": "{phlebitis} phlebitis, {bacteremias} bacteraemias, {endocarditis} endocarditis and {metastatic} distant foci. Each case is a chain: here you see where it could have been cut.",
+        "none": "There was no S. aureus bacteraemia.",
+        "pressure": "{days} days of glycopeptide or broad-spectrum were given that were not needed. The accumulated antibiotic pressure pushes up the share of MRSA among new cases (points: {pressure}).",
+        "case": "Patient {id} · {organism} · {outcome}",
+        "organism": {
+          "mrsa": "MRSA",
+          "mssa": "MSSA"
+        },
+        "outcome": {
+          "cured": "cured",
+          "died": "died",
+          "ongoing": "unresolved at the end"
+        },
+        "day": "Day {day}",
+        "breakpoints": "Where the chain could have been cut",
+        "clean": "No avoidable point found: the chain was handled well.",
+        "why": "These links are the truth of the case, including what nobody could see while it happened. They train the eye: the phlebitis seen in time, the line taken out, the blood culture ordered for a fever and the search for endocarditis before shortening the course.",
+        "link": {
+          "lineLong": "The line had been in for {days} days.",
+          "phlebitis": "A phlebitis appears (grade {grade}).",
+          "phlebitisSeen": "Nursing sees the local signs.",
+          "lineRemoved": {
+            "pvc": "The peripheral line is removed.",
+            "cvc": "The central line is removed."
+          },
+          "bacteremia": {
+            "pvc": "The phlebitis seeds the blood: S. aureus bacteraemia.",
+            "cvc": "The central line seeds the blood: S. aureus bacteraemia."
+          },
+          "antibiogram": {
+            "mrsa": "Susceptibility: MRSA.",
+            "mssa": "Susceptibility: MSSA."
+          },
+          "therapyStarted": "Treatment starts: {regimen}.",
+          "therapyIneffective": "The treatment ({regimen}) does not cover the organism.",
+          "imaging": {
+            "positive": "{test}: finds a complication.",
+            "negative": "{test}: finds nothing."
+          },
+          "endocarditis": "The infection reaches the heart: endocarditis.",
+          "metastatic": "The infection seeds a distant focus.",
+          "relapse": "Treatment ends and the bacteraemia relapses.",
+          "cured": "Cured.",
+          "death": "Dies of the bacteraemia."
+        },
+        "bp": {
+          "longDwell": "The line had been in for {days} days when the phlebitis appeared: a systematic check would have removed it sooner.",
+          "lateSigns": "{days} days passed between the phlebitis and the moment it was seen.",
+          "neverSeen": "The phlebitis was never seen before the bacteraemia.",
+          "signsIgnored": "The signs were seen, but the line stayed in {days} days until the bacteraemia.",
+          "lateCulture": "Blood cultures were ordered {days} days after the bacteraemia began.",
+          "lateTherapy": "Treatment started {days} days after the bacteraemia.",
+          "noTherapy": "The bacteraemia never received targeted treatment.",
+          "wrongRegimen": "It was treated with {regimen}, which does not cover the organism: the blood did not clear.",
+          "needlessBroad": "A glycopeptide or broad-spectrum drug was kept on a susceptible organism: worse treatment and more resistance pressure.",
+          "focusKept": "The source stayed in {days} days after the bacteraemia.",
+          "focusNever": "The line that caused the bacteraemia was never removed.",
+          "missed": {
+            "endocarditis": "There was an endocarditis nobody ever diagnosed: with S. aureus in the blood you have to look for it.",
+            "metastatic": "There was a distant focus nobody ever diagnosed."
+          },
+          "shortCourse": "The course was too short for what was there and the bacteraemia relapsed."
+        }
       }
     },
     "tutorial": {
