@@ -1729,6 +1729,34 @@
         "imaging": "Columna, articulacions i abscessos profunds."
       },
       "why": "Una flebitis que ningú veu a temps pot sembrar la sang. Un S. aureus en un hemocultiu mai no és un contaminant: cal retirar el focus, ajustar l'antibiòtic a l'antibiograma i cercar endocarditis i focus a distància. Un curs curt no cura una complicació que ningú ha cercat."
+    },
+    "teacher": {
+      "title": "Mode docent",
+      "intro": "El docent reparteix un codi de repte: tota la classe juga la mateixa partida. Després cada alumne envia el seu codi de resultat i el docent els enganxa aquí per comparar-los.",
+      "codeLabel": "Codi de repte",
+      "invalid": "El codi no és vàlid o és d’un escenari desconegut.",
+      "play": "Jugar aquest repte",
+      "boardLabel": "Codis de resultat de la classe (un per línia)",
+      "count": {
+        "one": "{count} resultat comparable",
+        "other": "{count} resultats comparables"
+      },
+      "rejected": {
+        "one": "{count} codi descartat (no vàlid o d’una altra partida)",
+        "other": "{count} codis descartats (no vàlids o d’una altra partida)"
+      },
+      "col": {
+        "stars": "Estrelles",
+        "score": "Punts",
+        "acquired": "Adquirides",
+        "infections": "Infeccions",
+        "deaths": "Morts"
+      },
+      "mean": "Mitjana de la classe",
+      "copied": "Copiat",
+      "clickToCopy": "Prem per copiar",
+      "challengeCode": "Codi de repte (mateixa partida)",
+      "resultCode": "Codi de resultat (per al docent)"
     }
   },
   "events": {

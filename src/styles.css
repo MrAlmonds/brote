@@ -4561,3 +4561,27 @@ button.elines:hover,
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+
+.teacher textarea,
+.teacher input[type='text'] {
+  width: 100%;
+}
+.teacher-board table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--s2);
+}
+.teacher-board th,
+.teacher-board td {
+  padding: var(--s1) var(--s2);
+  text-align: right;
+}
+.db-teacher {
+  display: grid;
+  gap: var(--s3);
+  margin: var(--s5) 0;
+}
+.db-teacher input {
+  width: 100%;
+  font-family: monospace;
+}

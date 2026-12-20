@@ -13,6 +13,7 @@ import { LanguageSelect } from './LanguageSelect';
 import { Portrait } from './Portrait';
 import { More } from './Disclosure';
 import { parseSeed } from './seed';
+import { TeacherMenu } from './Teacher';
 
 /** Semilla de la URL (?seed=123), para que un docente reparta el mismo enlace a toda la clase. */
 function seedFromUrl(): string {
@@ -189,6 +190,13 @@ export function Menu() {
                 {invalid ? t('ui.menu.invalidSeed') : t('ui.menu.seedHint')}
               </p>
             </details>
+            <TeacherMenu
+              onChallenge={(id, sd) => {
+                setScenarioId(id);
+                setSeed(String(sd));
+                newGame({ scenarioId: id, seed: sd, tutorial: false });
+              }}
+            />
           </form>
           {statsUrl && (
             <label class="menu-note small">

@@ -20,6 +20,7 @@ import { ICON } from './glyphs';
 import { Fold, More } from './Disclosure';
 import { Icon, Logo, Stars, StatusBadge } from './Icon';
 import { Portrait } from './Portrait';
+import { TeacherDebrief } from './Teacher';
 
 const MAX_DECISIONS = 40;
 
@@ -768,6 +769,16 @@ export function Debrief() {
             </Fold>
           </div>
         </section>
+
+        <TeacherDebrief
+          scenarioId={sim.scenario.id}
+          seed={seed}
+          stars={r.stars}
+          score={r.score}
+          acquired={r.player.acquired}
+          infections={r.player.infections}
+          deaths={r.player.attributableDeaths}
+        />
 
         <footer class="db-actions">
           <button

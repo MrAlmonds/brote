@@ -1729,6 +1729,34 @@
         "imaging": "Columna, articulaciones y abscesos profundos."
       },
       "why": "Una flebitis que nadie ve a tiempo puede sembrar la sangre. Un S. aureus en un hemocultivo nunca es un contaminante: hay que retirar el foco, ajustar el antibiótico al antibiograma y buscar endocarditis y focos a distancia. Un curso corto no cura una complicación que nadie ha buscado."
+    },
+    "teacher": {
+      "title": "Modo docente",
+      "intro": "El docente reparte un código de reto: toda la clase juega la misma partida. Después cada alumno envía su código de resultado y el docente los pega aquí para compararlos.",
+      "codeLabel": "Código de reto",
+      "invalid": "El código no es válido o es de un escenario desconocido.",
+      "play": "Jugar este reto",
+      "boardLabel": "Códigos de resultado de la clase (uno por línea)",
+      "count": {
+        "one": "{count} resultado comparable",
+        "other": "{count} resultados comparables"
+      },
+      "rejected": {
+        "one": "{count} código descartado (no válido o de otra partida)",
+        "other": "{count} códigos descartados (no válidos o de otra partida)"
+      },
+      "col": {
+        "stars": "Estrellas",
+        "score": "Puntos",
+        "acquired": "Adquiridas",
+        "infections": "Infecciones",
+        "deaths": "Muertes"
+      },
+      "mean": "Media de la clase",
+      "copied": "Copiado",
+      "clickToCopy": "Pulsa para copiar",
+      "challengeCode": "Código de reto (misma partida)",
+      "resultCode": "Código de resultado (para el docente)"
     }
   },
   "events": {

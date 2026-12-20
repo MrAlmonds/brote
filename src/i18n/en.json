@@ -1729,6 +1729,34 @@
         "imaging": "Spine, joints and deep abscesses."
       },
       "why": "A phlebitis nobody spots in time can seed the blood. S. aureus in a blood culture is never a contaminant: remove the source, match the antibiotic to the susceptibility result and look for endocarditis and distant foci. A short course does not cure a complication nobody has looked for."
+    },
+    "teacher": {
+      "title": "Teacher mode",
+      "intro": "The teacher hands out a challenge code: the whole class plays the same game. Each student then sends back a result code and the teacher pastes them here to compare.",
+      "codeLabel": "Challenge code",
+      "invalid": "The code is not valid or belongs to an unknown scenario.",
+      "play": "Play this challenge",
+      "boardLabel": "The class's result codes (one per line)",
+      "count": {
+        "one": "{count} comparable result",
+        "other": "{count} comparable results"
+      },
+      "rejected": {
+        "one": "{count} code discarded (invalid or from another game)",
+        "other": "{count} codes discarded (invalid or from another game)"
+      },
+      "col": {
+        "stars": "Stars",
+        "score": "Score",
+        "acquired": "Acquired",
+        "infections": "Infections",
+        "deaths": "Deaths"
+      },
+      "mean": "Class average",
+      "copied": "Copied",
+      "clickToCopy": "Click to copy",
+      "challengeCode": "Challenge code (same game)",
+      "resultCode": "Result code (for the teacher)"
     }
   },
   "events": {
