@@ -9,7 +9,7 @@ realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anota
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO); **calibrado** = valor
 tomado de una fuente comprobada en PubMed o ajustado para reproducir una cifra publicada (la nota
 explica la conversión; ver REFERENCES.md y reports/calibration.md). Pendiente de revisión del autor.
-Resumen: 558 parámetros, 14 calibrados con fuente, 319 pendientes de referencia (REF_TODO).
+Resumen: 606 parámetros, 14 calibrados con fuente, 354 pendientes de referencia (REF_TODO).
 
 
 ## Todos los escenarios: deterioro clínico y causas de muerte
@@ -324,6 +324,61 @@ Fichero: `src/scenarios/medicina-sarm/pathogen-mrsa.ts`
 | `mrsa.lab.screening.pcr.sensitivity.infected` | `0.95` | REF_TODO |  |
 | `mrsa.lab.screening.pcr.specificity` | `0.97` | REF_TODO |  |
 | `mrsa.lab.typing.turnaround` | `{ min: 4 * 24, max: 8 * 24 }` | REF_TODO | horas. |
+
+## Medicina–SARM: vías, flebitis, bacteriemia por S. aureus y sus complicaciones
+
+Fichero: `src/scenarios/medicina-sarm/lines.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `medicinaLines.pvcAtAdmission` | `0.45` | REF_TODO | fracción de ingresados con vía periférica |
+| `medicinaLines.pvcNewPerDay` | `0.05` | REF_TODO | vías nuevas por día en quien no la lleva |
+| `medicinaLines.pvcRemovalPerDay` | `0.09` | REF_TODO | muchas vías se quedan puestas «por si acaso» |
+| `medicinaLines.dwellThresholdDays` | `4` | REF_TODO | permanencia a partir de la cual crece el riesgo |
+| `medicinaLines.phlebitis.perDay` | `0.025` | REF_TODO |  |
+| `medicinaLines.phlebitis.perExtraDay` | `0.15` | REF_TODO |  |
+| `medicinaLines.phlebitis.recognizePerDay` | `0.3` | REF_TODO | sin escala sistemática se ve tarde |
+| `medicinaLines.phlebitis.recognizeWithCarePerDay` | `0.8` | REF_TODO |  |
+| `medicinaLines.phlebitis.careRiskReduction` | `0.5` | REF_TODO |  |
+| `medicinaLines.phlebitis.careRemovalMultiplier` | `2.5` | REF_TODO | retirar las vías sin indicación |
+| `medicinaLines.phlebitis.gradeWeights` | `[0.55, 0.3, 0.15]` | REF_TODO |  |
+| `medicinaLines.phlebitis.worsenPerDay` | `0.15` | REF_TODO |  |
+| `medicinaLines.bacteremia.perDayByGrade` | `[0.004, 0.02, 0.05]` | REF_TODO | riesgo diario según el grado |
+| `medicinaLines.bacteremia.colonizedFactor` | `4` | REF_TODO | el portador de SARM se bacteriemia más |
+| `medicinaLines.bacteremia.cvcPerDay` | `0.0015` | REF_TODO |  |
+| `medicinaLines.bacteremia.baseResistantShare` | `0.08` | REF_TODO | SARM entre los no colonizados |
+| `medicinaLines.bacteremia.resistantSharePerPressure` | `0.003` | diseño | diseño de juego (presión antibiótica → resistencia) |
+| `medicinaLines.bacteremia.maxResistantShare` | `0.5` | diseño | diseño de juego |
+| `medicinaLines.bacteremia.extraLos` | `{ medianDays: 5, sigma: 0.5 }` | REF_TODO |  |
+| `medicinaLines.diagnosis.clinicalCulturePerDay` | `0.25` | REF_TODO | hemocultivos por fiebre sin que nadie los pida |
+| `medicinaLines.diagnosis.afterPhlebitisFactor` | `2.5` | diseño | diseño de juego (la flebitis vista pone en alerta) |
+| `medicinaLines.diagnosis.sensitivity` | `0.9` | REF_TODO |  |
+| `medicinaLines.diagnosis.gramTurnaround` | `{ min: 18, max: 36 }` | REF_TODO |  |
+| `medicinaLines.diagnosis.antibiogramExtra` | `{ min: 12, max: 30 }` | REF_TODO |  |
+| `medicinaLines.diagnosis.imagingSensitivity` | `{ tte: 0.6, tee: 0.92, imaging: 0.8 }` | REF_TODO |  |
+| `medicinaLines.diagnosis.imagingTurnaround.tte` | `{ min: 4, max: 24 }` | REF_TODO |  |
+| `medicinaLines.diagnosis.imagingTurnaround.tee` | `{ min: 12, max: 48 }` | REF_TODO |  |
+| `medicinaLines.diagnosis.imagingTurnaround.imaging` | `{ min: 24, max: 72 }` | REF_TODO |  |
+| `medicinaLines.course.clearPerDay` | `0.35` | REF_TODO |  |
+| `medicinaLines.course.focusPresentFactor` | `0.4` | REF_TODO | sin retirar el foco, la sangre tarda en limpiarse |
+| `medicinaLines.course.glycopeptideOnSusceptible` | `0.55` | REF_TODO | peor que un betalactámico en SASM |
+| `medicinaLines.course.broadOnSusceptible` | `0.65` | REF_TODO |  |
+| `medicinaLines.course.toEndocarditisPerDay` | `{ untreated: 0.03, treated: 0.004 }` | REF_TODO |  |
+| `medicinaLines.course.toMetastaticPerDay` | `{ untreated: 0.025, treated: 0.004 }` | REF_TODO |  |
+| `medicinaLines.course.sepsisDeathPerDay` | `0.03` | REF_TODO |  |
+| `medicinaLines.course.complicatedDeathFactor` | `2.5` | REF_TODO |  |
+| `medicinaLines.course.courseDays` | `{ uncomplicated: 14, complicated: 42 }` | REF_TODO | duración del tratamiento |
+| `medicinaLines.course.empiricMaxDays` | `3` | diseño | diseño de juego |
+| `medicinaLines.course.feverProb` | `0.8` | REF_TODO |  |
+| `medicinaLines.pressure.perTherapyDay` | `{ glycopeptide: 1, broad: 2 }` | diseño | diseño de juego |
+| `medicinaLines.pressure.decayPerDay` | `0.05` | diseño | diseño de juego |
+| `medicinaLines.costs.removeLine` | `{ euros: 5, hours: 0.25 }` | diseño | diseño de juego |
+| `medicinaLines.costs.lineCarePerWeek` | `{ euros: 150, hours: 2 }` | diseño | diseño de juego |
+| `medicinaLines.costs.bloodCultures` | `{ euros: 40, hours: 0.25 }` | diseño | diseño de juego |
+| `medicinaLines.costs.startTherapy` | `{ euros: 20, hours: 0.25 }` | diseño | diseño de juego |
+| `medicinaLines.costs.imaging.tte` | `{ euros: 200, hours: 0.5 }` | diseño | diseño de juego |
+| `medicinaLines.costs.imaging.tee` | `{ euros: 450, hours: 1 }` | diseño | diseño de juego |
+| `medicinaLines.costs.imaging.imaging` | `{ euros: 800, hours: 1 }` | diseño | diseño de juego |
 
 ## Medicina–SARM: plantilla y conducta asistencial
 

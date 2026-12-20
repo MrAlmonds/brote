@@ -15,6 +15,10 @@ const FILES = [
   ['src/scenarios/uci-kpc/rules.ts', 'UCI–KPC: intervenciones, economía, medidores y puntuación'],
   ['src/scenarios/medicina-sarm/index.ts', 'Medicina–SARM: escenario y pacientes'],
   ['src/scenarios/medicina-sarm/pathogen-mrsa.ts', 'Medicina–SARM: patógeno (SARM) y laboratorio'],
+  [
+    'src/scenarios/medicina-sarm/lines.ts',
+    'Medicina–SARM: vías, flebitis, bacteriemia por S. aureus y sus complicaciones',
+  ],
   ['src/scenarios/medicina-sarm/staffing.ts', 'Medicina–SARM: plantilla y conducta asistencial'],
   ['src/scenarios/medicina-sarm/surveillance.ts', 'Medicina–SARM: vigilancia y referencia'],
   ['src/scenarios/medicina-sarm/rules.ts', 'Medicina–SARM: economía, medidores y puntuación'],
