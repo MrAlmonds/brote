@@ -9,6 +9,7 @@ import {
   walkMode,
 } from '../app/store';
 import { IconButton } from './IconButton';
+import { WalkPad } from './WalkPad';
 
 /** Botones sobre la planta: zoom, giro, vista general, mapa de calor y visión de investigador. */
 export function MapControls() {
@@ -17,57 +18,62 @@ export function MapControls() {
   const inWard = commonFloor.value === null && !outside.value;
   const walking = walkMode.value;
   return (
-    <div class="map-controls" role="group" aria-label={t('ui.map.controls')}>
-      <IconButton
-        class="mc-pinch"
-        icon="zoomIn"
-        label={t('ui.map.zoomIn')}
-        onClick={() => moveCamera('in')}
-      />
-      <IconButton
-        class="mc-pinch"
-        icon="zoomOut"
-        label={t('ui.map.zoomOut')}
-        onClick={() => moveCamera('out')}
-      />
-      <IconButton
-        class="mc-pinch"
-        icon="rotateLeft"
-        label={t('ui.map.rotateLeft')}
-        onClick={() => moveCamera('left')}
-      />
-      <IconButton
-        class="mc-pinch"
-        icon="rotateRight"
-        label={t('ui.map.rotateRight')}
-        onClick={() => moveCamera('right')}
-      />
-      <IconButton icon="center" label={t('ui.map.center')} onClick={() => moveCamera('center')} />
-      {inWard && <IconButton icon="staffCam" label={t('echo.follow')} onClick={() => moveCamera('staff')} />}
-      {inWard && (
+    <>
+      {walking && inWard && <WalkPad />}
+      <div class="map-controls" role="group" aria-label={t('ui.map.controls')}>
         <IconButton
-          icon="walk"
-          label={t(walking ? 'ui.map.walkExit' : 'ui.map.walk')}
-          pressed={walking}
-          onClick={() => (walkMode.value = !walking)}
+          class="mc-pinch"
+          icon="zoomIn"
+          label={t('ui.map.zoomIn')}
+          onClick={() => moveCamera('in')}
         />
-      )}
-      {inWard && (
         <IconButton
-          icon="heat"
-          label={t('ui.map.heat')}
-          pressed={heat}
-          onClick={() => (heatLayer.value = !heat)}
+          class="mc-pinch"
+          icon="zoomOut"
+          label={t('ui.map.zoomOut')}
+          onClick={() => moveCamera('out')}
         />
-      )}
-      {inWard && onMissionFloor() && (
         <IconButton
-          icon="detective"
-          label={t('ui.map.detective')}
-          pressed={investigating}
-          onClick={() => (detective.value = !investigating)}
+          class="mc-pinch"
+          icon="rotateLeft"
+          label={t('ui.map.rotateLeft')}
+          onClick={() => moveCamera('left')}
         />
-      )}
-    </div>
+        <IconButton
+          class="mc-pinch"
+          icon="rotateRight"
+          label={t('ui.map.rotateRight')}
+          onClick={() => moveCamera('right')}
+        />
+        <IconButton icon="center" label={t('ui.map.center')} onClick={() => moveCamera('center')} />
+        {inWard && (
+          <IconButton icon="staffCam" label={t('echo.follow')} onClick={() => moveCamera('staff')} />
+        )}
+        {inWard && (
+          <IconButton
+            icon="walk"
+            label={t(walking ? 'ui.map.walkExit' : 'ui.map.walk')}
+            pressed={walking}
+            onClick={() => (walkMode.value = !walking)}
+          />
+        )}
+        {inWard && (
+          <IconButton
+            icon="heat"
+            label={t('ui.map.heat')}
+            pressed={heat}
+            onClick={() => (heatLayer.value = !heat)}
+          />
+        )}
+        {inWard && onMissionFloor() && (
+          <IconButton
+            icon="detective"
+            label={t('ui.map.detective')}
+            pressed={investigating}
+            onClick={() => (detective.value = !investigating)}
+          />
+        )}
+      </div>
+    </>
   );
 }

@@ -18,6 +18,7 @@ import {
   missionPathogen,
   moveCamera,
   walkMode,
+  walkStick,
   outside,
   rookie,
   selectedBed,
@@ -175,6 +176,10 @@ export class GodotView {
       effect(() => this.sendHeat()),
       effect(() => this.sendClues()),
       effect(() => this.sendWalk()),
+      effect(() => {
+        void walkStick.value;
+        this.sendWalkKeys();
+      }),
     );
     this.setupKeys();
     this.raf = requestAnimationFrame(this.frame);
@@ -183,6 +188,7 @@ export class GodotView {
   destroy(): void {
     cancelAnimationFrame(this.raf);
     walkMode.value = false;
+    walkStick.value = { x: 0, y: 0 };
     for (const d of this.disposers) d();
     this.canvas.remove();
     this.loading?.remove();
@@ -411,10 +417,12 @@ export class GodotView {
   /** En el recorrido, W/S o ↑/↓ avanzan, A/D se desplazan y Q/E o ←/→ giran. */
   private sendWalkKeys(): void {
     const h = (k: string) => (this.held.has(k) ? 1 : 0);
+    const stick = walkStick.value;
+    const clamp = (v: number) => Math.max(-1, Math.min(1, v));
     this.send({
       type: 'walkkeys',
-      fwd: h('w') + h('arrowup') - h('s') - h('arrowdown'),
-      strafe: h('d') - h('a'),
+      fwd: clamp(h('w') + h('arrowup') - h('s') - h('arrowdown') - stick.y),
+      strafe: clamp(h('d') - h('a') + stick.x),
       turn: h('e') + h('arrowright') - h('q') - h('arrowleft'),
     });
   }

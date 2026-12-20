@@ -129,7 +129,8 @@
       "detective": "Visió d'investigador",
       "walk": "Recórrer la planta",
       "walkExit": "Sortir del recorregut",
-      "loading": "Preparant la planta…"
+      "loading": "Preparant la planta…",
+      "walkPad": "Comandament de moviment"
     },
     "bed": {
       "title": "Llit {id}",

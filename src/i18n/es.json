@@ -129,7 +129,8 @@
       "detective": "Visión de investigador",
       "walk": "Recorrer la planta",
       "walkExit": "Salir del recorrido",
-      "loading": "Preparando la planta…"
+      "loading": "Preparando la planta…",
+      "walkPad": "Mando de movimiento"
     },
     "bed": {
       "title": "Cama {id}",

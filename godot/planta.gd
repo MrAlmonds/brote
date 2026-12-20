@@ -43,6 +43,7 @@ func _ready():
 		parts[str(obj.name)]=obj.mesh
 	print("Blender ",parts.size()," / ",parts.keys())
 	kit.free()
+	monitor_lines()
 	var img=Image.create(64,64,false,Image.FORMAT_RGBA8)
 	for i in 64:
 		for j in 64:
@@ -1378,3 +1379,20 @@ func flow_clues(delta,still):
 	if still:return
 	overlay_time+=delta
 	for m in dashes:m.uv1_offset.x=-overlay_time*.9
+
+# Los trazados del monitor (superficies 4, 5 y 6 del modelo) se animan con un barrido.
+var monitor_mats=[]
+func monitor_lines():
+	var mon=parts.get("Monitor")
+	if mon==null or mon.get_surface_count()<7:return
+	for i in [4,5,6]:
+		var old=mon.surface_get_material(i)
+		if not old is BaseMaterial3D:continue
+		var mat=ShaderMaterial.new()
+		mat.shader=preload("res://monitor.gdshader")
+		mat.set_shader_parameter("tint",old.albedo_color)
+		mat.set_shader_parameter("glow",1.0 if old.emission_enabled else .55)
+		mon.surface_set_material(i,mat)
+		monitor_mats.append(mat)
+func monitors_still(still):
+	for mat in monitor_mats:mat.set_shader_parameter("speed",0.0 if still else .24)

@@ -129,7 +129,8 @@
       "detective": "Investigator view",
       "walk": "Walk the ward",
       "walkExit": "Leave the walkthrough",
-      "loading": "Preparing the ward…"
+      "loading": "Preparing the ward…",
+      "walkPad": "Movement pad"
     },
     "bed": {
       "title": "Bed {id}",

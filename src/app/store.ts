@@ -79,6 +79,8 @@ export const detective = signal(false);
 export const outside = signal(false);
 /** Recorrido en primera persona por la planta (solo la cámara; la simulación no cambia). */
 export const walkMode = signal(false);
+/** Mando en pantalla del recorrido: x a la derecha, y hacia atrás, de −1 a 1. */
+export const walkStick = signal({ x: 0, y: 0 });
 /** Cosa de la entrada a la que se acerca la cámara; `n` cambia en cada pulsación. */
 export const streetLook = signal<{ id: string; n: number }>({ id: '', n: 0 });
 export function lookAt(id: string): void {

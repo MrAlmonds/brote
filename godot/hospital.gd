@@ -85,7 +85,7 @@ var wpath=[]
 var wlook=null
 var grid
 var bed_tiles={}
-const EYE=1.5
+const EYE=1.85
 const WALK_FOV=68.0
 const WALK_SPEED=3.4
 
@@ -434,6 +434,7 @@ func hosted(msg):
 			if data.is_empty():return
 			data.staff=msg.staff
 			moving=msg.moving
+			if reduced!=msg.still:ward.monitors_still(msg.still)
 			reduced=msg.still
 			var wanted=2 if msg.night else 0
 			if mode!=wanted or int(msg.hour)!=int(data.hour):
@@ -1048,7 +1049,11 @@ func build_grid():
 	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_NEVER
 	grid.update()
 	bed_tiles.clear()
-	for b in data.layout:bed_tiles[Vector2i(int(b.x),int(b.y))]=true
+	for b in data.layout:
+		# La cama ocupa su baldosa y la siguiente, hacia los pies.
+		var dir=int(ward.beds[str(b.id)].sign_dir)
+		bed_tiles[Vector2i(int(b.x),int(b.y))]=true
+		bed_tiles[Vector2i(int(b.x),int(b.y)+dir)]=true
 	for j in tiles.size():
 		for i in tiles[j].size():
 			var kind=str(tiles[j][i])
@@ -1110,7 +1115,7 @@ func stand_tile(id):
 	for b in data.layout:
 		if str(b.id)!=id:continue
 		spot=Vector2i(int(b.side.x),int(b.side.y))
-		for k in [2,3,1,4]:
+		for k in [2,3,4]:
 			var c=Vector2i(int(b.x),int(b.y)+dir*k)
 			if grid.is_in_boundsv(c) and not grid.is_point_solid(c):
 				spot=c
@@ -1136,7 +1141,8 @@ func walk_click(at):
 	else:
 		var f=q+v*(-q.y/v.y)
 		walk_to(tile_of(f))
-func walk_process(dt):
+func walk_process(delta):
+	var dt=minf(delta,.05)
 	var strafe=wkeys.z
 	var ahead=wkeys.y
 	wyaw-=wkeys.x*dt*1.9
