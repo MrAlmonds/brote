@@ -77,6 +77,8 @@ export const heatLayer = signal(false);
 export const detective = signal(false);
 /** Se mira la entrada del hospital en lugar de la planta. La partida sigue igual. */
 export const outside = signal(false);
+/** Recorrido en primera persona por la planta (solo la cámara; la simulación no cambia). */
+export const walkMode = signal(false);
 /** Cosa de la entrada a la que se acerca la cámara; `n` cambia en cada pulsación. */
 export const streetLook = signal<{ id: string; n: number }>({ id: '', n: 0 });
 export function lookAt(id: string): void {

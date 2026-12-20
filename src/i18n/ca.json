@@ -126,7 +126,9 @@
       "center": "Vista general",
       "rotateLeft": "Gira cap a l'esquerra",
       "rotateRight": "Gira cap a la dreta",
-      "detective": "Visió d'investigador"
+      "detective": "Visió d'investigador",
+      "walk": "Recórrer la planta",
+      "walkExit": "Sortir del recorregut"
     },
     "bed": {
       "title": "Llit {id}",

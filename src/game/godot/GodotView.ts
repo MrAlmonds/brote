@@ -17,6 +17,7 @@ import {
   hospitalView,
   missionPathogen,
   moveCamera,
+  walkMode,
   outside,
   rookie,
   selectedBed,
@@ -121,6 +122,8 @@ export class GodotView {
   private momentsTick = view.value?.tick ?? -1;
   private raf = 0;
   private picked: string | null = null;
+  private walking = false;
+  private readonly held = new Set<string>();
 
   constructor(parent: HTMLElement) {
     const godot = boot();
@@ -164,6 +167,7 @@ export class GodotView {
       effect(() => this.sendStreet()),
       effect(() => this.sendHeat()),
       effect(() => this.sendClues()),
+      effect(() => this.sendWalk()),
     );
     this.setupKeys();
     this.raf = requestAnimationFrame(this.frame);
@@ -171,6 +175,7 @@ export class GodotView {
 
   destroy(): void {
     cancelAnimationFrame(this.raf);
+    walkMode.value = false;
     for (const d of this.disposers) d();
     this.canvas.remove();
   }
@@ -248,6 +253,17 @@ export class GodotView {
     if (v.tick !== this.momentsTick) Object.assign(state, streetMoments(v));
     this.momentsTick = v.tick;
     this.send({ type: 'street', on, words, lite: this.lite(), still, hour: this.streetHour(v), state });
+  }
+
+  /** Recorrido en primera persona: se entra desde el botón del plano y se sale con Esc, al subir o al ir a la calle. */
+  private sendWalk(): void {
+    const on = walkMode.value && !outside.value && commonFloor.value === null;
+    if (walkMode.value && !on) walkMode.value = false;
+    if (this.host.ready && on !== this.walking) {
+      this.walking = on;
+      this.send({ type: 'walk', on });
+      if (!on) this.send({ type: 'walkkeys', turn: 0, fwd: 0, strafe: 0 });
+    }
   }
 
   private sendHeat(): void {
@@ -343,6 +359,7 @@ export class GodotView {
     for (const a of this.agents.values()) a.update(step, this.ctx);
 
     this.sendInset();
+    if (walkMode.value && !this.walking) this.sendWalk();
     const command = cameraCommand.value;
     if (command.n !== this.lastCommand) {
       this.lastCommand = command.n;
@@ -382,9 +399,40 @@ export class GodotView {
     this.send({ type: 'inset', x, y });
   }
 
+  /** En el recorrido, W/S o ↑/↓ avanzan, A/D se desplazan y Q/E o ←/→ giran. */
+  private sendWalkKeys(): void {
+    const h = (k: string) => (this.held.has(k) ? 1 : 0);
+    this.send({
+      type: 'walkkeys',
+      fwd: h('w') + h('arrowup') - h('s') - h('arrowdown'),
+      strafe: h('d') - h('a'),
+      turn: h('e') + h('arrowright') - h('q') - h('arrowleft'),
+    });
+  }
+
   private setupKeys(): void {
+    const onUp = (e: KeyboardEvent) => {
+      if (this.held.delete(e.key.toLowerCase())) this.sendWalkKeys();
+    };
+    window.addEventListener('keyup', onUp);
+    this.disposers.push(() => window.removeEventListener('keyup', onUp));
     const onKey = (e: KeyboardEvent) => {
       if (shortcutsBlocked(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (walkMode.value) {
+        const k = e.key.toLowerCase();
+        if (k === 'escape') {
+          walkMode.value = false;
+          return;
+        }
+        if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+          e.preventDefault();
+          if (!this.held.has(k)) {
+            this.held.add(k);
+            this.sendWalkKeys();
+          }
+          return;
+        }
+      }
       const clock = getSession().clock;
       const key = e.key.toLowerCase();
       if (key === ' ') {

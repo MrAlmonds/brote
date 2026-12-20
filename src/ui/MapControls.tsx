@@ -1,5 +1,13 @@
 import { t } from '../app/i18n';
-import { commonFloor, detective, heatLayer, moveCamera, onMissionFloor, outside } from '../app/store';
+import {
+  commonFloor,
+  detective,
+  heatLayer,
+  moveCamera,
+  onMissionFloor,
+  outside,
+  walkMode,
+} from '../app/store';
 import { IconButton } from './IconButton';
 
 /** Botones sobre la planta: zoom, giro, vista general, mapa de calor y visión de investigador. */
@@ -7,6 +15,7 @@ export function MapControls() {
   const heat = heatLayer.value;
   const investigating = detective.value;
   const inWard = commonFloor.value === null && !outside.value;
+  const walking = walkMode.value;
   return (
     <div class="map-controls" role="group" aria-label={t('ui.map.controls')}>
       <IconButton icon="zoomIn" label={t('ui.map.zoomIn')} onClick={() => moveCamera('in')} />
@@ -15,6 +24,14 @@ export function MapControls() {
       <IconButton icon="rotateRight" label={t('ui.map.rotateRight')} onClick={() => moveCamera('right')} />
       <IconButton icon="center" label={t('ui.map.center')} onClick={() => moveCamera('center')} />
       {inWard && <IconButton icon="staffCam" label={t('echo.follow')} onClick={() => moveCamera('staff')} />}
+      {inWard && (
+        <IconButton
+          icon="walk"
+          label={t(walking ? 'ui.map.walkExit' : 'ui.map.walk')}
+          pressed={walking}
+          onClick={() => (walkMode.value = !walking)}
+        />
+      )}
       {inWard && (
         <IconButton
           icon="heat"

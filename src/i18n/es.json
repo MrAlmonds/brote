@@ -126,7 +126,9 @@
       "center": "Vista general",
       "rotateLeft": "Girar a la izquierda",
       "rotateRight": "Girar a la derecha",
-      "detective": "Visión de investigador"
+      "detective": "Visión de investigador",
+      "walk": "Recorrer la planta",
+      "walkExit": "Salir del recorrido"
     },
     "bed": {
       "title": "Cama {id}",

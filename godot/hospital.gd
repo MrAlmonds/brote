@@ -75,6 +75,19 @@ const SPOTS={"press":[Vector3(-7.6,1.4,14),24.0],"health":[Vector3(4.6,1.4,10),2
 var goal=FRONT.duplicate()
 var lens=FRONT.duplicate()
 var touches={}
+# Recorrido en primera persona: opcional, con la cámara a la altura de los ojos del personal.
+var walking=false
+var wpos=Vector3.ZERO
+var wyaw=0.0
+var wpitch=-.06
+var wkeys=Vector3.ZERO
+var wpath=[]
+var wlook=null
+var grid
+var bed_tiles={}
+const EYE=1.5
+const WALK_FOV=68.0
+const WALK_SPEED=3.4
 
 func t(k):
 	return str(lex[lang].get(k,k))
@@ -224,6 +237,9 @@ func center():
 	zoom=31.0
 	update_camera()
 func update_camera():
+	if walking:
+		walk_cam()
+		return
 	var view=get_viewport().get_visible_rect().size
 	ward.local_lighting(target,illumination)
 	if on_front:
@@ -396,7 +412,9 @@ func hosted(msg):
 			ward.sync(data)
 			if first:
 				selection=""
+				if walking:walk_off()
 				center()
+			elif walking:build_grid()
 			light_scene()
 		"icons":
 			ward.set_icons(msg.images)
@@ -460,8 +478,16 @@ func hosted(msg):
 					if not on_front:team()
 				"higher":tilt(.12)
 				"lower":tilt(-.12)
+		"walk":
+			if msg.on:walk_on()
+			elif walking:walk_off()
+		"walkkeys":
+			wkeys=Vector3(msg.turn,msg.fwd,msg.strafe)
 		"select":
 			selection=msg.bed
+			if walking:
+				if ward.beds.has(selection):walk_to_bed(selection)
+				return
 			ward.focus_mark.visible=ward.beds.has(selection)
 			if ward.focus_mark.visible:ward.focus_mark.position=ward.beds[selection].pos+Vector3.UP*.046
 			if ward.beds.has(selection):
@@ -486,6 +512,7 @@ func _process(dt):
 		if on_front:
 			street_process(dt)
 			return
+		if walking:walk_process(dt)
 		ward.animate_hosted(dt if moving else 0.0,dt,reduced)
 		ward.transport(dt,reduced)
 		var unit=2.0*tan(deg_to_rad(cam.fov/2))*pixel_ratio/get_viewport().get_visible_rect().size.y
@@ -548,7 +575,9 @@ func _unhandled_input(e):
 				dragged=false
 			elif mouse_down:
 				mouse_down=false
-				if not dragged and not on_front and e.button_index==MOUSE_BUTTON_LEFT:
+				if not dragged and walking and e.button_index==MOUSE_BUTTON_LEFT:
+					walk_click(e.position)
+				elif not dragged and not on_front and e.button_index==MOUSE_BUTTON_LEFT:
 					var v=cam.project_ray_normal(e.position)
 					var q=cam.project_ray_origin(e.position)
 					var p=q+v*((.91-q.y)/v.y)
@@ -564,6 +593,11 @@ func _unhandled_input(e):
 		if not e.button_mask:mouse_down=false;return
 		if e.position.distance_to(origin)>5:dragged=true
 		if not dragged:return
+		if walking:
+			wyaw-=e.relative.x*.004
+			wpitch=clampf(wpitch-e.relative.y*.003,-.85,.85)
+			walk_cam()
+			return
 		follow_id=""
 		ward.crew_view(false)
 		if on_front:
@@ -592,6 +626,7 @@ func pinch(e):
 		if touches.size()>1:mouse_down=false
 		return false
 	if not e is InputEventScreenDrag or touches.size()<2:return touches.size()>1
+	if walking:return true
 	if not touches.has(e.index):return true
 	var other=Vector2.ZERO
 	for k in touches:
@@ -1002,3 +1037,129 @@ func test_sequence(dt):
 
 func initial(value):
 	return value.left(1).to_upper()+value.substr(1)
+
+# ── Recorrido en primera persona ─────────────────────────────────────────────
+# Solo se mueve la cámara: la simulación no se entera. Las baldosas transitables son las mismas que usa el personal.
+func build_grid():
+	var tiles=data.tiles
+	grid=AStarGrid2D.new()
+	grid.region=Rect2i(0,0,tiles[0].size(),tiles.size())
+	grid.cell_size=Vector2.ONE
+	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+	bed_tiles.clear()
+	for b in data.layout:bed_tiles[Vector2i(int(b.x),int(b.y))]=true
+	for j in tiles.size():
+		for i in tiles[j].size():
+			var kind=str(tiles[j][i])
+			grid.set_point_solid(Vector2i(i,j),not (kind in ["floor","door","entrance"]) or bed_tiles.has(Vector2i(i,j)))
+func tile_centre(c):
+	return Vector3((c.x+.5)*Plant.T,0,(c.y+.5)*Plant.T)
+func tile_of(p):
+	return Vector2i(int(floor(p.x/Plant.T)),int(floor(p.z/Plant.T)))
+func walk_open(p):
+	var c=tile_of(p)
+	return grid.is_in_boundsv(c) and not grid.is_point_solid(c)
+func walk_free(p):
+	for d in [Vector3(.3,0,.3),Vector3(-.3,0,.3),Vector3(.3,0,-.3),Vector3(-.3,0,-.3)]:
+		if not walk_open(p+d):return false
+	return true
+func walk_on():
+	if data.is_empty() or not data.has("tiles") or data.layout.is_empty():return
+	leave_street()
+	follow_id=""
+	ward.crew_view(false)
+	build_grid()
+	var bed=selection if ward.beds.has(selection) else str(data.layout[0].id)
+	wpos=tile_centre(stand_tile(bed))
+	wpath.clear()
+	wkeys=Vector3.ZERO
+	wpitch=-.06
+	face(ward.beds[bed].pos)
+	walking=true
+	cam.fov=WALK_FOV
+	cam.near=.1
+	sun.directional_shadow_max_distance=70
+	walk_cam()
+func walk_off():
+	walking=false
+	wpath.clear()
+	wkeys=Vector3.ZERO
+	cam.fov=LONG
+	center()
+func face(p):
+	var d=p-wpos
+	wyaw=atan2(-d.x,-d.z)
+func walk_cam():
+	cam.h_offset=0
+	cam.v_offset=0
+	cam.position=wpos+Vector3(0,EYE,0)
+	cam.rotation=Vector3(wpitch,wyaw,0)
+	target=wpos
+	place_sky()
+func walk_to(c):
+	wlook=null
+	if not grid.is_in_boundsv(c) or grid.is_point_solid(c):return
+	var path=grid.get_id_path(tile_of(wpos),c)
+	wpath.clear()
+	for i in range(1,path.size()):wpath.append(tile_centre(path[i]))
+# Dónde se queda quien visita una cama: a los pies, a dos o tres baldosas, para verla entera.
+func stand_tile(id):
+	var spot=Vector2i(1,1)
+	var dir=int(ward.beds[id].sign_dir)
+	for b in data.layout:
+		if str(b.id)!=id:continue
+		spot=Vector2i(int(b.side.x),int(b.side.y))
+		for k in [2,3,1,4]:
+			var c=Vector2i(int(b.x),int(b.y)+dir*k)
+			if grid.is_in_boundsv(c) and not grid.is_point_solid(c):
+				spot=c
+				break
+	return spot
+func walk_to_bed(id):
+	walk_to(stand_tile(id))
+	wlook=ward.beds[id].pos
+func walk_click(at):
+	var v=cam.project_ray_normal(at)
+	var q=cam.project_ray_origin(at)
+	if v.y>-.01:return
+	var p=q+v*((.91-q.y)/v.y)
+	var best=1.0
+	var chosen=""
+	for pair in ward.pickables:
+		var r=p-pair[0]
+		var dist=Vector2(r.x/1.26,r.z/1.94).length()
+		if dist<best:best=dist;chosen=pair[1]
+	if chosen!="":
+		JavaScriptBridge.eval("higieaHost.pick("+JSON.stringify(chosen)+")",true)
+		walk_to_bed(chosen)
+	else:
+		var f=q+v*(-q.y/v.y)
+		walk_to(tile_of(f))
+func walk_process(dt):
+	var strafe=wkeys.z
+	var ahead=wkeys.y
+	wyaw-=wkeys.x*dt*1.9
+	var manual=strafe!=0.0 or ahead!=0.0
+	if manual:
+		wpath.clear()
+		wlook=null
+	if wpath.size()>0:
+		var d=wpath[0]-wpos
+		d.y=0
+		if d.length()<.1:
+			wpath.pop_front()
+		else:
+			wpos+=d.normalized()*minf(WALK_SPEED*dt,d.length())
+			if wlook==null or wpath.size()>1:wyaw=lerp_angle(wyaw,atan2(-d.x,-d.z),1-exp(-dt*6.0))
+	elif wlook!=null and not manual:
+		var d=wlook-wpos
+		wyaw=lerp_angle(wyaw,atan2(-d.x,-d.z),1-exp(-dt*5.0))
+		if absf(angle_difference(wyaw,atan2(-d.x,-d.z)))<.02:wlook=null
+	elif manual:
+		var fwd=Vector3(-sin(wyaw),0,-cos(wyaw))
+		var rgt=Vector3(cos(wyaw),0,-sin(wyaw))
+		var step=(fwd*ahead+rgt*strafe)*WALK_SPEED*dt
+		if walk_free(wpos+Vector3(step.x,0,0)):wpos.x+=step.x
+		if walk_free(wpos+Vector3(0,0,step.z)):wpos.z+=step.z
+	walk_cam()
