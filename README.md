@@ -1,4 +1,4 @@
-# Higiea
+# NOSO
 
 Juego de prevención y control de infecciones (PCI) hospitalarias. Doce semanas al frente de la
 PCI de una UCI de 12 camas: un traslado puede traer una enterobacteria productora de carbapenemasa (KPC)

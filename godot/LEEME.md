@@ -1,4 +1,4 @@
-# Higiea: hospital en Godot
+# NOSO: hospital en Godot
 
 Godot 4.8 dibuja el hospital de la partida. El motor y los paneles son los de la web: `src/game/godot/GodotView.ts`
 envía a Godot el estado conocido y recibe los clics.

@@ -36,7 +36,7 @@ function tryStartGame(el: HTMLElement): { destroy(): void } | null {
     return startGame(el);
   } catch (err) {
     // Un fallo al montar la escena no siempre es falta de WebGL: se deja constancia en la consola.
-    if (hasWebGL()) console.error('Higiea: no se pudo montar la vista 3D', err);
+    if (hasWebGL()) console.error('NOSO: no se pudo montar la vista 3D', err);
     // El constructor puede haber dejado un canvas (y su contexto) a medias.
     for (const c of Array.from(el.querySelectorAll('canvas'))) {
       c.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();

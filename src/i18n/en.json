@@ -39,7 +39,7 @@
     "monitorShort": "MON"
   },
   "app": {
-    "title": "HIGIEA",
+    "title": "NOSO",
     "tagline": "Prevention and control of healthcare-associated infections",
     "status": "Phase 1 under construction: hospital view"
   },
@@ -899,7 +899,7 @@
       "exportTitle": "Export for class",
       "exportJson": "Download the summary (JSON)",
       "exportPng": "Download the image (PNG)",
-      "pngTitle": "HIGIEA · game report",
+      "pngTitle": "NOSO · game report",
       "menu": "Back to menu",
       "again": "Replay with the same seed",
       "starsRule": "Stars count the objectives met, but only if transmission is controlled.",
@@ -1570,7 +1570,7 @@
         "thanks": "Thank-you messages"
       },
       "sign": {
-        "hospital": "HIGIEA",
+        "hospital": "NOSO",
         "er": "EMERGENCY",
         "hygiene": "Clean hands",
         "vaccination": "VACCINATION",

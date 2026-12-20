@@ -219,18 +219,14 @@ export function Stars({ count, label, size = 48 }: { count: number; label: strin
 }
 
 const LETTERS = [
-  // H, I, G, E, A. La segunda I es la copa.
-  'M4 5h9v12h9V5h9v33h-9V26h-9v12H4z',
-  'M35 5h9v33h-9z',
-  'M76 8.5C73 6.2 69.5 5 65 5c-10 0-17 7-17 16.5S55 38 65 38c4.5 0 8.5-1 11-3V20H63v8h4v1.8c-.6.2-1.3.2-2 .2c-4.7 0-8-3.5-8-8.5s3.3-8.5 8-8.5c2.5 0 4.5.6 6.5 2z',
-  'M107 5h22v8.5h-12.5v4H127v8h-10.5v4h13V38H107z',
-  'M144 5h11l12 33h-10l-1.8-6h-11.4l-1.8 6h-10zM149.5 15l-3 10h6z',
+  'M4 5h11l12 18V5h10v33H26L14 20v18H4z',
+  'M58 5c10 0 17.5 7 17.5 16.5S68 38 58 38s-17.5-7-17.5-16.5S48 5 58 5zm0 8.5c-4.5 0-7.5 3.3-7.5 8s3 8 7.5 8s7.5-3.3 7.5-8s-3-8-7.5-8z',
+  'M103 7.500C99.5 5.8 95.8 5 91.5 5C83.800 5 79 9 79 15c0 6.500 4.500 8.500 10.500 10c4 1 5 1.700 5 3.200s-1.600 2.300-4.200 2.300c-3.700 0-7.300-1.200-10.300-3.300v9c3 1.200 7 1.800 11.500 1.800c8 0 12.800-4 12.800-10.300c0-6-3.600-8.500-10.600-10.200c-4-1-5-1.600-5-3c0-1.500 1.500-2.300 3.800-2.300c3.200 0 6.800 1 10.500 3z',
 ] as const;
-const CUP =
-  'M79 17h25c0 6.5-4 10-8.5 11v4h3c3.5 0 5.5 2 5.5 4v2H79v-2c0-2 2-4 5.5-4h3v-4c-4.5-1-8.5-4.5-8.5-11z';
-const SNAKE = 'M94 17c5.5-3.5 5.5-11.5-2-12.5c-5-.5-8.5 2-7.5 6';
+const DISH =
+  'M126 5c10 0 17.5 7 17.5 16.5S136 38 126 38s-17.5-7-17.5-16.5S116 5 126 5zm0 8.5c-4.5 0-7.5 3.3-7.5 8s3 8 7.5 8s7.5-3.3 7.5-8s-3-8-7.5-8z';
 
-/** Logotipo: letras en bloque con canto y la copa de Higiea, con su serpiente, en lugar de la segunda I. */
+/** Logotipo: letras en bloque con canto; la última O es una placa de cultivo con sus colonias. */
 export function Logo() {
   const layer = ({ raised }: { raised: boolean }) => (
     <g
@@ -241,17 +237,16 @@ export function Logo() {
       {LETTERS.map((d) => (
         <path key={d} d={d} />
       ))}
-      <path class="logo-cup" d={CUP} />
+      <path class="logo-dish" d={DISH} />
     </g>
   );
   return (
-    <svg class="logo" viewBox="0 0 171 45" aria-hidden="true" focusable="false">
+    <svg class="logo" viewBox="0 0 147 45" aria-hidden="true" focusable="false">
       {layer({ raised: false })}
       {layer({ raised: true })}
-      <path class="logo-snake-edge" d={SNAKE} />
-      <path class="logo-snake" d={SNAKE} />
-      <circle class="logo-head" cx="85" cy="11" r="3.3" />
-      <path class="logo-eye" d="M84.3 10.4v.01" />
+      <circle class="logo-germ" cx="123" cy="19.5" r="3.2" />
+      <circle class="logo-germ" cx="129.5" cy="23" r="2.2" />
+      <circle class="logo-germ" cx="123.8" cy="26" r="1.8" />
     </svg>
   );
 }

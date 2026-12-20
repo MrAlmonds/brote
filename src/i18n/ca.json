@@ -39,7 +39,7 @@
     "monitorShort": "MON"
   },
   "app": {
-    "title": "HIGIEA",
+    "title": "NOSO",
     "tagline": "Prevenció i control de les infeccions relacionades amb l'atenció sanitària",
     "status": "Fase 1 en construcció: vista de l’hospital"
   },
@@ -899,7 +899,7 @@
       "exportTitle": "Exportar per a classe",
       "exportJson": "Descarregar el resum (JSON)",
       "exportPng": "Descarregar la imatge (PNG)",
-      "pngTitle": "HIGIEA · informe de la partida",
+      "pngTitle": "NOSO · informe de la partida",
       "menu": "Tornar al menú",
       "again": "Repetir amb la mateixa llavor",
       "starsRule": "Les estrelles compten els objectius assolits, però només si es controla la transmissió.",
@@ -1570,7 +1570,7 @@
         "thanks": "Agraïments"
       },
       "sign": {
-        "hospital": "HIGIEA",
+        "hospital": "NOSO",
         "er": "URGÈNCIES",
         "hygiene": "Mans netes",
         "vaccination": "VACUNACIÓ",

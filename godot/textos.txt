@@ -76,7 +76,7 @@ ssi|Cirugía segura|Cirurgia segura|Safe surgery
 managementTo|Informar a dirección|Informar direcció|Notify management
 healthTo|Avisar a salud pública|Avisar salut pública|Notify public health
 thorough|Limpieza exhaustiva de quirófano|Neteja exhaustiva de quiròfan|Thorough OR cleaning
-logo|HIGIEA|HIGIEA|HIGIEA
+logo|NOSO|NOSO|NOSO
 oneHour|+1 h|+1 h|+1 h
 pcr|PCR|PCR|PCR
 follow|Seguir|Segueix|Follow

@@ -1,5 +1,5 @@
 /*
- * Sistema de diseño de Higiea: «juguete» en lavanda, a juego con el diorama 3D.
+ * Sistema de diseño de NOSO: «juguete» en lavanda, a juego con el diorama 3D.
  *
  * - Superficies claras con canto inferior (las piezas de la planta también son más oscuras abajo).
  * - Naranja = acción principal · azul = elegido o activo · verde / amarillo / rojo = estado.
@@ -562,35 +562,14 @@ input[aria-invalid='true'] {
 .logo-face {
   fill: var(--white);
 }
-.logo-face .logo-cup {
+.logo-face .logo-dish {
   fill: var(--ora-2);
 }
-.logo-edge .logo-cup {
+.logo-edge .logo-dish {
   fill: var(--ora-3);
 }
-.logo-snake,
-.logo-snake-edge {
-  fill: none;
-  stroke-linecap: round;
-}
-.logo-snake-edge {
-  stroke: var(--white);
-  stroke-width: 5.6;
-}
-.logo-snake {
-  stroke: var(--grn-2);
-  stroke-width: 3.2;
-}
-.logo-head {
+.logo-germ {
   fill: var(--grn-2);
-  stroke: var(--white);
-  stroke-width: 1.2;
-}
-.logo-eye {
-  fill: none;
-  stroke: var(--white);
-  stroke-width: 1.8;
-  stroke-linecap: round;
 }
 
 /* ── Partida: marcador ───────────────────────────────────────────────────── */

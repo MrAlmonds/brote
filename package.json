@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "author": "Alexander Almendral González",
   "license": "UNLICENSED",
-  "description": "Higiea — juego de prevención y control de infecciones hospitalarias",
+  "description": "NOSO — juego de prevención y control de infecciones hospitalarias",
   "type": "module",
   "engines": {
     "node": ">=22.12"

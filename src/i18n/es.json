@@ -39,7 +39,7 @@
     "monitorShort": "MON"
   },
   "app": {
-    "title": "HIGIEA",
+    "title": "NOSO",
     "tagline": "Prevención y control de infecciones relacionadas con la asistencia sanitaria",
     "status": "Fase 1 en construcción: vista del hospital"
   },
@@ -899,7 +899,7 @@
       "exportTitle": "Exportar para clase",
       "exportJson": "Descargar el resumen (JSON)",
       "exportPng": "Descargar la imagen (PNG)",
-      "pngTitle": "HIGIEA · informe de la partida",
+      "pngTitle": "NOSO · informe de la partida",
       "menu": "Volver al menú",
       "again": "Repetir con la misma semilla",
       "starsRule": "Las estrellas cuentan los objetivos cumplidos, pero solo si se controla la transmisión.",
@@ -1570,7 +1570,7 @@
         "thanks": "Agradecimientos"
       },
       "sign": {
-        "hospital": "HIGIEA",
+        "hospital": "NOSO",
         "er": "URGENCIAS",
         "hygiene": "Manos limpias",
         "vaccination": "VACUNACIÓN",

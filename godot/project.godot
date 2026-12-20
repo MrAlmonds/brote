@@ -1,6 +1,6 @@
 config_version=5
 [application]
-config/name="Higiea · Hospital"
+config/name="NOSO · Hospital"
 run/main_scene="res://Hospital.tscn"
 config/features=PackedStringArray("4.4","GL Compatibility")
 [display]

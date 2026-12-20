@@ -92,7 +92,7 @@ function boot(): { canvas: HTMLCanvasElement; host: Host } {
         focusCanvas: false,
         args: [],
       })
-      .catch((err: unknown) => console.error('Higiea: Godot no ha arrancado', err));
+      .catch((err: unknown) => console.error('NOSO: Godot no ha arrancado', err));
   };
   document.head.append(script);
   canvas = el;

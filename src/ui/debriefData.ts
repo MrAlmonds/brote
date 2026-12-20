@@ -144,7 +144,7 @@ export interface ExportMeta {
 export function exportSummary(d: Debrief, meta: ExportMeta) {
   const last = d.timeline.at(-1);
   return {
-    game: 'Higiea',
+    game: 'NOSO',
     ...meta,
     outcome: d.result.outcome,
     score: Math.round(d.result.score),

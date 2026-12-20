@@ -24,7 +24,7 @@ export function loadCast(): void {
       parts.value = found;
     },
     undefined,
-    (err) => console.error('Higiea: no se han podido cargar los personajes', err),
+    (err) => console.error('NOSO: no se han podido cargar los personajes', err),
   );
 }
 
