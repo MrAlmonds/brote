@@ -128,7 +128,8 @@
       "rotateRight": "Girar a la derecha",
       "detective": "Visión de investigador",
       "walk": "Recorrer la planta",
-      "walkExit": "Salir del recorrido"
+      "walkExit": "Salir del recorrido",
+      "loading": "Preparando la planta…"
     },
     "bed": {
       "title": "Cama {id}",

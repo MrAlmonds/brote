@@ -18,10 +18,30 @@ export function MapControls() {
   const walking = walkMode.value;
   return (
     <div class="map-controls" role="group" aria-label={t('ui.map.controls')}>
-      <IconButton icon="zoomIn" label={t('ui.map.zoomIn')} onClick={() => moveCamera('in')} />
-      <IconButton icon="zoomOut" label={t('ui.map.zoomOut')} onClick={() => moveCamera('out')} />
-      <IconButton icon="rotateLeft" label={t('ui.map.rotateLeft')} onClick={() => moveCamera('left')} />
-      <IconButton icon="rotateRight" label={t('ui.map.rotateRight')} onClick={() => moveCamera('right')} />
+      <IconButton
+        class="mc-pinch"
+        icon="zoomIn"
+        label={t('ui.map.zoomIn')}
+        onClick={() => moveCamera('in')}
+      />
+      <IconButton
+        class="mc-pinch"
+        icon="zoomOut"
+        label={t('ui.map.zoomOut')}
+        onClick={() => moveCamera('out')}
+      />
+      <IconButton
+        class="mc-pinch"
+        icon="rotateLeft"
+        label={t('ui.map.rotateLeft')}
+        onClick={() => moveCamera('left')}
+      />
+      <IconButton
+        class="mc-pinch"
+        icon="rotateRight"
+        label={t('ui.map.rotateRight')}
+        onClick={() => moveCamera('right')}
+      />
       <IconButton icon="center" label={t('ui.map.center')} onClick={() => moveCamera('center')} />
       {inWard && <IconButton icon="staffCam" label={t('echo.follow')} onClick={() => moveCamera('staff')} />}
       {inWard && (

@@ -5,6 +5,7 @@ import { t } from '../app/i18n';
 import { continueGame, newGame, startRookie, tutorialSeen } from '../app/launch';
 import { clearSave, savedGame } from '../app/store';
 import { setShareStats, shareStats, statsUrl } from '../app/telemetry';
+import { warmGodot } from '../game/godot/preload';
 import { MenuScene } from '../game/view3d/MenuScene';
 import { CHARACTER_IDS } from '../scenarios/uci-kpc/characters';
 import { CAMPAIGN_ORDER } from '../scenarios';
@@ -41,6 +42,10 @@ function Backdrop() {
 }
 
 export function Menu() {
+  useEffect(() => {
+    const id = window.setTimeout(warmGodot, 1500);
+    return () => window.clearTimeout(id);
+  }, []);
   const [seed, setSeed] = useState(seedFromUrl);
   const [withTutorial, setWithTutorial] = useState(() => !tutorialSeen());
   const [scenarioId, setScenarioId] = useState('uci-kpc');

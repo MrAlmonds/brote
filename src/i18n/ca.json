@@ -128,7 +128,8 @@
       "rotateRight": "Gira cap a la dreta",
       "detective": "Visió d'investigador",
       "walk": "Recórrer la planta",
-      "walkExit": "Sortir del recorregut"
+      "walkExit": "Sortir del recorregut",
+      "loading": "Preparant la planta…"
     },
     "bed": {
       "title": "Llit {id}",

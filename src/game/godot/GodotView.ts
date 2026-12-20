@@ -115,6 +115,7 @@ export class GodotView {
   private lastTick = -1;
   private lastCommand = cameraCommand.value.n;
   private wasReady = false;
+  private loading: HTMLElement | null = null;
   private sinceStaff = 0;
   private lastFrame = 0;
   private lastInset = '';
@@ -130,6 +131,12 @@ export class GodotView {
     this.host = godot.host;
     this.canvas = godot.canvas;
     parent.append(this.canvas);
+    // Hasta que Godot arranca y dibuja la planta, un aviso en vez de una pantalla vacía.
+    this.loading = document.createElement('div');
+    this.loading.className = 'map-loading';
+    this.loading.setAttribute('role', 'status');
+    this.loading.textContent = t('ui.map.loading');
+    parent.append(this.loading);
     // La cola puede traer mensajes de la planta anterior.
     this.host.queue.length = 0;
 
@@ -178,6 +185,7 @@ export class GodotView {
     walkMode.value = false;
     for (const d of this.disposers) d();
     this.canvas.remove();
+    this.loading?.remove();
   }
 
   private send(message: object): void {
@@ -348,6 +356,7 @@ export class GodotView {
     if (!v || !this.host.ready) return;
     if (!this.wasReady) {
       this.wasReady = true;
+      window.setTimeout(() => this.loading?.remove(), 900);
       this.lastTick = -1;
       this.sendScene(v);
       this.sendStreet();

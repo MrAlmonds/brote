@@ -128,7 +128,8 @@
       "rotateRight": "Rotate right",
       "detective": "Investigator view",
       "walk": "Walk the ward",
-      "walkExit": "Leave the walkthrough"
+      "walkExit": "Leave the walkthrough",
+      "loading": "Preparing the ward…"
     },
     "bed": {
       "title": "Bed {id}",

@@ -8,14 +8,15 @@ interface Props {
   variant?: 'primary' | 'ghost';
   pressed?: boolean;
   disabled?: boolean;
+  class?: string;
 }
 
 /** Botón cuadrado con icono: siempre con nombre accesible y 44 px de lado como mínimo. */
-export function IconButton({ icon, label, onClick, variant, pressed, disabled }: Props) {
+export function IconButton({ icon, label, onClick, variant, pressed, disabled, class: extra }: Props) {
   return (
     <button
       type="button"
-      class={`btn btn-icon${variant ? ` btn-${variant}` : ''}`}
+      class={`btn btn-icon${variant ? ` btn-${variant}` : ''}${extra ? ` ${extra}` : ''}`}
       aria-label={label}
       title={label}
       aria-pressed={pressed}
