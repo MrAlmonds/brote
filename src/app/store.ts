@@ -22,6 +22,7 @@ import { createGame, scenarios } from '../scenarios';
 import { GameClock, type Speed } from './clock';
 import { pushFeed } from './feed';
 import { InvestigationLog } from '../game/logic/investigation';
+import { WeekLog } from '../game/logic/weekLog';
 import { recordAchievements } from './achievements';
 import { recordStars } from './campaign';
 import { activeScenario } from './i18n';
@@ -37,6 +38,8 @@ export interface Session {
   clock: GameClock;
   /** Contactos, estancias y tipado observados desde el principio de la partida. */
   log: InvestigationLog;
+  /** Cierre de cada semana (lo conocido), para la reunión del lunes. */
+  weeks: WeekLog;
 }
 
 export type Tab = 'surveillance' | 'actions' | 'alerts' | 'ward';
@@ -205,7 +208,9 @@ export function restoreSession(save: SaveData): boolean {
   const scenario = scenarios[save.scenarioId]!;
   const sim = createGame(scenario, save.seed);
   const log = new InvestigationLog();
+  const weeks = new WeekLog();
   log.record(sim.getView());
+  weeks.record(sim.getView());
   let events: ObservableEvent[] = [];
   let i = 0;
   while (sim.state.status === 'running' && sim.state.tick < save.tick) {
@@ -216,10 +221,11 @@ export function restoreSession(save: SaveData): boolean {
     sim.step();
     const v = sim.getView();
     log.record(v);
+    weeks.record(v);
     events = pushFeed(events, v.events);
   }
   if (sim.hash() !== save.hash) return false;
-  startSession(save.scenarioId, save.seed, { sim, log, feed: events, seenAlerts: save.seenAlerts });
+  startSession(save.scenarioId, save.seed, { sim, log, weeks, feed: events, seenAlerts: save.seenAlerts });
   const clock = getSession().clock;
   if (!clock.paused) clock.togglePause();
   return true;
@@ -228,6 +234,7 @@ export function restoreSession(save: SaveData): boolean {
 interface Restored {
   sim: HospitalSim;
   log: InvestigationLog;
+  weeks: WeekLog;
   feed: ObservableEvent[];
   seenAlerts: number;
 }
@@ -254,18 +261,19 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restor
     .map((d) => d.id);
   briefing.value = false;
   const log = restored?.log ?? new InvestigationLog();
+  const weeks = restored?.weeks ?? new WeekLog();
   const clock = new GameClock(
     () => {
       if (sim.state.status !== 'running') return false;
       sim.step();
-      publish(sim, clock, log);
+      publish(sim, clock, log, weeks);
       return sim.state.status === 'running';
     },
     () => {
       clockState.value = { paused: clock.paused, speed: clock.speed };
     },
   );
-  session = { sim, map: sim.map, clock, log };
+  session = { sim, map: sim.map, clock, log, weeks };
   feed.value = restored?.feed ?? [];
   pendingActions.value = [];
   result.value = null;
@@ -284,15 +292,19 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restor
   commonFloor.value = null;
   floorView.value = view.value;
   hospitalView.value = sim.hospitalView();
-  if (!restored) log.record(view.value);
+  if (!restored) {
+    log.record(view.value);
+    weeks.record(view.value);
+  }
   clockState.value = { paused: clock.paused, speed: clock.speed };
   clock.start();
   return session;
 }
 
-function publish(sim: HospitalSim, clock: GameClock, log: InvestigationLog): void {
+function publish(sim: HospitalSim, clock: GameClock, log: InvestigationLog, weeks: WeekLog): void {
   const v = sim.getView();
   log.record(v);
+  weeks.record(v);
   view.value = v;
   const f = floor.value;
   floorView.value = f && f !== sim.focus && sim.units[f] ? sim.unitView(f) : v;

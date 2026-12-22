@@ -39,7 +39,7 @@ import { buildAreaMap } from '../../scenarios/common-areas';
 import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 import { LookFinger } from '../logic/lookFinger';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
-import { bedVisual, HEAT_COLOR, heatRect } from '../logic/bedState';
+import { bedChips, bedVisual, HEAT_COLOR, heatRect, needsDecision } from '../logic/bedState';
 import { floorKey, levelOf } from '../logic/floors';
 import { streetItems, streetMoments } from '../logic/exterior';
 import { Crowd } from '../logic/crowd';
@@ -62,6 +62,7 @@ const ICONS: IconKind[] = [
   'missed',
   'closed',
   'watched',
+  'act',
 ];
 let icons: Record<string, string> | null = null;
 
@@ -231,7 +232,7 @@ export class GodotView {
           const place = this.layout.bedById.get(b.id);
           const color = HEAT_COLOR[visual.state];
           const heat = place && color ? { ...heatRect(place, this.rooms), color } : null;
-          return { ...b, ...visual, heat };
+          return { ...b, ...visual, chips: bedChips(visual, needsDecision(b, pathogen)), heat };
         });
     let transfer: object | null = null;
     if (!common) {

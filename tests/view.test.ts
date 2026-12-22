@@ -9,7 +9,7 @@ import { findPath, PathCache } from '../src/game/logic/pathfinding';
 import { buildLayout } from '../src/game/logic/layout';
 import { StaffAgent, TIMING, visitsFromEvents } from '../src/game/logic/agents';
 import { STATUS_GLYPHS } from '../src/game/logic/statusGlyphs';
-import { bedVisual } from '../src/game/logic/bedState';
+import { bedChips, bedVisual, needsDecision } from '../src/game/logic/bedState';
 import { GameClock, MS_PER_TICK } from '../src/app/clock';
 
 const sim = createSim(uciKpc, 11);
@@ -235,5 +235,44 @@ describe('reloj de juego', () => {
     for (let i = 0; i < 800; i++) c.frame((now += 16));
     expect(n).toBe(3);
     expect(c.paused).toBe(true);
+  });
+});
+
+describe('chapas de las camas', () => {
+  it('en grande solo van los positivos y lo que pide una decisión', () => {
+    const quiet = (state: 'unknown' | 'negative' | 'closed', pending = false) =>
+      bedChips({ state, pending }, false);
+    expect(quiet('negative', true)).toEqual({ main: 'negative', corner: null, loud: false });
+    expect(quiet('unknown', true)).toEqual({ main: 'pending', corner: null, loud: false });
+    expect(quiet('closed').loud).toBe(false);
+    expect(bedChips({ state: 'colonized', pending: true }, false)).toEqual({
+      main: 'colonized',
+      corner: 'pending',
+      loud: true,
+    });
+    expect(bedChips({ state: 'infected', pending: true }, true).corner).toBe('act');
+    expect(bedChips({ state: 'unknown', pending: false }, true)).toEqual({
+      main: 'act',
+      corner: 'unknown',
+      loud: true,
+    });
+    expect(bedChips({ state: 'empty', pending: false }, false).main).toBeNull();
+  });
+
+  it('un positivo pide decisión hasta que lleva precauciones; un empeoramiento, hasta que se escala', () => {
+    const bed = structuredClone(sim.getView().beds.find((b) => b.patient)!);
+    const p = bed.patient!;
+    Object.assign(p, { deteriorating: false, escalated: false, lines: null });
+    p.precautions = { contact: false, isolation: false };
+    p.known.kpc = 'unknown';
+    expect(needsDecision(bed, 'kpc')).toBe(false);
+    p.known.kpc = 'colonized';
+    expect(needsDecision(bed, 'kpc')).toBe(true);
+    p.precautions.contact = true;
+    expect(needsDecision(bed, 'kpc')).toBe(false);
+    p.deteriorating = true;
+    expect(needsDecision(bed, 'kpc')).toBe(true);
+    p.escalated = true;
+    expect(needsDecision(bed, 'kpc')).toBe(false);
   });
 });

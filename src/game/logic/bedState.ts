@@ -20,6 +20,41 @@ export function bedVisual(bed: BedView, pathogen: PathogenId): BedVisual {
   return { state, pending: (p?.pendingSamples ?? 0) > 0 };
 }
 
+/**
+ * ¿Hay algo que decidir ya en esta cama? Solo con lo que se sabe: un positivo sin precauciones, un paciente que
+ * empeora sin que se hayan escalado los cuidados o una bacteriemia confirmada sin tratamiento.
+ */
+export function needsDecision(bed: BedView, pathogen: PathogenId): boolean {
+  const p = bed.patient;
+  if (!p) return false;
+  const known = p.known[pathogen];
+  const loose = !p.precautions.contact && !p.precautions.isolation;
+  return (
+    ((known === 'colonized' || known === 'infected') && loose) ||
+    (p.deteriorating && !p.escalated) ||
+    (p.lines?.bloodstream === 'confirmed' && p.lines.therapy === null)
+  );
+}
+
+export type ChipKind = Exclude<BedVisualState, 'empty'> | 'pending' | 'act';
+
+/** Chapa de una cama: la principal, la de la esquina y si se ve en grande o discreta. */
+export interface BedChips {
+  main: ChipKind | null;
+  corner: ChipKind | null;
+  loud: boolean;
+}
+
+/** En grande, solo los positivos y lo que pide una decisión; lo demás queda pequeño para no tapar la planta. */
+export function bedChips({ state, pending }: BedVisual, act: boolean): BedChips {
+  if (state === 'empty') return { main: null, corner: null, loud: false };
+  const positive = state === 'colonized' || state === 'infected';
+  if (positive) return { main: state, corner: act ? 'act' : pending ? 'pending' : null, loud: true };
+  // Con una muestra en camino, «sin cribar» ya no dice nada: se ve la probeta.
+  const quiet: ChipKind = pending && state === 'unknown' ? 'pending' : state;
+  return act ? { main: 'act', corner: quiet, loud: true } : { main: quiet, corner: null, loud: false };
+}
+
 /** Cómo se ve cada bundle en la cama: cumplido o no, y null si el paciente no lleva ese dispositivo. */
 export interface BundleVisual {
   /** Ventilación mecánica: cabecero elevado a 30° (cumplido) o plano. */

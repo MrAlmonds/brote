@@ -8,6 +8,7 @@ import { EVENT_SPEAKERS } from '../scenarios/uci-kpc/characters';
 import { useFocusTrap } from './focusTrap';
 import { Icon } from './Icon';
 import { Portrait } from './Portrait';
+import { WeekSummary } from './WeekReport';
 
 /** Si no queda otro aviso esperando, el reloj sigue. */
 function resume(): void {
@@ -24,6 +25,7 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
   if (answered) return null;
   const params = dialog.data;
   const hours = Math.max(0, dialog.expiresTick - (view.value?.tick ?? dialog.openedTick));
+  const week = getSession().weeks.of(dialog.id);
   const speaker = EVENT_SPEAKERS[dialog.eventId];
   const choose = (option: string) => {
     dispatch({ type: 'resolveEvent', dialogId: dialog.id, option });
@@ -38,7 +40,7 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
   return (
     <div class={`modal-backdrop${onStage ? ' on-stage' : ''}`}>
       <div
-        class="modal event"
+        class={`modal event${week ? ' with-week' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`dlg-${dialog.id}`}
@@ -55,7 +57,10 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
             </div>
           </div>
         )}
-        <h2 id={`dlg-${dialog.id}`}>{t(`events.${dialog.eventId}.title`)}</h2>
+        {/* Con el resumen de la semana delante, se empieza a leer por arriba y no por la primera opción. */}
+        <h2 id={`dlg-${dialog.id}`} tabIndex={week ? -1 : undefined} data-autofocus={week ? true : undefined}>
+          {t(`events.${dialog.eventId}.title`)}
+        </h2>
         {dialog.follows && (
           <p class="follows">
             <Icon name="repeat" size={16} />
@@ -65,6 +70,7 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
             })}
           </p>
         )}
+        {week && <WeekSummary week={week} />}
         <p id={`dlg-body-${dialog.id}`}>{t(`events.${dialog.eventId}.body`, params)}</p>
         <div class="modal-options">
           {dialog.options.map((o) => {

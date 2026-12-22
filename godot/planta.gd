@@ -330,7 +330,8 @@ func interior(s):
 			cart_turn=0.0 if south==1 else PI
 		var cart=model(map_root,"Carro",cart_at,1.35,cart_turn)
 		var badge=chip()
-		var pending=chip()
+		var corner=chip()
+		corner.render_priority=21
 		var plate=MeshInstance3D.new()
 		plate.mesh=PlaneMesh.new()
 		plate.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -338,7 +339,7 @@ func interior(s):
 		map_root.add_child(plate)
 		var id_label=sign3(b.id,pos+Vector3(0,.012,1.9*dir),.66,"ffffff",true)
 		id_label.outline_size=14
-		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"cart":cart,"badge":badge,"pending":pending,"plate":plate,"heat":false,"head":head,"points":points}
+		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"cart":cart,"badge":badge,"corner":corner,"plate":plate,"heat":false,"head":head,"points":points}
 		pickables.append([pos,b.id])
 	for room in s.rooms:
 		var r=room.rect
@@ -1192,7 +1193,7 @@ func sync(s):
 			ripple(rec.pos,Color("ff8a3d") if info.state=="colonized" else Color("f0443c"))
 		rec.who=who
 		rec.state=info.state
-		rec.waiting=info.pending
+		rec.chips=info.chips
 		paint(rec)
 		var h=info.get("heat")
 		rec.heat=h!=null
@@ -1479,27 +1480,36 @@ func set_icons(images):
 	for id in beds:paint(beds[id])
 
 func paint(rec):
-	rec.badge.texture=icons.get(rec.get("state",""))
+	var c=rec.get("chips",{"main":null,"corner":null})
+	rec.badge.texture=icons.get(c.main) if c.main else null
+	rec.corner.texture=icons.get(c.corner) if c.corner else null
 	rec.badge.visible=rec.badge.texture!=null
-	rec.pending.texture=icons.get("pending")
-	rec.pending.visible=rec.get("waiting",false) and rec.pending.texture!=null
+	rec.corner.visible=rec.corner.texture!=null
 
 # `unit` es el alto en el mundo de un píxel de pantalla a una unidad de distancia.
 # A oscuras con la linterna, las chapas se apagan.
 var dark=false
-func place_chips(cam,unit,still):
+func place_chips(cam,unit,still,chosen=""):
 	var right=cam.global_transform.basis.x
+	var up=cam.global_transform.basis.y
 	var bob=0.0 if still else sin(Time.get_ticks_msec()/420.0)*.06
 	for id in beds:
 		var rec=beds[id]
 		var dist=cam.global_position.distance_to(rec.pos)
+		var c=rec.get("chips",{"loud":false,"main":null,"corner":null})
+		# Lo que no pide nada se queda pequeño y quieto, salvo en la cama elegida.
+		var loud=c.loud or id==chosen
 		var big=clampf(34.0*unit*dist,.6,2.4) if walker==null else clampf(30.0*unit*dist,.2,.62)
+		if not loud:big*=.5 if walker==null else .8
+		var act=c.main=="act" or c.corner=="act"
+		if act and not still:big*=1.0+.07*maxf(0.0,sin(Time.get_ticks_msec()/260.0))
+		var lift=bob if loud else 0.0
 		rec.badge.visible=rec.badge.texture!=null and not dark
-		rec.pending.visible=rec.get("waiting",false) and rec.pending.texture!=null and not dark
+		rec.corner.visible=rec.corner.texture!=null and not dark
 		rec.badge.pixel_size=big/160.0
-		rec.badge.position=rec.pos+Vector3(0,1.5+big/2+bob,0)+right*maxf(.95,big*.7) if walker==null else rec.pos+Vector3(0,1.82+big/2+bob*.4,-.7*rec.sign_dir)
-		rec.pending.pixel_size=big*.8/160.0
-		rec.pending.position=rec.badge.position-right*big*.82
+		rec.badge.position=rec.pos+Vector3(0,(1.5 if loud else 1.1)+big/2+lift,0)+right*maxf(.95,big*.7) if walker==null else rec.pos+Vector3(0,1.82+big/2+lift*.4,-.7*rec.sign_dir)
+		rec.corner.pixel_size=big*.58/160.0
+		rec.corner.position=rec.badge.position+(right+up)*big*.4
 	for id in actors:
 		var a=actors[id]
 		var dist=cam.global_position.distance_to(a.root.position)
@@ -1747,4 +1757,4 @@ func roam(on):
 	for door in doors:
 		for leaf in door.leaves:leaf[0].scale.y=shell.DOOR/LEAF if on else 1.0
 	for id in beds:
-		for k in ["badge","pending"]:beds[id][k].no_depth_test=not on
+		for k in ["badge","corner"]:beds[id][k].no_depth_test=not on

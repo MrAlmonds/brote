@@ -716,7 +716,7 @@ func _process(dt):
 		ward.animate_hosted(dt if moving else 0.0,dt,reduced)
 		ward.transport(dt,reduced)
 		var unit=2.0*tan(deg_to_rad(cam.fov/2))*pixel_ratio/get_viewport().get_visible_rect().size.y
-		ward.place_chips(cam,unit,reduced)
+		ward.place_chips(cam,unit,reduced,selection)
 		ward.flow_clues(dt,reduced)
 		around(dt)
 		return

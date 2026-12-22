@@ -11,6 +11,8 @@ export type StatusKind =
   | 'closed'
   | 'empty'
   | 'cart'
+  /** Hay algo que decidir en esta cama. */
+  | 'act'
   /** Persona del turno a la que se está acompañando. */
   | 'watched';
 
@@ -43,6 +45,12 @@ export const STATUS_GLYPHS: Record<StatusKind, StatusGlyph> = {
   closed: { d: CROSS, width: 3.2, color: '#57536f' },
   empty: { d: 'M7.5 12h9', width: 3.2, color: '#8e8aa8' },
   cart: { d: 'M7 7.5h10v9H7zM7 12h10', width: 2.4, color: '#f5b941', ink: '#2e2b45' },
+  act: {
+    d: 'M7 15.6h10l-1.6-2.4v-2.8a3.4 3.4 0 0 0-6.8 0v2.8zM12 5.4v.8M10.9 18.6h2.2',
+    width: 2.4,
+    color: '#f5b941',
+    ink: '#2e2b45',
+  },
   watched: {
     d: 'M12 5.6s4.6 4.8 4.6 8a4.6 4.6 0 0 1-9.2 0c0-3.2 4.6-8 4.6-8zM10.2 13.9a1.9 1.9 0 0 0 1.8 1.9',
     width: 2.3,

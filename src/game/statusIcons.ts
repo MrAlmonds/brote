@@ -4,7 +4,7 @@ import { STATUS_GLYPHS, type StatusKind } from './logic/statusGlyphs';
 
 export type IconKind = Extract<
   StatusKind,
-  'unknown' | 'negative' | 'colonized' | 'infected' | 'pending' | 'missed' | 'closed' | 'watched'
+  'unknown' | 'negative' | 'colonized' | 'infected' | 'pending' | 'missed' | 'closed' | 'watched' | 'act'
 >;
 
 /** Chapa redonda con borde blanco. El símbolo, no solo el color, distingue el estado. */

@@ -116,6 +116,7 @@
         "colonized": "Colonised",
         "infected": "Infected",
         "pending": "Result pending",
+        "act": "Needs a decision",
         "cart": "Contact precautions",
         "empty": "Free bed",
         "closed": "Closed bed",
@@ -2251,6 +2252,84 @@
         "staph": "S. aureus"
       }
     },
+    "week": {
+      "title": "Week {week}",
+      "open": "Open the meeting",
+      "percent": "{value}%",
+      "newCases": {
+        "one": "{count} new positive",
+        "other": "{count} new positives"
+      },
+      "trend": {
+        "first": "First week closed.",
+        "none": "No new positives, same as the week before.",
+        "fewer": "Fewer positives than the week before.",
+        "fewerBlind": "Fewer positives, but fewer patients have a result too.",
+        "same": "Same number of positives as the week before.",
+        "more": "More positives than the week before.",
+        "moreSeen": "More positives, but more patients have a result too."
+      },
+      "positives": "New positives",
+      "acquired": {
+        "one": "{count} acquired here.",
+        "other": "{count} acquired here."
+      },
+      "before": "The week before: {count}.",
+      "spent": "Spending",
+      "hours": "{hours} of IPC team time",
+      "deaths": {
+        "one": "{count} patient has died on the ward, from any cause.",
+        "other": "{count} patients have died on the ward, from any cause."
+      },
+      "noticed": "What has shown",
+      "nothing": "No measure is running whose result can be seen on the ward.",
+      "detail": "Spending by area and indicators",
+      "practice": {
+        "hands": "Observed hand hygiene",
+        "coverage": "Patients with a screening result",
+        "precautions": "Positives under precautions",
+        "broadAbx": "Patients on broad-spectrum antibiotics",
+        "cleaning": "Clean spots under the UV lamp",
+        "morale": "Team morale"
+      },
+      "measure": {
+        "campaign": "hygiene campaign",
+        "audit": "audit",
+        "meeting": "Monday's agreed focus",
+        "admissionScreening": "admission screening",
+        "weeklyScreening": "weekly screening",
+        "pointPrevalence": "one-off screening",
+        "stewardship": "stewardship programme",
+        "reinforcedCleaning": "enhanced cleaning",
+        "lamp": "UV lamp"
+      },
+      "blind": {
+        "hands": "Without an audit, nobody knows if it works.",
+        "coverage": "There are no patients.",
+        "precautions": "There are no positives.",
+        "broadAbx": "There are no patients.",
+        "cleaning": "Without the UV lamp, nobody knows if it works.",
+        "morale": "No data."
+      },
+      "verdict": {
+        "better": "Better",
+        "same": "No change",
+        "worse": "Worse",
+        "first": "First reading",
+        "unmeasured": "Not measured"
+      },
+      "group": {
+        "lab": "Screening and laboratory",
+        "precautions": "Precautions and isolation",
+        "environment": "Cleaning and environment",
+        "hands": "Hand hygiene",
+        "devices": "Antibiotics and devices",
+        "care": "Patient care",
+        "outbreak": "Investigation and communication",
+        "other": "Other decisions"
+      },
+      "caveat": "With so few cases, the difference between two weeks can be chance. A practice improving alongside a measure does not prove the measure caused it."
+    },
     "film": {
       "title": "The outbreak film",
       "lead": "What really happened on your ward, whether you saw it or not.",
@@ -2631,7 +2710,7 @@
     },
     "weeklyMeeting": {
       "title": "Monday meeting",
-      "body": "New positives this week: {cases}. The week before: {before}. The IPC team has {hours} h left. What do we focus on until next Monday? Repeating last week's choice works half as well.",
+      "body": "The IPC team has {hours} h left. What do we focus on until next Monday? Repeating last week's choice works half as well.",
       "options": {
         "handHygiene": "Remind every shift about hand hygiene",
         "antibiotics": "Go over the broad-spectrum antibiotics",

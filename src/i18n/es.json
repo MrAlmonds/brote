@@ -116,6 +116,7 @@
         "colonized": "Colonizado",
         "infected": "Infectado",
         "pending": "Resultado pendiente",
+        "act": "Pide una decisión",
         "cart": "Precauciones de contacto",
         "empty": "Cama libre",
         "closed": "Cama cerrada",
@@ -2251,6 +2252,84 @@
         "staph": "S. aureus"
       }
     },
+    "week": {
+      "title": "Semana {week}",
+      "open": "Abrir la reunión",
+      "percent": "{value} %",
+      "newCases": {
+        "one": "{count} positivo nuevo",
+        "other": "{count} positivos nuevos"
+      },
+      "trend": {
+        "first": "Primera semana cerrada.",
+        "none": "Ningún positivo nuevo, igual que la semana anterior.",
+        "fewer": "Menos positivos que la semana anterior.",
+        "fewerBlind": "Menos positivos, pero también hay menos pacientes con resultado.",
+        "same": "Los mismos positivos que la semana anterior.",
+        "more": "Más positivos que la semana anterior.",
+        "moreSeen": "Más positivos, pero también hay más pacientes con resultado."
+      },
+      "positives": "Positivos nuevos",
+      "acquired": {
+        "one": "{count} adquirido aquí.",
+        "other": "{count} adquiridos aquí."
+      },
+      "before": "La semana anterior: {count}.",
+      "spent": "Gasto",
+      "hours": "{hours} del equipo de PCI",
+      "deaths": {
+        "one": "Ha fallecido {count} paciente en la planta, por cualquier causa.",
+        "other": "Han fallecido {count} pacientes en la planta, por cualquier causa."
+      },
+      "noticed": "Qué se ha notado",
+      "nothing": "No hay ninguna medida en marcha cuyo resultado se pueda ver en la planta.",
+      "detail": "Gasto por partidas e indicadores",
+      "practice": {
+        "hands": "Higiene de manos observada",
+        "coverage": "Pacientes con resultado de cribado",
+        "precautions": "Positivos con precauciones",
+        "broadAbx": "Pacientes con antibiótico de amplio espectro",
+        "cleaning": "Puntos limpios con la linterna",
+        "morale": "Moral del equipo"
+      },
+      "measure": {
+        "campaign": "campaña de higiene",
+        "audit": "auditoría",
+        "meeting": "lo acordado el lunes",
+        "admissionScreening": "cribado al ingreso",
+        "weeklyScreening": "cribado semanal",
+        "pointPrevalence": "cribado puntual",
+        "stewardship": "PROA",
+        "reinforcedCleaning": "limpieza reforzada",
+        "lamp": "linterna UV"
+      },
+      "blind": {
+        "hands": "Sin auditoría no se sabe si funciona.",
+        "coverage": "No hay pacientes.",
+        "precautions": "No hay positivos.",
+        "broadAbx": "No hay pacientes.",
+        "cleaning": "Sin la linterna UV no se sabe si funciona.",
+        "morale": "Sin dato."
+      },
+      "verdict": {
+        "better": "Mejora",
+        "same": "Sin cambios",
+        "worse": "Empeora",
+        "first": "Primer dato",
+        "unmeasured": "Sin medir"
+      },
+      "group": {
+        "lab": "Cribados y laboratorio",
+        "precautions": "Precauciones y aislamiento",
+        "environment": "Limpieza y entorno",
+        "hands": "Higiene de manos",
+        "devices": "Antibióticos y dispositivos",
+        "care": "Atención a los pacientes",
+        "outbreak": "Investigación y comunicación",
+        "other": "Otras decisiones"
+      },
+      "caveat": "Con tan pocos casos, la diferencia entre dos semanas puede ser azar. Que una práctica mejore a la vez que una medida no demuestra que sea por ella."
+    },
     "film": {
       "title": "La película del brote",
       "lead": "Lo que pasó de verdad en tu planta, lo vieras o no.",
@@ -2631,7 +2710,7 @@
     },
     "weeklyMeeting": {
       "title": "Reunión del lunes",
-      "body": "Positivos nuevos esta semana: {cases}. La anterior: {before}. Quedan {hours} h del equipo de PCI. ¿En qué insistimos hasta el lunes que viene? Repetir lo de la semana pasada rinde la mitad.",
+      "body": "Quedan {hours} h del equipo de PCI. ¿En qué insistimos hasta el lunes que viene? Repetir lo de la semana pasada rinde la mitad.",
       "options": {
         "handHygiene": "Recordar la higiene de manos en cada turno",
         "antibiotics": "Repasar los antibióticos de amplio espectro",

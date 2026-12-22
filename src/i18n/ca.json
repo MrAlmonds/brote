@@ -116,6 +116,7 @@
         "colonized": "Colonitzat",
         "infected": "Infectat",
         "pending": "Resultat pendent",
+        "act": "Demana una decisió",
         "cart": "Precaucions de contacte",
         "empty": "Llit lliure",
         "closed": "Llit tancat",
@@ -2251,6 +2252,84 @@
         "staph": "S. aureus"
       }
     },
+    "week": {
+      "title": "Setmana {week}",
+      "open": "Obrir la reunió",
+      "percent": "{value} %",
+      "newCases": {
+        "one": "{count} positiu nou",
+        "other": "{count} positius nous"
+      },
+      "trend": {
+        "first": "Primera setmana tancada.",
+        "none": "Cap positiu nou, igual que la setmana anterior.",
+        "fewer": "Menys positius que la setmana anterior.",
+        "fewerBlind": "Menys positius, però també hi ha menys pacients amb resultat.",
+        "same": "Els mateixos positius que la setmana anterior.",
+        "more": "Més positius que la setmana anterior.",
+        "moreSeen": "Més positius, però també hi ha més pacients amb resultat."
+      },
+      "positives": "Positius nous",
+      "acquired": {
+        "one": "{count} adquirit aquí.",
+        "other": "{count} adquirits aquí."
+      },
+      "before": "La setmana anterior: {count}.",
+      "spent": "Despesa",
+      "hours": "{hours} de l'equip de PCI",
+      "deaths": {
+        "one": "Ha mort {count} pacient a la planta, per qualsevol causa.",
+        "other": "Han mort {count} pacients a la planta, per qualsevol causa."
+      },
+      "noticed": "Què s'ha notat",
+      "nothing": "No hi ha cap mesura en marxa el resultat de la qual es pugui veure a la planta.",
+      "detail": "Despesa per partides i indicadors",
+      "practice": {
+        "hands": "Higiene de mans observada",
+        "coverage": "Pacients amb resultat de cribratge",
+        "precautions": "Positius amb precaucions",
+        "broadAbx": "Pacients amb antibiòtic d'ampli espectre",
+        "cleaning": "Punts nets amb la llanterna",
+        "morale": "Moral de l'equip"
+      },
+      "measure": {
+        "campaign": "campanya d'higiene",
+        "audit": "auditoria",
+        "meeting": "el que es va acordar dilluns",
+        "admissionScreening": "cribratge a l'ingrés",
+        "weeklyScreening": "cribratge setmanal",
+        "pointPrevalence": "cribratge puntual",
+        "stewardship": "PROA",
+        "reinforcedCleaning": "neteja reforçada",
+        "lamp": "llanterna UV"
+      },
+      "blind": {
+        "hands": "Sense auditoria no se sap si funciona.",
+        "coverage": "No hi ha pacients.",
+        "precautions": "No hi ha positius.",
+        "broadAbx": "No hi ha pacients.",
+        "cleaning": "Sense la llanterna UV no se sap si funciona.",
+        "morale": "Sense dada."
+      },
+      "verdict": {
+        "better": "Millora",
+        "same": "Sense canvis",
+        "worse": "Empitjora",
+        "first": "Primera dada",
+        "unmeasured": "Sense mesurar"
+      },
+      "group": {
+        "lab": "Cribratges i laboratori",
+        "precautions": "Precaucions i aïllament",
+        "environment": "Neteja i entorn",
+        "hands": "Higiene de mans",
+        "devices": "Antibiòtics i dispositius",
+        "care": "Atenció als pacients",
+        "outbreak": "Investigació i comunicació",
+        "other": "Altres decisions"
+      },
+      "caveat": "Amb tan pocs casos, la diferència entre dues setmanes pot ser atzar. Que una pràctica millori alhora que una mesura no demostra que sigui per ella."
+    },
     "film": {
       "title": "La pel·lícula del brot",
       "lead": "El que va passar de debò a la teva planta, ho veiessis o no.",
@@ -2631,7 +2710,7 @@
     },
     "weeklyMeeting": {
       "title": "Reunió de dilluns",
-      "body": "Positius nous aquesta setmana: {cases}. L'anterior: {before}. Queden {hours} h de l'equip de PCI. En què insistim fins dilluns vinent? Repetir el de la setmana passada rendeix la meitat.",
+      "body": "Queden {hours} h de l'equip de PCI. En què insistim fins dilluns vinent? Repetir el de la setmana passada rendeix la meitat.",
       "options": {
         "handHygiene": "Recordar la higiene de mans a cada torn",
         "antibiotics": "Repassar els antibiòtics d'ampli espectre",
