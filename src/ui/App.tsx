@@ -1,4 +1,5 @@
 import { AuditReport } from './AuditReport';
+import { BedMap } from './BedMap';
 import { t } from '../app/i18n';
 import {
   activeTab,
@@ -79,6 +80,7 @@ export function App() {
           <FloorPanel />
           {!noWebGL.value && <WalkCard view={fv} />}
           {!noWebGL.value && <MapControls />}
+          {!noWebGL.value && <BedMap view={fv} />}
           {outside.value ? <StreetCard view={v} /> : !walkMode.value && <Legend compact />}
           <WalkVeil />
           <LiftDoors />

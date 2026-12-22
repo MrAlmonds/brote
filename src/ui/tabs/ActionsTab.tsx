@@ -22,6 +22,7 @@ import { floorName } from '../FloorPanel';
 import { formatCost, type CostUnit } from '../format';
 import { handsDone, orName } from '../feedLine';
 import { Icon } from '../Icon';
+import { prefersReducedMotion } from '../../game/keyboard';
 
 const TURNOVER_MODES = ['standard', 'thorough'] as const;
 const BUNDLE_IDS: readonly BundleId[] = ['cvc', 'urinary', 'mv', 'ssi'];
@@ -142,6 +143,30 @@ function Section({ id, children }: { id: keyof typeof SECTION_ICON; children: Co
   );
 }
 
+/** Índice de apartados: con más de veinte medidas, se va directo a la que se busca. */
+function Jump({ ids }: { ids: (keyof typeof SECTION_ICON)[] }) {
+  return (
+    <nav class="action-jump" aria-label={t('ui.actions.jump')}>
+      {ids.map((id) => (
+        <button
+          key={id}
+          type="button"
+          aria-label={t(`ui.actions.sections.${id}`)}
+          title={t(`ui.actions.sections.${id}`)}
+          onClick={() => {
+            const title = document.getElementById(`sec-${id}`);
+            title?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          }}
+        >
+          <span class={`section-icon section-${id}`}>
+            <Icon name={SECTION_ICON[id]} size={20} />
+          </span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 const ITEM_IDS = [
   'admissionScreening',
   'weeklyScreening',
@@ -258,6 +283,11 @@ export function ActionsTab({ view: v }: { view: SimView }) {
           {notice.text}
         </p>
       )}
+      <Jump
+        ids={(Object.keys(SECTION_ICON) as (keyof typeof SECTION_ICON)[]).filter(
+          (id) => (id !== 'surgery' || v.operatingRooms.length > 0) && (id !== 'hospital' || !!hv),
+        )}
+      />
       <Section id="screening">
         <Row {...I.admissionScreening} on={v.lab.screening.onAdmission} cost={sampleCost} unit="perSample">
           <Toggle

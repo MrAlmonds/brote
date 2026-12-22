@@ -1,4 +1,5 @@
 import { Badge } from './Echo';
+import { Delta, useDelta } from './delta';
 import { locale, t } from '../app/i18n';
 import { SPEEDS } from '../app/clock';
 import { clockState, getSession, view } from '../app/store';
@@ -13,6 +14,7 @@ function Meter({ id, value }: { id: 'trust' | 'morale' | 'reputation'; value: nu
   const label = t(`ui.meters.${id}`);
   const v = Math.round(value);
   const low = v < LOW;
+  const delta = useDelta(v, 2);
   return (
     <div class={`meter meter-${id}${low ? ' meter-low' : ''}`} title={label}>
       <span class="stat-icon">
@@ -34,6 +36,7 @@ function Meter({ id, value }: { id: 'trust' | 'morale' | 'reputation'; value: nu
         {v}
         {low && <span class="sr-only">{t('ui.meters.low')}</span>}
       </span>
+      <Delta value={delta} text={String(Math.abs(delta))} />
     </div>
   );
 }
@@ -46,9 +49,21 @@ interface ResourceProps {
   short?: string;
   hint?: string;
   low?: boolean;
+  /** Cambio reciente que se enseña un momento junto a la cifra. */
+  delta?: number;
+  deltaText?: string;
 }
 
-function Resource({ icon, label, value, short, hint, low = false }: ResourceProps) {
+function Resource({
+  icon,
+  label,
+  value,
+  short,
+  hint,
+  low = false,
+  delta = 0,
+  deltaText = '',
+}: ResourceProps) {
   return (
     <div class={`res res-${icon}${low ? ' res-low' : ''}`} title={hint ?? label}>
       <span class="stat-icon">
@@ -63,6 +78,7 @@ function Resource({ icon, label, value, short, hint, low = false }: ResourceProp
           </span>
         )}
       </strong>
+      <Delta value={delta} text={deltaText} />
     </div>
   );
 }
@@ -74,6 +90,8 @@ export function TopBar() {
   const clock = getSession().clock;
   const scenario = getSession().sim.scenario;
   const loc = locale.value;
+  const spent = useDelta(v?.meters.budget ?? 0, 300);
+  const used = useDelta(v?.meters.pciHours ?? 0, 1);
   if (!v) return null;
   const ended = v.status !== 'running';
   const m = v.meters;
@@ -130,6 +148,8 @@ export function TopBar() {
           short={money}
           hint={t('ui.meters.budgetHint', { monthly: formatNumber(loc, scenario.economy.monthlyBudget) })}
           low={m.budget < 0}
+          delta={spent}
+          deltaText={formatNumber(loc, Math.abs(spent))}
         />
         <Resource
           icon="hours"
@@ -138,6 +158,8 @@ export function TopBar() {
           short={hours}
           hint={t('ui.meters.hoursHint')}
           low={m.pciHours <= 2}
+          delta={used}
+          deltaText={formatNumber(loc, Math.abs(used), used % 1 ? 1 : 0)}
         />
         <Resource
           icon="beds"

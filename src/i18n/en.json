@@ -143,7 +143,8 @@
       },
       "savedNote": "Your game is saved: after reloading it carries on where you left it.",
       "reload": "Reload",
-      "panelsOnly": "Carry on with the panels only"
+      "panelsOnly": "Carry on with the panels only",
+      "plan": "Bed plan: {positive} positive, {unknown} with no result and {negative} negative"
     },
     "walk": {
       "sheet": "Open chart",
@@ -463,7 +464,8 @@
         "one": "{count} bed to check",
         "other": "{count} beds to check"
       },
-      "lampLast": "Latest checks: {percent}% of points clean"
+      "lampLast": "Latest checks: {percent}% of points clean",
+      "jump": "Go to a section"
     },
     "patient": {
       "severity": {

@@ -143,7 +143,8 @@
       },
       "savedNote": "La partida està desada: en tornar a carregar continua on l’has deixada.",
       "reload": "Torna a carregar",
-      "panelsOnly": "Continuar només amb els panells"
+      "panelsOnly": "Continuar només amb els panells",
+      "plan": "Plànol de llits: {positive} amb positiu, {unknown} sense resultat i {negative} amb negatiu"
     },
     "walk": {
       "sheet": "Veure la fitxa",
@@ -463,7 +464,8 @@
         "one": "{count} llit per mirar",
         "other": "{count} llits per mirar"
       },
-      "lampLast": "Últimes comprovacions: {percent} % de punts nets"
+      "lampLast": "Últimes comprovacions: {percent} % de punts nets",
+      "jump": "Anar a un apartat"
     },
     "patient": {
       "severity": {

@@ -6123,3 +6123,185 @@ button.elines:hover,
 .menu-folds {
   margin-top: var(--s3);
 }
+
+/* ── Plano de camas ─────────────────────────────────────────────────────── */
+/* La planta entera en pequeño, sobre los controles del plano. */
+.bed-map {
+  position: absolute;
+  left: 12px;
+  bottom: 88px;
+  padding: var(--s2);
+  border-radius: var(--r-lg);
+  background: var(--rail);
+  box-shadow: var(--sh-rail);
+  pointer-events: auto;
+}
+.bed-map svg {
+  display: block;
+  width: auto;
+  height: 84px;
+  overflow: visible;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bm-room {
+  fill: var(--ward-glass);
+  opacity: 0.14;
+}
+.bm-unknown {
+  fill: none;
+  stroke: var(--ward-glass);
+  stroke-width: 0.3;
+}
+.bm-negative {
+  fill: var(--grn-1);
+}
+.bm-empty {
+  fill: var(--ward-glass);
+  opacity: 0.6;
+}
+.bm-chosen {
+  fill: none;
+  stroke: var(--yel-1);
+  stroke-width: 0.35;
+}
+.bm-positive > circle {
+  stroke: var(--white);
+  stroke-width: 0.25;
+}
+.bm-positive > path {
+  fill: none;
+  stroke: var(--white);
+}
+.bm-positive {
+  animation: bm-new 0.9s var(--ease);
+}
+@keyframes bm-new {
+  from {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+.map-layer:has(.bed-map) .deferred {
+  bottom: 196px;
+}
+@media (max-width: 767px) and (min-height: 521px), (max-width: 559px) {
+  .bed-map {
+    left: 12px;
+    bottom: 78px;
+  }
+  .bed-map svg {
+    height: min(66px, 19vw);
+  }
+  .main:has(.sidepanel.open) .bed-map {
+    display: none;
+  }
+  .map-layer:has(.bed-map) .deferred {
+    bottom: 168px;
+  }
+}
+/* Apaisado y bajo, la planta necesita todo el alto. */
+@media (max-height: 520px) {
+  .bed-map {
+    display: none;
+  }
+  .map-layer:has(.bed-map) .deferred {
+    bottom: 76px;
+  }
+}
+
+/* ── Cambios en los marcadores ──────────────────────────────────────────── */
+.res,
+.meter {
+  position: relative;
+}
+.delta {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 2px);
+  right: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: var(--white);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: delta 2.6s both;
+}
+.delta-up {
+  background: var(--good);
+}
+.delta-down {
+  background: var(--bad);
+}
+@keyframes delta {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.7);
+  }
+  10%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* ── Índice de acciones ─────────────────────────────────────────────────── */
+.action-jump {
+  position: sticky;
+  z-index: 2;
+  top: calc(-1 * var(--s4));
+  display: flex;
+  margin: 0 calc(-1 * var(--s4)) var(--s3);
+  padding: var(--s1) var(--s3);
+  background: var(--paper);
+  box-shadow: 0 1px 0 var(--line);
+}
+.action-jump button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  cursor: pointer;
+}
+.action-jump button:hover {
+  background: var(--paper-3);
+}
+.panel-body .action-section h3 {
+  scroll-margin-top: 60px;
+}
+@media (max-width: 767px) and (min-height: 521px), (max-width: 559px) {
+  /* En la hoja, justo debajo de su cabecera, que también se queda fija. */
+  .action-jump {
+    top: 46px;
+  }
+  .panel-body .action-section h3 {
+    scroll-margin-top: 112px;
+  }
+}
+
+/* El texto de cada opción manda sobre el ancho: en catalán «La teva partida» no cabía. */
+.film-head .segmented {
+  flex: none;
+}
+.film-head .seg {
+  flex: 1 0 auto;
+  padding-inline: var(--s3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bm-positive,
+  .delta {
+    animation: none;
+  }
+}
