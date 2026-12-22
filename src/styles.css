@@ -5869,8 +5869,15 @@ button.elines:hover,
 .film-ctrl .btn-ghost {
   color: var(--film-ink);
 }
+/* Al tocar con el dedo, el :hover se queda puesto: solo se ilumina con ratón. */
 .film-ctrl .btn-ghost:hover:not(:disabled) {
-  background: rgba(238, 247, 247, 0.12);
+  background: none;
+  color: var(--film-ink);
+}
+@media (hover: hover) {
+  .film-ctrl .btn-ghost:hover:not(:disabled) {
+    background: rgba(238, 247, 247, 0.12);
+  }
 }
 .film-ctrl .btn:disabled {
   opacity: 0.35;
