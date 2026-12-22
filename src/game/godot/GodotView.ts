@@ -42,6 +42,7 @@ import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents
 import { bedVisual, HEAT_COLOR, heatRect } from '../logic/bedState';
 import { floorKey, levelOf } from '../logic/floors';
 import { streetItems, streetMoments } from '../logic/exterior';
+import { Crowd } from '../logic/crowd';
 import { buildLayout, type Layout } from '../logic/layout';
 import { PathCache } from '../logic/pathfinding';
 import { DETECTIVE_COLORS } from '../logic/statusGlyphs';
@@ -83,6 +84,7 @@ export class GodotView {
   private readonly rooms: ParsedMap['rooms'];
   private readonly ctx: AgentContext;
   private readonly agents = new Map<string, StaffAgent>();
+  private readonly crowd: Crowd;
   private readonly disposers: (() => void)[] = [];
   private occupied: ReturnType<typeof occupancy> | null = null;
   private lastTick = -1;
@@ -135,6 +137,7 @@ export class GodotView {
             buildAreaMap(level, Math.max(...Object.values(session.sim.units).map((u) => u.map.width))),
           );
     this.layout = buildLayout(map);
+    this.crowd = new Crowd(this.layout.walkable);
     this.tiles = map.tiles;
     this.rooms = map.rooms;
     this.ctx = { layout: this.layout, paths: new PathCache(this.layout.walkable) };
@@ -411,10 +414,12 @@ export class GodotView {
     const watched = v?.bedside.watching?.staffId;
     return [...this.agents.values()].map((a) => {
       const yaw = a.facing === 'down' ? 0 : a.facing === 'up' ? Math.PI : (a.flip ? -1 : 1) * (Math.PI / 2);
+      const off = this.crowd.shift(a.id);
+      const pose = this.crowd.settling(a.id) ? 'walk' : a.pose;
       return {
         id: a.id,
         role: a.role,
-        frames: [[a.x + 0.5, a.y + 0.5, a.pose, yaw, a.gownAmount]],
+        frames: [[a.x + off.x + 0.5, a.y + off.y + 0.5, pose, yaw, a.gownAmount]],
         // La higiene omitida solo se ve con la auditoría activa (observación directa).
         missed: audit && a.missedHygiene,
         watched: a.id === watched,
@@ -441,6 +446,16 @@ export class GodotView {
     const { speed, paused } = clockState.value;
     const step = paused ? 0 : dt * (VISUAL_SPEED[speed] ?? 1);
     for (const a of this.agents.values()) a.update(step, this.ctx);
+    this.crowd.update(
+      step,
+      [...this.agents.values()].map((a) => ({
+        id: a.id,
+        x: a.x,
+        y: a.y,
+        walking: a.pose === 'walk',
+        sideways: a.facing === 'side',
+      })),
+    );
 
     const swipe = this.finger.take();
     if (swipe && walkMode.value) this.send({ type: 'walklook', ...swipe });
