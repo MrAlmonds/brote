@@ -7,6 +7,7 @@
 
 import { computeResult, truthSummary, type GameResult, type TruthSummary } from './scoring';
 import { TRANSFER_EVENTS } from './events';
+import { filmReel, type FilmReel } from './film';
 import { createSim, type Sim, type SimFactory } from './sim';
 import type { Crossing, HospitalSim } from './hospital';
 import { playStrategy } from './strategies';
@@ -27,6 +28,8 @@ import type {
 export interface CounterfactualRun {
   summary: TruthSummary;
   truthHistory: TruthDailyRecord[];
+  /** La planta sin intervenir, para verla al lado de la del jugador. */
+  film?: FilmReel;
 }
 
 export function runCounterfactual(
@@ -37,7 +40,11 @@ export function runCounterfactual(
 ): CounterfactualRun {
   const sim = factory(scenario, seed, { ignoreGameOver: true });
   while (sim.state.status === 'running' && sim.state.tick < untilTick) sim.step();
-  return { summary: truthSummary(sim.state), truthHistory: structuredClone(sim.state.truthHistory) };
+  return {
+    summary: truthSummary(sim.state),
+    truthHistory: structuredClone(sim.state.truthHistory),
+    film: filmReel(sim.state, scenario.pathogens[0]!.id),
+  };
 }
 
 /** Adquisiciones sin intervenir si se repite con los mismos pacientes y otro azar (n.º `chance` ≥ 1). */
@@ -195,6 +202,8 @@ export interface Debrief {
   hospital: HospitalReview | null;
   /** Vías y bacteriemia: la cadena de cada caso y dónde se podía cortar (null sin `lines`). */
   lines: LinesReview | null;
+  /** La película del brote: tu partida y la misma sin intervenir. */
+  film: { mine: FilmReel; none: FilmReel | null };
 }
 
 export interface HygieneReview {
@@ -431,5 +440,6 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     hygiene: hygieneReview(state),
     hospital: hospitalReview(sim),
     lines: reviewLines(state),
+    film: { mine: filmReel(state, scenario.pathogens[0]!.id), none: counterfactual.film ?? null },
   };
 }

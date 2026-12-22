@@ -2076,6 +2076,157 @@
         "cdiff": "C. difficile",
         "staph": "S. aureus"
       }
+    },
+    "film": {
+      "title": "The outbreak film",
+      "lead": "What really happened on your ward, whether you saw it or not.",
+      "watch": "Watch the film",
+      "again": "Watch it again",
+      "play": "Play",
+      "pause": "Pause",
+      "prev": "Previous scene",
+      "next": "Next scene",
+      "speed": "Switch to speed ×{speed}",
+      "scrub": "Point in the film",
+      "day": "Day {day}",
+      "cover": {
+        "one": "{count} transmission in {days} days",
+        "other": "{count} transmissions in {days} days"
+      },
+      "mode": {
+        "label": "What to show",
+        "mine": "Your game",
+        "both": "Compare"
+      },
+      "none": "Doing nothing",
+      "caught": {
+        "one": "{count} transmission",
+        "other": "{count} transmissions"
+      },
+      "hidden": {
+        "one": "{count} undetected",
+        "other": "{count} undetected"
+      },
+      "stage": "{name}: {caught} {caught|transmission|transmissions} and {hidden} undetected {hidden|carrier|carriers}",
+      "legend": {
+        "carrier": "Carrier",
+        "infected": "Infected",
+        "known": "You knew"
+      },
+      "chart": {
+        "title": "Carriers on the ward each day",
+        "known": "Known",
+        "hidden": "Undetected",
+        "tip": "{known} known · {hidden} undetected",
+        "tipNone": "Doing nothing: {n}"
+      },
+      "who": {
+        "nurse": "someone from nursing",
+        "doctor": "someone from the medical team",
+        "aux": "a care assistant",
+        "cleaner": "someone from cleaning"
+      },
+      "beat": {
+        "start": {
+          "none": "You start with {patients} patients. None of them carries the bacteria.",
+          "some": {
+            "one": "You start with {patients} patients. One already carries the bacteria and nobody knows.",
+            "other": "You start with {patients} patients. {count} already carry the bacteria and nobody knows."
+          }
+        },
+        "arrival": {
+          "text": "A carrier is admitted to {to}.",
+          "hidden": "Nobody knows.",
+          "flagged": "This time you are warned in advance.",
+          "scripted": "The transfer arrives in {to} and brings the bacteria."
+        },
+        "spread": {
+          "first": "First transmission",
+          "hands": "From {from} to {to}, on the hands of {who}.",
+          "handsAny": "It reaches {to} on someone’s hands.",
+          "sourceHidden": "Nobody knew there was a carrier in {from}.",
+          "sourceKnown": "And it was already known that there was a carrier in {from}.",
+          "before": "It was still in {to} from the previous patient.",
+          "beforeNote": "Cleaning did not remove it.",
+          "room": "From {from} to {to}, on the surfaces they share.",
+          "surface": "It reaches {to} from a contaminated surface.",
+          "sink": "From the sink drain to {to}, in a splash.",
+          "equipment": "From {from} to {to}, on a device that was not disinfected.",
+          "equipmentAny": "It reaches {to} on a shared device.",
+          "chain": {
+            "one": "One more will follow from here.",
+            "other": "{count} more will follow from here."
+          }
+        },
+        "known": {
+          "first": "First positive result",
+          "days": "Positive result in {to}. That patient had carried it for {days} {days|day|days}.",
+          "same": "Positive result in {to}, the same day.",
+          "gone": "Positive result in {to}, but that patient is no longer on the ward.",
+          "hidden": {
+            "one": "One more is still undetected.",
+            "other": "{count} are still undetected."
+          }
+        },
+        "alert": {
+          "text": "The week {week} alert goes off.",
+          "real": "There is real transmission behind it.",
+          "false": "Almost none of its cases were caught here."
+        },
+        "decision": {
+          "setCohort": "You open the cohort: carriers together, with their own staff.",
+          "setAdmissionScreening": "You start screening admissions.",
+          "setAdmissionsOpen": "You close admissions.",
+          "setWeeklyScreening": "Weekly screening begins.",
+          "pointPrevalenceScreening": "You screen the whole ward at once.",
+          "startInvestigation": "You open the outbreak investigation.",
+          "drainDisinfection": "You disinfect the drains.",
+          "setReinforcedCleaning": "You step up cleaning.",
+          "hygieneCampaign": "The hand hygiene campaign begins.",
+          "setIsolation": "First isolation in a single room.",
+          "setContactPrecautions": "First contact precautions: gown and gloves.",
+          "setSoapWater": "Soap and water instead of alcohol, which does not remove spores.",
+          "setStewardship": "Antimicrobial stewardship starts: fewer unnecessary antibiotics.",
+          "uvDisinfection": "Ultraviolet light after cleaning.",
+          "deepCleanOr": "Deep clean of the operating room.",
+          "decolonize": "First decolonization.",
+          "setBundle": "You start looking after each patient’s devices."
+        },
+        "death": "The patient in {to} dies from the infection.",
+        "end": {
+          "title": "The end",
+          "zero": "Not one transmission in the whole game.",
+          "some": {
+            "one": "{count} transmission on the ward.",
+            "other": "{count} transmissions on the ward."
+          },
+          "none": "Doing nothing, there would have been {none}.",
+          "luck": "Doing nothing, there would have been {none}. With numbers this small, luck also counts.",
+          "same": "The same as doing nothing."
+        }
+      },
+      "script": "The scenes, one by one",
+      "facts": {
+        "zero": "The longest chain",
+        "zeroBody": {
+          "one": "It started on day {day} in {bed}. One transmission came from there.",
+          "other": "It started on day {day} in {bed}. {count} transmissions came from there."
+        },
+        "blind": "In the dark",
+        "blindBody": "{days} {days|day|days} between the first transmission and the first positive result. In that time there {caught|was|were} {caught} {caught|transmission|transmissions}.",
+        "blindNever": "There {caught|was|were} {caught} {caught|transmission|transmissions} and not one positive result in the whole game.",
+        "routes": "How it travelled",
+        "route": {
+          "hands": "Hands",
+          "environment": "Surfaces",
+          "sink": "Drains",
+          "equipment": "Devices"
+        },
+        "spreaders": "A few infect many",
+        "spreadersBody": "{count} of {carriers} carriers caused {share}% of the transmissions with a known source.",
+        "see": "See that moment"
+      },
+      "note": "A transmission here is an acquisition of the mission’s microorganism on your ward. “Doing nothing” is the same game, with the same patients and none of your actions."
     }
   },
   "events": {

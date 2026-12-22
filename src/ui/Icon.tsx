@@ -33,6 +33,12 @@ const GLYPHS = {
   pause: {
     fill: 'M6 6.2a2.2 2.2 0 0 1 4.4 0v11.6a2.2 2.2 0 0 1-4.4 0zM13.6 6.2a2.2 2.2 0 0 1 4.4 0v11.6a2.2 2.2 0 0 1-4.4 0z',
   },
+  rewind: {
+    fill: 'M17.5 6.4v11.2c0 1-1.1 1.6-1.9 1L8.6 13.2V18a1.3 1.3 0 0 1-2.6 0V6a1.3 1.3 0 0 1 2.6 0v4.8l7-5.4c.8-.6 1.9 0 1.9 1z',
+  },
+  forward: {
+    fill: 'M6.5 6.4v11.2c0 1 1.1 1.6 1.9 1l7-5.4V18a1.3 1.3 0 0 0 2.6 0V6a1.3 1.3 0 0 0-2.6 0v4.8l-7-5.4c-.8-.6-1.9 0-1.9 1z',
+  },
   close: { line: 'M7 7l10 10M17 7L7 17' },
   menu: { line: 'M5 7h14M5 12h14M5 17h14' },
   check: { line: 'M6 12.5l4 4 8-9' },
@@ -75,6 +81,10 @@ const GLYPHS = {
   ward: { soft: 'M4 5h16v14H4z', line: 'M4 5h16v14H4zM8 9.5h.01M11.5 9.5H16M8 14.5h.01M11.5 14.5H16' },
   screening: { soft: 'M9 10h6v8a3 3 0 0 1-6 0z', line: 'M9 4v14a3 3 0 0 0 6 0V4M7.5 4h9M9 10.5h6' },
   hygiene: { soft: DROP, line: `${DROP}M9.3 14.5a2.8 2.8 0 0 0 2.7 2.8` },
+  hand: {
+    soft: 'M8 11h11v4a6 6 0 0 1-6 6c-3 0-4.5-1.5-6-4z',
+    line: 'M8 13.5V6.8a1.4 1.4 0 0 1 2.8 0V11M10.8 11V4.9a1.4 1.4 0 0 1 2.8 0V11M13.6 11V6.2a1.4 1.4 0 0 1 2.8 0V12M16.4 12V8.8a1.3 1.3 0 0 1 2.6 0v5.7a6.3 6.3 0 0 1-6.3 6.3c-2.7 0-4.3-1.1-5.6-3.1l-2.3-3.6a1.4 1.4 0 0 1 2.3-1.6L8 13.5',
+  },
   organisation: {
     soft: 'M3.5 19.5a5.5 5.5 0 0 1 11 0z',
     line: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3.5 19.5a5.5 5.5 0 0 1 11 0zM16 5a3.3 3.3 0 0 1 0 6.2M17.5 14.5a5.5 5.5 0 0 1 3 5',
@@ -154,6 +164,9 @@ const GLYPHS = {
 } as const satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof GLYPHS;
+
+/** Trazo de un icono en su caja de 24 × 24, para dibujarlo en un canvas. */
+export const iconLine = (name: IconName): string => (GLYPHS[name] as Glyph).line ?? '';
 
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   const g: Glyph = GLYPHS[name];

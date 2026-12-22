@@ -20,6 +20,7 @@ import { ICON } from './glyphs';
 import { Fold, More } from './Disclosure';
 import { Icon, Logo, Stars, StatusBadge } from './Icon';
 import { Portrait } from './Portrait';
+import { Film } from './film/Film';
 import { TeacherDebrief } from './Teacher';
 
 const MAX_DECISIONS = 40;
@@ -639,6 +640,8 @@ export function Debrief() {
           <Tile value={n(hidden)} label={t('ui.debrief.tile.hidden')} tone={hidden > 0 ? 'warn' : 'good'} />
           <Tile value={n(r.player.attributableDeaths)} label={t('ui.debrief.tile.deaths')} tone="" />
         </ul>
+
+        <Film d={d} />
 
         <div class="db-two">
           <section class="db-section">

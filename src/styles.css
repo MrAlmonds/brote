@@ -5661,3 +5661,319 @@ button.elines:hover,
     transition: none;
   }
 }
+
+/* ── La película del brote (informe final) ──────────────────────────────── */
+
+.film-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+.film-head .seg {
+  padding-inline: var(--s3);
+  white-space: nowrap;
+}
+.film-screen {
+  --film-bg: #0b2a33;
+  --film-ink: #eef7f7;
+  --film-ink-2: #a9c6cb;
+  --film-warm: #ffb27a;
+  margin-top: var(--s3);
+  padding: var(--s3);
+  border-radius: var(--r-lg);
+  background: radial-gradient(120% 90% at 50% 0, #14404b, var(--film-bg) 70%);
+  box-shadow: 0 4px 0 #061a20;
+  color: var(--film-ink);
+}
+.film-hud {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s2);
+}
+.film-hud strong {
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+}
+.film-stages {
+  position: relative;
+  display: grid;
+  gap: var(--s3);
+}
+.film-stage {
+  margin: 0;
+  min-width: 0;
+}
+.film-stage figcaption {
+  margin-bottom: var(--s1);
+}
+.film-n {
+  margin-left: var(--s2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.film-n-hidden {
+  color: var(--film-warm);
+}
+.film-stage canvas {
+  display: block;
+  width: 100%;
+}
+.film-watch {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  white-space: nowrap;
+  box-shadow:
+    0 4px 0 var(--ora-3),
+    0 10px 34px rgba(3, 16, 21, 0.75);
+}
+
+/* El subtítulo: siempre el mismo alto, para que nada salte al cambiar de escena. */
+.film-sub {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  min-height: 4.6em;
+  margin-top: var(--s3);
+  font-size: var(--fs-lg);
+  line-height: 1.35;
+  transition: opacity 0.4s;
+}
+.film-sub.past {
+  opacity: 0.4;
+}
+.film-sub p {
+  text-wrap: pretty;
+}
+.film-sub .icon {
+  flex: none;
+  margin-top: 0.75em;
+  color: var(--film-warm);
+}
+.film-sub small,
+.film-script small {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.film-sub small {
+  color: var(--film-warm);
+}
+.film-note {
+  color: var(--film-ink-2);
+}
+
+.film-line {
+  margin-top: var(--s2);
+}
+.film-keys {
+  color: var(--film-ink-2);
+}
+.film-keys li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.film-keys svg {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.film-legend {
+  justify-content: center;
+  margin: var(--s2) 0 0;
+}
+.film-keys i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+.film-keys .film-key-none {
+  width: 18px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2px dashed #b7cbd0;
+}
+.film-line-box {
+  position: relative;
+}
+.film-line-box svg {
+  display: block;
+  width: 100%;
+}
+.film-axis {
+  stroke: rgba(238, 247, 247, 0.4);
+}
+.film-grid {
+  stroke: rgba(238, 247, 247, 0.14);
+}
+.film-tick {
+  fill: var(--film-ink-2);
+  font-size: 11px;
+}
+.film-beat {
+  fill: var(--film-ink);
+  stroke: var(--film-bg);
+  stroke-width: 1.5;
+}
+.film-beat.on {
+  fill: var(--ora-1);
+}
+.film-line-box input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+.film-line-box input::-webkit-slider-runnable-track {
+  height: 100%;
+  background: none;
+}
+.film-line-box input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 100%;
+  border: 0;
+  background:
+    radial-gradient(circle at 50% 8px, var(--ora-1) 0 6px, transparent 6.5px),
+    linear-gradient(var(--white), var(--white)) 50% 8px / 2px calc(100% - 22px) no-repeat;
+}
+.film-line-box input::-moz-range-track {
+  background: none;
+}
+.film-line-box input::-moz-range-thumb {
+  width: 18px;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 50% 8px, var(--ora-1) 0 6px, transparent 6.5px),
+    linear-gradient(var(--white), var(--white)) 50% 8px / 2px calc(100% - 22px) no-repeat;
+}
+
+.film-ctrl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.film-ctrl .btn-ghost {
+  color: var(--film-ink);
+}
+.film-ctrl .btn-ghost:hover:not(:disabled) {
+  background: rgba(238, 247, 247, 0.12);
+}
+.film-ctrl .btn:disabled {
+  opacity: 0.35;
+}
+.film-screen :focus-visible {
+  outline-color: var(--yel-1);
+}
+.film-speed {
+  min-width: 48px;
+  font-weight: 800;
+}
+
+.film-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: var(--s3);
+  margin-top: var(--s4);
+}
+.film-facts article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+}
+.film-facts h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+.film-facts .btn {
+  margin-top: auto;
+}
+.film-routes {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.film-routes li {
+  display: grid;
+  grid-template-columns: auto 6rem 1fr auto;
+  align-items: center;
+  gap: var(--s2);
+}
+.film-routes i {
+  height: 10px;
+  min-width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: #c65a14;
+}
+.film-routes strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.film-script {
+  display: grid;
+  gap: 2px;
+}
+.film-script button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  padding: var(--s2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.film-script button:hover {
+  background: var(--paper-2);
+}
+.film-script button[aria-current] {
+  background: var(--info-bg);
+}
+
+@media (min-width: 900px) {
+  .film-both .film-stages {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 767px) {
+  .film-screen {
+    margin-inline: calc(-1 * var(--s2));
+  }
+  .film-head .segmented {
+    width: 100%;
+  }
+  .film-stage figcaption {
+    font-size: var(--fs-sm);
+  }
+  .film-sub {
+    min-height: 6.9em;
+    font-size: var(--fs-md);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-sub {
+    transition: none;
+  }
+}

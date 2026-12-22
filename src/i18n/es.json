@@ -2076,6 +2076,157 @@
         "cdiff": "C. difficile",
         "staph": "S. aureus"
       }
+    },
+    "film": {
+      "title": "La película del brote",
+      "lead": "Lo que pasó de verdad en tu planta, lo vieras o no.",
+      "watch": "Ver la película",
+      "again": "Verla otra vez",
+      "play": "Seguir",
+      "pause": "Pausar",
+      "prev": "Escena anterior",
+      "next": "Escena siguiente",
+      "speed": "Cambiar a velocidad ×{speed}",
+      "scrub": "Momento de la película",
+      "day": "Día {day}",
+      "cover": {
+        "one": "{count} contagio en {days} días",
+        "other": "{count} contagios en {days} días"
+      },
+      "mode": {
+        "label": "Qué se ve",
+        "mine": "Tu partida",
+        "both": "Comparar"
+      },
+      "none": "Sin hacer nada",
+      "caught": {
+        "one": "{count} contagio",
+        "other": "{count} contagios"
+      },
+      "hidden": {
+        "one": "{count} sin detectar",
+        "other": "{count} sin detectar"
+      },
+      "stage": "{name}: {caught} {caught|contagio|contagios} y {hidden} {hidden|portador|portadores} sin detectar",
+      "legend": {
+        "carrier": "Portador",
+        "infected": "Infectado",
+        "known": "Lo sabías"
+      },
+      "chart": {
+        "title": "Portadores ingresados cada día",
+        "known": "Conocidos",
+        "hidden": "Sin detectar",
+        "tip": "{known} conocidos · {hidden} sin detectar",
+        "tipNone": "Sin hacer nada: {n}"
+      },
+      "who": {
+        "nurse": "alguien de enfermería",
+        "doctor": "alguien del equipo médico",
+        "aux": "alguien del equipo auxiliar",
+        "cleaner": "alguien de limpieza"
+      },
+      "beat": {
+        "start": {
+          "none": "Empiezas con {patients} pacientes. Ninguno lleva la bacteria.",
+          "some": {
+            "one": "Empiezas con {patients} pacientes. Uno ya lleva la bacteria y nadie lo sabe.",
+            "other": "Empiezas con {patients} pacientes. {count} ya llevan la bacteria y nadie lo sabe."
+          }
+        },
+        "arrival": {
+          "text": "Ingresa un portador en la {to}.",
+          "hidden": "Nadie lo sabe.",
+          "flagged": "Esta vez avisan antes.",
+          "scripted": "Llega el traslado a la {to} y trae la bacteria."
+        },
+        "spread": {
+          "first": "Primer contagio",
+          "hands": "De la {from} a la {to}, en las manos de {who}.",
+          "handsAny": "Llega a la {to} en unas manos.",
+          "sourceHidden": "Nadie sabía que en la {from} había un portador.",
+          "sourceKnown": "Y ya se sabía que en la {from} había un portador.",
+          "before": "Seguía en la {to} desde el paciente anterior.",
+          "beforeNote": "La limpieza no la quitó.",
+          "room": "De la {from} a la {to}, por las superficies que comparten.",
+          "surface": "Llega a la {to} desde una superficie contaminada.",
+          "sink": "Del desagüe del lavabo a la {to}, en una salpicadura.",
+          "equipment": "De la {from} a la {to}, en un aparato sin desinfectar.",
+          "equipmentAny": "Llega a la {to} en un aparato compartido.",
+          "chain": {
+            "one": "De aquí saldrá otro más.",
+            "other": "De aquí saldrán {count} más."
+          }
+        },
+        "known": {
+          "first": "Primer positivo",
+          "days": "Positivo en la {to}. Llevaba {days} {days|día|días} con la bacteria.",
+          "same": "Positivo en la {to}, el mismo día.",
+          "gone": "Positivo en la {to}, pero ese paciente ya no está en la planta.",
+          "hidden": {
+            "one": "Queda otro sin detectar.",
+            "other": "Quedan {count} sin detectar."
+          }
+        },
+        "alert": {
+          "text": "Salta la alerta de la semana {week}.",
+          "real": "Detrás hay contagios de verdad.",
+          "false": "Casi ninguno de sus casos se contagió aquí."
+        },
+        "decision": {
+          "setCohort": "Abres la cohorte: los portadores, juntos y con su propio personal.",
+          "setAdmissionScreening": "Empiezas a cribar los ingresos.",
+          "setAdmissionsOpen": "Cierras los ingresos.",
+          "setWeeklyScreening": "Empieza el cribado semanal.",
+          "pointPrevalenceScreening": "Cribas a toda la planta de una vez.",
+          "startInvestigation": "Abres la investigación del brote.",
+          "drainDisinfection": "Desinfectas los desagües.",
+          "setReinforcedCleaning": "Refuerzas la limpieza.",
+          "hygieneCampaign": "Empieza la campaña de higiene de manos.",
+          "setIsolation": "Primer aislamiento en habitación individual.",
+          "setContactPrecautions": "Primeras precauciones de contacto: bata y guantes.",
+          "setSoapWater": "Agua y jabón en lugar de alcohol, que no elimina las esporas.",
+          "setStewardship": "Arranca el PROA: menos antibiótico innecesario.",
+          "uvDisinfection": "Luz ultravioleta después de limpiar.",
+          "deepCleanOr": "Limpieza profunda del quirófano.",
+          "decolonize": "Primera descolonización.",
+          "setBundle": "Empiezas a cuidar los dispositivos de cada paciente."
+        },
+        "death": "Fallece el paciente de la {to} por la infección.",
+        "end": {
+          "title": "Final",
+          "zero": "Ni un contagio en toda la partida.",
+          "some": {
+            "one": "{count} contagio en la planta.",
+            "other": "{count} contagios en la planta."
+          },
+          "none": "Sin hacer nada habrían sido {none}.",
+          "luck": "Sin hacer nada habrían sido {none}. Con números tan pequeños también cuenta la suerte.",
+          "same": "Los mismos que sin hacer nada."
+        }
+      },
+      "script": "Las escenas, una a una",
+      "facts": {
+        "zero": "La cadena más larga",
+        "zeroBody": {
+          "one": "Empezó el día {day} en la {bed}. De ahí salió un contagio.",
+          "other": "Empezó el día {day} en la {bed}. De ahí salieron {count} contagios."
+        },
+        "blind": "A ciegas",
+        "blindBody": "{days} {days|día|días} entre el primer contagio y el primer positivo. En ese tiempo hubo {caught} {caught|contagio|contagios}.",
+        "blindNever": "Hubo {caught} {caught|contagio|contagios} y no llegó ningún positivo en toda la partida.",
+        "routes": "Por dónde viajó",
+        "route": {
+          "hands": "Manos",
+          "environment": "Superficies",
+          "sink": "Desagües",
+          "equipment": "Aparatos"
+        },
+        "spreaders": "Pocos contagian a muchos",
+        "spreadersBody": "{count} de {carriers} portadores causaron el {share} % de los contagios con origen conocido.",
+        "see": "Ver ese momento"
+      },
+      "note": "Un contagio es una adquisición, dentro de tu planta, del microorganismo de la misión. «Sin hacer nada» es la misma partida, con los mismos pacientes y sin ninguna acción tuya."
     }
   },
   "events": {

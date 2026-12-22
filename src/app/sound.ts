@@ -3,7 +3,7 @@
 
 import { sound } from './settings';
 
-export type Cue = 'positive' | 'alert' | 'death' | 'notice';
+export type Cue = 'positive' | 'alert' | 'death' | 'notice' | 'spread';
 
 let ctx: AudioContext | null = null;
 
@@ -39,7 +39,10 @@ function tone(a: AudioContext, freq: number, start: number, dur: number, gain: n
   o.stop(t0 + dur + 0.05);
 }
 
-/** Positivo: dos notas ascendentes. Alerta: tres toques. Muerte: una nota grave y breve. Aviso: un toque. */
+/**
+ * Positivo: dos notas ascendentes. Alerta: tres toques. Muerte: una nota grave y breve. Aviso: un toque.
+ * Contagio (en la película del informe): dos notas graves que bajan.
+ */
 export function play(cue: Cue): void {
   const a = audio();
   if (!a) return;
@@ -56,6 +59,10 @@ export function play(cue: Cue): void {
       break;
     case 'notice':
       tone(a, 520, 0, 0.2, 0.06);
+      break;
+    case 'spread':
+      tone(a, 330, 0, 0.22, 0.06);
+      tone(a, 247, 0.1, 0.45, 0.06);
       break;
   }
 }

@@ -2076,6 +2076,157 @@
         "cdiff": "C. difficile",
         "staph": "S. aureus"
       }
+    },
+    "film": {
+      "title": "La pel·lícula del brot",
+      "lead": "El que va passar de debò a la teva planta, ho veiessis o no.",
+      "watch": "Veure la pel·lícula",
+      "again": "Tornar-la a veure",
+      "play": "Continuar",
+      "pause": "Pausar",
+      "prev": "Escena anterior",
+      "next": "Escena següent",
+      "speed": "Canviar a velocitat ×{speed}",
+      "scrub": "Moment de la pel·lícula",
+      "day": "Dia {day}",
+      "cover": {
+        "one": "{count} contagi en {days} dies",
+        "other": "{count} contagis en {days} dies"
+      },
+      "mode": {
+        "label": "Què es veu",
+        "mine": "La teva partida",
+        "both": "Comparar"
+      },
+      "none": "Sense fer res",
+      "caught": {
+        "one": "{count} contagi",
+        "other": "{count} contagis"
+      },
+      "hidden": {
+        "one": "{count} sense detectar",
+        "other": "{count} sense detectar"
+      },
+      "stage": "{name}: {caught} {caught|contagi|contagis} i {hidden} {hidden|portador|portadors} sense detectar",
+      "legend": {
+        "carrier": "Portador",
+        "infected": "Infectat",
+        "known": "Ho sabies"
+      },
+      "chart": {
+        "title": "Portadors ingressats cada dia",
+        "known": "Coneguts",
+        "hidden": "Sense detectar",
+        "tip": "{known} coneguts · {hidden} sense detectar",
+        "tipNone": "Sense fer res: {n}"
+      },
+      "who": {
+        "nurse": "algú d'infermeria",
+        "doctor": "algú de l'equip mèdic",
+        "aux": "algú de l'equip auxiliar",
+        "cleaner": "algú de neteja"
+      },
+      "beat": {
+        "start": {
+          "none": "Comences amb {patients} pacients. Cap no porta el bacteri.",
+          "some": {
+            "one": "Comences amb {patients} pacients. Un ja porta el bacteri i ningú no ho sap.",
+            "other": "Comences amb {patients} pacients. {count} ja porten el bacteri i ningú no ho sap."
+          }
+        },
+        "arrival": {
+          "text": "Ingressa un portador a la {to}.",
+          "hidden": "Ningú no ho sap.",
+          "flagged": "Aquesta vegada avisen abans.",
+          "scripted": "Arriba el trasllat a la {to} i porta el bacteri."
+        },
+        "spread": {
+          "first": "Primer contagi",
+          "hands": "De la {from} a la {to}, a les mans d’{who}.",
+          "handsAny": "Arriba a la {to} en unes mans.",
+          "sourceHidden": "Ningú no sabia que a la {from} hi havia un portador.",
+          "sourceKnown": "I ja se sabia que a la {from} hi havia un portador.",
+          "before": "Continuava a la {to} des del pacient anterior.",
+          "beforeNote": "La neteja no el va treure.",
+          "room": "De la {from} a la {to}, per les superfícies que comparteixen.",
+          "surface": "Arriba a la {to} des d’una superfície contaminada.",
+          "sink": "Del desguàs del lavabo a la {to}, en un esquitx.",
+          "equipment": "De la {from} a la {to}, en un aparell sense desinfectar.",
+          "equipmentAny": "Arriba a la {to} en un aparell compartit.",
+          "chain": {
+            "one": "D’aquí en sortirà un altre.",
+            "other": "D’aquí en sortiran {count} més."
+          }
+        },
+        "known": {
+          "first": "Primer positiu",
+          "days": "Positiu a la {to}. Feia {days} {days|dia|dies} que portava el bacteri.",
+          "same": "Positiu a la {to}, el mateix dia.",
+          "gone": "Positiu a la {to}, però aquest pacient ja no és a la planta.",
+          "hidden": {
+            "one": "En queda un altre sense detectar.",
+            "other": "En queden {count} sense detectar."
+          }
+        },
+        "alert": {
+          "text": "Salta l’alerta de la setmana {week}.",
+          "real": "Al darrere hi ha contagis de debò.",
+          "false": "Gairebé cap dels seus casos es va contagiar aquí."
+        },
+        "decision": {
+          "setCohort": "Obres la cohort: els portadors, junts i amb el seu propi personal.",
+          "setAdmissionScreening": "Comences a cribrar els ingressos.",
+          "setAdmissionsOpen": "Tanques els ingressos.",
+          "setWeeklyScreening": "Comença el cribratge setmanal.",
+          "pointPrevalenceScreening": "Cribres tota la planta d’un sol cop.",
+          "startInvestigation": "Obres la investigació del brot.",
+          "drainDisinfection": "Desinfectes els desguassos.",
+          "setReinforcedCleaning": "Reforces la neteja.",
+          "hygieneCampaign": "Comença la campanya d’higiene de mans.",
+          "setIsolation": "Primer aïllament en habitació individual.",
+          "setContactPrecautions": "Primeres precaucions de contacte: bata i guants.",
+          "setSoapWater": "Aigua i sabó en lloc d’alcohol, que no elimina les espores.",
+          "setStewardship": "Arrenca el PROA: menys antibiòtic innecessari.",
+          "uvDisinfection": "Llum ultraviolada després de netejar.",
+          "deepCleanOr": "Neteja profunda del quiròfan.",
+          "decolonize": "Primera descolonització.",
+          "setBundle": "Comences a cuidar els dispositius de cada pacient."
+        },
+        "death": "Mor el pacient de la {to} per la infecció.",
+        "end": {
+          "title": "Final",
+          "zero": "Ni un contagi en tota la partida.",
+          "some": {
+            "one": "{count} contagi a la planta.",
+            "other": "{count} contagis a la planta."
+          },
+          "none": "Sense fer res n’hi hauria hagut {none}.",
+          "luck": "Sense fer res n’hi hauria hagut {none}. Amb números tan petits també hi compta la sort.",
+          "same": "Els mateixos que sense fer res."
+        }
+      },
+      "script": "Les escenes, una a una",
+      "facts": {
+        "zero": "La cadena més llarga",
+        "zeroBody": {
+          "one": "Va començar el dia {day} a la {bed}. D’allà va sortir un contagi.",
+          "other": "Va començar el dia {day} a la {bed}. D’allà van sortir {count} contagis."
+        },
+        "blind": "A cegues",
+        "blindBody": "{days} {days|dia|dies} entre el primer contagi i el primer positiu. En aquest temps hi va haver {caught} {caught|contagi|contagis}.",
+        "blindNever": "Hi va haver {caught} {caught|contagi|contagis} i no va arribar cap positiu en tota la partida.",
+        "routes": "Per on va viatjar",
+        "route": {
+          "hands": "Mans",
+          "environment": "Superfícies",
+          "sink": "Desguassos",
+          "equipment": "Aparells"
+        },
+        "spreaders": "Pocs en contagien molts",
+        "spreadersBody": "{count} de {carriers} portadors van causar el {share} % dels contagis amb origen conegut.",
+        "see": "Veure aquest moment"
+      },
+      "note": "Un contagi és una adquisició, dins de la teva planta, del microorganisme de la missió. «Sense fer res» és la mateixa partida, amb els mateixos pacients i sense cap acció teva."
     }
   },
   "events": {
