@@ -114,7 +114,8 @@ export const medicinaLines: LinesDef = {
     // 7,9 %, y con 14 o más, ninguna (PMID 23254436).
     courseDays: { uncomplicated: 14, complicated: 42 },
     empiricMaxDays: 3, // diseño de juego
-    feverProb: 0.8, // REF_TODO: valor orientativo, verificar (los mayores hacen menos fiebre)
+    // CALIBRADO: en los mayores, la fiebre falta o es leve en el 20–30 % de las infecciones (PMID 10913413).
+    feverProb: 0.75,
   },
   pressure: {
     perTherapyDay: { glycopeptide: 1, broad: 2 }, // diseño de juego

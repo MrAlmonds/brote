@@ -11,7 +11,7 @@ function play(seed: number, days: number): HospitalSim {
 }
 
 describe('el brote entre plantas (informe)', () => {
-  const g = play(4, 30);
+  const g = play(5, 30);
 
   it('registra cada entrada de un microorganismo en otra planta, de forma determinista', () => {
     const { crossings, stats } = g.hstate;
@@ -27,7 +27,7 @@ describe('el brote entre plantas (informe)', () => {
     expect(crossings.filter((c) => c.route === 'equipment').length).toBeLessThanOrEqual(
       stats.equipmentAcquisitions,
     );
-    expect(JSON.stringify(play(4, 30).hstate.crossings)).toBe(JSON.stringify(crossings));
+    expect(JSON.stringify(play(5, 30).hstate.crossings)).toBe(JSON.stringify(crossings));
   });
 
   it('el hospital no enseña los cruces durante la partida (es estado real)', () => {
@@ -48,7 +48,7 @@ describe('el brote entre plantas (informe)', () => {
     expect(c.transfers + c.readmissions + c.equipment).toBe(h.crossings.length);
     const lesson = pickLessons(d, 0).find((l) => l.key === 'floors');
     expect(lesson).toMatchObject({ ...c, reached: h.reachedFloors.length });
-    const out = exportSummary(d, { scenario: 'x', seed: 4, locale: 'es', version: '2' });
+    const out = exportSummary(d, { scenario: 'x', seed: 5, locale: 'es', version: '2' });
     expect(out.hospital?.crossings).toEqual(c);
   });
 

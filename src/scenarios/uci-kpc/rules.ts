@@ -62,7 +62,8 @@ export const uciInterventions: InterventionsDef = {
     withoutEvidenceFactor: 0.6, // diseño de juego: «porque sí», el personal la vive como un trámite
   },
   audit: {
-    boost: 0.08, // REF_TODO: valor orientativo, verificar (observación directa con feedback)
+    // CALIBRADO: observar y comentarlo en el momento sube el cumplimiento 7–9 puntos en UCI (PMID 23110040).
+    boost: 0.08,
     rampDays: 5, // REF_TODO: valor orientativo, verificar
     halfLifeAfterStopDays: 10, // REF_TODO: valor orientativo, verificar
   },
@@ -70,7 +71,9 @@ export const uciInterventions: InterventionsDef = {
   investigationBoost: 0.03, // REF_TODO: valor orientativo, verificar
   stewardship: {
     delayDays: 3, // REF_TODO: valor orientativo, verificar
-    deescalationPerDay: 0.25, // REF_TODO: valor orientativo, verificar (desescalada de amplio espectro con PROA)
+    // CALIBRADO: con un programa, el 58 % de los tratamientos sigue la política (PMID 28178770); 0,25 al día da un
+    // 58 % a los 3 días. Sin programa, en UCI se desescala el 16 % en ese plazo (PMID 32519003).
+    deescalationPerDay: 0.25,
   },
   // La reducción se aplica al exceso de riesgo que da el dispositivo y baja con la fatiga (levers.ts). Casi todos los
   // estudios son de antes y después, que tienden a exagerar el efecto.

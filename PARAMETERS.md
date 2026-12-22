@@ -9,7 +9,7 @@ realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anota
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO); **calibrado** = valor
 tomado de una fuente comprobada en PubMed o ajustado para reproducir una cifra publicada (la nota
 explica la conversión; ver REFERENCES.md y reports/calibration.md). Pendiente de revisión del autor.
-Resumen: 654 parámetros, 38 calibrados con fuente, 340 pendientes de referencia (REF_TODO).
+Resumen: 654 parámetros, 72 calibrados con fuente, 301 pendientes de referencia (REF_TODO).
 
 
 ## Todos los escenarios: deterioro clínico y causas de muerte
@@ -71,18 +71,18 @@ Fichero: `src/scenarios/uci-kpc/index.ts`
 | Parámetro | Valor | Tipo | Nota |
 |---|---|---|---|
 | `uciKpc.durationDays` | `84` | fuente | 12 semanas (SPEC §8). |
-| `uciKpc.initialOccupancy` | `0.8` | REF_TODO | ocupación inicial típica de UCI |
+| `uciKpc.initialOccupancy` | `0.8` | calibrado | ocupación del 79,5 % en los servicios de medicina intensiva españoles (PMID 24011639). |
 | `uciKpc.services.admissionsPerDay` | `1.8` | REF_TODO |  |
 | `uciKpc.services.los` | `{ medianDays: 4, sigma: 0.8 }` | REF_TODO |  |
-| `uciKpc.services.baselineMortality` | `0.12` | REF_TODO | mortalidad bruta en UCI no atribuible |
+| `uciKpc.services.baselineMortality` | `0.114` | calibrado | mortalidad bruta del 11,4 % en 142.859 ingresos en 188 UCI españolas (PMID 26456793). |
 | `uciKpc.services.severityWeights` | `[0.3, 0.45, 0.25]` | REF_TODO |  |
-| `uciKpc.services.deviceProb.cvc` | `0.6` | REF_TODO |  |
-| `uciKpc.services.deviceProb.urinary` | `0.8` | REF_TODO |  |
-| `uciKpc.services.deviceProb.mv` | `0.45` | REF_TODO |  |
-| `uciKpc.services.deviceRemovalPerDay.cvc` | `0.1` | REF_TODO |  |
-| `uciKpc.services.deviceRemovalPerDay.urinary` | `0.1` | REF_TODO |  |
-| `uciKpc.services.deviceRemovalPerDay.mv` | `0.15` | REF_TODO |  |
-| `uciKpc.services.abxProb` | `0.6` | REF_TODO |  |
+| `uciKpc.services.deviceProb.cvc` | `0.78` | calibrado | ajuste a diana: puestos y retiradas elegidos para reproducir los días de dispositivo por día de estancia de 44 UCI catalanas: central 0,60, sonda 0,66 y ventilación 0,39 (PMID 40082118). |
+| `uciKpc.services.deviceProb.urinary` | `0.88` | fuente | ajustado (PMID 40082118) |
+| `uciKpc.services.deviceProb.mv` | `0.56` | fuente | ajustado (PMID 40082118) |
+| `uciKpc.services.deviceRemovalPerDay.cvc` | `0.065` | fuente | ajustado (PMID 40082118) |
+| `uciKpc.services.deviceRemovalPerDay.urinary` | `0.07` | fuente | ajustado (PMID 40082118) |
+| `uciKpc.services.deviceRemovalPerDay.mv` | `0.09` | fuente | ajustado (PMID 40082118) |
+| `uciKpc.services.abxProb` | `0.7` | calibrado | recibe antibiótico el 70 % de los pacientes de UCI en un día cualquiera (PMID 32207816). |
 | `uciKpc.services.broadAbxProb` | `0.5` | REF_TODO | fracción de amplio espectro entre los tratados |
 | `uciKpc.services.surgicalProb` | `0.25` | REF_TODO |  |
 | `uciKpc.services.transferInProb` | `0.1` | REF_TODO |  |
@@ -154,7 +154,7 @@ Fichero: `src/scenarios/uci-kpc/staffing.ts`
 
 | Parámetro | Valor | Tipo | Nota |
 |---|---|---|---|
-| `uciStaffing.contactsPerPatientHour.nurse` | `1.5` | REF_TODO |  |
+| `uciStaffing.contactsPerPatientHour.nurse` | `1.2` | calibrado | dentro del intervalo: 5,5 entradas por paciente y hora, el 45 % de enfermería, y se toca al paciente en el 45 % (PMID 23240264): 1,1 contactos, o 1,9 si se cuenta su entorno; aquí, con auxiliares. |
 | `uciStaffing.contactsPerPatientHour.aux` | `0.6` | REF_TODO |  |
 | `uciStaffing.contactsPerPatientHour.doctor` | `0.25` | REF_TODO |  |
 | `uciStaffing.nightHours` | `[0, 6]` | diseño | diseño de juego (franja nocturna) |
@@ -163,11 +163,11 @@ Fichero: `src/scenarios/uci-kpc/staffing.ts`
 | `uciStaffing.doctorRoundFactor` | `3` | REF_TODO | concentración de contactos médicos en el pase de visita |
 | `uciStaffing.severityFactor` | `[0.8, 1, 1.3]` | REF_TODO |  |
 | `uciStaffing.mechanicalVentilationFactor` | `1.3` | REF_TODO |  |
-| `uciStaffing.compliance.before` | `{ nurse: 0.5, aux: 0.45, doctor: 0.4 }` | REF_TODO |  |
-| `uciStaffing.compliance.after` | `{ nurse: 0.65, aux: 0.6, doctor: 0.55 }` | REF_TODO |  |
-| `uciStaffing.ppeCompliance` | `0.7` | REF_TODO |  |
+| `uciStaffing.compliance.before` | `{ nurse: 0.5, aux: 0.45, doctor: 0.38 }` | calibrado | dentro del intervalo: entre el 32 % con observación encubierta (PMID 34368699) y el 59,6 % de media en 61 estudios de UCI con alguien mirando (PMID 31219838); más bajo antes que después (PMID 20088678). Auxiliares, OR de incumplir 1,3 frente a enfermería (PMID 10068358); médicos, 0,75 veces (PMID 31219838). |
+| `uciStaffing.compliance.after` | `{ nurse: 0.65, aux: 0.6, doctor: 0.49 }` | calibrado | dentro del intervalo: entre el 32 % con observación encubierta (PMID 34368699) y el 59,6 % de media en 61 estudios de UCI con alguien mirando (PMID 31219838); más bajo antes que después (PMID 20088678). Auxiliares, OR de incumplir 1,3 frente a enfermería (PMID 10068358); médicos, 0,75 veces (PMID 31219838). |
+| `uciStaffing.ppeCompliance` | `0.74` | calibrado | bata en el 74,3 % y guantes en el 80,1 % de las entradas (PMID 24521583); se toma el más bajo. |
 | `uciStaffing.workloadReference` | `2` | diseño | diseño de juego (pacientes por enfermera sin penalización) |
-| `uciStaffing.workloadPenalty` | `0.1` | REF_TODO |  |
+| `uciStaffing.workloadPenalty` | `0.1` | calibrado | dentro del intervalo: al doblar las oportunidades por hora, la OR de incumplir es 1,3–2,1 (PMID 10068358), entre un 13 % y un 35 % menos de cumplimiento, repartido por paciente de más. |
 | `uciStaffing.fatiguePenalty` | `0.35` | REF_TODO |  |
 | `uciStaffing.routineCleaningHour` | `10` | diseño | diseño de juego |
 | `uciStaffing.terminalCleaning.baseline` | `0.495` | fuente | Carling 2010, PMID 20081531 (27 UCI: 49,5 % de los puntos marcados) |
@@ -231,13 +231,13 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciInterventions.campaign.repeatFactor` | `0.5` | diseño | diseño de juego |
 | `uciInterventions.campaign.withEvidenceFactor` | `1.3` | diseño | diseño de juego: con datos que la justifican, la campaña cala más |
 | `uciInterventions.campaign.withoutEvidenceFactor` | `0.6` | diseño | diseño de juego: «porque sí», el personal la vive como un trámite |
-| `uciInterventions.audit.boost` | `0.08` | REF_TODO | observación directa con feedback |
+| `uciInterventions.audit.boost` | `0.08` | calibrado | observar y comentarlo en el momento sube el cumplimiento 7–9 puntos en UCI (PMID 23110040). |
 | `uciInterventions.audit.rampDays` | `5` | REF_TODO |  |
 | `uciInterventions.audit.halfLifeAfterStopDays` | `10` | REF_TODO |  |
 | `uciInterventions.isolationHygieneBoost` | `0.1` | REF_TODO |  |
 | `uciInterventions.investigationBoost` | `0.03` | REF_TODO |  |
 | `uciInterventions.stewardship.delayDays` | `3` | REF_TODO |  |
-| `uciInterventions.stewardship.deescalationPerDay` | `0.25` | REF_TODO | desescalada de amplio espectro con PROA |
+| `uciInterventions.stewardship.deescalationPerDay` | `0.25` | calibrado | con un programa, el 58 % de los tratamientos sigue la política (PMID 28178770); 0,25 al día da un 58 % a los 3 días. Sin programa, en UCI se desescala el 16 % en ese plazo (PMID 32519003). |
 | `uciInterventions.bundles.cvc.riskReduction` | `0.56` | calibrado | IRR 0,44 (IC 95 % 0,39–0,50) de bacteriemia por catéter central con bundles (PMID 26907734). |
 | `uciInterventions.bundles.cvc.delayDays` | `5` | REF_TODO |  |
 | `uciInterventions.bundles.cvc.removalMultiplier` | `1.5` | REF_TODO |  |
@@ -292,12 +292,12 @@ Fichero: `src/scenarios/medicina-sarm/index.ts`
 |---|---|---|---|
 | `medicinaSarm.durationDays` | `84` | fuente | 12 semanas |
 | `medicinaSarm.initialOccupancy` | `0.85` | REF_TODO | ocupación inicial típica de una planta de medicina |
-| `medicinaSarm.services.admissionsPerDay` | `3.2` | REF_TODO |  |
-| `medicinaSarm.services.los` | `{ medianDays: 6, sigma: 0.7 }` | REF_TODO |  |
-| `medicinaSarm.services.baselineMortality` | `0.04` | REF_TODO |  |
+| `medicinaSarm.services.admissionsPerDay` | `2.5` | REF_TODO |  |
+| `medicinaSarm.services.los` | `{ medianDays: 7.7, sigma: 0.7 }` | calibrado | estancia media de 9,84 días en 2.134.363 ingresos en medicina interna (PMID 23992405); con sigma 0,7, la mediana es 9,84 / e^0,245. |
+| `medicinaSarm.services.baselineMortality` | `0.098` | calibrado | mortalidad del 9,8 % en medicina interna en España (PMID 24679445). |
 | `medicinaSarm.services.severityWeights` | `[0.5, 0.35, 0.15]` | REF_TODO |  |
-| `medicinaSarm.services.deviceProb.cvc` | `0.12` | REF_TODO |  |
-| `medicinaSarm.services.deviceProb.urinary` | `0.3` | REF_TODO |  |
+| `medicinaSarm.services.deviceProb.cvc` | `0.06` | calibrado | ajuste a diana: el 81,9 % lleva catéter y el 95,4 % de ellos es periférico (PMID 25824558); queda un 4 % con catéter central. |
+| `medicinaSarm.services.deviceProb.urinary` | `0.22` | calibrado | ajuste a diana: el 12,1 % de los ingresados en medicina lleva sonda (PMID 23601704). |
 | `medicinaSarm.services.deviceProb.mv` | `0` | fuente | diseño del escenario |
 | `medicinaSarm.services.deviceRemovalPerDay.cvc` | `0.1` | REF_TODO |  |
 | `medicinaSarm.services.deviceRemovalPerDay.urinary` | `0.12` | REF_TODO |  |
@@ -421,7 +421,7 @@ Fichero: `src/scenarios/medicina-sarm/lines.ts`
 | `medicinaLines.course.complicatedDeathPerDay` | `{ untreated: 0.04, treated: 0.008 }` | calibrado | con endocarditis muere el 26 % en 6 meses, y sin ella el 15 % (PMID 21685200) → ≈ 0,7–0,8 % al día durante 6 semanas. |
 | `medicinaLines.course.courseDays` | `{ uncomplicated: 14, complicated: 42 }` | fuente | PMID 30866024: al menos 14 días sin complicaciones y de 4 a 6 semanas con ellas; con menos de 14 días recae el 7,9 %, y con 14 o más, ninguna (PMID 23254436). |
 | `medicinaLines.course.empiricMaxDays` | `3` | diseño | diseño de juego |
-| `medicinaLines.course.feverProb` | `0.8` | REF_TODO | los mayores hacen menos fiebre |
+| `medicinaLines.course.feverProb` | `0.75` | calibrado | en los mayores, la fiebre falta o es leve en el 20–30 % de las infecciones (PMID 10913413). |
 | `medicinaLines.pressure.perTherapyDay` | `{ glycopeptide: 1, broad: 2 }` | diseño | diseño de juego |
 | `medicinaLines.pressure.decayPerDay` | `0.05` | diseño | diseño de juego |
 | `medicinaLines.costs.removeLine` | `{ euros: 5, hours: 0.25 }` | diseño | diseño de juego |
@@ -438,7 +438,7 @@ Fichero: `src/scenarios/medicina-sarm/staffing.ts`
 
 | Parámetro | Valor | Tipo | Nota |
 |---|---|---|---|
-| `medicinaStaffing.contactsPerPatientHour.nurse` | `0.9` | REF_TODO |  |
+| `medicinaStaffing.contactsPerPatientHour.nurse` | `0.9` | calibrado | dentro del intervalo: 5,5 entradas por paciente y hora, el 45 % de enfermería, y se toca al paciente en el 45 % (PMID 23240264): 1,1 contactos, o 1,9 si se cuenta su entorno; aquí, con auxiliares. |
 | `medicinaStaffing.contactsPerPatientHour.aux` | `0.5` | REF_TODO |  |
 | `medicinaStaffing.contactsPerPatientHour.doctor` | `0.2` | REF_TODO |  |
 | `medicinaStaffing.nightHours` | `[0, 6]` | diseño | diseño de juego (franja nocturna) |
@@ -447,11 +447,11 @@ Fichero: `src/scenarios/medicina-sarm/staffing.ts`
 | `medicinaStaffing.doctorRoundFactor` | `3` | REF_TODO |  |
 | `medicinaStaffing.severityFactor` | `[0.8, 1, 1.3]` | REF_TODO |  |
 | `medicinaStaffing.mechanicalVentilationFactor` | `1` | fuente | diseño del escenario (en planta no hay ventilación mecánica) |
-| `medicinaStaffing.compliance.before` | `{ nurse: 0.4, aux: 0.35, doctor: 0.3 }` | REF_TODO |  |
-| `medicinaStaffing.compliance.after` | `{ nurse: 0.55, aux: 0.5, doctor: 0.45 }` | REF_TODO |  |
-| `medicinaStaffing.ppeCompliance` | `0.6` | REF_TODO |  |
+| `medicinaStaffing.compliance.before` | `{ nurse: 0.4, aux: 0.35, doctor: 0.28 }` | calibrado | dentro del intervalo: Erasmus 2010, 40 % de mediana, 50–60 % fuera de UCI y menos antes que después del contacto (PMID 20088678). Auxiliares, OR de incumplir 1,3 frente a enfermería (PMID 10068358); médicos, 0,7 veces lo de enfermería (32 % frente a 48 %, PMID 20088678). |
+| `medicinaStaffing.compliance.after` | `{ nurse: 0.55, aux: 0.5, doctor: 0.39 }` | calibrado | dentro del intervalo: Erasmus 2010, 40 % de mediana, 50–60 % fuera de UCI y menos antes que después del contacto (PMID 20088678). Auxiliares, OR de incumplir 1,3 frente a enfermería (PMID 10068358); médicos, 0,7 veces lo de enfermería (32 % frente a 48 %, PMID 20088678). |
+| `medicinaStaffing.ppeCompliance` | `0.74` | calibrado | bata en el 74,3 % y guantes en el 80,1 % de las entradas (PMID 24521583); se toma el más bajo. |
 | `medicinaStaffing.workloadReference` | `5` | diseño | diseño de juego (pacientes por enfermera sin penalización) |
-| `medicinaStaffing.workloadPenalty` | `0.06` | REF_TODO |  |
+| `medicinaStaffing.workloadPenalty` | `0.06` | calibrado | dentro del intervalo: al doblar las oportunidades por hora, la OR de incumplir es 1,3–2,1 (PMID 10068358), entre un 13 % y un 35 % menos de cumplimiento, repartido por paciente de más. |
 | `medicinaStaffing.fatiguePenalty` | `0.35` | REF_TODO |  |
 | `medicinaStaffing.routineCleaningHour` | `10` | diseño | diseño de juego |
 | `medicinaStaffing.terminalCleaning.baseline` | `0.6` | fuente | Mitchell 2019, PMID 30858014 (ensayo REACH: 55 % en baños y 64 % en habitaciones) |
@@ -579,7 +579,7 @@ Fichero: `src/scenarios/geriatria-cdiff/staffing.ts`
 
 | Parámetro | Valor | Tipo | Nota |
 |---|---|---|---|
-| `geriatriaStaffing.contactsPerPatientHour.nurse` | `1.1` | REF_TODO |  |
+| `geriatriaStaffing.contactsPerPatientHour.nurse` | `1.1` | calibrado | dentro del intervalo: 5,5 entradas por paciente y hora, el 45 % de enfermería, y se toca al paciente en el 45 % (PMID 23240264): 1,1 contactos, o 1,9 si se cuenta su entorno; aquí, con auxiliares. |
 | `geriatriaStaffing.contactsPerPatientHour.aux` | `1` | REF_TODO | higiene y movilización de pacientes dependientes |
 | `geriatriaStaffing.contactsPerPatientHour.doctor` | `0.15` | REF_TODO |  |
 | `geriatriaStaffing.nightHours` | `[0, 6]` | diseño | diseño de juego (franja nocturna) |
@@ -588,11 +588,11 @@ Fichero: `src/scenarios/geriatria-cdiff/staffing.ts`
 | `geriatriaStaffing.doctorRoundFactor` | `3` | REF_TODO |  |
 | `geriatriaStaffing.severityFactor` | `[0.8, 1, 1.3]` | REF_TODO |  |
 | `geriatriaStaffing.mechanicalVentilationFactor` | `1` | fuente | diseño del escenario (sin ventilación mecánica) |
-| `geriatriaStaffing.compliance.before` | `{ nurse: 0.4, aux: 0.35, doctor: 0.3 }` | REF_TODO |  |
-| `geriatriaStaffing.compliance.after` | `{ nurse: 0.55, aux: 0.5, doctor: 0.45 }` | REF_TODO |  |
-| `geriatriaStaffing.ppeCompliance` | `0.6` | REF_TODO |  |
+| `geriatriaStaffing.compliance.before` | `{ nurse: 0.4, aux: 0.35, doctor: 0.28 }` | calibrado | dentro del intervalo: Erasmus 2010, 40 % de mediana, 50–60 % fuera de UCI y menos antes que después del contacto (PMID 20088678). Auxiliares, OR de incumplir 1,3 frente a enfermería (PMID 10068358); médicos, 0,7 veces lo de enfermería (32 % frente a 48 %, PMID 20088678). |
+| `geriatriaStaffing.compliance.after` | `{ nurse: 0.55, aux: 0.5, doctor: 0.39 }` | calibrado | dentro del intervalo: Erasmus 2010, 40 % de mediana, 50–60 % fuera de UCI y menos antes que después del contacto (PMID 20088678). Auxiliares, OR de incumplir 1,3 frente a enfermería (PMID 10068358); médicos, 0,7 veces lo de enfermería (32 % frente a 48 %, PMID 20088678). |
+| `geriatriaStaffing.ppeCompliance` | `0.74` | calibrado | bata en el 74,3 % y guantes en el 80,1 % de las entradas (PMID 24521583); se toma el más bajo. |
 | `geriatriaStaffing.workloadReference` | `6` | diseño | diseño de juego (pacientes por enfermera sin penalización) |
-| `geriatriaStaffing.workloadPenalty` | `0.05` | REF_TODO |  |
+| `geriatriaStaffing.workloadPenalty` | `0.05` | calibrado | dentro del intervalo: al doblar las oportunidades por hora, la OR de incumplir es 1,3–2,1 (PMID 10068358), entre un 13 % y un 35 % menos de cumplimiento, repartido por paciente de más. |
 | `geriatriaStaffing.fatiguePenalty` | `0.35` | REF_TODO |  |
 | `geriatriaStaffing.routineCleaningHour` | `10` | diseño | diseño de juego |
 | `geriatriaStaffing.terminalCleaning.baseline` | `0.6` | fuente | Mitchell 2019, PMID 30858014 (ensayo REACH: 55 % en baños y 64 % en habitaciones) |
@@ -736,7 +736,7 @@ Fichero: `src/scenarios/cirugia-isq/staffing.ts`
 
 | Parámetro | Valor | Tipo | Nota |
 |---|---|---|---|
-| `cirugiaStaffing.contactsPerPatientHour.nurse` | `0.9` | REF_TODO |  |
+| `cirugiaStaffing.contactsPerPatientHour.nurse` | `0.9` | calibrado | dentro del intervalo: 5,5 entradas por paciente y hora, el 45 % de enfermería, y se toca al paciente en el 45 % (PMID 23240264): 1,1 contactos, o 1,9 si se cuenta su entorno; aquí, con auxiliares. |
 | `cirugiaStaffing.contactsPerPatientHour.aux` | `0.5` | REF_TODO |  |
 | `cirugiaStaffing.contactsPerPatientHour.doctor` | `0.2` | REF_TODO |  |
 | `cirugiaStaffing.nightHours` | `[0, 6]` | diseño | diseño de juego (franja nocturna) |
@@ -745,11 +745,11 @@ Fichero: `src/scenarios/cirugia-isq/staffing.ts`
 | `cirugiaStaffing.doctorRoundFactor` | `3` | REF_TODO |  |
 | `cirugiaStaffing.severityFactor` | `[0.8, 1, 1.3]` | REF_TODO |  |
 | `cirugiaStaffing.mechanicalVentilationFactor` | `1` | fuente | diseño del escenario (en planta no hay ventilación mecánica) |
-| `cirugiaStaffing.compliance.before` | `{ nurse: 0.4, aux: 0.35, doctor: 0.3 }` | REF_TODO |  |
-| `cirugiaStaffing.compliance.after` | `{ nurse: 0.55, aux: 0.5, doctor: 0.45 }` | REF_TODO |  |
-| `cirugiaStaffing.ppeCompliance` | `0.6` | REF_TODO |  |
+| `cirugiaStaffing.compliance.before` | `{ nurse: 0.4, aux: 0.35, doctor: 0.28 }` | calibrado | dentro del intervalo: Erasmus 2010, 40 % de mediana, 50–60 % fuera de UCI y menos antes que después del contacto (PMID 20088678). Auxiliares, OR de incumplir 1,3 frente a enfermería (PMID 10068358); médicos, 0,7 veces lo de enfermería (32 % frente a 48 %, PMID 20088678). |
+| `cirugiaStaffing.compliance.after` | `{ nurse: 0.55, aux: 0.5, doctor: 0.39 }` | calibrado | dentro del intervalo: Erasmus 2010, 40 % de mediana, 50–60 % fuera de UCI y menos antes que después del contacto (PMID 20088678). Auxiliares, OR de incumplir 1,3 frente a enfermería (PMID 10068358); médicos, 0,7 veces lo de enfermería (32 % frente a 48 %, PMID 20088678). |
+| `cirugiaStaffing.ppeCompliance` | `0.74` | calibrado | bata en el 74,3 % y guantes en el 80,1 % de las entradas (PMID 24521583); se toma el más bajo. |
 | `cirugiaStaffing.workloadReference` | `5` | diseño | diseño de juego (pacientes por enfermera sin penalización) |
-| `cirugiaStaffing.workloadPenalty` | `0.06` | REF_TODO |  |
+| `cirugiaStaffing.workloadPenalty` | `0.06` | calibrado | dentro del intervalo: al doblar las oportunidades por hora, la OR de incumplir es 1,3–2,1 (PMID 10068358), entre un 13 % y un 35 % menos de cumplimiento, repartido por paciente de más. |
 | `cirugiaStaffing.fatiguePenalty` | `0.35` | REF_TODO |  |
 | `cirugiaStaffing.routineCleaningHour` | `10` | diseño | diseño de juego |
 | `cirugiaStaffing.terminalCleaning.baseline` | `0.6` | fuente | Mitchell 2019, PMID 30858014 (ensayo REACH: 55 % en baños y 64 % en habitaciones) |
@@ -829,7 +829,7 @@ Fichero: `src/scenarios/hospital.ts`
 | Parámetro | Valor | Tipo | Nota |
 |---|---|---|---|
 | `hospital.transferWaitHours` | `24` | diseño | diseño de juego |
-| `hospital.readmission.prob` | `0.12` | REF_TODO | reingreso en 30 días |
+| `hospital.readmission.prob` | `0.135` | calibrado | reingresa el 13,5 % de los pacientes de medicina interna en España (PMID 24679445). |
 | `hospital.readmission.days` | `{ min: 3, max: 30 }` | REF_TODO |  |
 | `hospital.equipment.devices` | `['ultrasound', 'xray', 'ecg']` | diseño | diseño de juego |
 | `hospital.equipment.visitsPerHour` | `0.6` | REF_TODO | exploraciones por aparato y hora en todo el hospital |
@@ -843,7 +843,7 @@ Fichero: `src/scenarios/hospital.ts`
 | `hospital.flu.seedCases` | `3` | diseño | diseño de juego |
 | `hospital.flu.infectiousDays` | `3` | REF_TODO |  |
 | `hospital.flu.absenceDays` | `4` | REF_TODO | días de baja |
-| `hospital.flu.vaccinatedFraction` | `0.35` | REF_TODO | cobertura vacunal basal del personal |
-| `hospital.flu.vaccineEffectiveness` | `0.5` | REF_TODO |  |
+| `hospital.flu.vaccinatedFraction` | `0.3` | calibrado | 30,5 % y 29,5 % del personal vacunado en dos hospitales españoles (PMID 26726108 y 31391453). |
+| `hospital.flu.vaccineEffectiveness` | `0.59` | calibrado | eficacia del 59 % (IC 95 % 51–67) en adultos de 18 a 65 años (PMID 22032844). |
 | `hospital.flu.campaignCoverage` | `0.6` | REF_TODO | cobertura tras una campaña de vacunación |
 | `hospital.flu.campaignCost` | `{ euros: 1200, hours: 6 }` | diseño | diseño de juego |

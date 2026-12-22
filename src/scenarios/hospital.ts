@@ -33,7 +33,8 @@ export const hospital: HospitalDef = {
   // Horas que un traslado espera cama en la planta de destino antes de quedarse donde está (se pierde).
   transferWaitHours: 24, // diseño de juego
   readmission: {
-    prob: 0.12, // REF_TODO: valor orientativo, verificar (reingreso en 30 días)
+    // CALIBRADO: reingresa el 13,5 % de los pacientes de medicina interna en España (PMID 24679445).
+    prob: 0.135,
     days: { min: 3, max: 30 }, // REF_TODO: valor orientativo, verificar
   },
   equipment: {
@@ -52,8 +53,10 @@ export const hospital: HospitalDef = {
     seedCases: 3, // diseño de juego
     infectiousDays: 3, // REF_TODO: valor orientativo, verificar
     absenceDays: 4, // REF_TODO: valor orientativo, verificar (días de baja)
-    vaccinatedFraction: 0.35, // REF_TODO: valor orientativo, verificar (cobertura vacunal basal del personal)
-    vaccineEffectiveness: 0.5, // REF_TODO: valor orientativo, verificar
+    // CALIBRADO: 30,5 % y 29,5 % del personal vacunado en dos hospitales españoles (PMID 26726108 y 31391453).
+    vaccinatedFraction: 0.3,
+    // CALIBRADO: eficacia del 59 % (IC 95 % 51–67) en adultos de 18 a 65 años (PMID 22032844).
+    vaccineEffectiveness: 0.59,
     campaignCoverage: 0.6, // REF_TODO: valor orientativo, verificar (cobertura tras una campaña de vacunación)
     campaignCost: { euros: 1200, hours: 6 }, // diseño de juego
   },

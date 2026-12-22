@@ -12,7 +12,9 @@ export const uciStaffing: StaffingDef = {
     { startHour: 23, nurse: 4, doctor: 1, aux: 2, cleaner: 0 }, // REF_TODO: valor orientativo, verificar
   ],
   contactsPerPatientHour: {
-    nurse: 1.5, // REF_TODO: valor orientativo, verificar
+    // CALIBRADO (dentro del intervalo): 5,5 entradas por paciente y hora, el 45 % de enfermería, y se toca al
+    // paciente en el 45 % (PMID 23240264): 1,1 contactos, o 1,9 si se cuenta su entorno; aquí, con auxiliares.
+    nurse: 1.2,
     aux: 0.6, // REF_TODO: valor orientativo, verificar
     doctor: 0.25, // REF_TODO: valor orientativo, verificar
   },
@@ -24,12 +26,21 @@ export const uciStaffing: StaffingDef = {
   mechanicalVentilationFactor: 1.3, // REF_TODO: valor orientativo, verificar
   compliance: {
     // Momentos OMS 1–2 (antes) y 3–5 (después).
-    before: { nurse: 0.5, aux: 0.45, doctor: 0.4 }, // REF_TODO: valor orientativo, verificar
-    after: { nurse: 0.65, aux: 0.6, doctor: 0.55 }, // REF_TODO: valor orientativo, verificar
+    // CALIBRADO (dentro del intervalo): entre el 32 % con observación encubierta (PMID 34368699) y el 59,6 % de media
+    // en 61 estudios de UCI con alguien mirando (PMID 31219838); más bajo antes que después (PMID 20088678).
+    // Auxiliares, OR de incumplir 1,3 frente a enfermería (PMID 10068358); médicos, 0,75 veces (PMID 31219838).
+    before: { nurse: 0.5, aux: 0.45, doctor: 0.38 },
+    // CALIBRADO (dentro del intervalo): entre el 32 % con observación encubierta (PMID 34368699) y el 59,6 % de media
+    // en 61 estudios de UCI con alguien mirando (PMID 31219838); más bajo antes que después (PMID 20088678).
+    // Auxiliares, OR de incumplir 1,3 frente a enfermería (PMID 10068358); médicos, 0,75 veces (PMID 31219838).
+    after: { nurse: 0.65, aux: 0.6, doctor: 0.49 },
   },
-  ppeCompliance: 0.7, // REF_TODO: valor orientativo, verificar
+  // CALIBRADO: bata en el 74,3 % y guantes en el 80,1 % de las entradas (PMID 24521583); se toma el más bajo.
+  ppeCompliance: 0.74,
   workloadReference: 2, // diseño de juego (pacientes por enfermera sin penalización)
-  workloadPenalty: 0.1, // REF_TODO: valor orientativo, verificar
+  // CALIBRADO (dentro del intervalo): al doblar las oportunidades por hora, la OR de incumplir es 1,3–2,1
+  // (PMID 10068358), entre un 13 % y un 35 % menos de cumplimiento, repartido por paciente de más.
+  workloadPenalty: 0.1,
   fatiguePenalty: 0.35, // REF_TODO: valor orientativo, verificar
   routineCleaningHour: 10, // diseño de juego
   terminalCleaning: {
