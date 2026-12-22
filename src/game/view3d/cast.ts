@@ -28,6 +28,21 @@ export function loadCast(): void {
   );
 }
 
+/** Color del pelo de cada cabeza (`HAIR` en godot/fuentes/taller.py). */
+const HAIR = ['4a2f3f', '5a3a2a', '2c2430', 'b9562c', '2b2632', 'b3a9a2'];
+
+/** Tiñe el pelo y las cejas de una cabeza ya montada, sin tocar las demás. */
+export function dyeHair(head: THREE.Object3D, face: number, color: string): void {
+  head.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const mat = o.material as THREE.MeshStandardMaterial;
+    if (mat.name !== `T_${HAIR[face % 6]}`) return;
+    const dyed = mat.clone();
+    dyed.color.set(`#${color}`);
+    o.material = dyed;
+  });
+}
+
 export interface Actor {
   root: THREE.Group;
   head: THREE.Object3D;

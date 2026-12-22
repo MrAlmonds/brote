@@ -4,7 +4,7 @@
 
 import { effect } from '@preact/signals';
 import * as THREE from 'three';
-import { buildActor, loadCast, parts, type Uniform } from './cast';
+import { buildActor, dyeHair, loadCast, parts, type Uniform } from './cast';
 import type { CharacterLook } from './characters';
 import { G, type Grad } from './kit';
 
@@ -93,16 +93,16 @@ export const PORTRAIT_LOOKS: Record<string, PortraitLook> = {
   },
 };
 
-/** Qué uniforme y qué cara del juego corresponde a cada personaje. */
-const CAST_OF: Record<string, [Uniform, number]> = {
+/** Qué uniforme y qué cara del juego corresponde a cada personaje y, si comparte peinado con otro, qué pelo lleva. */
+const CAST_OF: Record<string, [Uniform, number, string?]> = {
   director: ['doctor', 0],
-  surgeon: ['nurse', 3],
-  supervisor: ['aux', 4],
+  surgeon: ['nurse', 4],
+  supervisor: ['aux', 0, '8a4a32'],
   journalist: ['cleaner', 1],
-  microbiologist: ['doctor', 5],
+  microbiologist: ['doctor', 3],
   pharmacist: ['doctor', 2],
-  chief: ['doctor', 3],
-  mentor: ['nurse', 1],
+  chief: ['doctor', 1, 'a9a3a0'],
+  mentor: ['nurse', 5],
 };
 
 const SIZE = 320;
@@ -128,8 +128,10 @@ function renderAll(kit: Map<string, THREE.Object3D>): Record<string, string> {
     const sun = new THREE.DirectionalLight('#fff4ea', 1.6);
     sun.position.set(-1.5, 2.4, 2.6);
     scene.add(sun);
-    const [role, face] = CAST_OF[id] ?? ['nurse', 0];
-    scene.add(buildActor(kit, role, face).root);
+    const [role, face, hair] = CAST_OF[id] ?? ['nurse', 0];
+    const actor = buildActor(kit, role, face);
+    if (hair) dyeHair(actor.head, face, hair);
+    scene.add(actor.root);
     renderer.render(scene, cam);
     g.drawImage(renderer.domElement, 0, 0, SIZE, SIZE);
     out[id] = small.toDataURL('image/webp', 0.9);

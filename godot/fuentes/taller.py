@@ -154,96 +154,367 @@ for i in range(3):C(ice,-.144+i*.14,.686,.23,.043,.063,12,R(pi/2))
 monitor(1.023)
 for i in range(2):pipe([sky,ice][i],.021,(-.144+i*.14,.68,.25),(-.17+i*.14,.46,.34),(-.29,.43+i*.08,.37),(-.41,.655+i*.046,.24),(-.417,.8,.147))
 end()
-for i,skin in enumerate(['edbb93','c78058','884932','f4cbaa','aa6444','d8a277']):
- hair=['382630','3a2920','241d24','ad5938','241924','92857b'][i]
+# ── Personajes ───────────────────────────────────────────────────────────────
+# Muñecos macizos: media altura es cabeza, el pelo son mechones esculpidos, los ojos dos óvalos oscuros y la ropa una
+# campana de pliegues grandes. Pocas caras, con las aristas vivas solo donde dobla la forma.
+def join(c,t,crease=.72):
+ """Pasa la malla `t` (en coordenadas de juego) a la pieza en curso, lisa salvo en las aristas de más de `crease`."""
+ for v in t.verts:v.co=V(*v.co)
+ bmesh.ops.recalc_face_normals(t,faces=list(t.faces))
+ if c not in pa:pa.append(c)
+ to={v:bm.verts.new(v.co) for v in t.verts}
+ for f in t.faces:
+  g=bm.faces.new([to[v] for v in f.verts]);g.material_index=pa.index(c);g.smooth=True
+ for e in t.edges:
+  if len(e.link_faces)==2 and e.calc_face_angle()>crease:bm.edges.get([to[v] for v in e.verts]).smooth=False
+ t.free()
+def tube(c,rings,crease=.72,cap=True):
+ """Piel cerrada sobre una lista de anillos con los mismos puntos. Un anillo de un solo punto es una punta."""
+ t=bmesh.new();vs=[[t.verts.new(p) for p in r] for r in rings]
+ for a,b in zip(vs,vs[1:]):
+  n=max(len(a),len(b))
+  for k in range(n):
+   q=[]
+   for v in (a[k%len(a)],a[(k+1)%len(a)],b[(k+1)%len(b)],b[k%len(b)]):
+    if v not in q:q.append(v)
+   t.faces.new(q)
+ if cap:
+  for r in (vs[0],vs[-1]):
+   if len(r)>2:t.faces.new(r)
+ join(c,t,crease)
+def pw(v,e):return math.copysign(abs(v)**e,v)
+def oval(w,d,n,e=2.4,turn=0):
+ """Contorno entre elipse (e=2) y caja: `w` y `d` son medios lados."""
+ return [(w*pw(cos(2*pi*(k+turn)/n),2/e),d*pw(sin(2*pi*(k+turn)/n),2/e)) for k in range(n)]
+def loft(c,rows,n=16,e=2.4,crease=.72,turn=0):
+ """Apila contornos: filas de (y, medio ancho, medio fondo[, centro z[, centro x]])."""
+ tube(c,[[(x+(r[4] if len(r)>4 else 0),r[0],z+(r[3] if len(r)>3 else 0)) for x,z in oval(r[1],r[2],n,e,turn)] for r in rows],crease)
+def blob(c,x,y,z,w,h,d,n=12,e=2.5,rot=None):
+ """Canto rodado: una esfera tirando a caja."""
+ rows=[]
+ m=max(5,n//2)
+ for j in range(m+1):
+  a=-pi/2+pi*j/m
+  k=pw(cos(a),2/e) if 0<j<m else 0
+  rows.append([Vector((w/2*k*px,h/2*pw(sin(a),2/e),d/2*k*pz)) for px,pz in (oval(1,1,n,e) if k else [(0,0)])])
+ tube(c,[[(q if rot is None else rot@q)+Vector((x,y,z)) for q in r] for r in rows],2)
+def curve(pts,m):
+ """Catmull-Rom: `m` tramos por segmento."""
+ q=[Vector(p) for p in pts];q=[2*q[0]-q[1]]+q+[2*q[-1]-q[-2]];out=[]
+ for i in range(1,len(q)-2):
+  for k in range(m):
+   t=k/m;a,b,d,e=q[i-1:i+3]
+   out.append(.5*(2*b+(d-a)*t+(2*a-5*b+4*d-e)*t*t+(3*b-a-3*d+e)*t**3))
+ return out+[q[-2]]
+def strand(c,pts,out,wide,thick,m=3,n=8,tip=(True,True),e=2.2,crease=.9):
+ """Mechón: barre una sección aplastada por la curva. `out(p)` dice hacia dónde mira; `wide(t)`, el medio ancho."""
+ way=curve(pts,m);rings=[]
+ for i,p in enumerate(way):
+  t=i/(len(way)-1)
+  if (i==0 and tip[0]) or (i==len(way)-1 and tip[1]):rings.append([p]);continue
+  go=(way[min(i+1,len(way)-1)]-way[max(i-1,0)]).normalized()
+  up=out(p);up=(up-go*up.dot(go)).normalized();side=go.cross(up)
+  w=wide(t) if callable(wide) else wide
+  h=thick(t) if callable(thick) else thick
+  rings.append([p+side*a+up*b for a,b in oval(w,h,n,e)])
+ tube(c,rings,crease)
+
+# La cabeza: una caja muy redondeada, ancha de mejillas y con la cara casi plana.
+HW,HH,HD,HE=.299,.288,.268,2.55
+def jaw(y):return 1-.13*max(0,-y/HH)**1.6-.05*max(0,y/HH)**2
+def skull(d,lift=0):
+ """Punto de la piel de la cabeza en la dirección `d`, levantado `lift`."""
+ k=(abs(d.x/HW)**HE+abs(d.y/HH)**HE+abs(d.z/HD)**HE)**(-1/HE)
+ p=d*k;p.x*=jaw(p.y)
+ return p+d*lift
+def way(phi,th):
+ """Dirección: `phi` da la vuelta desde la nariz (positivo hacia +x) y `th` es la altura, en grados."""
+ phi,th=math.radians(phi),math.radians(th)
+ return Vector((cos(th)*sin(phi),sin(th),cos(th)*cos(phi)))
+def on(phi,th,lift=0):return skull(way(phi,th),lift)
+def face(x,y,lift=0):
+ """Punto de la cara que se ve en (x, y)."""
+ k=max(0,1-abs(x/HW/jaw(y))**HE-abs(y/HH)**HE)
+ return Vector((x,y,HD*k**(1/HE)+lift))
+def radial(p):return Vector(p).normalized()
+def ahead(p):return Vector((p[0]*.9,0,1)).normalized()
+
+def scalp(c,crown,edge,bulk,locks,groove=.02,steps=7,flare=0):
+ """Casco de pelo: gajos que nacen en la coronilla y acaban en la línea `edge(phi)`, con un surco vivo entre gajos.
+ `bulk` es el grosor; `flare`, cuánto se abre abajo (melenas)."""
+ top=way(*crown);per=4;n=locks*per;rings=[[skull(top,bulk*.8)]]
+ ends=[way(360*k/n,edge((360*k/n+180)%360-180)) for k in range(n)]
+ for j in range(1,steps+1):
+  t=j/steps;r=[]
+  for k in range(n):
+   u=k%per/per
+   d=top.slerp(ends[k],t) if top.angle(ends[k])<3.1 else ends[k]
+   ridge=groove*(sin(pi*u)**.7-.55 if u else -1)*min(1,t*2.2)
+   r.append(skull(d,bulk*(.8+.42*sin(pi*min(1,t*1.05)))+ridge+flare*t**3))
+  rings.append(r)
+ rings.append([skull(ends[k],-.022) for k in range(n)])
+ tube(c,rings,.62)
+def lock(c,pts,wide,thick,m=3,n=8,tip=(True,True)):
+ """Mechón pegado a la cabeza: puntos (phi, altura, separación)."""
+ strand(c,[on(*p) for p in pts],radial,wide,thick,m,n,tip)
+def leaf(w,peak=.45,end=.12):
+ """Ancho de un mechón: nace estrecho, engorda en `peak` y acaba en punta."""
+ return lambda t:w*(end+(1-end)*(sin(pi/2*t/peak) if t<peak else cos(pi/2*(t-peak)/(1-peak))**.8))
+
+SKIN=['f0b793','c98256','8a4c36','f6c6a4','ad6a48','dba277']
+BLUSH=['d98f70','a9633f','6b3527','e09a7c','8b4c33','bb7f58']
+NOSE=['e6a583','b9744b','7a412e','ecb594','9b5d3f','cc946a']
+LIPS=['a85a4a','85432f','4f231c','b5604c','673224','96553c']
+HAIR=['4a2f3f','5a3a2a','2c2430','b9562c','2b2632','b3a9a2']
+def features(i,sick):
+ skin,hair=SKIN[i],HAIR[i]
+ rows=[[(0,-HH,0)]]
+ for th in (-74,-58,-42,-27,-13,1,15,30,46,64):rows.append([tuple(on(k*18,th)) for k in range(20)])
+ tube(skin,rows+[[tuple(on(0,90))]],2)
+ for s in [-1,1]:
+  blob(skin,s*.297,-.035,-.012,.082,.135,.1,10,2.3,R(s*.25,'Y').to_3x3())
+  blob(BLUSH[i],s*.314,-.035,.022,.05,.078,.05,8,2.2,R(s*.25,'Y').to_3x3())
+  # Cejas gruesas: cada cara tiene su gesto.
+  lift,slope,w=[(.112,.012,.02),(.122,-.01,.022),(.112,.004,.021),(.116,.016,.019),(.112,-.008,.022),(.122,-.016,.019)][i]
+  if sick:lift-=.012;slope=-.012
+  strand(hair,[face(s*.058,lift-slope*.6,.004),face(s*.108,lift+.012,.008),face(s*.168,lift-.012+slope,.002)],ahead,lambda t:w*(.86+.3*sin(pi*min(1,t*1.25))-.42*t),.017,4,8,(False,False),2)
+  if sick:strand('3a2a30',[face(s*.072,-.004,.002),face(s*.115,-.024,.003),face(s*.158,-.004,.001)],ahead,.0085,.008,3,6,(False,False))
+ blob(NOSE[i],0,-.06,face(0,-.06).z+.012,.072,.062,.056,12,2.7)
+ y=-.142;bend=[.014,.012,.017,.018,.008,.014][i]*(.2 if sick else 1)
+ strand(LIPS[i],[face(-.052,y+bend,.001),face(0,y-bend*.3,.002),face(.052,y+bend,.001)],ahead,.0085,.007,3,6,(False,False))
+
+def specs(c):
+ # Gafas de pasta.
+ for s in [-1,1]:
+  ring=[]
+  for k in range(16):
+   a=2*pi*k/16;mid=Vector((s*.118+.083*pw(cos(a),.8),.004+.075*pw(sin(a),.8),0));mid.z=face(s*.118,0).z+.028-.1*max(0,abs(mid.x)-.118)
+   o=Vector((cos(a),sin(a),0));ring.append([mid+o*.0095+Vector((0,0,.009)),mid+o*.0095-Vector((0,0,.009)),mid-o*.0095-Vector((0,0,.009)),mid-o*.0095+Vector((0,0,.009))])
+  tube(c,ring+[ring[0]],.6,False)
+  strand(c,[(s*.2,.02,face(s*.118,0).z+.018),(s*.283,.02,.16),(s*.322,.012,0)],lambda p:Vector((s,0,.3)),.011,.008,2,6,(False,False))
+ strand(c,[(-.036,.018,HD+.026),(0,.027,HD+.032),(.036,.018,HD+.026)],ahead,.01,.008,2,6,(False,False))
+
+def line(front,side,back):
+ """Línea del pelo: altura en la frente, junto a la oreja y en la nuca."""
+ def edge(phi):
+  a=abs(phi)
+  if a<50:return front
+  if a<92:return front+(side-front)*(.5-.5*cos(pi*(a-50)/42))
+  return side+(back-side)*(.5-.5*cos(pi*min(1,(a-92)/45)))
+ return edge
+
+def bun(c,x,y,z,r,flat=.85):
+ blob(c,x,y,z,r*2,r*2*flat,r*1.9,12,2.2)
+ for k in range(3):strand(c,[(x-r*.7+k*r*.45,y+r*.55,z-r*.5),(x-r*.25+k*r*.4,y+r*.75,z+r*.1),(x+.1*r+k*r*.35,y-r*.1,z+r*.92)],lambda p:Vector((p[0]-x,p[1]-y,p[2]-z)).normalized(),leaf(r*.36),r*.2,3,6)
+
+def tuft(c):
+ """Tupé: tres mechones anchos que suben desde la frente y caen hacia un lado."""
+ for a,b,d,w in [(44,50,-20,.08),(30,41,-46,.088),(12,35,-66,.08)]:
+  lock(c,[(a+16,b+12,.03),(a,b+4,.075),((a+d)/2,b+3,.094),(d,b-6,.062),(d-14,b-20,.024)],leaf(w,.42,.25),.042,4)
+
+def hairdo(i,sick):
+ h=HAIR[i]
+ if i==0:
+  # Raya a un lado, flequillo que cruza la frente y moño bajo.
+  scalp(h,(38,74),line(38,-8,-38),.045,11)
+  lock(h,[(36,62,.045),(8,47,.066),(-30,30,.06),(-66,6,.045),(-78,-18,.028)],leaf(.098,.5,.2),.036,4)
+  lock(h,[(34,66,.05),(-6,60,.068),(-48,42,.062),(-84,14,.04)],leaf(.085,.5,.2),.036,4)
+  lock(h,[(38,64,.045),(54,40,.062),(72,12,.05),(80,-16,.026)],leaf(.085,.5,.2),.034,4)
+  if not sick:bun(h,0,.02,-.35,.115)
+ elif i==1:
+  # Corto, con el tupé echado a un lado.
+  scalp(h,(170,72),line(36,-2,-30),.036,10,.016)
+  tuft(h)
+  for s in [-1,1]:lock(h,[(s*62,38,.03),(s*76,14,.034),(s*80,-14,.012)],leaf(.05,.35,.4),.02)
+ elif i==2:
+  # Rizos: bolas grandes en corona, cada vez más pequeñas hacia la nuca.
+  scalp(h,(180,80),line(34,2,-34),.04,8,.004)
+  for th,n,r,off,l in [(88,1,.1,0,.05),(62,6,.1,30,.05),(38,10,.092,18,.045)]:
+   for k in range(n):
+    q=on(off+360*k/n,th,l);blob(h,q.x,q.y,q.z,r*2,r*1.86,r*2,8,2)
+  for th,l,r in [(12,.036,.08),(-14,.03,.07)]:
+   for k in range(7):
+    q=on(90+30*k,th,l);blob(h,q.x,q.y,q.z,r*2,r*1.9,r*2,8,2)
+ elif i==3:
+  # Cortinilla abierta en el centro y coleta alta.
+  scalp(h,(180,58),line(40,-6,-32),.04,12)
+  for s in [-1,1]:
+   lock(h,[(s*1,60,.04),(s*22,46,.066),(s*52,22,.056),(s*70,-4,.044),(s*74,-24,.03)],leaf(.085,.42,.2),.034,4)
+   lock(h,[(s*4,70,.045),(s*46,54,.062),(s*80,24,.044),(s*92,-2,.024)],leaf(.085,.45,.2),.032,4)
+  if not sick:
+   blob(teal,0,.262,-.215,.13,.13,.1,10,2.4,R(-.75).to_3x3())
+   strand(h,[(0,.25,-.2),(0,.33,-.31),(.012,.24,-.43),(0,.05,-.45),(-.03,-.1,-.39)],lambda p:Vector((0,.3,-1)),leaf(.105,.5,.4),lambda t:.075*(1-.5*t),4,10)
+   for s in [-1,1]:strand(h,[(s*.02,.29,-.25),(s*.07,.3,-.36),(s*.075,.16,-.45),(s*.04,-.01,-.43)],lambda p:Vector((s*.6,.3,-1)),leaf(.055,.45,.3),.045,3,8)
+ elif i==4:
+  # Gorro de quirófano, con el pelo asomando en las sienes.
+  scalp(h,(180,80),line(30,0,-30),.02,8,.01)
+  for s in [-1,1]:lock(h,[(s*58,34,.02),(s*74,10,.03),(s*80,-16,.012)],leaf(.05,.35,.4),.02)
+  if sick:
+   tuft(h)
+  else:
+   scalp(teal,(180,66),line(33,18,-14),.06,9,.012)
+   band=[on(k*18,line(35,20,-12)((k*18+180)%360-180),.056) for k in range(20)]
+   tube(mint,[[p+radial(p)*.014+Vector((0,.022,0)),p+radial(p)*.014-Vector((0,.022,0)),p-radial(p)*.02-Vector((0,.022,0)),p-radial(p)*.02+Vector((0,.022,0))] for p in band+band[:1]],.6,False)
+   for s in [-1,1]:strand(mint,[(0,-.05,-.325),(s*.04,-.1,-.36),(s*.06,-.19,-.345)],lambda p:Vector((0,0,-1)),.022,.009,3,6,(False,False))
+ else:
+  # Media melena cana, con volumen abajo.
+  scalp(h,(-34,74),line(40,-34,-44),.045,12,.02,9,.035)
+  lock(h,[(-32,62,.045),(-4,49,.066),(32,32,.06),(62,8,.05),(72,-20,.044),(68,-38,.04)],leaf(.098,.45,.25),.036,4)
+  lock(h,[(-34,62,.045),(-52,38,.06),(-68,8,.05),(-74,-20,.044),(-68,-38,.04)],leaf(.09,.45,.25),.034,4)
+
+for i in range(6):
+ skin=SKIN[i]
  start('Pijama'+str(i))
- B('7095bb',0,.648,-.173,.429,.151,.323,.063)
+ cloth='7095bb'
+ blob(cloth,0,.655,-.215,.46,.19,.3,14,2.8)
  for a in [-1,1]:
-  B('82a4c7',.224*a,.675,-.191,.124,.136,.203,.053)
-  pipe(white,.009,(.116*a,.731,-.265),(0,.737,-.182))
-  S(skin,.225*a,.757,-.083,.097,.088,.225,16,R(-.22))
-  S(skin,.211*a,.781,.019,.106,.066,.102)
-  S(skin,.169*a,.779,.012,.044,.042,.063)
- S(white,.225,.77,-.051,.109,.094,.035)
+  strand('82a4c7',[(.17*a,.69,-.27),(.225*a,.71,-.19),(.236*a,.735,-.105)],lambda p:Vector((0,1,.3)),.066,.062,3,10,(True,False),2.4)
+  strand(white,[(.12*a,.725,-.29),(.06*a,.752,-.25),(0,.752,-.205)],lambda p:Vector((0,1,.2)),.016,.012,2,6,(False,False))
+  strand(skin,[(.234*a,.735,-.12),(.228*a,.757,-.05),(.212*a,.772,.01)],lambda p:Vector((0,1,.2)),.044,.042,2,10,(False,False))
+  blob(skin,.203*a,.778,.045,.108,.076,.118,12,2.5)
+  blob(skin,.155*a,.786,.022,.05,.05,.07,8,2.3)
+ strand(white,[(.223,.758,-.062),(.22,.766,-.03)],lambda p:Vector((0,1,.2)),.05,.049,2,12,(False,False))
  end()
  for sick in [False,True]:
   start(('Paciente' if sick else 'Cabeza')+str(i))
-  S(skin,0,0,0,.54,.548,.515,24)
-  for s in [-1,1]:
-   S(skin,.256*s,-.033,0,.074,.121,.07)
-   x=.107*s
-   if sick:pipe(hair,.009,(x-.045,-.017,.223),(x,-.029,.242),(x+.045,-.017,.223))
-   pipe(hair,.011,(x-.045,.062,.226),(x,.078,.232),(x+.045,.062,.216))
-   S('cf8068',s*.151,-.087,.196,.057,.024,.016,10)
-   if i in (1,5) and not sick:
-    pipe(dark,.008,*[(x+.084*cos(k*pi/9),-.014+.078*sin(k*pi/9),.259) for k in range(19)])
-    pipe(dark,.008,(s*.186,0,.251),(s*.261,.021,0))
-  if i in (1,5) and not sick:pipe(dark,.008,(-.025,.004,.26),(.025,.004,.26))
-  S(skin,0,-.061,.246,.046,.039,.037)
-  pipe('763c38',.007,(-.05,-.115,.23),(0,-.13,.226),(.05,-.115,.23))
-  S(hair,0,.078,-.061,.561,.48,.485,22)
-  S(hair,0,.175,.012,.539,.282,.47,22)
-  for s in [-1,1]:S(hair,.236*s,.088,.034,.079,.257,.219)
-  for j in range(5):
-   x=(j-2)*.083
-   S(hair,x,.171+.022*sin(j*2+i),.178-abs(x)*.32,.154,.165,.132,12,R(.37,'Y'))
-  if i in (0,3) and not sick:S(hair,0,.241,-.185,.253,.241,.234)
-  if i==2:
-   for j in range(12):S(hair,.215*cos(j*pi/6),.164,.202*sin(j*pi/6),.155,.187,.153,12)
-  if i in [0,1,3,5]:
-   for k in range(8):
-    a=-.8+k*.219
-    S(hair,.208*sin(a),.187+.037*cos(a),.17*cos(a),.118,.119,.109,12,R(.42,'Y'))
-  if i==4 and not sick:
-   S(teal,0,.195,0,.615,.318,.568,20)
-   B(mint,0,.133,.227,.332,.062,.086,.029)
+  features(i,sick)
+  hairdo(i,sick)
+  if i in (1,5) and not sick:specs(dark if i==1 else '8c3f55')
   end()
+
+# El cuerpo: una campana. `chest(x, y)` da el punto de la tela, para coser encima lo que haga falta.
+BODY=[(.332,.196,.158),(.352,.206,.166),(.40,.2,.161),(.47,.188,.152),(.56,.176,.143),(.63,.16,.13),(.685,.124,.104),(.72,.072,.066)]
+def girth(rows,y):
+ for a,b in zip(rows,rows[1:]):
+  if a[0]<=y<=b[0]:
+   t=(y-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t
+ return rows[-1][1:3] if y>rows[-1][0] else rows[0][1:3]
+def chest(x,y,lift=0,rows=BODY,e=2.4):
+ w,d=girth(rows,y);return Vector((x,y,d*max(0,1-abs(x/w)**e)**(1/e)+lift))
+def patch(c,x,y,w,h,deep=.012,lift=0,rows=BODY,pointed=0):
+ """Parche cosido a la tela, con el canto redondeado y, si se quiere, acabado en punta."""
+ rings=[]
+ for k,(grow,z) in enumerate([(1,-.012),(1,deep*.6),(.86,deep)]):
+  r=[]
+  for a,b in oval(w/2*grow,h/2*grow,16,5):
+   b-=pointed*max(0,1-abs(a)/(w/2))*(b<0)
+   r.append(chest(x+a,y+b,z+lift,rows))
+  rings.append(r)
+ tube(c,rings,.7)
+def flap(c,pts,wide,thick,rows=BODY,lift=.006):
+ strand(c,[chest(x,y,lift,rows) for x,y in pts],lambda p:Vector((p[0]*3,.25,1)).normalized(),wide,thick,3,8,(False,False),3)
+def bib(c,wide,top,low,lift):
+ """Lo que asoma por el escote: un triángulo pegado al pecho."""
+ rings=[]
+ for j in range(5):
+  y=top+(low-top)*j/4;w=wide*(1-j/4)+.002
+  rings.append([chest(w*(k/3-1),y,lift) for k in range(7)]+[chest(w*(1-k/3),y,-.01) for k in range(7)])
+ tube(c,rings)
+def collar(c,low=.6):
+ """Escote de pico: una tira gruesa que da la vuelta al cuello."""
+ for s in [-1,1]:flap(c,[(s*.092,.69),(s*.05,.645),(0,low)],.019,.011)
+def coat(c,rows,gap,thick=.016,n=22):
+ """Prenda abierta por delante: `gap(y)` es el medio ángulo de la abertura."""
+ rings=[]
+ for y,w,d in rows:
+  g=gap(y);r=[]
+  for grow in (0,1):
+   arc=[]
+   for k in range(n+1):
+    a=g+(2*pi-2*g)*k/n
+    arc.append((( w-thick*grow)*pw(sin(a),2/2.4),y,(d-thick*grow)*pw(cos(a),2/2.4)))
+   r+=arc if not grow else arc[::-1]
+  rings.append(r)
+ t=bmesh.new();vs=[[t.verts.new(p) for p in r] for r in rings];m=2*(n+1)
+ for a,b in zip(vs,vs[1:]):
+  for k in range(m):t.faces.new([a[k],a[(k+1)%m],b[(k+1)%m],b[k]])
+ for r in (vs[0],vs[-1]):
+  for k in range(n):t.faces.new([r[k],r[k+1],r[m-2-k],r[m-1-k]])
+ join(c,t)
+
 for i,color in enumerate([teal,white,'7554a4','c16d34',gold]):
  start('Torso'+str(i))
- B(color,0,.537,0,.371,.392,.262,.111)
- B(color,0,.396,0,.394,.122,.281,.038)
- for s in [-1,1]:
-  pipe(ice if i==1 else white,.011,(s*.086,.715,.094),(0,.627,.14))
-  B(color,s*.107,.463,.137,.129,.083,.013,.005)
-  B(ice,s*.107,.499,.145,.116,.01,.004)
- B(dark,.087,.58,.145,.108,.073,.011,.004)
- B(white,.089,.581,.152,.096,.061,.009)
- B(teal,.108,.58,.159,.036,.049,.004)
+ loft(dark,[(.275,.15,.1),(.3,.172,.128),(.36,.178,.14)],16)
  if i==1:
-  for s in [-1,1]:pipe(dark,.011,(s*.134,.699,.103),(s*.124,.558,.17),(s*.056,.517,.181),(0,.492,.178))
-  C(steel,0,.47,.179,.038,.023,12,R(pi/2))
+  # Bata abierta sobre el pijama, con solapas y fonendoscopio.
+  COAT=[(.215,.226,.186),(.235,.232,.192),(.34,.217,.18),(.47,.203,.167),(.56,.19,.156),(.635,.172,.143),(.69,.132,.114),(.722,.085,.08)]
+  loft(teal,BODY,16)
+  coat(white,COAT,lambda y:.13+.34*max(0,(y-.5)/.22)+.16*max(0,(.42-y)/.2))
+  bib('e3ecea',.075,.7,.615,.004)
+  for s in [-1,1]:
+   flap(ice,[(s*.108,.685),(s*.088,.62),(s*.045,.52)],lambda t:.03*(1.05-t*.65),.009,COAT,.006)
+   patch(ice,s*.118,.4,.092,.09,.012,0,COAT)
+   strand(dark,[chest(s*.075,.7,.02,COAT),chest(s*.088,.62,.024,COAT),chest(s*.06,.545,.024,COAT),chest(0,.505,.036,COAT)],lambda p:Vector((0,0,1)),.011,.011,4,6,(False,False))
+  blob(steel,0,.482,.196,.066,.066,.03,12,2.3)
+  row=COAT;bx,by=.118,.566
+ elif i==4:
+  # Bata de aislamiento: cerrada, larga y atada a la cintura.
+  GOWN=[(.19,.222,.18),(.21,.23,.188),(.33,.214,.176),(.455,.19,.156),(.475,.19,.156),(.56,.186,.152),(.635,.168,.138),(.69,.13,.11),(.735,.09,.085)]
+  loft(gold,GOWN,18)
+  loft('f9c777',[(.445,.194,.16),(.45,.201,.167),(.482,.201,.167),(.487,.194,.16)],18)
+  for s in [-1,1]:strand('f9c777',[(.07,.465,.16),(.07+s*.035,.43,.182),(.07+s*.045,.36,.19)],lambda p:Vector((0,.1,1)),.017,.008,3,6,(False,False))
+  blob('f9c777',.07,.465,.168,.045,.045,.035,8)
+  loft('f9c777',[(.7,.128,.11),(.71,.13,.112),(.735,.098,.092)],18)
+  row=None
+ else:
+  loft(color,BODY,16)
+  # Bajo con un dobladillo de otro tono y el escote con la camiseta asomando.
+  loft(white,[(.327,.193,.156),(.332,.207,.168),(.35,.213,.173),(.356,.207,.168)],16)
+  bib('e3ecea',.085,.7,.605,.004)
+  collar(white)
+  if i==0:
+   for s in [-1,1]:patch(ice,s*.1,.432,.105,.09,.013)
+   for s in [-1,1]:patch(color,s*.1,.424,.098,.084,.018)
+  elif i==2:
+   patch(ice,0,.43,.2,.095,.013);patch(color,0,.422,.192,.088,.018)
+   patch(white,.03,.47,.014,.05,.028);patch(gold,.055,.468,.014,.05,.028)
+  else:
+   # Banda reflectante de limpieza.
+   loft(white,[(.468,.187,.151),(.471,.196,.16),(.505,.191,.156),(.508,.183,.147)],16)
+   for s in [-1,1]:patch(color,s*.1,.418,.09,.07,.015)
+  row=BODY;bx,by=.088,.575
+ if row:
+  patch(dark,bx,by,.078,.062,.012,.002,row);patch(white,bx,by,.066,.05,.018,.002,row);patch(teal,bx-.014,by,.026,.034,.022,.002,row)
  end()
  start('Brazo'+str(i))
- S(color,0,-.061,0,.156,.207,.185)
- B(ice if i==1 else mint,0,-.128,0,.126,.024,.152,.01)
+ loft(color,[(.052,.034,.034),(.036,.06,.062),(0,.076,.08),(-.05,.08,.084),(-.105,.081,.085),(-.128,.079,.083)],14,2.3)
+ loft(ice if i==1 else mint if i<4 else 'f9c777',[(-.117,.08,.084),(-.121,.087,.091),(-.146,.087,.091),(-.152,.079,.083)],14,2.3)
  end()
-for i,skin in enumerate(['edbb93','c78058','884932','f4cbaa','aa6444','d8a277',sky]):
+for i,skin in enumerate(SKIN+[sky]):
  start('Mano'+str(i))
- S(skin,0,-.064,.009,.118,.218,.124)
- S(skin,0,-.181,.026,.126,.142,.144)
- S(skin,0,-.155,.083,.061,.092,.057)
+ loft(skin,[(.03,.05,.052),(-.03,.054,.057),(-.09,.049,.052),(-.115,.046,.048)],12,2.3)
+ if i==6:loft('a5e0e3',[(-.02,.055,.058),(-.024,.063,.066),(-.045,.063,.066),(-.05,.055,.058)],12,2.3)
+ blob(skin,0,-.16,.012,.112,.135,.13,12,2.7)
+ strand(skin,[(0,-.105,.05),(0,-.135,.09),(0,-.178,.098)],lambda p:Vector((0,.3,1)),lambda t:.029*(1-.25*t),.026,3,8)
  if i in (0,1,4):
-  C(dark,0,-.102,.015,.066,.032)
-  C(ice,0,-.103,.079,.03,.021,12,R(pi/2))
+  loft(dark,[(-.082,.05,.053),(-.085,.058,.061),(-.108,.057,.06),(-.111,.048,.051)],12,2.3)
+  blob(ice,0,-.097,.062,.05,.05,.024,10,3)
  end()
 start('Ojos')
 for a in [-1,1]:
- x=.107*a
- S(white,x,0,.226,.103,.119,.047)
- S('603828',x,.002,.245,.085,.103,.034)
- S(black,x,.009,.253,.066,.086,.029)
- S(white,x-.013,.03,.269,.026,.026,.014,8)
- S(white,x+.017,-.015,.269,.011,.011,.009,8)
+ x=.115*a;z=face(x,0).z
+ blob('17232d',x,.016,z+.001,.07,.112,.036,14,2.25,R(a*.3,'Y').to_3x3())
+ blob('2e4854',x,-.011,z+.0125,.04,.036,.018,10,2.2,R(a*.3,'Y').to_3x3())
+ blob(white,x-.012,.044,z+.016,.02,.024,.012,8,2)
 end()
 start('Pierna')
-B(dark,0,-.151,0,.16,.317,.183,.058)
-B(white,0,-.292,.038,.171,.123,.257,.05)
-B(steel,0,-.336,.04,.176,.039,.26,.018)
+loft(dark,[(.03,.07,.072),(0,.086,.09),(-.1,.086,.09),(-.19,.09,.094),(-.222,.094,.098),(-.232,.084,.088)],14,2.5)
+loft(white,[(-.327,.084,.128,.044),(-.29,.086,.13,.045),(-.255,.081,.116,.036),(-.228,.066,.085,.014),(-.21,.05,.055,0)],16,2.5)
+loft(steel,[(-.355,.086,.13,.044),(-.35,.092,.137,.045),(-.325,.092,.137,.045),(-.319,.085,.129,.044)],16,2.5)
 end()
 start('Mascarilla')
-B(mint,0,-.107,.23,.321,.156,.071,.032)
-for j in range(3):B(white,0,-.066-.035*j,.267,.27,.005,.006)
-for s in [-1,1]:pipe(white,.006,(s*.14,-.066,.232),(s*.268,-.035,.037),(s*.142,-.164,.217))
+rings=[]
+for j in range(9):
+ v=j/8;y=-.052-.158*v;r=[]
+ for k in range(13):
+  u=k/6-1;x=.165*u*(1-.22*v**2);r.append(face(x,y,.006+.034*(1-u**4)*(1-(2*v-1)**6)+.005*cos(v*6*pi)*(1-u**4)))
+ for k in range(12,-1,-1):
+  u=k/6-1;x=.165*u*(1-.22*v**2);r.append(face(x,y,-.012))
+ rings.append(r)
+tube(mint,rings,.72)
+strand(white,[face(-.15,-.05,.012),face(-.07,-.047,.036),face(0,-.042,.042),face(.07,-.047,.036),face(.15,-.05,.012)],ahead,.008,.007,2,6,(False,False))
+for s in [-1,1]:
+ for a,b in [(-.068,.02),(-.178,-.085)]:strand(white,[face(s*.15,a,.008),on(s*58,(a+b)*92,.004),on(s*74,(a*.3+b*.7)*190,.004),(s*.312,b,.03)],radial,.007,.006,3,6,(False,False))
 end()
 start('Lavabo')
 B(steel,0,.198,0,.551,.391,.288,.024)

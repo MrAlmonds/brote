@@ -33,7 +33,8 @@ llamadas de dibujo y triángulos cuesta cada toma. `tools/portada.py` lo usa par
   (43 casillas), hay que ajustar `X0`, `X1`, `ZF` y `ZB`. `exterior.gd` monta la escena, la luz por horas y lo que aparece según la
   partida; `vida.gd` mueve gente, coches y ambulancias. Lo que puede aparecer lo decide
   `src/game/logic/exterior.ts`, solo con lo conocido.
-- `fuentes/Brote.blend` y `fuentes/taller.py`: modelos originales, que se exportan a `assets/Clinica.glb`.
+- `fuentes/Brote.blend` y `fuentes/taller.py`: modelos originales, que se exportan a `assets/Clinica.glb`
+  (Blender 4.3, o `python taller.py` con el paquete `bpy` 4.3).
   Los retratos de la interfaz salen de ese mismo fichero (`tools/retratos.cjs`).
 - `sim/` y `web/`: modo autónomo anterior, con el motor dentro de Godot. La web publicada no lo usa.
 
