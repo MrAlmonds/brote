@@ -94,6 +94,7 @@ var wpitch=-.06
 var wkeys=Vector3.ZERO
 var wpath=[]
 var wlook=null
+var wfree=false
 var wtilt=-.2
 var grid
 var bed_tiles={}
@@ -584,6 +585,8 @@ func hosted(msg):
 			if msg.on:walk_on(msg.get("from",""))
 			elif walking:walk_off()
 			announce=2
+		"walklook":
+			if walking:walk_look(msg.turn,msg.tilt)
 		"walkkeys":
 			wkeys=Vector3(msg.turn,msg.fwd,msg.strafe)
 		"lamp":
@@ -776,10 +779,10 @@ func _unhandled_input(e):
 		if e.position.distance_to(origin)>(short*.018 if finger else 5.0):dragged=true
 		if not dragged:return
 		if walking:
+			# En la web, los dedos llegan ya separados (ver «walklook»): aquí solo queda el ratón.
+			if finger and host:return
 			var k=LOOK_SWIPE/short if finger else .004
-			wyaw-=e.relative.x*k
-			wpitch=clampf(wpitch-e.relative.y*k*.75,-.85,.85)
-			walk_cam()
+			walk_look(e.relative.x*k,e.relative.y*k*.75)
 			return
 		follow_id=""
 		let_go()
@@ -1306,6 +1309,13 @@ func walk_off():
 	inner_sun()
 	light_scene()
 	center()
+# Quien mira por su cuenta manda: se deja de girar solo hacia la cama o hacia donde se va.
+func walk_look(turn,tilt):
+	wlook=null
+	wfree=true
+	wyaw-=turn
+	wpitch=clampf(wpitch-tilt,-.85,.85)
+	walk_cam()
 func face(p):
 	var d=p-wpos
 	wyaw=atan2(-d.x,-d.z)
@@ -1347,6 +1357,7 @@ func indoor_light():
 	ward.shell.tune("ambiente",Vector3(around_us.r,around_us.g,around_us.b)*.3)
 func walk_to(p):
 	wlook=null
+	wfree=false
 	wpath.clear()
 	wleft=INF
 	wstuck=0.0
@@ -1390,7 +1401,9 @@ func stand_point(id):
 func walk_to_bed(id):
 	var at=ward.beds[id].pos
 	# Si ya se está junto a la cama, basta con volverse hacia ella.
-	if by_bed(id):wpath.clear()
+	if by_bed(id):
+		wpath.clear()
+		wfree=false
 	else:walk_to(stand_point(id))
 	wlook=at
 	wtilt=-.2
@@ -1469,7 +1482,7 @@ func walk_process(delta):
 		if d.length()<(.06 if last else .5):wpath.pop_front()
 		else:
 			wish=d.normalized()*(minf(WALK_SPEED,.25+d.length()*3.6) if last else WALK_SPEED)
-			if wlook==null or wpath.size()>1:wyaw=lerp_angle(wyaw,atan2(-d.x,-d.z),1-exp(-dt*5.0))
+			if not wfree and (wlook==null or wpath.size()>1):wyaw=lerp_angle(wyaw,atan2(-d.x,-d.z),1-exp(-dt*5.0))
 	if wlook!=null and wpath.size()<2:
 		var d=wlook-wpos
 		var to=atan2(-d.x,-d.z)

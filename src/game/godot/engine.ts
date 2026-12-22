@@ -127,6 +127,11 @@ function create(): Host {
     e.stopImmediatePropagation();
     engineState.value = 'lost';
   });
+  // Godot escucha en la ventana los movimientos de cualquier dedo y los toma por el ratón: el del mando de andar le
+  // giraba la vista a quien miraba con el otro. Los dedos ya le llegan por los eventos táctiles del lienzo.
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') e.stopPropagation();
+  });
   new ResizeObserver(fit).observe(el);
   effect(() => {
     void graphics.value;

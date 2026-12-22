@@ -37,6 +37,7 @@ import { parseMap, type ParsedMap, type SimView } from '../../engine';
 import { scenarios } from '../../scenarios';
 import { buildAreaMap } from '../../scenarios/common-areas';
 import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
+import { LookFinger } from '../logic/lookFinger';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
 import { bedVisual, HEAT_COLOR, heatRect } from '../logic/bedState';
 import { floorKey, levelOf } from '../logic/floors';
@@ -104,6 +105,7 @@ export class GodotView {
   private signs = '';
   private board = '';
   private readonly held = new Set<string>();
+  private readonly finger = new LookFinger();
 
   constructor(parent: HTMLElement, onFoot = false) {
     this.arriving = onFoot;
@@ -185,6 +187,7 @@ export class GodotView {
       }),
     );
     this.setupKeys();
+    this.setupLook(parent);
     // Con el motor ya en marcha, los efectos de arriba acaban de mandarlo todo.
     this.wasReady = this.host.ready;
     skipFrames(4);
@@ -439,6 +442,8 @@ export class GodotView {
     const step = paused ? 0 : dt * (VISUAL_SPEED[speed] ?? 1);
     for (const a of this.agents.values()) a.update(step, this.ctx);
 
+    const swipe = this.finger.take();
+    if (swipe && walkMode.value) this.send({ type: 'walklook', ...swipe });
     this.sendInset();
     if (walkMode.value && !this.walking) this.sendWalk();
     const command = cameraCommand.value;
@@ -491,6 +496,37 @@ export class GodotView {
       strafe: clamp(h('d') - h('a') + stick.x),
       turn: h('e') + h('arrowright') - h('q') - h('arrowleft'),
     });
+  }
+
+  /** A pie, en pantallas táctiles, la vista la mueve el primer dedo que se posa en el lienzo. */
+  private setupLook(parent: HTMLElement): void {
+    const on = (type: string, fn: (e: PointerEvent) => void) => {
+      const run = (e: Event) => {
+        const p = e as PointerEvent;
+        if (p.pointerType === 'touch') fn(p);
+      };
+      parent.addEventListener(type, run);
+      this.disposers.push(() => parent.removeEventListener(type, run));
+    };
+    on('pointerdown', (e) => {
+      if (walkMode.peek() && e.target instanceof HTMLCanvasElement)
+        this.finger.down(e.pointerId, e.clientX, e.clientY);
+    });
+    on('pointermove', (e) =>
+      this.finger.move(
+        e.pointerId,
+        e.clientX,
+        e.clientY,
+        Math.min(parent.clientWidth, parent.clientHeight) || window.innerWidth,
+      ),
+    );
+    for (const end of ['pointerup', 'pointercancel']) on(end, (e) => this.finger.up(e.pointerId));
+    this.disposers.push(
+      effect(() => {
+        void walkMode.value;
+        this.finger.reset();
+      }),
+    );
   }
 
   private setupKeys(): void {

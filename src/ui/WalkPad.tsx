@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { stickToWalk } from '../game/logic/walkStick';
 import { walkStick } from '../app/store';
 import { t } from '../app/i18n';
@@ -21,7 +21,11 @@ export function WalkPad() {
     setKnob({ x, y });
     walkStick.value = stickToWalk(x, y);
   };
-  const release = () => {
+  // Solo cuenta el dedo que cogió el mando.
+  const finger = useRef<number | null>(null);
+  const release = (e: PointerEvent) => {
+    if (e.pointerId !== finger.current) return;
+    finger.current = null;
     setKnob({ x: 0, y: 0 });
     walkStick.value = { x: 0, y: 0 };
   };
@@ -31,14 +35,17 @@ export function WalkPad() {
       role="group"
       aria-label={t('ui.map.walkPad')}
       onPointerDown={(e) => {
+        if (finger.current !== null) return;
+        finger.current = e.pointerId;
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         set(e);
       }}
       onPointerMove={(e) => {
-        if (e.buttons || e.pointerType === 'touch') set(e);
+        if (e.pointerId === finger.current) set(e);
       }}
       onPointerUp={release}
       onPointerCancel={release}
+      onLostPointerCapture={release}
     >
       <span
         class="walk-knob"
