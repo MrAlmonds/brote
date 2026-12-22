@@ -2253,6 +2253,9 @@
       }
     },
     "week": {
+      "history": "Closed weeks",
+      "historyEmpty": "The first weekly summary arrives next Monday.",
+      "decided": "Agreed at the meeting:",
       "title": "Week {week}",
       "open": "Open the meeting",
       "percent": "{value}%",

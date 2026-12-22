@@ -413,6 +413,7 @@ export class GodotView {
     const v = this.current();
     const audit = v?.levers.audit.active ?? false;
     const watched = v?.bedside.watching?.staffId;
+    const tired = new Set(v?.staff.filter((s) => s.tired).map((s) => s.id));
     return [...this.agents.values()].map((a) => {
       const yaw = a.facing === 'down' ? 0 : a.facing === 'up' ? Math.PI : (a.flip ? -1 : 1) * (Math.PI / 2);
       const off = this.crowd.shift(a.id);
@@ -424,6 +425,8 @@ export class GodotView {
         // La higiene omitida solo se ve con la auditoría activa (observación directa).
         missed: audit && a.missedHygiene,
         watched: a.id === watched,
+        // El equipo nota el cansancio: también lo dice la ficha de la cama.
+        tired: tired.has(a.id),
       };
     });
   }
@@ -482,6 +485,7 @@ export class GodotView {
       still: this.still(),
       night: this.night(),
       hour: v.hour + getSession().clock.fraction,
+      morale: v.meters.morale,
     });
   };
 

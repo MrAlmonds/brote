@@ -2253,6 +2253,9 @@
       }
     },
     "week": {
+      "history": "Setmanes tancades",
+      "historyEmpty": "El primer tancament arriba dilluns vinent.",
+      "decided": "A la reunió es va acordar:",
       "title": "Setmana {week}",
       "open": "Obrir la reunió",
       "percent": "{value} %",

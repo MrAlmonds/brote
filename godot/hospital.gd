@@ -530,6 +530,8 @@ func hosted(msg):
 			if data.is_empty():return
 			data.staff=msg.staff
 			moving=msg.moving
+			ward.mood=float(msg.get("morale",60))
+			ward.hour=float(msg.hour)
 			if reduced!=msg.still:ward.monitors_still(msg.still)
 			reduced=msg.still
 			var wanted=2 if msg.night else 0

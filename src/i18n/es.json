@@ -2253,6 +2253,9 @@
       }
     },
     "week": {
+      "history": "Semanas cerradas",
+      "historyEmpty": "El primer cierre llega el lunes que viene.",
+      "decided": "En la reunión se acordó:",
       "title": "Semana {week}",
       "open": "Abrir la reunión",
       "percent": "{value} %",

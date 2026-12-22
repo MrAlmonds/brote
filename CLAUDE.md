@@ -29,7 +29,7 @@ Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github
 - `src/game/`: vista del hospital. `view3d/` es el diorama 3D en Three.js (cámara libre en perspectiva con planos de cine, luz según la hora, modelos generados por código); `logic/` es la parte pura (plano, rutas A*, agentes animados, estado visible de la cama, cámara en órbita, luz del día, traslados en camilla, cuaderno del investigador, plantas del edificio y bundles visibles en la cama). Solo **leen** el snapshot del motor y envían acciones.
   - Chapas de las camas (`logic/bedState.ts`): en grande solo los positivos y lo que pide una decisión; el resto, pequeño.
   - Cierre de semana (`logic/weekLog.ts`, `ui/WeekReport.tsx`): los lunes, positivos, gasto y qué prácticas han
-    cambiado. Solo con lo observado: lo que nadie ha medido sale como «sin medir».
+    cambiado. Solo con lo observado: lo que nadie ha medido sale como «sin medir». Los anteriores quedan en Vigilancia (`WeekHistory`).
 - `src/ui/`: paneles Preact + `@preact/signals`. Solo **leen** y **envían acciones**.
 - `src/app/`: unión entre capas (reloj de juego, store, i18n reactivo, `storage.ts`, logros, modo docente,
   pantalla completa). El diccionario del idioma se carga aparte (`app/i18n.ts`): el resto de la web importa de

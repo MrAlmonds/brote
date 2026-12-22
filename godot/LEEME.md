@@ -41,3 +41,10 @@ llamadas de dibujo y triángulos cuesta cada toma. `tools/portada.py` lo usa par
 - `sim/` y `web/`: modo autónomo anterior, con el motor dentro de Godot. La web publicada no lo usa.
 
 Todo el contenido es original. Godot Engine se usa bajo licencia MIT (`public/godot/LICENSE-GODOT.txt`).
+
+## Gestos
+
+`gesture_of` y `gesture_arm` (en `planta.gd`) deciden qué hace quien espera de pie: hablar con quien tiene al lado,
+repasar la tablilla, mirar la hora, estirarse o bostezar. El cansancio (`tired`) y la moral (`morale`) llegan con cada
+mensaje `frame` y son los mismos que enseña la interfaz. `patients` despierta y duerme a los pacientes solo con lo que
+se ve en la planta: la hora, el ventilador y si empeoran. Con movimiento reducido nadie se mueve.

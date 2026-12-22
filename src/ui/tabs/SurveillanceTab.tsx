@@ -16,6 +16,7 @@ import { ProcessTiles } from '../surveillance/ProcessTiles';
 import { SituationBanner } from '../surveillance/SituationBanner';
 import { caseRows, processIndicators, situation } from '../surveillance/derive';
 import { More } from '../Disclosure';
+import { WeekHistory } from '../WeekReport';
 
 const METRICS: readonly SurveillanceMetric[] = ['acquisition', 'infection'];
 /** Lectura del SIR cuando aún se espera menos de un caso. */
@@ -51,6 +52,7 @@ export function SurveillanceTab({ view: v }: { view: SimView }) {
       <SituationBanner view={v} sit={sit} />
       <ProcessTiles p={proc} />
       <BedsideChecks view={v} />
+      <WeekHistory />
       <CaseList rows={rows} />
       <DailyCurve view={v} rows={rows} />
       <ControlChart view={v} />

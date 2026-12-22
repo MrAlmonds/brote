@@ -827,7 +827,7 @@ func gaze(delta,still):
 		var free=a.pose in ["stand","walk"]
 		var want=clampf(turn,-1.05,1.05) if free and far<4.8 and absf(turn)<1.9 else 0.0
 		a.look=lerpf(a.look,want,1.0 if still else 1-exp(-delta*5.0))
-		a.head.rotation.y+=a.look
+		a.head.rotation.y=clampf(a.head.rotation.y+a.look,-1.2,1.2)
 		a.mask.rotation.y=a.head.rotation.y
 		a.hello-=delta
 		if a.pose=="stand" and far<3.0 and absf(turn)<1.0 and a.hello<-25.0:a.hello=1.6
@@ -1169,7 +1169,7 @@ func actor(info,index):
 	sh.position.y=.024
 	sh.scale=Vector3(1,.1,.79)
 	a.add_child(sh)
-	return {"rig":rig,"eyes":eyes,"elbows":elbows,"root":a,"body":body,"head":head,"normal":normal,"ppe":ppe,"mask":mask,"legs":legs,"arms":arms,"pose":"stand","look":0.0,"hello":-30.0}
+	return {"rig":rig,"eyes":eyes,"elbows":elbows,"root":a,"body":body,"head":head,"normal":normal,"ppe":ppe,"mask":mask,"legs":legs,"arms":arms,"pose":"stand","look":0.0,"hello":-30.0,"mix":1.0,"from":[],"lean":0.0,"turn":0.0,"mate":null}
 
 func sync(s):
 	scene_data=s
@@ -1189,6 +1189,7 @@ func sync(s):
 		rec.cart.visible=occupied and p.precautions.contact
 		# Un positivo nuevo en alguien que ya estaba ingresado: una onda señala la cama.
 		var who=str(p.id) if p!=null else ""
+		rec.info=p if occupied else null
 		if not rebuilt and who!="" and rec.get("who","")==who and info.state in ["colonized","infected"] and not rec.get("state","") in ["colonized","infected",""]:
 			ripple(rec.pos,Color("ff8a3d") if info.state=="colonized" else Color("f0443c"))
 		rec.who=who
@@ -1223,7 +1224,8 @@ func sync(s):
 			actors[id].root.queue_free()
 			actors.erase(id)
 	if rebuilt:draw_clues()
-	sync_time=0
+	# En la web el reloj de los gestos no vuelve a empezar cada hora: daría un tirón.
+	if not hosted:sync_time=0
 	animate(0,false)
 
 # Ondas en marcha: tres aros que crecen y se apagan. Con movimiento reducido no se dibujan.
@@ -1272,6 +1274,81 @@ func animate_hosted(step,delta,still):
 	gaze(delta,still)
 	move_doors(1.0 if still else delta)
 
+# ── Gestos ───────────────────────────────────────────────────────────────────
+# Quien espera de pie hace algo cada pocos segundos: habla con quien tiene al lado, repasa la tablilla, se estira...
+# El cansancio y la moral son los que ya enseña la interfaz.
+const SLOT=5.2
+const MORALE_LOW=40.0
+const MORALE_HIGH=65.0
+var mood=60.0
+var hour=12.0
+var social=0.0
+
+# Con quién está cada uno: solo cuenta si los dos se tienen al lado.
+func pair_up():
+	var free=[]
+	for id in actors:
+		actors[id].mate=null
+		if actors[id].pose=="stand":free.append(id)
+	var near={}
+	for id in free:
+		var best=1.75*T
+		for other in free:
+			if other==id:continue
+			var d=actors[id].root.position.distance_to(actors[other].root.position)
+			if d<best:
+				best=d
+				near[id]=other
+	for id in near:
+		if near.get(near[id])==id:actors[id].mate=near[id]
+
+# Sorteo de 0 a 99 que depende solo del texto. El resto de `hash()` no basta: textos seguidos dan números seguidos.
+func roll(text):return absi(rand_from_seed(str(text).hash())[0])%100
+
+func gesture_of(id,a,tired):
+	var clock=sync_time+float(id.hash()%97)*.37
+	var turn=int(clock/SLOT)
+	var u=fmod(clock,SLOT)
+	var fade=smoothstep(0.0,.45,u)*(1.0-smoothstep(SLOT-.9,SLOT-.4,u))
+	var dice=roll(str(id)+str(turn))
+	if a.mate!=null and actors.has(a.mate):
+		# La conversación va por turnos, con el mismo reloj para los dos.
+		var pair=[str(id),str(a.mate)]
+		pair.sort()
+		var beat=sync_time+float((pair[0]+pair[1]).hash()%89)*.41
+		var round_=int(beat/SLOT)
+		if roll(pair[0]+str(round_))<62:
+			u=fmod(beat,SLOT)
+			fade=smoothstep(0.0,.45,u)*(1.0-smoothstep(SLOT-.9,SLOT-.4,u))
+			return ["talk" if (round_%2==0)==(pair[0]==str(id)) else "listen",fade,u]
+	if tired:return ["yawn" if dice<34 else ("rest" if dice<60 else ""),fade,u]
+	if dice<26:return ["read",fade,u]
+	if dice<38:return ["watch",fade,u]
+	if dice<48:return ["stretch",fade,u]
+	if dice<60 and mood>=MORALE_HIGH:return ["cheer",fade,u]
+	return ["",0.0,u]
+
+# Brazo `side` (-1 o 1) en cada gesto: hombro y codo. Nadie se lleva la mano a la cara: aquí se enseña lo contrario.
+func gesture_arm(kind,side,u):
+	match kind:
+		"talk":
+			if side>0:return [Vector3(-.78+.16*sin(u*4.1),.1,.2+.12*sin(u*2.7)),-1.05+.34*sin(u*5.3)]
+			return [Vector3(-.42+.1*sin(u*3.3),0,-.16),-.85+.16*sin(u*3.7)]
+		"read":return [Vector3(-.62,-.32*side,-side*.05),-1.02]
+		"watch":
+			if side<0:return [Vector3(-.42,.45,.12),-1.12]
+		"stretch":return [Vector3(-2.75,0,side*(.34+.08*sin(u*2.2))),-.18]
+		"cheer":
+			if side>0:return [Vector3(-1.55,0,.3),-1.15-.35*sin(u*9.0)]
+	return null
+
+func hold_board(a,on):
+	if not a.has("board"):
+		if not on:return
+		a.board=model(a.body,"Portapapeles",Vector3(0,.55,.36),.86)
+		a.board.rotation.x=.72
+	a.board.visible=on
+
 func animate(delta,still):
 	if hosted:sync_time+=delta
 	else:sync_time=8.0 if still else minf(8,sync_time+delta)
@@ -1280,6 +1357,12 @@ func animate(delta,still):
 		var a=extra_people[j]
 		a.head.rotation.y=0 if still else .28*sin(sync_time*1.57+j)
 		a.eyes.scale.y=1.0 if still else .06+.94*smoothstep(0,.1,abs(fmod(sync_time+j*.59,3.71)-1.66))
+	social-=delta
+	if social<=0.0:
+		social=.35
+		pair_up()
+	var low_mood=1.0-smoothstep(MORALE_LOW-12.0,MORALE_LOW+8.0,mood)
+	var ease=1.0 if still else 1-exp(-delta*7.0)
 	for info in scene_data.staff:
 		if not actors.has(info.id):continue
 		var a=actors[info.id]
@@ -1288,13 +1371,41 @@ func animate(delta,still):
 		var g=info.frames[mini(idx+1,info.frames.size()-1)]
 		var frac=step-idx
 		var pos=Vector3(lerpf(f[0],g[0],frac)*T,.04,lerpf(f[1],g[1],frac)*T)
+		var tired=info.get("tired",false)
+		# Hombros caídos: del todo si está cansado, un poco si el equipo está desanimado.
+		var slump=maxf(1.0 if tired else 0.0,low_mood*.7)
+		if a.pose!=f[2]:
+			# De una postura a otra se pasa en un momento, sin saltos.
+			a.from=[]
+			for k in 4:a.from.append(a.rig.get_bone_pose_rotation(k))
+			a.mix=0.0
+		a.mix=1.0 if still else minf(1.0,a.mix+delta/.28)
 		a.root.position=pos
 		a.root.rotation.y=f[3]
 		a.pose=f[2]
+		var act=""
+		var power=0.0
+		var u=0.0
+		var nod=0.0
+		var side_look=0.0
 		if f[2]=="stand":
 			a.root.rotation.y+=.38*sin(info.id.hash()%37)
-			a.head.rotation.y=0 if still else .118*sin(sync_time*1.6+info.id.hash()%37)
-		else:a.head.rotation.y=0
+			if not still:
+				var now=gesture_of(info.id,a,tired)
+				act=now[0]
+				power=now[1]
+				u=now[2]
+				side_look=.118*sin(sync_time*1.6+info.id.hash()%37)
+		var facing=0.0
+		if act in ["talk","listen"]:
+			var to=actors[a.mate].root.position-pos
+			facing=angle_difference(a.root.rotation.y,atan2(to.x,to.z))*power
+			nod=.09*sin(u*(5.2 if act=="talk" else 3.4))*power
+			side_look*=.3
+		a.turn=lerpf(a.turn,facing,ease)
+		# El cuerpo gira un poco y la cabeza pone el resto.
+		a.root.rotation.y+=a.turn*.45
+		a.head.rotation.y=clampf(side_look+a.turn*.55,-.95,.95) if f[2]=="stand" else 0.0
 		a.mask.rotation.y=a.head.rotation.y
 		var w=0.0 if still else sin(sync_time*8)
 		var walking=f[2]=="walk"
@@ -1302,8 +1413,15 @@ func animate(delta,still):
 		a.normal.visible=not gown
 		a.ppe.visible=gown
 		a.mask.visible=gown
-		a.body.rotation.x=.215 if f[2] in ["care","wipe"] else 0
-		a.body.position.y=abs(w)*.031 if walking else 0
+		var lean=.215 if f[2] in ["care","wipe"] else .075*slump
+		if act=="stretch":lean-=.1*power
+		a.lean=lerpf(a.lean,lean,ease)
+		a.body.rotation.x=a.lean
+		# De pie, el peso pasa despacio de una pierna a la otra; con el equipo animado, con más brío.
+		var sway=0.0 if still or f[2]!="stand" else sin(sync_time*(1.05 if mood<MORALE_HIGH else 1.5)+info.id.hash()%29)
+		a.body.rotation.z=.022*sway
+		a.body.position.y=abs(w)*(.031-.014*slump) if walking else (abs(sin(u*4.5))*.03*power if act=="cheer" else 0.0)
+		hold_board(a,act=="read" and power>.35)
 		for i in 2:
 			var side=i*2-1
 			a.legs[i].rotation.x=side*w*.423 if walking else 0
@@ -1313,7 +1431,7 @@ func animate(delta,still):
 			var fore=a.elbows[i]
 			fore.get_child(0).visible=not gown
 			fore.get_child(1).visible=gown
-			var upper=Vector3(-.12-side*w*.417 if walking else -.095,0,side*.116)
+			var upper=Vector3(-.12-side*w*(.417-.17*slump) if walking else -.095,0,side*.116*(1.0-.5*slump))
 			var bend=-.24 if walking else -.157
 			match f[2]:
 				"rub":
@@ -1325,16 +1443,74 @@ func animate(delta,still):
 				"dress":
 					upper=Vector3(-1.29+w*.47,-.282*side,-side*.22)
 					bend=-.977-w*.34
-			a.rig.set_bone_pose_rotation(i*2,Quaternion.from_euler(upper))
-			a.rig.set_bone_pose_rotation(i*2+1,Quaternion(Vector3.RIGHT,bend))
+			var shoulder=Quaternion.from_euler(upper)
+			var elbow=Quaternion(Vector3.RIGHT,bend)
+			var pose:Variant=gesture_arm(act,side,u)
+			if pose:
+				shoulder=shoulder.slerp(Quaternion.from_euler(pose[0]),power)
+				elbow=elbow.slerp(Quaternion(Vector3.RIGHT,pose[1]),power)
+			if a.mix<1.0 and a.from.size()==4:
+				var k=smoothstep(0.0,1.0,a.mix)
+				shoulder=a.from[i*2].slerp(shoulder,k)
+				elbow=a.from[i*2+1].slerp(elbow,k)
+			a.rig.set_bone_pose_rotation(i*2,shoulder)
+			a.rig.set_bone_pose_rotation(i*2+1,elbow)
 		var blink=abs(fmod(sync_time+float(info.id.hash()%61)*.046,3.52)-1.351)
-		a.eyes.scale.y=1.0 if still or delta==0 else smoothstep(0,.098,blink)*.945+.055
-		a.head.rotation.x=-.158 if f[2] in ["care","rub","wipe"] else 0
+		var lids=1.0-.42*slump
+		if act=="yawn":lids*=1.0-.9*power
+		elif act=="rest":lids*=1.0-.75*power
+		a.eyes.scale.y=lids if still or delta==0 else maxf(.055,(smoothstep(0,.098,blink)*.945+.055)*lids)
+		var tilt=-.158 if f[2] in ["care","rub","wipe"] else .1*slump+nod
+		match act:
+			"read","watch":tilt+=.2*power
+			"stretch":tilt-=.22*power
+			"yawn":tilt-=.2*power
+			"rest":tilt+=.14*power
+		a.head.rotation.x=tilt
 		a.mask.rotation.x=a.head.rotation.x
 	if not hosted:move_doors(1.0 if still or delta==0 else delta)
+	patients(delta,still)
+
+# ── Pacientes ────────────────────────────────────────────────────────────────
+# De día, casi todos están despiertos y miran a quien se acerca. Duermen de noche; también los ventilados, los que
+# empeoran (se les ve menos reactivos) y, a ratos, cualquiera. Todo sale de lo que se ve en la planta.
+# Los ojos van encima de los párpados cerrados del modelo, que hacen de pestañas y asoman al parpadear.
+func patients(delta,still):
 	for id in beds:
 		var b=beds[id]
-		b.cloth.scale.y=1.0 if still else 1.0+sin(sync_time*2.17+id.hash()%13)*.012
+		var seed_=id.hash()%89
+		var p=b.get("info")
+		var worse=p!=null and p.get("deteriorating",false)
+		var pace=2.17*(1.9 if worse else 1.0)
+		b.cloth.scale.y=1.0 if still else 1.0+sin(sync_time*pace+seed_)*(.02 if worse else .012)
+		if p==null:continue
+		var nap=roll(str(p.id)+str(int(hour/2.0)))<24
+		var awake=hour>=7.5 and hour<22.0 and not worse and not p.devices.mv and not nap
+		if not b.has("eyes"):b.eyes=model(b.head,"Ojos",Vector3(0,-.016,0))
+		b.eyes.visible=awake
+		var want=0.0
+		if awake:
+			# A quien tenga más cerca; si no hay nadie, a ratos mira a un lado y a otro.
+			var best=2.6*T
+			var who:Variant=null
+			for k in actors:
+				var at=actors[k].root.position
+				var d=at.distance_to(b.pos)
+				if d<best:
+					best=d
+					who=at
+			if walker!=null and Vector3(walker.x,0,walker.y).distance_to(b.pos)<best:who=Vector3(walker.x,0,walker.y)
+			if who!=null:
+				var to=b.head.get_parent().global_transform.affine_inverse()*who
+				want=clampf(to.x-b.head.position.x,-1.0,1.0)*.85
+			elif not still:want=.55*sin(floorf(sync_time/4.3+seed_*.37)*2.4+seed_)
+			var blink=abs(fmod(sync_time+seed_*.11,4.1)-1.7)
+			b.eyes.scale.y=1.0 if still or delta==0 else smoothstep(0,.1,blink)*.94+.06
+		elif worse and not still:want=.3*sin(sync_time*1.3+seed_)
+		elif not still:want=.42*sin(floorf(sync_time/23.0+seed_*.19)*1.9+seed_)
+		b.gaze=lerpf(b.get("gaze",0.0),want,1.0 if still else 1-exp(-delta*(2.6 if awake else 1.1)))
+		b.head.basis=(Basis(Vector3.RIGHT,-1.17)*Basis(Vector3.UP,b.gaze)).scaled(Vector3.ONE*.835)
+		b.body.rotation.z=b.gaze*-.07
 
 var trolley
 var elapsed=0.0

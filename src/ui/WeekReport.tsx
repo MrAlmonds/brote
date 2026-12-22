@@ -1,5 +1,6 @@
 import type { PracticeId, PracticeRow, Trend, WeekReport } from '../game/logic/weekLog';
 import { locale, t } from '../app/i18n';
+import { getSession, view } from '../app/store';
 import { Fold } from './Disclosure';
 import { capitalize, formatNumber, listOf } from './format';
 import { Icon, type IconName } from './Icon';
@@ -81,14 +82,23 @@ function Practice({ row }: { row: PracticeRow }) {
 }
 
 /** Dentro de la reunión: qué ha cambiado, qué se ha notado de lo hecho y en qué se ha ido el dinero. */
-export function WeekSummary({ week: w }: { week: WeekReport }) {
+export function WeekSummary({
+  week: w,
+  past,
+  decided,
+}: {
+  week: WeekReport;
+  past?: boolean;
+  decided?: string;
+}) {
   const meters = (['trust', 'morale', 'reputation'] as const)
     .map((id) => ({ id, change: Math.round(w.meters[id]) }))
     .filter((m) => m.change !== 0);
   return (
     <section class="week-report" aria-label={t('ui.week.title', { week: w.week })}>
       <p class={`week-headline week-${TONE[w.trend]}`}>
-        <strong>{t('ui.week.title', { week: w.week })}.</strong> {t(`ui.week.trend.${w.trend}`)}
+        {!past && <strong>{t('ui.week.title', { week: w.week })}. </strong>}
+        {t(`ui.week.trend.${w.trend}`)}
       </p>
       <dl class="week-tiles">
         <div>
@@ -134,7 +144,43 @@ export function WeekSummary({ week: w }: { week: WeekReport }) {
           </ul>
         </Fold>
       )}
-      <p class="muted small">{t('ui.week.caveat')}</p>
+      {decided && (
+        <p class="small">
+          <strong>{t('ui.week.decided')}</strong> {t(`events.weeklyMeeting.options.${decided}`)}
+        </p>
+      )}
+      {!past && <p class="muted small">{t('ui.week.caveat')}</p>}
+    </section>
+  );
+}
+
+/** En Vigilancia: todas las semanas cerradas, la última primero, con lo que se acordó en cada reunión. */
+export function WeekHistory() {
+  // Las reuniones son de la planta de la misión, se mire la que se mire.
+  const { reports } = getSession().weeks;
+  return (
+    <section class="week-history" aria-labelledby="weeks-title">
+      <h3 id="weeks-title">{t('ui.week.history')}</h3>
+      {reports.length === 0 ? (
+        <p class="muted small">{t('ui.week.historyEmpty')}</p>
+      ) : (
+        <>
+          {[...reports].reverse().map((w) => (
+            <Fold
+              key={w.dialogId}
+              label={t('ui.week.title', { week: w.week })}
+              note={`${t('ui.week.newCases', { count: w.cases })} · ${euros(w.spent)}`}
+            >
+              <WeekSummary
+                week={w}
+                past
+                decided={view.value?.dialogs.resolved.find((d) => d.id === w.dialogId)?.option}
+              />
+            </Fold>
+          ))}
+          <p class="muted small">{t('ui.week.caveat')}</p>
+        </>
+      )}
     </section>
   );
 }
