@@ -52,6 +52,15 @@ const CONTROLS: readonly { id: string; keys?: readonly string[] }[] = [
   { id: 'outside', keys: ['X'] },
 ];
 
+/** Dentro del recorrido a pie los mandos son otros: andar, mirar y usar lo que se tiene delante. */
+const WALK_CONTROLS: readonly { id: string; keys?: readonly string[] }[] = [
+  { id: 'enter' },
+  { id: 'walk', keys: ['W', 'A', 'S', 'D'] },
+  { id: 'look' },
+  { id: 'use', keys: ['F'] },
+  { id: 'leave', keys: ['Esc'] },
+];
+
 const VIEW_SWITCHES = [
   { id: 'cinematic', value: cinematic },
   { id: 'dayNight', value: dayNight },
@@ -178,6 +187,22 @@ export function PauseMenu() {
                     <span>{t(`ui.pause.gesture.${id}`)}</span>
                     {keys?.map((k) => (
                       <kbd key={k}>{k === 'space' ? t('ui.pause.space') : k}</kbd>
+                    ))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Fold>
+          <Fold icon="walk" label={t('ui.pause.walkTitle')}>
+            <p class="muted small">{t('ui.pause.walkIntro')}</p>
+            <dl class="controls-list">
+              {WALK_CONTROLS.map(({ id, keys }) => (
+                <div key={id}>
+                  <dt>{t(`ui.pause.walkControl.${id}`)}</dt>
+                  <dd>
+                    <span>{t(`ui.pause.walkGesture.${id}`)}</span>
+                    {keys?.map((k) => (
+                      <kbd key={k}>{k}</kbd>
                     ))}
                   </dd>
                 </div>

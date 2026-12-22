@@ -854,6 +854,74 @@
       "debrief": "Veure l'informe final",
       "menu": "Tornar al menú"
     },
+    "achievements": {
+      "title": "Assoliments",
+      "progress": "{earned} de {total}",
+      "newTitle": "Assoliments nous",
+      "locked": "Per aconseguir",
+      "earnedOn": "Aconseguit a «{scenario}»",
+      "none": "Encara no n’has aconseguit cap. S’aconsegueixen en acabar una guàrdia.",
+      "byExample": {
+        "title": "Predicar amb l’exemple",
+        "body": "Acabar amb un compliment real d’higiene de mans del 55 % o més (el de debò, no el que veu l’auditoria)."
+      },
+      "blackLight": {
+        "title": "Llum negra",
+        "body": "Comprovar amb la llanterna vuit neteges terminals a la mateixa guàrdia."
+      },
+      "sideBySide": {
+        "title": "Colze a colze",
+        "body": "Acompanyar cinc persones del torn i comentar-los la higiene de mans al moment."
+      },
+      "noDeaths": {
+        "title": "Ni una",
+        "body": "Acabar les dotze setmanes sense cap mort atribuïble a la infecció."
+      },
+      "rescue": {
+        "title": "A temps d’escalar",
+        "body": "Salvar dos pacients escalant les cures quan empitjoraven."
+      },
+      "onTime": {
+        "title": "Tres dies",
+        "body": "Detectar el brot com a molt tres dies després que entri a la planta."
+      },
+      "nipped": {
+        "title": "Tallat d’arrel",
+        "body": "Acabar la guàrdia sense ni una adquisició real a la planta."
+      },
+      "contained": {
+        "title": "Que no surti d’aquí",
+        "body": "Acabar amb el brot dins de la teva planta: el microorganisme no es va arribar a transmetre en cap altra."
+      },
+      "openDoors": {
+        "title": "Sense tancar la porta",
+        "body": "Treure dues estrelles o més sense tancar ingressos ni un sol dia."
+      },
+      "thrifty": {
+        "title": "Amb quatre rals",
+        "body": "Treure tres estrelles gastant menys que l’estratègia experta."
+      },
+      "beatExpert": {
+        "title": "Millor que el protocol",
+        "body": "Acabar amb menys adquisicions que l’estratègia experta a la mateixa partida."
+      },
+      "fieldWork": {
+        "title": "Treball de camp",
+        "body": "Obrir una investigació i demanar el tipatge dels aïllaments a la mateixa guàrdia."
+      },
+      "safeLine": {
+        "title": "La via, a la seva hora",
+        "body": "Acabar la planta de medicina sense cap bacterièmia per catèter."
+      },
+      "noExtraPowder": {
+        "title": "Sense pólvora de més",
+        "body": "Tractar una bacterièmia sense ni un dia d’antibiòtic d’ampli espectre innecessari."
+      },
+      "allStars": {
+        "title": "Les dotze estrelles",
+        "body": "Tres estrelles a les quatre plantes de la campanya."
+      }
+    },
     "menu": {
       "subtitle": "Un joc de prevenció i control d'infeccions",
       "seed": "Llavor (opcional)",
@@ -923,6 +991,12 @@
         "none": "Sense intervenció",
         "expert": "Estratègia experta",
         "usual": "Atenció habitual"
+      },
+      "colShort": {
+        "you": "Tu",
+        "none": "Res",
+        "usual": "Habitual",
+        "expert": "Experta"
       },
       "row": {
         "acquired": "Adquisicions reals a la unitat",
@@ -1330,6 +1404,22 @@
         "rotate": "Botó dret o dos dits",
         "detective": "Botó de la lupa",
         "outside": "Botó «Exterior»"
+      },
+      "walkTitle": "Recorregut a peu",
+      "walkIntro": "Amb el botó de caminar baixes a la planta i la veus des de dins. A peu pots mirar una via de prop, comprovar la neteja amb la llanterna i acompanyar qui està de torn.",
+      "walkControl": {
+        "enter": "Entrar i sortir",
+        "walk": "Caminar",
+        "look": "Mirar al voltant",
+        "use": "Fer servir el que tens al davant",
+        "leave": "Tornar a la vista de dalt"
+      },
+      "walkGesture": {
+        "enter": "Botó de caminar",
+        "walk": "Comandament de l’esquerra",
+        "look": "Arrossega la pantalla",
+        "use": "Toca la targeta",
+        "leave": "Botó «Surt»"
       }
     },
     "detective": {
@@ -1558,6 +1648,10 @@
           "text": "A Alertes arriben els avisos quan les xifres surten del que s'espera.",
           "short": "Alertes t'avisa quan les xifres se surten de l'esperat."
         },
+        "walk": {
+          "text": "Amb aquest botó baixes a la planta i la recorres a peu. Des de dins es veuen coses que el plànol no explica: si hi ha bata a la porta, com està una via o si algú s’salta el gel. Pots acompanyar qui estigui de torn i comentar-l’hi al moment.",
+          "short": "Amb el botó de caminar baixes a la planta i la veus per dins."
+        },
         "floors": {
           "text": "L'hospital té més plantes. Amb l'ascensor les pots visitar: els trasllats i el material compartit les connecten.",
           "short": "Amb l'ascensor visites les altres plantes."
@@ -1599,6 +1693,15 @@
         "cohort": {
           "text": "Si s'acumulen positius, pots dedicar-los una sala oberta i personal: és la cohort. Ajuda a separar, però cansa l'equip.",
           "short": "Amb molts positius, pots ajuntar-los en una cohort."
+        },
+        "lines": {
+          "text": "Gairebé tots els ingressats porten una via perifèrica. La majoria no donen problemes, però una flebitis que ningú mira pot acabar en una bacterièmia per S. aureus, i d’aquí en una endocarditis. La revisió sistemàtica mira totes les vies cada dia: escala de flebitis i fora la que no es faci servir. Cas a cas, a la fitxa del pacient pots mirar la via de prop, retirar-la, demanar hemocultius i tractar.",
+          "task": "Activa la revisió sistemàtica de les vies.",
+          "short": "Una flebitis que ningú mira pot acabar en bacterièmia."
+        },
+        "walk": {
+          "text": "Amb aquest botó baixes a la planta i la recorres a peu. Des de dins pots mirar una via de prop sense esperar la ronda, comprovar amb la llanterna si la neteja va arribar a tots els punts i acompanyar qui estigui de torn.",
+          "short": "A peu pots mirar una via de prop i comprovar la neteja."
         },
         "done": {
           "text": "Això és el que és propi de Medicina. Quan vulguis, comença el teu torn.",

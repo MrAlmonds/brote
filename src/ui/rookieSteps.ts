@@ -44,6 +44,7 @@ export const ROOKIE_STEPS: readonly RookieStep[] = [
   { id: 'hygiene', tab: 'actions' },
   { id: 'surveillance', tab: 'surveillance', target: '#tab-surveillance' },
   { id: 'alerts', tab: 'alerts', target: '#tab-alerts' },
+  { id: 'walk', target: '.map-controls' },
   { id: 'floors', target: '.lift-panel' },
   { id: 'done' },
 ];
@@ -69,6 +70,8 @@ export const ROOKIE_TOURS: Record<string, readonly RookieStep[]> = {
     actions('nasal', 'screening', ['setAdmissionScreening']),
     { id: 'decolonize' },
     actions('cohort', 'organisation'),
+    actions('lines', 'antibiotics', ['setLineCare']),
+    { id: 'walk', target: '.map-controls' },
     { id: 'done' },
   ],
   'geriatria-cdiff': [

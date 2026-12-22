@@ -22,6 +22,7 @@ import { createGame, scenarios } from '../scenarios';
 import { GameClock, type Speed } from './clock';
 import { pushFeed } from './feed';
 import { InvestigationLog } from '../game/logic/investigation';
+import { recordAchievements } from './achievements';
 import { recordStars } from './campaign';
 import { activeScenario } from './i18n';
 import { autoPause } from './settings';
@@ -356,6 +357,8 @@ function computeDebrief(sim: HospitalSim): void {
     result.value = d.result;
     sendReport(reportOf(sim), d);
     recordStars(sim.scenario.id, d.result.stars);
+    // Después de las estrellas: un logro puede depender de las de toda la campaña.
+    recordAchievements({ scenarioId: sim.scenario.id, debrief: d });
   };
   try {
     worker = new Worker(new URL('./debrief.worker.ts', import.meta.url), { type: 'module' });

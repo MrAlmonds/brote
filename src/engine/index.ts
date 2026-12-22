@@ -41,6 +41,14 @@ export {
   type ScoreItem,
   type ObjectiveResult,
 } from './scoring';
+export {
+  ACHIEVEMENTS,
+  ACHIEVEMENT_IDS,
+  achievementsOf,
+  earnedAchievements,
+  type AchievementContext,
+  type AchievementDef,
+} from './achievements';
 export { filmReel, WARD_ROUTES, type FilmCarrier, type FilmDeath, type FilmReel } from './film';
 export { reviewLines, type Breakpoint, type CaseChain, type LinesReview } from './linesReview';
 export { dialogOptionCost, EVENT_SPECS } from './events';

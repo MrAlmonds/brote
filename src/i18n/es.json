@@ -854,6 +854,74 @@
       "debrief": "Ver el informe final",
       "menu": "Volver al menú"
     },
+    "achievements": {
+      "title": "Logros",
+      "progress": "{earned} de {total}",
+      "newTitle": "Logros nuevos",
+      "locked": "Sin conseguir",
+      "earnedOn": "Conseguido en «{scenario}»",
+      "none": "Todavía no has conseguido ninguno. Se consiguen al terminar una guardia.",
+      "byExample": {
+        "title": "Predicar con el ejemplo",
+        "body": "Terminar con un cumplimiento real de higiene de manos del 55 % o más (el de verdad, no el que ve la auditoría)."
+      },
+      "blackLight": {
+        "title": "Luz negra",
+        "body": "Comprobar con la linterna ocho limpiezas terminales en la misma guardia."
+      },
+      "sideBySide": {
+        "title": "Codo con codo",
+        "body": "Acompañar a cinco personas del turno y comentarles la higiene de manos en el momento."
+      },
+      "noDeaths": {
+        "title": "Ni una",
+        "body": "Terminar las doce semanas sin ninguna muerte atribuible a la infección."
+      },
+      "rescue": {
+        "title": "A tiempo de escalar",
+        "body": "Salvar a dos pacientes escalando los cuidados cuando empeoraban."
+      },
+      "onTime": {
+        "title": "Tres días",
+        "body": "Detectar el brote como mucho tres días después de que entre en la planta."
+      },
+      "nipped": {
+        "title": "Cortado de raíz",
+        "body": "Terminar la guardia sin una sola adquisición real en la planta."
+      },
+      "contained": {
+        "title": "Que no salga de aquí",
+        "body": "Terminar con el brote dentro de tu planta: el microorganismo no llegó a transmitirse en ninguna otra."
+      },
+      "openDoors": {
+        "title": "Sin cerrar la puerta",
+        "body": "Sacar dos estrellas o más sin cerrar ingresos ni un solo día."
+      },
+      "thrifty": {
+        "title": "Con cuatro duros",
+        "body": "Sacar tres estrellas gastando menos que la estrategia experta."
+      },
+      "beatExpert": {
+        "title": "Mejor que el protocolo",
+        "body": "Terminar con menos adquisiciones que la estrategia experta en la misma partida."
+      },
+      "fieldWork": {
+        "title": "Trabajo de campo",
+        "body": "Abrir una investigación y pedir el tipado de los aislamientos en la misma guardia."
+      },
+      "safeLine": {
+        "title": "La vía, a su hora",
+        "body": "Terminar la planta de medicina sin ninguna bacteriemia por catéter."
+      },
+      "noExtraPowder": {
+        "title": "Sin pólvora de más",
+        "body": "Tratar una bacteriemia sin un solo día de antibiótico de amplio espectro innecesario."
+      },
+      "allStars": {
+        "title": "Las doce estrellas",
+        "body": "Tres estrellas en las cuatro plantas de la campaña."
+      }
+    },
     "menu": {
       "subtitle": "Un juego de prevención y control de infecciones",
       "seed": "Semilla (opcional)",
@@ -923,6 +991,12 @@
         "none": "Sin intervención",
         "expert": "Estrategia experta",
         "usual": "Atención habitual"
+      },
+      "colShort": {
+        "you": "Tú",
+        "none": "Nada",
+        "usual": "Habitual",
+        "expert": "Experta"
       },
       "row": {
         "acquired": "Adquisiciones reales en la unidad",
@@ -1330,6 +1404,22 @@
         "rotate": "Botón derecho o dos dedos",
         "detective": "Botón de la lupa",
         "outside": "Botón «Exterior»"
+      },
+      "walkTitle": "Recorrido a pie",
+      "walkIntro": "Con el botón de andar bajas a la planta y la ves desde dentro. A pie puedes mirar una vía de cerca, comprobar la limpieza con la linterna y acompañar a quien está de turno.",
+      "walkControl": {
+        "enter": "Entrar y salir",
+        "walk": "Andar",
+        "look": "Mirar alrededor",
+        "use": "Usar lo que tienes delante",
+        "leave": "Volver a la vista de arriba"
+      },
+      "walkGesture": {
+        "enter": "Botón de andar",
+        "walk": "Mando de la izquierda",
+        "look": "Arrastra la pantalla",
+        "use": "Toca la tarjeta",
+        "leave": "Botón «Salir»"
       }
     },
     "detective": {
@@ -1558,6 +1648,10 @@
           "text": "En Alertas llegan los avisos cuando las cifras se salen de lo esperado.",
           "short": "Alertas te avisa cuando las cifras se salen de lo esperado."
         },
+        "walk": {
+          "text": "Con este botón bajas a la planta y la recorres a pie. Desde dentro se ven cosas que el plano no cuenta: si hay bata en la puerta, cómo está una vía o si alguien se salta el gel. Puedes acompañar a quien esté de turno y comentárselo en el momento.",
+          "short": "Con el botón de andar bajas a la planta y la ves por dentro."
+        },
         "floors": {
           "text": "El hospital tiene más plantas. Con el ascensor puedes visitarlas: los traslados y el material compartido las conectan.",
           "short": "Con el ascensor visitas las otras plantas."
@@ -1599,6 +1693,15 @@
         "cohort": {
           "text": "Si se acumulan positivos, puedes dedicar una sala abierta y personal a ellos: es la cohorte. Ayuda a separar, pero cansa al equipo.",
           "short": "Con muchos positivos, puedes juntarlos en una cohorte."
+        },
+        "lines": {
+          "text": "Casi todos los ingresados llevan una vía periférica. La mayoría no da problemas, pero una flebitis que nadie mira puede acabar en una bacteriemia por S. aureus, y de ahí en una endocarditis. La revisión sistemática mira todas las vías a diario: escala de flebitis y fuera la que no se use. Caso a caso, en la ficha del paciente puedes mirar la vía de cerca, retirarla, pedir hemocultivos y tratar.",
+          "task": "Activa la revisión sistemática de las vías.",
+          "short": "Una flebitis que nadie mira puede acabar en bacteriemia."
+        },
+        "walk": {
+          "text": "Con este botón bajas a la planta y la recorres a pie. Desde dentro puedes mirar una vía de cerca sin esperar a la ronda, comprobar con la linterna si la limpieza llegó a todos los puntos y acompañar a quien esté de turno.",
+          "short": "A pie puedes mirar una vía de cerca y comprobar la limpieza."
         },
         "done": {
           "text": "Eso es lo propio de Medicina. Cuando quieras, empieza tu turno.",

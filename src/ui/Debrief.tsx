@@ -1,4 +1,5 @@
 import type { Debrief as DebriefData } from '../engine';
+import { AchievementsSection } from './Achievements';
 import { locale, t } from '../app/i18n';
 import { newGame, toMenu } from '../app/launch';
 import { debrief, futures, FUTURES, getSession, hasSession } from '../app/store';
@@ -25,6 +26,9 @@ import { Film } from './film/Film';
 import { TeacherDebrief } from './Teacher';
 
 const MAX_DECISIONS = 40;
+
+/** Columnas de la comparación, en orden (los textos están en i18n). */
+const COMPARE_COLS = ['you', 'none', 'usual', 'expert'] as const;
 
 const VERDICTS: readonly Verdict[] = ['supports', 'mixed', 'noEffect'];
 const VERDICT_ICON: Record<Verdict, IconName> = { supports: 'check', mixed: 'info', noEffect: 'zoomOut' };
@@ -149,10 +153,12 @@ function Compare({ d }: { d: DebriefData }) {
           <thead>
             <tr>
               <th scope="col">{t('ui.debrief.col.measure')}</th>
-              <th scope="col">{t('ui.debrief.col.you')}</th>
-              <th scope="col">{t('ui.debrief.col.none')}</th>
-              <th scope="col">{t('ui.debrief.col.usual')}</th>
-              <th scope="col">{t('ui.debrief.col.expert')}</th>
+              {COMPARE_COLS.map((c) => (
+                <th key={c} scope="col" title={t(`ui.debrief.col.${c}`)}>
+                  <span class="wide-only">{t(`ui.debrief.col.${c}`)}</span>
+                  <span class="narrow-only">{t(`ui.debrief.colShort.${c}`)}</span>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -787,6 +793,7 @@ export function Debrief() {
             <LinesChains d={d} />
             <OperatingRoomsReview d={d} />
             <HospitalSection d={d} />
+            <AchievementsSection scenarioId={sim.scenario.id} />
             <Alerts d={d} />
             <Decisions d={d} />
             <Fold icon="hygiene" label={t('ui.debrief.evidenceTitle')}>

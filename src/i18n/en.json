@@ -854,6 +854,74 @@
       "debrief": "See the final report",
       "menu": "Back to menu"
     },
+    "achievements": {
+      "title": "Achievements",
+      "progress": "{earned} of {total}",
+      "newTitle": "New achievements",
+      "locked": "Not yet earned",
+      "earnedOn": "Earned on “{scenario}”",
+      "none": "You have not earned any yet. They are awarded when a shift ends.",
+      "byExample": {
+        "title": "Lead by example",
+        "body": "Finish with real hand hygiene compliance of 55 % or more (the real figure, not the audited one)."
+      },
+      "blackLight": {
+        "title": "Black light",
+        "body": "Check eight terminal cleans with the torch in the same shift."
+      },
+      "sideBySide": {
+        "title": "Side by side",
+        "body": "Shadow five people on shift and coach their hand hygiene on the spot."
+      },
+      "noDeaths": {
+        "title": "Not one",
+        "body": "Finish the twelve weeks with no deaths attributable to infection."
+      },
+      "rescue": {
+        "title": "Escalated in time",
+        "body": "Save two patients by escalating care as they deteriorated."
+      },
+      "onTime": {
+        "title": "Three days",
+        "body": "Detect the outbreak at most three days after it reaches the ward."
+      },
+      "nipped": {
+        "title": "Nipped in the bud",
+        "body": "Finish the shift without a single real acquisition on the ward."
+      },
+      "contained": {
+        "title": "It stays here",
+        "body": "Finish with the outbreak inside your ward: the organism never spread on any other floor."
+      },
+      "openDoors": {
+        "title": "Doors open",
+        "body": "Earn two stars or more without closing admissions for a single day."
+      },
+      "thrifty": {
+        "title": "On a shoestring",
+        "body": "Earn three stars spending less than the expert strategy."
+      },
+      "beatExpert": {
+        "title": "Better than the protocol",
+        "body": "Finish with fewer acquisitions than the expert strategy in the same game."
+      },
+      "fieldWork": {
+        "title": "Field work",
+        "body": "Open an investigation and request typing of the isolates in the same shift."
+      },
+      "safeLine": {
+        "title": "The line, on time",
+        "body": "Finish the medical ward with no catheter-related bloodstream infections."
+      },
+      "noExtraPowder": {
+        "title": "No extra firepower",
+        "body": "Treat a bloodstream infection without a single needless day of broad-spectrum antibiotics."
+      },
+      "allStars": {
+        "title": "All twelve stars",
+        "body": "Three stars on all four wards of the campaign."
+      }
+    },
     "menu": {
       "subtitle": "A game about infection prevention and control",
       "seed": "Seed (optional)",
@@ -923,6 +991,12 @@
         "none": "No intervention",
         "expert": "Expert strategy",
         "usual": "Usual care"
+      },
+      "colShort": {
+        "you": "You",
+        "none": "None",
+        "usual": "Usual",
+        "expert": "Expert"
       },
       "row": {
         "acquired": "Real acquisitions in the unit",
@@ -1330,6 +1404,22 @@
         "rotate": "Right button or two fingers",
         "detective": "Magnifier button",
         "outside": "“Outside” button"
+      },
+      "walkTitle": "Walking the ward",
+      "walkIntro": "The walk button takes you down to the ward and shows it from inside. On foot you can look closely at a line, check the cleaning with the torch and shadow whoever is on shift.",
+      "walkControl": {
+        "enter": "Enter and leave",
+        "walk": "Walk",
+        "look": "Look around",
+        "use": "Use what is in front of you",
+        "leave": "Back to the overhead view"
+      },
+      "walkGesture": {
+        "enter": "Walk button",
+        "walk": "Pad on the left",
+        "look": "Drag the screen",
+        "use": "Tap the card",
+        "leave": "“Leave” button"
       }
     },
     "detective": {
@@ -1558,6 +1648,10 @@
           "text": "Alerts arrive when the figures move outside what is expected.",
           "short": "Alerts warn you when the numbers are not as expected."
         },
+        "walk": {
+          "text": "This button takes you down to the ward on foot. From inside you see what the floor plan does not tell you: whether there is a gown at the door, how a line looks, or who skips the gel. You can shadow whoever is on shift and say so on the spot.",
+          "short": "The walk button takes you down to the ward, seen from inside."
+        },
         "floors": {
           "text": "The hospital has more floors. You can visit them with the lift: transfers and shared equipment connect them.",
           "short": "Take the lift to visit the other floors."
@@ -1599,6 +1693,15 @@
         "cohort": {
           "text": "If positives pile up, you can give them an open bay and dedicated staff: that is cohorting. It helps separate, but tires the team.",
           "short": "With many positives, you can group them in a cohort."
+        },
+        "lines": {
+          "text": "Almost every inpatient has a peripheral line. Most cause no trouble, but phlebitis that nobody looks at can end in S. aureus bacteraemia, and from there in endocarditis. Systematic line review checks every line daily: phlebitis score, and out with any line that is not being used. Case by case, the patient record lets you look at the line closely, remove it, request blood cultures and treat.",
+          "task": "Switch on systematic line review.",
+          "short": "Phlebitis that nobody looks at can end in bacteraemia."
+        },
+        "walk": {
+          "text": "This button takes you down to the ward on foot. From inside you can look closely at a line without waiting for the round, check with the torch whether the cleaning reached every point, and shadow whoever is on shift.",
+          "short": "On foot you can look closely at a line and check the cleaning."
         },
         "done": {
           "text": "That is what is particular to Medicine. Start your shift whenever you like.",

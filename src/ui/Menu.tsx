@@ -1,3 +1,4 @@
+import { AchievementsFold } from './Achievements';
 import { Daily } from './Echo';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { campaignStars, isUnlocked, requiredScenario } from '../app/campaign';
@@ -241,6 +242,9 @@ export function Menu() {
               {t('ui.menu.stats')}
             </label>
           )}
+          <div class="folds menu-folds">
+            <AchievementsFold />
+          </div>
           <More label={t('ui.info.game')}>
             <p>{t('ui.menu.synthetic')}</p>
             <p>{t('ui.menu.continueHint')}</p>
