@@ -10,8 +10,8 @@ Monte Carlo headless con **150 semillas** (1–150) × 7 estrategias, 84 días p
 | --- | --- | --- |
 | (a) No hacer nada pierde casi siempre (≤ 1 estrella) | 100% de las semillas (umbral 80%) | ✅ |
 | (b) Todo al máximo también sale mal (cese o presupuesto negativo) | 100% de las semillas (umbral 80%) | ✅ |
-| (c) La razonable gana con 2–3 estrellas en la mayoría de semillas | 73% con ≥ 2 estrellas (umbral 60%); cesada en 9% (máx. 10%) | ✅ |
-| (d) El azar importa, pero no decide | CV de la puntuación 0,25 (mín. 0.05); estrella más frecuente 41% (máx. 95%); razonable con ≥ estrellas que nada en 100% (mín. 90%), con más puntuación en 100% (mín. 70%); diferencia pareada 2504,6 (IC 95 % desde 2396,0, debe ser > 0) | ✅ |
+| (c) La razonable gana con 2–3 estrellas en la mayoría de semillas | 80% con ≥ 2 estrellas (umbral 60%); cesada en 9% (máx. 10%) | ✅ |
+| (d) El azar importa, pero no decide | CV de la puntuación 0,25 (mín. 0.05); estrella más frecuente 57% (máx. 95%); razonable con ≥ estrellas que nada en 100% (mín. 90%), con más puntuación en 100% (mín. 70%); diferencia pareada 2642,8 (IC 95 % desde 2525,9, debe ser > 0) | ✅ |
 
 ## Resultado por estrategia
 
@@ -19,13 +19,13 @@ Media y, entre paréntesis, percentiles 10–90 entre semillas.
 
 | Estrategia | Puntuación | Estrellas 0/1/2/3 | Cesado | € gastados | Presupuesto final < 0 |
 | --- | --- | --- | --- | --- | --- |
-| No hacer nada | 238 (0–432) | 100% / 0% / 0% / 0% | 78% (confianza 78%, reputación 0%) | 0 (0–0) | 0% |
-| Todo al máximo | 864 (362–1433) | 100% / 0% / 0% / 0% | 100% (confianza 100%, reputación 0%) | 11.820 (9665–15.135) | 0% |
-| Razonable rápida | 2742 (1908–3606) | 17% / 11% / 41% / 31% | 9% (confianza 9%, reputación 0%) | 40.063 (32.230–47.470) | 0% |
-| Respuesta tardía | 1515 (965–2168) | 87% / 1% / 6% / 6% | 46% (confianza 46%, reputación 0%) | 32.164 (24.315–38.455) | 0% |
-| Ciega a la vigilancia | 2122 (1143–3136) | 73% / 0% / 17% / 11% | 21% (confianza 21%, reputación 0%) | 19.471 (18.200–20.710) | 0% |
-| Atención habitual | 411 (0–841) | 100% / 0% / 0% / 0% | 86% (confianza 86%, reputación 0%) | 4783 (3890–5770) | 0% |
-| Experta | 2918 (2026–3820) | 35% / 4% / 43% / 19% | 34% (confianza 34%, reputación 0%) | 43.904 (37.075–50.155) | 0% |
+| No hacer nada | 238 (0–430) | 100% / 0% / 0% / 0% | 81% (confianza 81%, reputación 0%) | 0 (0–0) | 0% |
+| Todo al máximo | 870 (372–1455) | 100% / 0% / 0% / 0% | 100% (confianza 100%, reputación 0%) | 11.681 (9370–15.115) | 0% |
+| Razonable rápida | 2881 (2023–3823) | 14% / 6% / 57% / 23% | 9% (confianza 9%, reputación 0%) | 38.273 (30.650–46.855) | 0% |
+| Respuesta tardía | 1519 (794–2223) | 81% / 2% / 12% / 5% | 47% (confianza 47%, reputación 0%) | 31.537 (23.860–37.685) | 0% |
+| Ciega a la vigilancia | 2158 (1284–3085) | 67% / 0% / 23% / 10% | 14% (confianza 14%, reputación 0%) | 19.648 (18.540–20.710) | 0% |
+| Atención habitual | 459 (11–871) | 100% / 0% / 0% / 0% | 81% (confianza 81%, reputación 0%) | 4839 (3960–5950) | 0% |
+| Experta | 3141 (2306–4105) | 27% / 5% / 46% / 23% | 27% (confianza 27%, reputación 0%) | 42.598 (36.320–48.570) | 0% |
 
 ## Salud: la partida frente a su contrafactual (verdad)
 
@@ -33,49 +33,49 @@ Colonizaciones **adquiridas en la unidad** (manos, entorno y desagües), infecci
 
 | Estrategia | Adquiridas | Contrafactual | Evitadas | Infecciones (cf.) | Muertes atribuibles (cf.) | Días-cama perdidos |
 | --- | --- | --- | --- | --- | --- | --- |
-| No hacer nada | 62,9 (52,0–77,0) | 62,9 (52,0–77,0) | 0,0 | 21,7 (21,7) | 1,24 (1,24) | 0,0 |
-| Todo al máximo | 0,3 (0,0–1,0) | 15,1 (6,0–24,0) | 14,8 | 0,9 (4,7) | 0,03 (0,13) | 342,1 |
-| Razonable rápida | 25,0 (14,0–36,0) | 72,4 (61,0–84,0) | 47,4 | 11,3 (25,0) | 0,45 (1,55) | 170,2 |
-| Respuesta tardía | 41,4 (29,0–53,0) | 69,3 (56,0–81,0) | 27,9 | 16,8 (23,9) | 0,85 (1,43) | 130,6 |
-| Ciega a la vigilancia | 40,5 (27,0–53,0) | 71,3 (58,0–83,0) | 30,8 | 13,3 (24,6) | 0,43 (1,52) | 0,0 |
-| Atención habitual | 58,2 (47,0–71,0) | 60,6 (48,0–74,0) | 2,4 | 20,2 (20,8) | 0,67 (1,15) | 0,0 |
-| Experta | 20,0 (10,0–30,0) | 69,0 (56,0–82,0) | 48,9 | 8,5 (23,8) | 0,25 (1,43) | 200,5 |
+| No hacer nada | 61,9 (49,0–77,0) | 61,9 (49,0–77,0) | 0,0 | 21,5 (21,5) | 1,20 (1,20) | 0,0 |
+| Todo al máximo | 0,3 (0,0–1,0) | 15,1 (6,0–25,0) | 14,8 | 0,9 (4,8) | 0,03 (0,15) | 348,2 |
+| Razonable rápida | 23,1 (13,0–34,0) | 72,2 (59,0–86,0) | 49,1 | 10,7 (25,2) | 0,41 (1,47) | 170,0 |
+| Respuesta tardía | 40,2 (29,0–51,0) | 68,1 (54,0–83,0) | 27,9 | 16,7 (23,8) | 0,82 (1,33) | 128,1 |
+| Ciega a la vigilancia | 40,8 (24,0–55,0) | 71,8 (59,0–86,0) | 31,0 | 13,0 (25,1) | 0,43 (1,45) | 0,0 |
+| Atención habitual | 57,8 (45,0–70,0) | 60,8 (48,0–73,0) | 3,0 | 20,1 (21,1) | 0,65 (1,15) | 0,0 |
+| Experta | 17,5 (10,0–25,0) | 70,5 (55,0–85,0) | 53,0 | 8,0 (24,5) | 0,29 (1,40) | 199,1 |
 
 ## Medidores al final
 
 | Estrategia | Confianza | Moral | Reputación |
 | --- | --- | --- | --- |
-| No hacer nada | 2 (0–7) | 44 (41–48) | 37 (32–40) |
-| Todo al máximo | 0 (0–0) | 35 (28–42) | 63 (56–68) |
-| Razonable rápida | 23 (3–42) | 28 (20–35) | 70 (58–77) |
-| Respuesta tardía | 7 (0–23) | 26 (18–34) | 55 (44–67) |
-| Ciega a la vigilancia | 14 (0–32) | 42 (39–47) | 58 (55–62) |
-| Atención habitual | 1 (0–2) | 30 (21–38) | 38 (32–42) |
-| Experta | 12 (0–29) | 27 (20–34) | 66 (56–75) |
+| No hacer nada | 1 (0–6) | 45 (41–49) | 37 (32–40) |
+| Todo al máximo | 0 (0–0) | 36 (28–43) | 63 (55–68) |
+| Razonable rápida | 25 (4–48) | 27 (19–35) | 71 (58–77) |
+| Respuesta tardía | 7 (0–22) | 26 (16–34) | 55 (45–64) |
+| Ciega a la vigilancia | 16 (0–33) | 42 (39–46) | 58 (56–64) |
+| Atención habitual | 1 (0–5) | 30 (23–39) | 38 (32–42) |
+| Experta | 15 (0–36) | 28 (21–36) | 66 (56–75) |
 
 ## Detección y alertas (lo que ve el jugador)
 
 | Estrategia | Portadores reales | Detectados | Día de detección del brote (mediana) | Alertas / partida | Falsas alarmas | SIR conocido final |
 | --- | --- | --- | --- | --- | --- | --- |
-| No hacer nada | 79,2 | 25% | 7 (sin detectar: 0%) | 4,51 | 6% | 7,28 |
-| Todo al máximo | 4,6 | 76% | 2 (sin detectar: 7%) | 0,03 | 80% | 6,92 |
-| Razonable rápida | 43,3 | 68% | 2 (sin detectar: 0%) | 2,06 | 19% | 7,64 |
-| Respuesta tardía | 59,2 | 54% | 7 (sin detectar: 0%) | 3,43 | 10% | 10,11 |
-| Ciega a la vigilancia | 59,9 | 28% | 8 (sin detectar: 0%) | 2,69 | 12% | 5,58 |
-| Atención habitual | 74,1 | 26% | 6 (sin detectar: 0%) | 4,58 | 6% | 7,66 |
-| Experta | 37,6 | 74% | 1 (sin detectar: 0%) | 1,37 | 16% | 8,07 |
+| No hacer nada | 77,9 | 25% | 6 (sin detectar: 0%) | 4,55 | 5% | 7,54 |
+| Todo al máximo | 4,4 | 79% | 2 (sin detectar: 3%) | 0,03 | 100% | 7,18 |
+| Razonable rápida | 41,0 | 68% | 2 (sin detectar: 0%) | 1,79 | 19% | 7,32 |
+| Respuesta tardía | 57,8 | 54% | 6 (sin detectar: 0%) | 3,50 | 10% | 10,10 |
+| Ciega a la vigilancia | 60,0 | 28% | 10 (sin detectar: 0%) | 2,63 | 12% | 5,49 |
+| Atención habitual | 73,9 | 26% | 6 (sin detectar: 0%) | 4,50 | 6% | 7,52 |
+| Experta | 34,9 | 74% | 1 (sin detectar: 0%) | 1,29 | 23% | 7,31 |
 
 ## Objetivos de estrellas cumplidos
 
 | Estrategia | controlTransmission | earlyDetection | sustainableCare |
 | --- | --- | --- | --- |
-| No hacer nada | 0% | 55% | 100% |
-| Todo al máximo | 100% | 87% | 0% |
-| Razonable rápida | 91% | 81% | 39% |
-| Respuesta tardía | 15% | 55% | 59% |
-| Ciega a la vigilancia | 27% | 48% | 99% |
+| No hacer nada | 0% | 56% | 99% |
+| Todo al máximo | 100% | 88% | 0% |
+| Razonable rápida | 93% | 82% | 38% |
+| Respuesta tardía | 21% | 56% | 51% |
+| Ciega a la vigilancia | 34% | 44% | 100% |
 | Atención habitual | 0% | 57% | 77% |
-| Experta | 96% | 94% | 25% |
+| Experta | 99% | 91% | 25% |
 
 ## Vías de adquisición (verdad)
 
@@ -83,22 +83,22 @@ Reparto de las colonizaciones adquiridas en la unidad por vía, y colonizados im
 
 | Estrategia | Manos | Entorno | Desagües | Material compartido | Importados / partida |
 | --- | --- | --- | --- | --- | --- |
-| No hacer nada | 96% | 3% | 0% | 1% | 10,9 |
-| Todo al máximo | 43% | 0% | 0% | 57% | 3,2 |
-| Razonable rápida | 90% | 4% | 0% | 5% | 11,6 |
-| Respuesta tardía | 94% | 3% | 0% | 3% | 11,1 |
-| Ciega a la vigilancia | 97% | 0% | 0% | 3% | 12,2 |
-| Atención habitual | 95% | 3% | 0% | 2% | 10,6 |
-| Experta | 91% | 3% | 0% | 6% | 11,1 |
+| No hacer nada | 96% | 3% | 0% | 2% | 10,8 |
+| Todo al máximo | 40% | 0% | 0% | 60% | 3,2 |
+| Razonable rápida | 90% | 4% | 0% | 6% | 11,7 |
+| Respuesta tardía | 94% | 3% | 0% | 3% | 11,0 |
+| Ciega a la vigilancia | 96% | 0% | 0% | 4% | 12,3 |
+| Atención habitual | 95% | 3% | 0% | 2% | 10,7 |
+| Experta | 90% | 3% | 0% | 7% | 11,3 |
 
 ## Comparaciones pareadas (misma semilla)
 
 | Comparación | Gana la primera | Diferencia media de puntuación |
 | --- | --- | --- |
-| Razonable rápida frente a No hacer nada | 100% | 2505 |
-| Experta frente a Razonable rápida | 66% | 175 |
-| Razonable rápida frente a Respuesta tardía | 95% | 1227 |
-| Razonable rápida frente a Ciega a la vigilancia | 77% | 620 |
-| Razonable rápida frente a Todo al máximo | 100% | 1879 |
+| Razonable rápida frente a No hacer nada | 100% | 2643 |
+| Experta frente a Razonable rápida | 67% | 261 |
+| Razonable rápida frente a Respuesta tardía | 95% | 1362 |
+| Razonable rápida frente a Ciega a la vigilancia | 85% | 722 |
+| Razonable rápida frente a Todo al máximo | 100% | 2011 |
 
-_Tiempo: 572.7 s en 3 hilos; 1453 ms por partida (incluido el debrief)._
+_Tiempo: 395.6 s en 4 hilos; 1318 ms por partida (incluido el debrief)._
