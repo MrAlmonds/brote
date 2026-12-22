@@ -829,7 +829,8 @@
       "later": "Decidir luego",
       "deferredLabel": "Avisos por decidir",
       "pending": "{title} · se decide solo en {hours} h",
-      "byDefault": "Si no decides en {hours} h, esta"
+      "byDefault": "Si no decides en {hours} h, esta",
+      "follows": "Viene de lo que se decidió el día {day}: «{option}»"
     },
     "end": {
       "completedTitle": "Fin del escenario",
@@ -2625,6 +2626,73 @@
         "skip": "No hace falta, mejora"
       },
       "quote": "Un S. aureus en sangre nunca es un contaminante. Si no lo buscamos, no lo vamos a ver."
+    },
+    "weeklyMeeting": {
+      "title": "Reunión del lunes",
+      "body": "Positivos nuevos esta semana: {cases}. La anterior: {before}. Quedan {hours} h del equipo de PCI. ¿En qué insistimos hasta el lunes que viene? Repetir lo de la semana pasada rinde la mitad.",
+      "options": {
+        "handHygiene": "Recordar la higiene de manos en cada turno",
+        "antibiotics": "Repasar los antibióticos de amplio espectro",
+        "team": "Escuchar al equipo y repartir mejor el trabajo",
+        "none": "Seguir como hasta ahora"
+      },
+      "quote": "Café, datos y una sola prioridad. Con dos ya no se acuerda nadie."
+    },
+    "residentChampion": {
+      "title": "El residente se ofrece",
+      "body": "Después de la formación, el residente quiere organizar a sus compañeros para que se recuerden unos a otros la higiene de manos.",
+      "options": {
+        "support": "Ayudarle a prepararlo",
+        "thank": "Darle las gracias y nada más"
+      },
+      "quote": "¿Se acuerda del que no veía el dispensador? Ahora persigue a los demás con él."
+    },
+    "residentCopied": {
+      "title": "El mal hábito sigue",
+      "body": "El residente sigue sin higienizarse las manos y otros médicos hacen lo mismo. Todavía se puede reconducir.",
+      "options": {
+        "session": "Sesión con todos los médicos de la planta",
+        "talk": "Hablar con él a solas",
+        "letBe": "No intervenir"
+      },
+      "quote": "Lo del residente no se ha pasado solo. Ya son varios."
+    },
+    "residentHurt": {
+      "title": "El residente ya no pregunta",
+      "body": "Desde el aviso a su jefe, el residente evita al equipo de PCI y el ambiente en la planta se ha enfriado.",
+      "options": {
+        "listen": "Tomarse un rato para hablar con él",
+        "moveOn": "Dejar que se le pase"
+      },
+      "quote": "Cumple, sí. Pero cuando entro yo, sale él."
+    },
+    "residenceCall": {
+      "title": "Llaman de la residencia",
+      "body": "La residencia ha descubierto que el paciente que recibió era portador y nadie la avisó. Piden ayuda y están molestos.",
+      "options": {
+        "help": "Disculparse y ayudarles a organizar las precauciones",
+        "silence": "No dar explicaciones"
+      },
+      "quote": "Preguntan por qué se enteraron por un cultivo suyo y no por una llamada nuestra."
+    },
+    "chiefAlly": {
+      "title": "El jefe escéptico cambia de bando",
+      "body": "Los datos de la unidad le hicieron pensar. El jefe de Medicina Interna se ofrece a presentarlos con el equipo en su sesión clínica.",
+      "options": {
+        "jointSession": "Preparar la sesión con él",
+        "thank": "Agradecérselo y dejarlo ahí"
+      },
+      "quote": "Sigo pensando que la bata me sienta fatal. Pero los números son los números."
+    },
+    "chiefSpreads": {
+      "title": "Sin bata ni guantes",
+      "body": "Los médicos de Medicina Interna siguen saltándose las precauciones de contacto y enfermería empieza a quejarse.",
+      "options": {
+        "roundTogether": "Pasar planta con ellos y resolver dudas",
+        "memo": "Mandar un recordatorio por escrito",
+        "letBe": "Dejarlo estar"
+      },
+      "quote": "Mis enfermeras se visten para entrar y se cruzan con ellos saliendo en mangas de camisa."
     }
   },
   "characters": {

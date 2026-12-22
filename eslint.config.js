@@ -19,7 +19,7 @@ export default tseslint.config(
   { files: ['tools/sw.js'], languageOptions: { globals: globals.serviceworker } },
   {
     files: ['tools/*.cjs'],
-    languageOptions: { globals: globals.node },
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
 

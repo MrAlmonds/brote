@@ -22,7 +22,8 @@
     "balance": "tsx tools/balance.ts",
     "calibrate": "tsx tools/calibrate.ts",
     "sensitivity": "tsx tools/sensitivity.ts",
-    "parameters": "tsx tools/parameters.ts"
+    "parameters": "tsx tools/parameters.ts",
+    "partida": "node tools/partida.cjs"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",

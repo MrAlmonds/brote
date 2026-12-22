@@ -1,5 +1,6 @@
 import type { EconomyDef, MetersDef, ObjectiveDef, ScenarioEventDef } from '../../engine/types';
 import { uciEconomy, uciInterventions, uciMeters, uciScoring } from '../uci-kpc/rules';
+import { withFollowUps } from '../shared/followups';
 
 // Economía, medidores y puntuación: los de la UCI con costes más bajos. Eventos y objetivos propios
 // (todo diseño de juego).
@@ -36,7 +37,7 @@ export const cirugiaScoring = {
   perAvoidedInfection: 80, // diseño de juego
 }; // diseño de juego
 
-export const cirugiaEvents: readonly ScenarioEventDef[] = [
+export const cirugiaEvents: readonly ScenarioEventDef[] = withFollowUps([
   { id: 'surgicalPressure', trigger: { kind: 'random', fromDay: 8, toDay: 80, perDay: 0.05, maxTimes: 3 } },
   { id: 'externalAudit', trigger: { kind: 'scripted', fromDay: 40, toDay: 55 } },
   { id: 'prevalenceSurvey', trigger: { kind: 'scripted', fromDay: 56, toDay: 63 } },
@@ -52,7 +53,7 @@ export const cirugiaEvents: readonly ScenarioEventDef[] = [
   { id: 'skepticalChief', trigger: { kind: 'random', fromDay: 7, toDay: 70, perDay: 0.06, maxTimes: 1 } }, // diseño de juego (solo con precauciones de contacto)
   { id: 'labOutage', trigger: { kind: 'random', fromDay: 20, toDay: 65, perDay: 0.04, maxTimes: 1 } }, // diseño de juego
   { id: 'journalist', trigger: { kind: 'conditional', fromDay: 7, toDay: 84, maxTimes: 2 } },
-];
+]);
 
 export const cirugiaObjectives: readonly ObjectiveDef[] = [
   { id: 'controlTransmission', maxRatio: 0.5, minAbsolute: 3 },

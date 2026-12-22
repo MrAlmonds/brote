@@ -1,5 +1,5 @@
 import { useRef } from 'preact/hooks';
-import { canAfford, dialogOptionCost, type Dialog } from '../engine';
+import { canAfford, dayOf, dialogOptionCost, type Dialog } from '../engine';
 import { locale, t } from '../app/i18n';
 import { formatCost } from './format';
 import { cinematic } from '../app/settings';
@@ -56,6 +56,15 @@ export function EventDialog({ dialog }: { dialog: Dialog }) {
           </div>
         )}
         <h2 id={`dlg-${dialog.id}`}>{t(`events.${dialog.eventId}.title`)}</h2>
+        {dialog.follows && (
+          <p class="follows">
+            <Icon name="repeat" size={16} />
+            {t('ui.dialog.follows', {
+              day: dayOf(dialog.follows.tick) + 1,
+              option: t(`events.${dialog.follows.eventId}.options.${dialog.follows.option}`),
+            })}
+          </p>
+        )}
         <p id={`dlg-body-${dialog.id}`}>{t(`events.${dialog.eventId}.body`, params)}</p>
         <div class="modal-options">
           {dialog.options.map((o) => {

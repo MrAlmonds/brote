@@ -26,6 +26,8 @@ seguir jugando sin conexión.
 - **Planta en 3D** (Godot) con **recorrido a pie en primera persona**: pasar por las habitaciones,
   hablar con el personal, lavarse las manos, acompañar a quien olvida hacerlo y revisar la limpieza
   con la **linterna de luz ultravioleta**.
+- **Decisiones que vuelven**: reunión del equipo cada lunes para elegir en qué insistir esa semana, y
+  avisos encadenados (el residente al que formaste, la residencia a la que no avisaste…).
 - **Herramientas a pie de cama**: bundles de catéter, cultivos, tipado, descolonización, aislamiento y
   cohorte, con sus costes en camas, dinero y horas del equipo.
 - **Informe final**: puntuación y objetivos, **la película del brote** (quién contagió a quién, con la
@@ -56,6 +58,7 @@ npm run balance -- --n 500   # Monte Carlo headless → reports/balance-*.md
 npm run calibrate    # compara el motor sin intervenir con las cifras publicadas
 npm run sensitivity  # cuánto pesa cada parámetro en el resultado
 npm run parameters   # regenera PARAMETERS.md
+npm run partida      # juega los cuatro escenarios enteros en la web compilada (con npm run preview; pide Playwright)
 ```
 
 El motor (`src/engine`) es TypeScript puro y determinista: misma semilla y mismas acciones, mismo

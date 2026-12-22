@@ -11,7 +11,7 @@ import { adjustMeter, admissionBeds, charge, canAfford, communicationJustified, 
 import { orderScreening, requestTyping } from './lab';
 import { knownLines, placeImaging, removeLineOf, setTherapy, takeCultures } from './lines';
 import type { RngStreams } from './rng';
-import { dayOf, hourOf, TICKS_PER_DAY } from './time';
+import { DAYS_PER_WEEK, dayOf, hourOf, TICKS_PER_DAY } from './time';
 import { handHygieneCompliance } from './transmission';
 import type { Cost, Dialog, EventId, ScenarioDef, SimEvent, SimState, TempEffect } from './types';
 
@@ -345,8 +345,144 @@ const ORGANIZATION_SPECS = {
   },
 } satisfies Partial<Record<EventId, EventSpec>>;
 
+// ─── Reunión semanal y casos encadenados ────────────────────────────────────
+// Costes y efectos: diseño de juego. La opción por defecto nunca hace nada (el contrafactual no cambia).
+
+/** Pacientes con su primer positivo conocido entre `fromTick` (incluido) y `toTick`. */
+function newPositives(state: SimState, fromTick: number, toTick: number): number {
+  const first = new Map<string, number>();
+  for (const r of state.lab.results)
+    if (r.positive) first.set(r.patientId, Math.min(first.get(r.patientId) ?? Infinity, r.resultTick));
+  return [...first.values()].filter((x) => x >= fromTick && x < toTick).length;
+}
+
+/** El equipo repasa lo que se sabe de la semana y elige en qué insistir hasta el lunes siguiente. */
+const weeklyMeeting: EventSpec = {
+  options: ['handHygiene', 'antibiotics', 'team', 'none'],
+  defaultOption: 'none',
+  costs: {
+    handHygiene: { euros: 0, hours: 2 },
+    antibiotics: { euros: 0, hours: 2 },
+    team: { euros: 0, hours: 2 },
+  },
+  onOpen(ctx) {
+    const { state, tick } = ctx;
+    return {
+      cases: newPositives(state, tick - days(7), tick + 1),
+      before: newPositives(state, tick - days(14), tick - days(7)),
+      hours: Math.floor(state.meters.pciHours),
+    };
+  },
+  resolve(ctx, option, dialog) {
+    if (option === 'none') return;
+    // Insistir en lo mismo que la semana anterior rinde la mitad.
+    const last = ctx.state.dialogs.resolved.findLast((d) => d.eventId === 'weeklyMeeting');
+    const k = last?.option === option ? 0.5 : 1;
+    const untilTick = dialog.openedTick + days(7);
+    if (option === 'handHygiene')
+      addEffect(ctx, { kind: 'hygiene', amount: 0.03 * k, untilTick }, 'weeklyMeeting');
+    else if (option === 'antibiotics')
+      addEffect(ctx, { kind: 'broadAbx', amount: -0.06 * k, untilTick }, 'weeklyMeeting');
+    else adjustMeter(ctx.state, 'morale', 2 * k, 'weeklyMeeting', ctx.tick, ctx.events);
+  },
+};
+
+/** Efecto todavía activo que dejó un aviso anterior. */
+const lingering = (state: SimState, source: EventId) =>
+  state.dialogs.effects.find(
+    (e) => e.source === source && e.kind === 'roleHygiene' && e.untilTick > state.tick,
+  );
+
+const FOLLOW_UP_SPECS = {
+  // Se le formó: ahora quiere tirar de los demás residentes.
+  residentChampion: {
+    options: ['support', 'thank'],
+    defaultOption: 'thank',
+    costs: { support: { euros: 0, hours: 2 } },
+    resolve(ctx, option) {
+      if (option !== 'support') return;
+      addEffect(
+        ctx,
+        { kind: 'roleHygiene', role: 'doctor', amount: 0.06, untilTick: ctx.tick + days(21) },
+        'residentChampion',
+      );
+      adjustMeter(ctx.state, 'morale', 1, 'residentChampion', ctx.tick, ctx.events);
+    },
+  },
+
+  // Se dejó pasar: el mal hábito sigue y todavía se puede cortar.
+  residentCopied: {
+    options: ['session', 'talk', 'letBe'],
+    defaultOption: 'letBe',
+    costs: { session: { euros: 0, hours: 4 }, talk: { euros: 0, hours: 1 } },
+    requires: (state) => !!lingering(state, 'newResident'),
+    resolve(ctx, option) {
+      const eff = lingering(ctx.state, 'newResident');
+      if (!eff) return;
+      if (option === 'session') eff.untilTick = ctx.tick + days(1);
+      else if (option === 'talk') eff.amount /= 2;
+    },
+  },
+
+  // Se avisó a su jefe: el residente cumple, pero ya no pregunta nada.
+  residentHurt: {
+    options: ['listen', 'moveOn'],
+    defaultOption: 'moveOn',
+    costs: { listen: { euros: 0, hours: 1 } },
+    resolve(ctx, option) {
+      if (option === 'listen') adjustMeter(ctx.state, 'morale', 3, 'residentHurt', ctx.tick, ctx.events);
+    },
+  },
+
+  // La residencia se ha enterado del alta sin avisar: aún se puede ayudar antes de que lo cuente.
+  residenceCall: {
+    options: ['help', 'silence'],
+    defaultOption: 'silence',
+    costs: { help: { euros: 0, hours: 3 } },
+    requires: (state) => state.dialogs.deferredReputation.some((x) => x.source === 'dischargePressure'),
+    resolve(ctx, option) {
+      if (option !== 'help') return;
+      for (const x of ctx.state.dialogs.deferredReputation)
+        if (x.source === 'dischargePressure') x.amount *= 0.25;
+    },
+  },
+
+  // Los datos convencieron al jefe escéptico: ofrece presentarlos con el equipo.
+  chiefAlly: {
+    options: ['jointSession', 'thank'],
+    defaultOption: 'thank',
+    costs: { jointSession: { euros: 0, hours: 2 } },
+    requires: (state) => !lingering(state, 'skepticalChief'),
+    resolve(ctx, option) {
+      if (option !== 'jointSession') return;
+      addEffect(
+        ctx,
+        { kind: 'roleHygiene', role: 'doctor', amount: 0.06, untilTick: ctx.tick + days(21) },
+        'chiefAlly',
+      );
+      adjustMeter(ctx.state, 'trust', 1, 'chiefAlly', ctx.tick, ctx.events);
+    },
+  },
+
+  // Se cedió: sus médicos siguen sin bata y la supervisora pide reconducirlo.
+  chiefSpreads: {
+    options: ['roundTogether', 'memo', 'letBe'],
+    defaultOption: 'letBe',
+    costs: { roundTogether: { euros: 0, hours: 4 }, memo: { euros: 0, hours: 0.5 } },
+    requires: (state) => !!lingering(state, 'skepticalChief'),
+    resolve(ctx, option) {
+      const eff = lingering(ctx.state, 'skepticalChief');
+      if (!eff) return;
+      if (option === 'roundTogether') eff.untilTick = ctx.tick + days(1);
+      else if (option === 'memo') eff.amount *= 0.75;
+    },
+  },
+} satisfies Partial<Record<EventId, EventSpec>>;
+
 export const EVENT_SPECS: Record<EventId, EventSpec> = {
   ...ORGANIZATION_SPECS,
+  ...FOLLOW_UP_SPECS,
+  weeklyMeeting,
   ...LINES_SPECS,
   kpcTransfer: transferSpec('kpcTransfer'),
   mrsaTransfer: transferSpec('mrsaTransfer'),
@@ -562,7 +698,11 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
         // La residencia se entera por su cuenta (o no): un sorteo fijo por aviso.
         if (ctx.streams?.derive(`silent:${dialog.id}`).bernoulli(0.5) ?? true)
           // REF_TODO: valor orientativo, verificar
-          state.dialogs.deferredReputation.push({ tick: tick + days(14), amount: -8 });
+          state.dialogs.deferredReputation.push({
+            tick: tick + days(14),
+            amount: -8,
+            source: 'dischargePressure',
+          });
       }
     },
   },
@@ -607,7 +747,11 @@ export const EVENT_SPECS: Record<EventId, EventSpec> = {
         adjustMeter(state, 'trust', 2, 'journalist', tick, events);
         // Negar un brote real sale caro cuando se publica (una semana después).
         if (realAcquiredLastDays(state, 28) >= 3)
-          state.dialogs.deferredReputation.push({ tick: tick + days(7), amount: -30 * (shielded ? 0.5 : 1) });
+          state.dialogs.deferredReputation.push({
+            tick: tick + days(7),
+            amount: -30 * (shielded ? 0.5 : 1),
+            source: 'journalist',
+          });
       }
     },
   },
@@ -630,12 +774,16 @@ export function initDialogs(state: SimState, scenario: ScenarioDef, streams: Rng
   state.dialogs.refusedReturnDay = returns ? day : null;
 }
 
-export function openDialog(ctx: Ctx, id: EventId): Dialog {
+export function openDialog(ctx: Ctx, id: EventId, follows?: Dialog['follows']): Dialog {
   const spec = EVENT_SPECS[id];
   const d = ctx.state.dialogs;
   d.count[id] = (d.count[id] ?? 0) + 1;
   const dialog: Dialog = {
-    id: `EV${String(d.nextId++).padStart(3, '0')}`,
+    // Numeración propia: hay sorteos que dependen del número del aviso y estos no deben moverlos.
+    id:
+      id === 'weeklyMeeting' || id in FOLLOW_UP_SPECS
+        ? `${id}-${d.count[id]}`
+        : `EV${String(d.nextId++).padStart(3, '0')}`,
     eventId: id,
     openedTick: ctx.tick,
     expiresTick: ctx.tick + DIALOG_TIMEOUT_TICKS,
@@ -644,6 +792,7 @@ export function openDialog(ctx: Ctx, id: EventId): Dialog {
     data: {},
   };
   dialog.data = spec.onOpen?.(ctx) ?? {};
+  if (follows) dialog.follows = follows;
   d.open.push(dialog);
   ctx.events.push({ type: 'dialogOpened', tick: ctx.tick, dialog: structuredClone(dialog) });
   return dialog;
@@ -719,6 +868,15 @@ export function checkTriggers(ctx: Ctx, streams: RngStreams): void {
       if (!streams.derive(`ev:${ev.id}:${day}`).bernoulli(t.perDay)) continue;
       const requires = EVENT_SPECS[ev.id].requires;
       if (!requires || requires(state)) openDialog(ctx, ev.id);
+    } else if (t.kind === 'weekly') {
+      if (hour === EVENT_CHECK_HOUR && day % DAYS_PER_WEEK === 0) openDialog(ctx, ev.id);
+    } else if (t.kind === 'followUp') {
+      if (hour !== EVENT_CHECK_HOUR || count > 0) continue;
+      const from = state.dialogs.resolved.find((d) => d.eventId === t.after && d.option === t.option);
+      if (!from || tick - from.resolvedTick < days(t.afterDays)) continue;
+      const requires = EVENT_SPECS[ev.id].requires;
+      if (!requires || requires(state))
+        openDialog(ctx, ev.id, { eventId: t.after, option: t.option, tick: from.resolvedTick });
     } else if (ev.id === 'journalist') {
       if (hour !== LEAK_CHECK_HOUR || count >= t.maxTimes) continue;
       if (streams.derive(`leak:${day}`).bernoulli(leakProbability(state, scenario))) openDialog(ctx, ev.id);
@@ -769,7 +927,7 @@ export function applyDeferred(ctx: Ctx): void {
   if (!d.deferredReputation.some((x) => x.tick <= ctx.tick)) return;
   d.deferredReputation = d.deferredReputation.filter((x) => {
     if (x.tick > ctx.tick) return true;
-    adjustMeter(ctx.state, 'reputation', x.amount, 'journalistDenial', ctx.tick, ctx.events);
+    adjustMeter(ctx.state, 'reputation', x.amount, x.source, ctx.tick, ctx.events);
     return false;
   });
 }

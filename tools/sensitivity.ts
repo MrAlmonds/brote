@@ -237,7 +237,7 @@ function annotator(scenarioId: string): (path: string) => ParamRow['kind'] | nul
         const keys = r.path.split('.');
         for (let i = 0; i < keys.length; i++) {
           const tail = keys.slice(i).join('.');
-          if (tail.length <= length || (keys.length - i < 2 && keys.length > 1)) continue;
+          if (tail.length <= length || (keys.length - i < 2 && keys.length > 1 && clean !== tail)) continue;
           if (clean === tail || clean.endsWith(`.${tail}`) || clean.includes(`.${tail}.`)) {
             best = r;
             length = tail.length;

@@ -460,7 +460,14 @@ export type EventId =
   | 'labOutage'
   | 'redLine'
   | 'feverCase'
-  | 'echoRequest';
+  | 'echoRequest'
+  | 'weeklyMeeting'
+  | 'residentChampion'
+  | 'residentCopied'
+  | 'residentHurt'
+  | 'residenceCall'
+  | 'chiefAlly'
+  | 'chiefSpreads';
 
 export type EventTrigger =
   /** Ocurre una vez, en un día sorteado dentro de la ventana. */
@@ -468,7 +475,11 @@ export type EventTrigger =
   /** Puede ocurrir cada día de la ventana con esa probabilidad (como máximo `maxTimes`). */
   | { kind: 'random'; fromDay: number; toDay: number; perDay: number; maxTimes: number }
   /** Lo dispara el motor (p. ej. la filtración a la prensa). */
-  | { kind: 'conditional'; fromDay: number; toDay: number; maxTimes: number };
+  | { kind: 'conditional'; fromDay: number; toDay: number; maxTimes: number }
+  /** Cada lunes dentro de la ventana. */
+  | { kind: 'weekly'; fromDay: number; toDay: number }
+  /** Continuación (una vez): `afterDays` días después de que otro aviso se resolviera con esa opción. */
+  | { kind: 'followUp'; after: EventId; option: string; afterDays: number; fromDay: number; toDay: number };
 
 export interface ScenarioEventDef {
   id: EventId;
@@ -857,6 +868,8 @@ export interface Dialog {
   defaultOption: string;
   /** Datos del evento para el texto del diálogo (cifras, ids...). */
   data: Record<string, number | string>;
+  /** Decisión anterior de la que viene este aviso (casos encadenados). */
+  follows?: { eventId: EventId; option: string; tick: number };
 }
 
 export interface ResolvedDialog extends Dialog {
@@ -888,7 +901,7 @@ export interface DialogState {
   extraArrivalCount: number;
   nextId: number;
   /** Penalización de reputación diferida (negar un brote real sale caro cuando se sabe). */
-  deferredReputation: { tick: number; amount: number }[];
+  deferredReputation: { tick: number; amount: number; source: EventId }[];
 }
 
 export interface DailyRecord {

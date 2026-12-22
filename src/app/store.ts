@@ -232,6 +232,9 @@ interface Restored {
   seenAlerts: number;
 }
 
+/** Avisos que no paran el reloj: se quedan como pendientes desde el principio. */
+const QUIET_EVENTS: ReadonlySet<string> = new Set(['weeklyMeeting']);
+
 export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restored?: Restored): Session {
   if (!restored) resetEcho();
   session?.clock.stop();
@@ -245,7 +248,10 @@ export function startSession(scenarioId = 'uci-kpc', seed = randomSeed(), restor
   knownPositives.clear();
   for (const r of sim.getView().lab.results) if (r.positive) knownPositives.add(r.patientId);
   seenAlerts.value = restored?.seenAlerts ?? 0;
-  deferred.value = [];
+  deferred.value = sim
+    .getView()
+    .dialogs.open.filter((d) => QUIET_EVENTS.has(d.eventId))
+    .map((d) => d.id);
   briefing.value = false;
   const log = restored?.log ?? new InvestigationLog();
   const clock = new GameClock(
@@ -315,7 +321,9 @@ function publish(sim: HospitalSim, clock: GameClock, log: InvestigationLog): voi
   for (const d of v.dialogs.open)
     if (!seenDialogs.has(d.id)) {
       seenDialogs.add(d.id);
-      if (!clock.paused) clock.togglePause();
+      // La reunión del lunes no interrumpe: espera en un botón y, si nadie la abre, la semana sigue igual.
+      if (QUIET_EVENTS.has(d.eventId)) deferred.value = [...deferred.value, d.id];
+      else if (!clock.paused) clock.togglePause();
     }
   if (advanceEcho(v) && !v.ending) {
     if (!clock.paused) clock.togglePause();

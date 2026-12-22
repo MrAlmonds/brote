@@ -829,7 +829,8 @@
       "later": "Decidir més tard",
       "deferredLabel": "Avisos per decidir",
       "pending": "{title} · es decideix sol en {hours} h",
-      "byDefault": "Si no decideixes en {hours} h, aquesta"
+      "byDefault": "Si no decideixes en {hours} h, aquesta",
+      "follows": "Ve del que es va decidir el dia {day}: «{option}»"
     },
     "end": {
       "completedTitle": "Fi de l’escenari",
@@ -2625,6 +2626,73 @@
         "skip": "No cal, millora"
       },
       "quote": "Un S. aureus en sang mai no és un contaminant. Si no el cerquem, no el veurem."
+    },
+    "weeklyMeeting": {
+      "title": "Reunió de dilluns",
+      "body": "Positius nous aquesta setmana: {cases}. L'anterior: {before}. Queden {hours} h de l'equip de PCI. En què insistim fins dilluns vinent? Repetir el de la setmana passada rendeix la meitat.",
+      "options": {
+        "handHygiene": "Recordar la higiene de mans a cada torn",
+        "antibiotics": "Repassar els antibiòtics d'ampli espectre",
+        "team": "Escoltar l'equip i repartir millor la feina",
+        "none": "Continuar com fins ara"
+      },
+      "quote": "Cafè, dades i una sola prioritat. Amb dues ja no se'n recorda ningú."
+    },
+    "residentChampion": {
+      "title": "El resident s'ofereix",
+      "body": "Després de la formació, el resident vol organitzar els companys perquè es recordin els uns als altres la higiene de mans.",
+      "options": {
+        "support": "Ajudar-lo a preparar-ho",
+        "thank": "Donar-li les gràcies i prou"
+      },
+      "quote": "Se'n recorda, del que no veia el dispensador? Ara persegueix els altres amb ell."
+    },
+    "residentCopied": {
+      "title": "El mal hàbit continua",
+      "body": "El resident continua sense fer la higiene de mans i altres metges fan el mateix. Encara es pot reconduir.",
+      "options": {
+        "session": "Sessió amb tots els metges de la planta",
+        "talk": "Parlar-hi a soles",
+        "letBe": "No intervenir"
+      },
+      "quote": "Això del resident no ha passat sol. Ja són uns quants."
+    },
+    "residentHurt": {
+      "title": "El resident ja no pregunta",
+      "body": "Des de l'avís al seu cap, el resident evita l'equip de PCI i l'ambient a la planta s'ha refredat.",
+      "options": {
+        "listen": "Prendre's una estona per parlar-hi",
+        "moveOn": "Deixar que li passi"
+      },
+      "quote": "Compleix, sí. Però quan entro jo, surt ell."
+    },
+    "residenceCall": {
+      "title": "Truquen de la residència",
+      "body": "La residència ha descobert que el pacient que va rebre era portador i ningú no la va avisar. Demanen ajuda i estan molestos.",
+      "options": {
+        "help": "Disculpar-se i ajudar-los a organitzar les precaucions",
+        "silence": "No donar explicacions"
+      },
+      "quote": "Pregunten per què se'n van assabentar per un cultiu seu i no per una trucada nostra."
+    },
+    "chiefAlly": {
+      "title": "El cap escèptic canvia de bàndol",
+      "body": "Les dades de la unitat el van fer pensar. El cap de Medicina Interna s'ofereix a presentar-les amb l'equip a la seva sessió clínica.",
+      "options": {
+        "jointSession": "Preparar la sessió amb ell",
+        "thank": "Agrair-l'hi i deixar-ho aquí"
+      },
+      "quote": "Continuo pensant que la bata em queda fatal. Però els números són els números."
+    },
+    "chiefSpreads": {
+      "title": "Sense bata ni guants",
+      "body": "Els metges de Medicina Interna continuen saltant-se les precaucions de contacte i infermeria es comença a queixar.",
+      "options": {
+        "roundTogether": "Passar planta amb ells i resoldre dubtes",
+        "memo": "Enviar un recordatori per escrit",
+        "letBe": "Deixar-ho estar"
+      },
+      "quote": "Les meves infermeres es vesteixen per entrar i se'ls troben sortint en mànigues de camisa."
     }
   },
   "characters": {

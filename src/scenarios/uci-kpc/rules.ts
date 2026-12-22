@@ -6,6 +6,7 @@ import type {
   ScenarioEventDef,
   ScoringDef,
 } from '../../engine/types';
+import { withFollowUps } from '../shared/followups';
 
 // Economía, medidores, eventos, puntuación y objetivos de la UCI.
 //
@@ -111,7 +112,7 @@ export const uciMeters: MetersDef = {
   memory: { unjustifiedClosureTrust: 8, repeatClosureFactor: 0.5, leakPerClosure: 0.02 },
 };
 
-export const uciEvents: readonly ScenarioEventDef[] = [
+export const uciEvents: readonly ScenarioEventDef[] = withFollowUps([
   // El traslado colonizado que desencadena el brote (SPEC §8).
   { id: 'kpcTransfer', trigger: { kind: 'scripted', fromDay: 6, toDay: 12 } },
   { id: 'externalAudit', trigger: { kind: 'scripted', fromDay: 40, toDay: 55 } },
@@ -131,7 +132,7 @@ export const uciEvents: readonly ScenarioEventDef[] = [
   // Avería del laboratorio a mitad de partida: ataca a la información (diseño de juego).
   { id: 'labOutage', trigger: { kind: 'random', fromDay: 20, toDay: 65, perDay: 0.04, maxTimes: 1 } },
   { id: 'journalist', trigger: { kind: 'conditional', fromDay: 7, toDay: 84, maxTimes: 2 } },
-];
+]);
 
 // Diseño de juego.
 export const uciScoring: ScoringDef = {

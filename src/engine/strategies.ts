@@ -137,6 +137,13 @@ const SENSIBLE: Partial<Record<EventId, string>> = {
   redLine: 'removeAndSample',
   feverCase: 'cultureAndTherapy',
   echoRequest: 'tee',
+  weeklyMeeting: 'handHygiene',
+  residentChampion: 'support',
+  residentCopied: 'session',
+  residentHurt: 'listen',
+  residenceCall: 'help',
+  chiefAlly: 'jointSession',
+  chiefSpreads: 'roundTogether',
 };
 
 /** Precauciones, aislamiento y traslado a box de los positivos conocidos; desinfección al alta. */

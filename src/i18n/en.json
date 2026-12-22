@@ -829,7 +829,8 @@
       "later": "Decide later",
       "deferredLabel": "Notices to decide",
       "pending": "{title} · decides itself in {hours} h",
-      "byDefault": "If you don't decide in {hours} h, this one"
+      "byDefault": "If you don't decide in {hours} h, this one",
+      "follows": "Follows from the decision on day {day}: “{option}”"
     },
     "end": {
       "completedTitle": "End of scenario",
@@ -2625,6 +2626,73 @@
         "skip": "Not needed, they are improving"
       },
       "quote": "S. aureus in the blood is never a contaminant. If we do not look for it, we will not see it."
+    },
+    "weeklyMeeting": {
+      "title": "Monday meeting",
+      "body": "New positives this week: {cases}. The week before: {before}. The IPC team has {hours} h left. What do we focus on until next Monday? Repeating last week's choice works half as well.",
+      "options": {
+        "handHygiene": "Remind every shift about hand hygiene",
+        "antibiotics": "Go over the broad-spectrum antibiotics",
+        "team": "Listen to the team and share out the work better",
+        "none": "Carry on as we are"
+      },
+      "quote": "Coffee, data and one priority. With two, nobody remembers either."
+    },
+    "residentChampion": {
+      "title": "The resident volunteers",
+      "body": "After the training, the resident wants to get colleagues to remind each other about hand hygiene.",
+      "options": {
+        "support": "Help them set it up",
+        "thank": "Say thank you and leave it there"
+      },
+      "quote": "Remember the one who couldn't see the dispenser? Now they chase everyone else with it."
+    },
+    "residentCopied": {
+      "title": "The bad habit lives on",
+      "body": "The resident still skips hand hygiene and other doctors are doing the same. It can still be turned around.",
+      "options": {
+        "session": "Session with all the ward's doctors",
+        "talk": "Talk to them in private",
+        "letBe": "Do nothing"
+      },
+      "quote": "The resident thing didn't sort itself out. There are several of them now."
+    },
+    "residentHurt": {
+      "title": "The resident has stopped asking",
+      "body": "Since their head of department was told, the resident avoids the IPC team and the mood on the ward has cooled.",
+      "options": {
+        "listen": "Take some time to talk to them",
+        "moveOn": "Let them get over it"
+      },
+      "quote": "They comply, yes. But when I walk in, they walk out."
+    },
+    "residenceCall": {
+      "title": "The care home calls",
+      "body": "The care home has found out that the patient it received was a carrier and nobody told them. They want help, and they are upset.",
+      "options": {
+        "help": "Apologise and help them organise precautions",
+        "silence": "Offer no explanation"
+      },
+      "quote": "They ask why they learned it from their own culture and not from a call from us."
+    },
+    "chiefAlly": {
+      "title": "The sceptic changes sides",
+      "body": "The unit's data made him think. The head of Internal Medicine offers to present them with the team at his clinical session.",
+      "options": {
+        "jointSession": "Prepare the session with him",
+        "thank": "Thank him and leave it there"
+      },
+      "quote": "I still think the gown looks dreadful on me. But numbers are numbers."
+    },
+    "chiefSpreads": {
+      "title": "No gown, no gloves",
+      "body": "The Internal Medicine doctors are still skipping contact precautions and the nurses are starting to complain.",
+      "options": {
+        "roundTogether": "Join their ward round and answer questions",
+        "memo": "Send a written reminder",
+        "letBe": "Let it go"
+      },
+      "quote": "My nurses gown up to go in and meet them coming out in shirtsleeves."
     }
   },
   "characters": {

@@ -15,6 +15,7 @@ npm run parameters   # regenera PARAMETERS.md (un test falla si está desfasado)
 npm run calibrate    # compara el motor sin intervenir con las cifras publicadas → reports/calibration.md
 npm run sensitivity  # cuánto mueve el resultado cada parámetro → reports/sensitivity.md
 npm run balance      # Monte Carlo headless → reports/balance-*.md
+npm run partida      # juega los cuatro escenarios enteros con botones (antes: build y preview; pide Playwright)
 ```
 
 Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github/workflows/deploy.yml`). `base` relativo (`./`), así que `dist/` funciona en cualquier hosting estático.

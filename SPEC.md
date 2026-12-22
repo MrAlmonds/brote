@@ -143,6 +143,10 @@ Cada acción tiene **coste** (€ y/o horas), **retraso** hasta que hace efecto,
 ### 3.8 Eventos
 Mezcla de eventos **guionizados por escenario** y **aleatorios**: traslado desde otro hospital con un patógeno multirresistente, auditoría externa, corte de prevalencia, ola de gripe que satura camas, rotura de stock de solución hidroalcohólica, periodista preguntando, residente nuevo que se salta todo, presión de cirugía para no cancelar quirófanos... También hay personajes de la organización que piden y deciden: la farmacéutica del PROA propone una ronda diaria de antibióticos, Microbiología ofrece tipar aislados parecidos a su cargo, la comisión de infecciones pide un informe (con datos propios, respalda las medidas) y un jefe de servicio escéptico cuestiona las precauciones de contacto. Los avisos que dependen de lo que se sabe (aislados sin tipar, precauciones activas, portadores conocidos) solo aparecen si se cumple esa condición. También hay una sacudida a mitad de partida, la avería del laboratorio. Se presentan como **diálogos con personajes** que ofrecen 2–3 opciones con consecuencias. Las opciones con coste (€ u horas) lo cobran y no se pueden elegir sin recursos. Rechazar el traslado no elimina el riesgo: la cepa puede llegar días después con otro paciente, sin aviso. Mientras haya un aviso sin responder, el reloj no avanza.
 
+**Reunión del lunes**: desde la segunda semana, el equipo repasa los positivos nuevos y elige en qué insistir hasta el lunes siguiente (higiene de manos, antibióticos de amplio espectro o cuidar al equipo). Cuesta 2 h de PCI, el efecto es pequeño y repetir prioridad rinde la mitad. No para el reloj: queda como aviso pendiente y, si nadie la abre, la semana sigue igual.
+
+**Casos encadenados** (`src/scenarios/shared/followups.ts`): algunas decisiones vuelven días después según la opción elegida. El residente formado se ofrece a ayudar, el que se dejó pasar contagia el mal hábito, el denunciado deja de preguntar; el jefe escéptico cambia de bando o sus médicos siguen sin bata; la residencia a la que no se avisó llama. El aviso recuerda de qué decisión viene. La opción por defecto de la reunión y de estos casos no hace nada, así que el contrafactual no cambia.
+
 ### 3.9 Puntuación y estrellas
 - **Puntuación final**: combinación ponderada de infecciones evitadas (frente al contrafactual sin intervención con la misma semilla), mortalidad atribuible, coste, días-cama perdidos, **retraso en detectar el brote** (hasta un tope de días; un brote que nadie detecta cuenta el tope), confianza y moral finales. Detectar tarde se paga: la información es lo que permite actuar a tiempo.
 - **Estrellas (1–3)**: tres objetivos por escenario que **chocan a propósito**: controlar la transmisión (como mucho la mitad de adquisiciones que sin intervenir), detectar el brote a tiempo y **cuidar sin paralizar el hospital** (pocos días-cama perdidos, moral del personal por encima de un mínimo y casi sin días con ingresos cerrados). La respuesta más contundente es la que más cuesta en camas y en personal.
@@ -240,7 +244,7 @@ Menú de campaña con los escenarios desbloqueables y las estrellas obtenidas.
 - [x] Tiempo real con pausa y ×1/×2/×4.
 - [x] Todas las acciones de §3.7 aplicables a la UCI.
 - [x] Panel de vigilancia completo (las cuatro piezas de §3.5).
-- [x] Al menos 6 eventos con diálogo (guionizados + aleatorios): hay 23.
+- [x] Al menos 6 eventos con diálogo (guionizados + aleatorios): hay 30, con la reunión semanal y seis encadenados.
 - [x] Puntuación, estrellas, game over y **debrief con contrafactual**.
 - [x] i18n ca/es/en completa con selector de idioma.
 - [x] Responsive, probado en móvil y en escritorio (menú e informe, también a 320 px).

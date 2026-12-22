@@ -41,6 +41,9 @@ describe('opciones de los avisos', () => {
   it('hay opciones con coste en los avisos que lo anuncian', () => {
     expect(paid.map((p) => `${p.id}.${p.option}`).sort()).toEqual([
       'abxPressure.negotiate',
+      'chiefAlly.jointSession',
+      'chiefSpreads.memo',
+      'chiefSpreads.roundTogether',
       'dischargePressure.dischargeInformed',
       'echoRequest.tee',
       'echoRequest.tte',
@@ -60,10 +63,18 @@ describe('opciones de los avisos', () => {
       'proaRound.join',
       'redLine.removeAndSample',
       'redLine.removeOnly',
+      'residenceCall.help',
+      'residentChampion.support',
+      'residentCopied.session',
+      'residentCopied.talk',
+      'residentHurt.listen',
       'rubStockout.emergencyPurchase',
       'skepticalChief.showData',
       'staffShortage.agency',
       'surgicalPressure.negotiate',
+      'weeklyMeeting.antibiotics',
+      'weeklyMeeting.handHygiene',
+      'weeklyMeeting.team',
     ]);
   });
 

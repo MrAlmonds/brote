@@ -1,5 +1,6 @@
 import type { EconomyDef, MetersDef, ObjectiveDef, ScenarioEventDef } from '../../engine/types';
 import { uciEconomy, uciInterventions, uciMeters, uciScoring } from '../uci-kpc/rules';
+import { withFollowUps } from '../shared/followups';
 
 // Economía, medidores y puntuación: los de la UCI, con una planta más grande y un presupuesto algo mayor.
 // Los eventos y los objetivos son propios del escenario (todo diseño de juego).
@@ -27,7 +28,7 @@ export const medicinaMeters: MetersDef = {
 };
 export const medicinaScoring = { ...uciScoring, perLostBedDay: 0.5 }; // diseño de juego
 
-export const medicinaEvents: readonly ScenarioEventDef[] = [
+export const medicinaEvents: readonly ScenarioEventDef[] = withFollowUps([
   { id: 'mrsaTransfer', trigger: { kind: 'scripted', fromDay: 5, toDay: 12 } },
   { id: 'externalAudit', trigger: { kind: 'scripted', fromDay: 40, toDay: 55 } },
   { id: 'prevalenceSurvey', trigger: { kind: 'scripted', fromDay: 56, toDay: 63 } },
@@ -49,7 +50,7 @@ export const medicinaEvents: readonly ScenarioEventDef[] = [
   { id: 'feverCase', trigger: { kind: 'random', fromDay: 8, toDay: 82, perDay: 0.25, maxTimes: 3 } },
   { id: 'echoRequest', trigger: { kind: 'random', fromDay: 8, toDay: 82, perDay: 0.35, maxTimes: 3 } },
   { id: 'journalist', trigger: { kind: 'conditional', fromDay: 7, toDay: 84, maxTimes: 2 } },
-];
+]);
 
 export const medicinaObjectives: readonly ObjectiveDef[] = [
   { id: 'controlTransmission', maxRatio: 0.5, minAbsolute: 3 },

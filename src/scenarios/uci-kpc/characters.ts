@@ -38,4 +38,11 @@ export const EVENT_SPEAKERS: Record<string, CharacterId> = {
   redLine: 'mentor',
   feverCase: 'chief',
   echoRequest: 'microbiologist',
+  weeklyMeeting: 'mentor',
+  residentChampion: 'supervisor',
+  residentCopied: 'supervisor',
+  residentHurt: 'mentor',
+  residenceCall: 'mentor',
+  chiefAlly: 'chief',
+  chiefSpreads: 'supervisor',
 };
