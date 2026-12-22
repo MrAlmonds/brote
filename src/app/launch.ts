@@ -24,6 +24,7 @@ import {
   screen,
   startSession,
   tutorial,
+  walkMode,
 } from './store';
 import { travel } from './travel';
 
@@ -31,9 +32,9 @@ let container: HTMLElement | null = null;
 let game: { destroy(): void } | null = null;
 
 /** Sin WebGL 2 la partida sigue: la planta se sustituye por un aviso y se juega con la tabla de camas. */
-function tryStartGame(el: HTMLElement): { destroy(): void } | null {
+function tryStartGame(el: HTMLElement, onFoot = false): { destroy(): void } | null {
   noWebGL.value = !hasWebGL2();
-  return noWebGL.value ? null : startGame(el);
+  return noWebGL.value ? null : startGame(el, onFoot);
 }
 
 export function initLaunch(gameEl: HTMLElement): void {
@@ -102,6 +103,7 @@ export function continueGame(): boolean {
 /**
  * Cambia de planta: se cierran las puertas del ascensor, se monta la vista de la otra planta y se abren.
  * Con movimiento reducido el cambio es inmediato. La simulación sigue igual: solo cambia lo que se mira.
+ * Quien va a pie sale del ascensor en la otra planta (las zonas comunes solo se miran desde arriba).
  */
 export function changeFloor(id: string): void {
   if (!container || !hasSession() || lift.value) return;
@@ -109,11 +111,12 @@ export function changeFloor(id: string): void {
   const here = commonFloor.value;
   if (level === null ? here === null && floor.value === id : here === level) return;
   if (level === null && !getSession().sim.units[id]) return;
+  const onFoot = walkMode.value && level === null;
   const swap = () => {
     if (level === null) goToFloor(id);
     else goToArea(level);
     game?.destroy();
-    game = tryStartGame(container!);
+    game = tryStartGame(container!, onFoot);
   };
   travel(id, swap);
 }

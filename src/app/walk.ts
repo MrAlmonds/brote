@@ -1,0 +1,74 @@
+// Lo que se puede hacer a pie con lo que se tiene delante, y el estado de las propias manos. Nada de esto toca la
+// simulación: quien recorre la planta es el equipo de control de infecciones, no el personal del turno.
+
+import { signal } from '@preact/signals';
+import { bedVisual } from '../game/logic/bedState';
+import { scenarios } from '../scenarios';
+import { activeTab, floorView, selectedBed, sheetOpen, view, viewedUnit, walkAim } from './store';
+import { walkCue } from './walkSound';
+
+/**
+ * Las manos de quien recorre: se usan al visitar a un paciente y se limpian en el gel o en el lavabo. Con
+ * C. difficile quedan esporas, y a esas el gel no les hace nada.
+ */
+export type Hands = 'clean' | 'used' | 'spores';
+export const hands = signal<Hands>('clean');
+/** Última cama visitada a pie. */
+export const lastVisited = signal<string | null>(null);
+/** Última respuesta al limpiarse las manos (para decirla un momento en la ficha de lo que se tiene delante). */
+export const handsNote = signal<'done' | 'spores' | null>(null);
+
+let noteTimer: ReturnType<typeof setTimeout> | null = null;
+function say(what: 'done' | 'spores'): void {
+  handsNote.value = what;
+  if (noteTimer) clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => (handsNote.value = null), what === 'done' ? 2200 : 4200);
+}
+
+function buzz(ms: number): void {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    // Sin vibración no se pierde nada.
+  }
+}
+
+/** Visita una cama: se abre su ficha y, si hay alguien, las manos dejan de estar limpias. */
+export function visitBed(id: string): void {
+  selectedBed.value = id;
+  const v = floorView.peek() ?? view.peek();
+  const bed = v?.beds.find((b) => b.id === id);
+  if (!bed?.patient) return;
+  lastVisited.value = id;
+  const pathogen = scenarios[viewedUnit()]?.pathogens[0]?.id ?? '';
+  const state = bedVisual(bed, pathogen).state;
+  const spores = pathogen === 'cdiff' && (state === 'colonized' || state === 'infected');
+  if (spores) hands.value = 'spores';
+  else if (hands.value === 'clean') hands.value = 'used';
+}
+
+export function cleanHands(at: 'gel' | 'sink'): void {
+  walkCue(at === 'gel' ? 'gel' : 'water');
+  buzz(12);
+  if (at === 'gel' && hands.value === 'spores') {
+    say('spores');
+    return;
+  }
+  hands.value = 'clean';
+  lastVisited.value = null;
+  say('done');
+}
+
+/** Usa lo que se tiene delante (botón de la ficha, F o Intro). */
+export function useAim(): void {
+  const aim = walkAim.peek();
+  if (aim.startsWith('bed:')) {
+    walkCue('tap');
+    visitBed(aim.slice(4));
+  } else if (aim === 'gel' || aim === 'sink') cleanHands(aim);
+  else if (aim === 'board') {
+    walkCue('tap');
+    activeTab.value = 'ward';
+    sheetOpen.value = true;
+  }
+}

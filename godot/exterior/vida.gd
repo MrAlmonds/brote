@@ -39,6 +39,7 @@ func part(parent,m,pos=Vector3.ZERO):
 	var n=MeshInstance3D.new()
 	n.mesh=m
 	n.material_override=ext.solid
+	n.layers=ext.LAYER
 	n.position=pos
 	parent.add_child(n)
 	return n

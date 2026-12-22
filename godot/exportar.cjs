@@ -15,6 +15,14 @@ const out = path.join(here, '..', 'public', 'godot');
 fs.mkdirSync(build, { recursive: true });
 fs.writeFileSync(path.join(build, '.gdignore'), '');
 
+// Godot solo reimporta si cambia el modelo; aquí también cuenta el guion que lo funde.
+const cache = path.join(here, '.godot', 'imported');
+const newer = (file) => fs.statSync(path.join(here, 'assets', file)).mtimeMs;
+if (fs.existsSync(cache))
+  for (const file of fs.readdirSync(cache))
+    if (file.startsWith('Clinica.glb') && fs.statSync(path.join(cache, file)).mtimeMs < newer('fundir.gd'))
+      fs.rmSync(path.join(cache, file));
+
 const run = (...args) => execFileSync(godot, ['--headless', '--path', here, ...args], { stdio: 'inherit' });
 run('--import');
 run('--export-pack', 'Web', path.join(build, 'index.pck'));

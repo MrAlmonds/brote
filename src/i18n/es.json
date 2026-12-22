@@ -144,6 +144,23 @@
       "reload": "Recargar",
       "panelsOnly": "Seguir solo con los paneles"
     },
+    "walk": {
+      "sheet": "Ver ficha",
+      "gel": "Gel de manos",
+      "useGel": "Frotarse las manos",
+      "sink": "Lavabo",
+      "wash": "Lavarse las manos",
+      "board": "Pizarra de camas",
+      "seeBoard": "Ver camas",
+      "lift": "Ascensor",
+      "handsUsed": "Vienes de otro paciente: pasa antes por el gel.",
+      "handsSpores": "Vienes de un caso de C. difficile: antes, agua y jabón.",
+      "clean": "Manos limpias",
+      "noSpores": "El gel no elimina las esporas: busca un lavabo.",
+      "tipTouch": "Usa el mando para andar y arrastra para mirar. Toca una cama para ir a verla.",
+      "tipKeys": "Anda con W, A, S y D, arrastra para mirar y pulsa F para usar lo que tengas delante.",
+      "exit": "Salir"
+    },
     "bed": {
       "title": "Cama {id}",
       "close": "Cerrar ficha",
@@ -1779,6 +1796,66 @@
       "clickToCopy": "Pulsa para copiar",
       "challengeCode": "Código de reto (misma partida)",
       "resultCode": "Código de resultado (para el docente)"
+    },
+    "signs": {
+      "box": "Box",
+      "room": "Habitación",
+      "or": "Quirófano",
+      "store": "Almacén",
+      "staffOnly": "Solo personal",
+      "restricted": "Acceso restringido",
+      "bay": "Sala abierta",
+      "lifts": "Ascensores",
+      "exit": "Salida",
+      "desk": "Control de enfermería",
+      "rooms": "Habitaciones {from}–{to}",
+      "boxes": "Boxes {from}–{to}",
+      "moments": {
+        "title": "5 momentos",
+        "sub": "para la higiene de manos",
+        "1": "Antes de tocar al paciente",
+        "2": "Antes de una tarea aséptica",
+        "3": "Tras exponerse a fluidos",
+        "4": "Después de tocar al paciente",
+        "5": "Después de tocar su entorno"
+      },
+      "contact": {
+        "title": "Precauciones de contacto",
+        "gown": "Bata",
+        "gloves": "Guantes",
+        "hands": "Manos",
+        "foot": "Al entrar y también al salir"
+      },
+      "line": {
+        "title": "¿Aún hace falta esta vía?",
+        "text": "Pregúntalo cada día. Vía que no hace falta, vía fuera."
+      },
+      "wanted": {
+        "title": "Se busca",
+        "reward": "Recompensa: cero infecciones",
+        "last": {
+          "uci-kpc": "Vista por última vez en un desagüe",
+          "medicina-sarm": "Visto por última vez en unas manos sin lavar",
+          "geriatria-cdiff": "Visto por última vez en el pomo de una puerta",
+          "cirugia-isq": "Visto por última vez en la piel, antes de operar"
+        }
+      },
+      "fever": {
+        "title": "¿Fiebre? Hoy no vengas",
+        "text": "Cuidar también es quedarse en casa."
+      },
+      "board": {
+        "shifts": "Turnos",
+        "mug": "Se busca taza azul. No haré preguntas.",
+        "menu": "Viernes: tortilla en la cafetería",
+        "course": "Taller de higiene de manos: jueves a las 15 h",
+        "photo": "El mejor equipo",
+        "plant": "¡No regar más la planta!"
+      },
+      "beds": {
+        "title": "Camas de {unit}",
+        "day": "Día {day}"
+      }
     }
   },
   "events": {

@@ -3,7 +3,8 @@
 
 import { effect } from '@preact/signals';
 import { SPEEDS } from '../../app/clock';
-import { dayNight } from '../../app/settings';
+import { locale, t } from '../../app/i18n';
+import { cinematic, dayNight, sound } from '../../app/settings';
 import {
   cameraCommand,
   clockState,
@@ -16,8 +17,12 @@ import {
   hospitalView,
   missionPathogen,
   moveCamera,
+  nextDialog,
+  onMissionFloor,
+  walkAim,
   walkMode,
   walkStick,
+  walkVeil,
   outside,
   rookie,
   selectedBed,
@@ -25,13 +30,15 @@ import {
   view,
 } from '../../app/store';
 import { goOutside } from '../../app/travel';
+import { useAim, visitBed } from '../../app/walk';
+import { hear, startWalkSound, stopWalkSound, walkCue, type WalkCue } from '../../app/walkSound';
 import { parseMap, type ParsedMap, type SimView } from '../../engine';
 import { scenarios } from '../../scenarios';
 import { buildAreaMap } from '../../scenarios/common-areas';
 import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
 import { bedVisual, HEAT_COLOR, heatRect } from '../logic/bedState';
-import { levelOf } from '../logic/floors';
+import { floorKey, levelOf } from '../logic/floors';
 import { streetItems, streetMoments } from '../logic/exterior';
 import { buildLayout, type Layout } from '../logic/layout';
 import { PathCache } from '../logic/pathfinding';
@@ -39,7 +46,8 @@ import { DETECTIVE_COLORS } from '../logic/statusGlyphs';
 import { occupancy, transfers } from '../logic/transfers';
 import { drawIcon, type IconKind } from '../statusIcons';
 import { isLite, signWords } from './common';
-import { attach, detach, sampleFrame, sceneShown, skipFrames, type Host } from './engine';
+import { attach, detach, nextShown, sampleFrame, sceneShown, skipFrames, type Host } from './engine';
+import { bedBoard, signSheet } from './signage';
 
 /** Las chapas de estado se dibujan aquí, con los mismos símbolos que la leyenda, y Godot las usa tal cual. */
 const ICONS: IconKind[] = ['unknown', 'negative', 'colonized', 'infected', 'pending', 'missed', 'closed'];
@@ -48,6 +56,10 @@ let icons: Record<string, string> | null = null;
 function iconImages(): Record<string, string> {
   return (icons ??= Object.fromEntries(ICONS.map((k) => [k, drawIcon(k).toDataURL().split(',')[1]!])));
 }
+
+/** Lo que tarda en bajar el velo que tapa el cambio al recorrido, y cuánto se espera como mucho a verlo dibujado. */
+const VEIL_MS = 170;
+const VEIL_LIMIT_MS = 4000;
 
 /** La animación va algo más rápida a ×2 y ×4, pero no al mismo ritmo que la simulación. */
 const VISUAL_SPEED: Record<number, number> = { 1: 1, 2: 1.5, 4: 2.5 };
@@ -73,10 +85,29 @@ export class GodotView {
   private raf = 0;
   private picked: string | null = null;
   private walking = false;
+  private gone = false;
+  /** Se ha entrado por el ascensor: el recorrido empieza en el vestíbulo. */
+  private arriving: boolean;
+  private staged: string | null = null;
+  private signs = '';
+  private board = '';
   private readonly held = new Set<string>();
 
-  constructor(parent: HTMLElement) {
-    this.host = attach(this, parent, (bed) => (selectedBed.value = bed || null));
+  constructor(parent: HTMLElement, onFoot = false) {
+    this.arriving = onFoot;
+    this.host = attach(this, parent, {
+      pick: (bed) => {
+        if (!walkMode.value) selectedBed.value = bed || null;
+        // A pie se abre la ficha de la cama que ya se tiene delante; a las demás, Godot va andando.
+        else if (bed && walkAim.peek() === `bed:${bed}`) visitBed(bed);
+      },
+      cue: (kind, pan, force) => walkCue(kind as WalkCue, { pan, force }),
+      sense: (aim, beepPan, beep, ventPan, vent) => {
+        if (walkAim.value !== aim) walkAim.value = aim;
+        hear({ pan: beepPan, force: beep }, { pan: ventPan, force: vent });
+      },
+    });
+    if (onFoot) walkMode.value = true;
 
     const session = getSession();
     const level = commonFloor.value;
@@ -100,7 +131,8 @@ export class GodotView {
       }),
       effect(() => {
         const bed = selectedBed.value;
-        if (this.host.ready && bed !== this.picked) this.send({ type: 'select', bed: bed ?? '' });
+        if (this.host.ready && bed !== this.picked)
+          this.send({ type: 'select', bed: bed ?? '', near: cinematic.peek() });
         this.picked = bed;
       }),
     );
@@ -112,10 +144,21 @@ export class GodotView {
       effect(() => this.sendStreet()),
       effect(() => this.sendHeat()),
       effect(() => this.sendClues()),
+      effect(() => this.sendStage()),
       effect(() => this.sendWalk()),
       effect(() => {
         void walkStick.value;
         this.sendWalkKeys();
+      }),
+      effect(() => {
+        void locale.value;
+        const v = floorView.value ?? view.value;
+        if (this.walking && v) this.sendSigns(v);
+      }),
+      // El ambiente suena mientras se va a pie (y el sonido esté activado).
+      effect(() => {
+        if (walkMode.value && sound.value) startWalkSound(() => clockState.peek().paused);
+        else stopWalkSound();
       }),
     );
     this.setupKeys();
@@ -126,10 +169,15 @@ export class GodotView {
   }
 
   destroy(): void {
+    this.gone = true;
     cancelAnimationFrame(this.raf);
-    walkMode.value = false;
-    walkStick.value = { x: 0, y: 0 };
+    // Primero se desconecta del store: lo que se apague ahora ya no es cosa de esta vista.
     for (const d of this.disposers) d();
+    walkMode.value = false;
+    walkVeil.value = false;
+    walkAim.value = '';
+    walkStick.value = { x: 0, y: 0 };
+    stopWalkSound();
     detach(this);
   }
 
@@ -212,11 +260,48 @@ export class GodotView {
   private sendWalk(): void {
     const on = walkMode.value && !outside.value && commonFloor.value === null;
     if (walkMode.value && !on) walkMode.value = false;
-    if (this.host.ready && on !== this.walking) {
-      this.walking = on;
-      this.send({ type: 'walk', on });
-      if (!on) this.send({ type: 'walkkeys', turn: 0, fwd: 0, strafe: 0 });
+    if (!this.host.ready || on === this.walking) return;
+    this.walking = on;
+    const go = (): void => {
+      // Un doble toque rápido puede haberlo deshecho mientras bajaba el velo, o ya se ha cambiado de planta.
+      if (this.gone || this.walking !== on) return;
+      const v = this.current();
+      if (on && v) this.sendSigns(v);
+      this.send({ type: 'walk', on, from: this.arriving ? 'lift' : '' });
+      this.arriving = false;
+      if (!on) {
+        this.send({ type: 'walkkeys', turn: 0, fwd: 0, strafe: 0 });
+        walkAim.value = '';
+      }
+    };
+    // Las puertas del ascensor ya tapan el cambio.
+    if (this.arriving || this.still()) {
+      if (this.arriving) walkCue('lift');
+      go();
+      return;
     }
+    walkVeil.value = true;
+    setTimeout(() => {
+      go();
+      const limit = new Promise((resolve) => setTimeout(resolve, VEIL_LIMIT_MS));
+      void Promise.race([nextShown(), limit]).then(() => (walkVeil.value = false));
+    }, VEIL_MS);
+  }
+
+  /** Rótulos y pizarra: solo hacen falta a pie, y se rehacen si cambia el idioma o lo que se sabe de las camas. */
+  private sendSigns(v: SimView): void {
+    if (this.signs !== locale.value) {
+      this.signs = locale.value;
+      const level = hospitalView.peek() ? floorKey(levelOf(hospitalView.peek()!, this.unit)) : '';
+      const sheet = signSheet(this.unit, this.rooms, t(`scenarios.${this.unit}.pathogen`), level);
+      this.send({ type: 'signs', ...sheet });
+    }
+    const pathogen = scenarios[this.unit]?.pathogens[0]?.id ?? missionPathogen();
+    const title = t('ui.signs.beds.title', { unit: t(`ui.floors.names.${this.unit}`) });
+    const board = bedBoard(v, pathogen, title);
+    if (board.key === this.board) return;
+    this.board = board.key;
+    this.send({ type: 'board', image: board.image() });
   }
 
   private sendHeat(): void {
@@ -245,6 +330,18 @@ export class GodotView {
       positives: found.positives,
       route: found.focus?.route ?? [],
     });
+  }
+
+  /** Cámara de cine: al abrirse un aviso se acerca a la cama de la que habla o al control, y al cerrarlo vuelve. */
+  private sendStage(): void {
+    const v = view.value;
+    const dialog = v && cinematic.value && !detective.value ? nextDialog(v) : undefined;
+    const id = dialog && onMissionFloor() ? dialog.id : null;
+    if (!this.host.ready || id === this.staged) return;
+    this.staged = id;
+    const about = Object.values(dialog?.data ?? {});
+    const bed = v?.beds.find((b) => about.includes(b.id) || (b.patient && about.includes(b.patient.id)));
+    this.send({ type: 'stage', on: id !== null, bed: bed?.id ?? '' });
   }
 
   private still(): boolean {
@@ -369,7 +466,13 @@ export class GodotView {
       if (walkMode.value) {
         const k = e.key.toLowerCase();
         if (k === 'escape') {
-          walkMode.value = false;
+          if (selectedBed.value) selectedBed.value = null;
+          else walkMode.value = false;
+          return;
+        }
+        if (k === 'f' || k === 'enter') {
+          e.preventDefault();
+          if (!e.repeat) useAim();
           return;
         }
         if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {

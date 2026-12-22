@@ -8,6 +8,7 @@ import {
   outside,
   walkMode,
 } from '../app/store';
+import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { WalkPad } from './WalkPad';
 
@@ -17,9 +18,24 @@ export function MapControls() {
   const investigating = detective.value;
   const inWard = commonFloor.value === null && !outside.value;
   const walking = walkMode.value;
+  // A pie sobran los mandos de la cámara: solo queda por dónde salir.
+  if (walking && inWard)
+    return (
+      <>
+        <WalkPad />
+        <button
+          type="button"
+          class="btn walk-exit"
+          aria-label={t('ui.map.walkExit')}
+          onClick={() => (walkMode.value = false)}
+        >
+          <Icon name="exit" size={20} />
+          {t('ui.walk.exit')}
+        </button>
+      </>
+    );
   return (
     <>
-      {walking && inWard && <WalkPad />}
       <div class="map-controls" role="group" aria-label={t('ui.map.controls')}>
         <IconButton
           class="mc-pinch"
@@ -50,12 +66,7 @@ export function MapControls() {
           <IconButton icon="staffCam" label={t('echo.follow')} onClick={() => moveCamera('staff')} />
         )}
         {inWard && (
-          <IconButton
-            icon="walk"
-            label={t(walking ? 'ui.map.walkExit' : 'ui.map.walk')}
-            pressed={walking}
-            onClick={() => (walkMode.value = !walking)}
-          />
+          <IconButton icon="walk" label={t('ui.map.walk')} onClick={() => (walkMode.value = true)} />
         )}
         {inWard && (
           <IconButton

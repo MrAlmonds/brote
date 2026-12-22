@@ -11,7 +11,14 @@ export interface Host {
   pick: (bed: string) => void;
   /** Godot avisa cuando la planta (o la calle) ya está dibujada. */
   shown: () => void;
+  /** En el recorrido: algo que suena (pasos, una puerta), de qué lado y con qué fuerza. */
+  cue: (kind: string, pan: number, force: number) => void;
+  /** En el recorrido: lo que se tiene delante y cuánto se oyen el monitor y el respirador más cercanos. */
+  sense: (aim: string, beepPan: number, beep: number, ventPan: number, vent: number) => void;
 }
+
+export type Listeners = Partial<Pick<Host, 'pick' | 'cue' | 'sense'>>;
+const nothing = (): void => undefined;
 
 interface GodotEngine {
   init(basePath: string): Promise<void>;
@@ -67,10 +74,12 @@ export function nextShown(): Promise<void> {
  * Una vista (la portada o la planta) se queda con el lienzo. La primera vez arranca la descarga. Los mensajes que
  * la vista anterior dejara sin leer se descartan.
  */
-export function attach(view: object, parent: HTMLElement, pick: Host['pick'] = () => undefined): Host {
+export function attach(view: object, parent: HTMLElement, on: Listeners = {}): Host {
   const h = (host ??= create());
   owner = view;
-  h.pick = pick;
+  h.pick = on.pick ?? nothing;
+  h.cue = on.cue ?? nothing;
+  h.sense = on.sense ?? nothing;
   h.queue.length = 0;
   h.queue.push({ type: 'sleep', on: false });
   sceneShown.value = false;
@@ -97,7 +106,9 @@ function create(): Host {
   const h: Host = {
     queue: [],
     ready: false,
-    pick: () => undefined,
+    pick: nothing,
+    cue: nothing,
+    sense: nothing,
     shown: () => {
       sceneShown.value = true;
       const done = waiting;

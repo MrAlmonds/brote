@@ -144,6 +144,23 @@
       "reload": "Reload",
       "panelsOnly": "Carry on with the panels only"
     },
+    "walk": {
+      "sheet": "Open chart",
+      "gel": "Hand gel",
+      "useGel": "Rub hands",
+      "sink": "Sink",
+      "wash": "Wash hands",
+      "board": "Bed board",
+      "seeBoard": "See beds",
+      "lift": "Lift",
+      "handsUsed": "You've come from another patient: use the gel first.",
+      "handsSpores": "You've come from a C. difficile case: soap and water first.",
+      "clean": "Clean hands",
+      "noSpores": "Gel doesn't remove spores: find a sink.",
+      "tipTouch": "Use the pad to walk and drag to look around. Tap a bed to go and see it.",
+      "tipKeys": "Walk with W, A, S and D, drag to look around and press F to use what's in front of you.",
+      "exit": "Leave"
+    },
     "bed": {
       "title": "Bed {id}",
       "close": "Close record",
@@ -1779,6 +1796,66 @@
       "clickToCopy": "Click to copy",
       "challengeCode": "Challenge code (same game)",
       "resultCode": "Result code (for the teacher)"
+    },
+    "signs": {
+      "box": "Room",
+      "room": "Room",
+      "or": "Theatre",
+      "store": "Store room",
+      "staffOnly": "Staff only",
+      "restricted": "Restricted access",
+      "bay": "Open bay",
+      "lifts": "Lifts",
+      "exit": "Way out",
+      "desk": "Nurses’ station",
+      "rooms": "Rooms {from}–{to}",
+      "boxes": "Rooms {from}–{to}",
+      "moments": {
+        "title": "5 moments",
+        "sub": "for hand hygiene",
+        "1": "Before touching a patient",
+        "2": "Before an aseptic task",
+        "3": "After body fluid exposure",
+        "4": "After touching a patient",
+        "5": "After touching their surroundings"
+      },
+      "contact": {
+        "title": "Contact precautions",
+        "gown": "Gown",
+        "gloves": "Gloves",
+        "hands": "Hands",
+        "foot": "On the way in and on the way out"
+      },
+      "line": {
+        "title": "Is this line still needed?",
+        "text": "Ask every day. If it isn’t needed, take it out."
+      },
+      "wanted": {
+        "title": "Wanted",
+        "reward": "Reward: zero infections",
+        "last": {
+          "uci-kpc": "Last seen in a sink drain",
+          "medicina-sarm": "Last seen on unwashed hands",
+          "geriatria-cdiff": "Last seen on a door handle",
+          "cirugia-isq": "Last seen on skin, before surgery"
+        }
+      },
+      "fever": {
+        "title": "Got a fever? Stay home",
+        "text": "Staying home is caring too."
+      },
+      "board": {
+        "shifts": "Rota",
+        "mug": "Blue mug missing. No questions asked.",
+        "menu": "Friday: omelette in the cafeteria",
+        "course": "Hand hygiene workshop: Thursday, 3 pm",
+        "photo": "Best team ever",
+        "plant": "Stop overwatering the plant!"
+      },
+      "beds": {
+        "title": "{unit} beds",
+        "day": "Day {day}"
+      }
     }
   },
   "events": {

@@ -144,6 +144,23 @@
       "reload": "Torna a carregar",
       "panelsOnly": "Continuar només amb els panells"
     },
+    "walk": {
+      "sheet": "Veure la fitxa",
+      "gel": "Gel de mans",
+      "useGel": "Fregar-se les mans",
+      "sink": "Rentamans",
+      "wash": "Rentar-se les mans",
+      "board": "Pissarra de llits",
+      "seeBoard": "Veure els llits",
+      "lift": "Ascensor",
+      "handsUsed": "Véns d'un altre pacient: passa abans pel gel.",
+      "handsSpores": "Véns d'un cas de C. difficile: abans, aigua i sabó.",
+      "clean": "Mans netes",
+      "noSpores": "El gel no elimina les espores: busca un rentamans.",
+      "tipTouch": "Fes servir el comandament per caminar i arrossega per mirar. Toca un llit per anar-hi.",
+      "tipKeys": "Camina amb W, A, S i D, arrossega per mirar i prem F per fer servir el que tinguis davant.",
+      "exit": "Sortir"
+    },
     "bed": {
       "title": "Llit {id}",
       "close": "Tanca la fitxa",
@@ -1779,6 +1796,66 @@
       "clickToCopy": "Prem per copiar",
       "challengeCode": "Codi de repte (mateixa partida)",
       "resultCode": "Codi de resultat (per al docent)"
+    },
+    "signs": {
+      "box": "Box",
+      "room": "Habitació",
+      "or": "Quiròfan",
+      "store": "Magatzem",
+      "staffOnly": "Només personal",
+      "restricted": "Accés restringit",
+      "bay": "Sala oberta",
+      "lifts": "Ascensors",
+      "exit": "Sortida",
+      "desk": "Control d’infermeria",
+      "rooms": "Habitacions {from}–{to}",
+      "boxes": "Boxs {from}–{to}",
+      "moments": {
+        "title": "5 moments",
+        "sub": "per a la higiene de mans",
+        "1": "Abans de tocar el pacient",
+        "2": "Abans d’una tasca asèptica",
+        "3": "Després d’exposar-se a fluids",
+        "4": "Després de tocar el pacient",
+        "5": "Després de tocar el seu entorn"
+      },
+      "contact": {
+        "title": "Precaucions de contacte",
+        "gown": "Bata",
+        "gloves": "Guants",
+        "hands": "Mans",
+        "foot": "En entrar i també en sortir"
+      },
+      "line": {
+        "title": "Encara cal aquesta via?",
+        "text": "Pregunta-ho cada dia. Via que no cal, via fora."
+      },
+      "wanted": {
+        "title": "Es busca",
+        "reward": "Recompensa: zero infeccions",
+        "last": {
+          "uci-kpc": "Vista per última vegada en un desguàs",
+          "medicina-sarm": "Vist per última vegada en unes mans sense rentar",
+          "geriatria-cdiff": "Vist per última vegada al pom d’una porta",
+          "cirugia-isq": "Vist per última vegada a la pell, abans d’operar"
+        }
+      },
+      "fever": {
+        "title": "Febre? Avui no vinguis",
+        "text": "Cuidar també és quedar-se a casa."
+      },
+      "board": {
+        "shifts": "Torns",
+        "mug": "Es busca tassa blava. No faré preguntes.",
+        "menu": "Divendres: truita a la cafeteria",
+        "course": "Taller d’higiene de mans: dijous a les 15 h",
+        "photo": "El millor equip",
+        "plant": "No regueu més la planta!"
+      },
+      "beds": {
+        "title": "Llits de {unit}",
+        "day": "Dia {day}"
+      }
     }
   },
   "events": {

@@ -29,6 +29,8 @@ var doors=[]
 var glass
 var frame
 var instanced={}
+# Los dos materiales que comparten todos los modelos (ver assets/fundir.gd).
+var coats=[]
 # Capas de información: chapas de estado, mapa de calor y visión de investigador.
 var icons={}
 var heat_on=false
@@ -41,9 +43,8 @@ func _ready():
 	var kit=load("res://assets/Clinica.glb").instantiate()
 	for obj in kit.find_children("*","MeshInstance3D",true,false):
 		parts[str(obj.name)]=obj.mesh
-	print("Blender ",parts.size()," / ",parts.keys())
 	kit.free()
-	monitor_lines()
+	coats=[parts.Cama.surface_get_material(0),parts.Manta.surface_get_material(0)]
 	var img=Image.create_empty(64,64,false,Image.FORMAT_RGBA8)
 	for i in 64:
 		for j in 64:
@@ -61,6 +62,24 @@ func _ready():
 	var sub=ShaderMaterial.new()
 	sub.shader=preload("res://vinilo.gdshader")
 	gem.material=sub
+
+func materials():
+	return coats+[gem.material]+([frame] if frame else [])
+
+func monitors_still(still):
+	for m in coats:m.set_shader_parameter("barrido",0.0 if still else .24)
+
+# Lo que solo tiene sentido con los muros recortados (los propios muros, los postes de los rótulos…): al recorrer la
+# planta a pie se cambia por el interior completo de recorrido.gd.
+var low
+var cutaway=[{},{}]
+func cut(fn):
+	var keep=[buckets,instanced]
+	buckets=cutaway[0]
+	instanced=cutaway[1]
+	fn.call()
+	buckets=keep[0]
+	instanced=keep[1]
 
 func group(parent,pos=Vector3.ZERO,scale_value=1.0,turn=0.0):
 	var n=Node3D.new()
@@ -94,38 +113,48 @@ func box(c,x,y,z,w,h,d,angle=0.0):
 	if not buckets.has(c):buckets[c]=[]
 	buckets[c].append(tr)
 
-func batch(mesh,transforms,shadows=true):
+func batch(mesh,transforms,shadows=true,colors=null,parent=map_root):
 	var mi=MultiMeshInstance3D.new()
 	var multi=MultiMesh.new()
 	multi.transform_format=MultiMesh.TRANSFORM_3D
+	multi.use_colors=colors!=null
 	multi.mesh=mesh
 	multi.instance_count=transforms.size()
-	for i in transforms.size():multi.set_instance_transform(i,transforms[i])
+	for i in transforms.size():
+		multi.set_instance_transform(i,transforms[i])
+		if colors!=null:multi.set_instance_color(i,colors[i])
 	mi.multimesh=multi
 	if not shadows:mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	map_root.add_child(mi)
-
-func finish():
-	var multi=MultiMesh.new()
-	multi.transform_format=MultiMesh.TRANSFORM_3D
-	multi.use_colors=true
-	multi.mesh=gem
-	var total=0
-	for k in buckets:total+=buckets[k].size()
-	multi.instance_count=total
-	var i=0
-	for k in buckets:
-		for tr in buckets[k]:
-			multi.set_instance_transform(i,tr)
-			multi.set_instance_color(i,Color(k))
-			i+=1
-	var mi=MultiMeshInstance3D.new()
-	mi.multimesh=multi
-	map_root.add_child(mi)
-	for k in instanced:batch(sheet if k=="AO" else parts[k],instanced[k],k!="AO")
-	buckets.clear()
-	instanced.clear()
+	parent.add_child(mi)
 	return mi
+
+# La planta se reparte en zonas: lo que no entra en el encuadre no se dibuja y lo lejano baja de detalle.
+const ZONE=8*T
+func zone_of(tr):
+	# Lo que cruza varias zonas (suelos, franjas largas) va aparte.
+	if maxf(tr.basis.x.length(),tr.basis.z.length())>ZONE*.6:return Vector2i(-99,-99)
+	return Vector2i(int(floor(tr.origin.x/ZONE)),int(floor(tr.origin.z/ZONE)))
+
+func finish(parent=map_root,shadows=true):
+	var zones={}
+	for k in buckets:
+		var c=Color(k)
+		for tr in buckets[k]:
+			var z=zone_of(tr)
+			if not zones.has(z):zones[z]=[[],[]]
+			zones[z][0].append(tr)
+			zones[z][1].append(c)
+	for z in zones:batch(gem,zones[z][0],shadows,zones[z][1],parent)
+	for k in instanced:
+		var spots={}
+		for tr in instanced[k]:
+			var z=Vector2i(int(floor(tr.origin.x/ZONE)),int(floor(tr.origin.z/ZONE)))
+			if not spots.has(z):spots[z]=[]
+			spots[z].append(tr)
+		for z in spots:batch(sheet if k=="AO" else parts[k],spots[z],shadows and k!="AO",null,parent)
+	if parent!=low:solids.append([buckets,instanced])
+	buckets={}
+	instanced={}
 
 func sign3(txt,where,size,color,flat=false):
 	var lab=Label3D.new()
@@ -146,6 +175,8 @@ func interior(s):
 		map_root.free()
 		people.free()
 	map_root=group(self)
+	low=group(map_root)
+	solids.clear()
 	people=group(self)
 	beds.clear()
 	extra_people.clear()
@@ -190,7 +221,7 @@ func interior(s):
 			var tile=row[i]
 			match tile:
 				"wall":
-					wall_piece(s,i,j)
+					cut(wall_piece.bind(s,i,j))
 				"door":
 					sliding_door(x,z,j)
 				"sink":
@@ -252,14 +283,16 @@ func interior(s):
 		elif not tall:
 			# Cabecera baja: pared propia donde el muro está recortado.
 			var high=1.56 if dir==1 else .8
-			box("e7ebe7",x,high/2,face-dir*.11,2.3,high,.22)
-			box(NAVY,x,high+.037,face-dir*.11,2.32,.074,.236)
+			cut(func():
+				box("e7ebe7",x,high/2,face-dir*.11,2.3,high,.22)
+				box(NAVY,x,high+.037,face-dir*.11,2.32,.074,.236))
 		static_model("Cabecero",x,.02 if dir==1 else -.55,rail,1.29,rot)
 		static_model("Monitor",x-orientation*1.13,0,face+dir*.75,1.24,rot+orientation*.31)
 		static_model("Bomba",x+orientation*(1.12 if tall else 1.0),0,face+dir*.93,1.56,rot)
 		if last=="uci-kpc":
 			shade(x,face+dir*.6,3.4,1.5)
 			var nameplate=sign3(b.id if dir==1 else "",Vector3(x,2.83 if tall else 1.88,face+dir*.3),.277,MILK)
+			nameplate.reparent(low)
 			if b.y>7:foreground.append(nameplate)
 		overbed_table(x,z+dir*.62,orientation)
 		for room in s.rooms:
@@ -326,13 +359,19 @@ func interior(s):
 	lobby(w,d)
 	if common:amenities(s)
 	else:
+		# Entre puerta y puerta, sin tapar ninguna. A pie, el pasillo se amuebla de otra manera.
 		var back=4.5*T+.12
-		for group_x in [22.4,26.6]:
-			for k in 3:
-				static_model("Sillon",(group_x+k*.52)*T,.01,back+.42,1.427)
-		for plant_x in [17.6,29.6]:
-			static_model("Planta",plant_x*T,.01,back+.48,1.526)
+		cut(func():
+			for group_x in [22.6,24.6]:
+				for k in 3:
+					static_model("Sillon",(group_x+k*.52)*T,.01,back+.42,1.427)
+			for plant_x in [17.6,29.6]:
+				static_model("Planta",plant_x*T,.01,back+.48,1.526))
 	finish()
+	buckets=cutaway[0]
+	instanced=cutaway[1]
+	finish(low)
+	cutaway=[{},{}]
 	focus_mark=group(map_root)
 	var ring=MeshInstance3D.new()
 	var mesh=TorusMesh.new()
@@ -491,6 +530,7 @@ func side_door(x,z,wide):
 	for a in [-1,1]:
 		var at=z+a*(wide/2-.12)
 		pane(map_root,glass,Vector3(x+a*.07,1.0,at),Vector3(.03,1.9,wide*.42))
+		solids.append([{"":[Transform3D(Basis.from_scale(Vector3(.05,1.9,wide*.42)),Vector3(x+a*.07,1.0,at))]},{}])
 		for y in [.06,.95,1.93]:pane(map_root,frame,Vector3(x+a*.07,y,at),Vector3(.05,.06,wide*.43))
 
 # Vestíbulo de ascensores: la misma caja que sube por la fachada este. En la UCI, además, la terraza.
@@ -510,15 +550,16 @@ func lobby(w,d):
 	if gates:side_door(w-T/2,(low+gates*.5)*T,gates*T-.1)
 	var open_air=scene_data.tiles[0].size()<40 and last!="cafe" and last!="lab"
 	if not open_air:box("388e96",cx,-.25,cz,5.8,.24,z1-z0+.26)
-	box("dfe2df",cx,-.064,cz,5.6,.13,z1-z0)
+	box("d6d8d2",cx,-.064,cz,5.6,.13,z1-z0)
 	for a in [-1,1]:box(JADE,cx,.004,cz+a*(z1-z0-.8)/2,4.8,.008,.06)
 	lifts(cx,z0)
-	tall_wall(x1,cz,.24,z1-z0+.24,1.95)
+	cut(tall_wall.bind(x1,cz,.24,z1-z0+.24,1.95))
 	if open_air:
-		for a in [-1,1]:tall_wall(cx+a*1.98,z1,1.64,.24,1.3)
+		cut(func():
+			for a in [-1,1]:tall_wall(cx+a*1.98,z1,1.64,.24,1.3))
 		sliding_door(cx,z1,0)
 	else:
-		tall_wall(cx,z1,5.6,.24,.52)
+		cut(tall_wall.bind(cx,z1,5.6,.24,.52))
 		static_model("Sillon",cx-.5,.01,z1-.6,1.5,PI)
 		static_model("Sillon",cx+.7,.01,z1-.6,1.5,PI)
 	static_model("Planta",x1-.6,.01,z1-.7,1.5)
@@ -626,13 +667,15 @@ func against_wall(s,i,j,depth):
 			return at+Vector2(n)*(T-.12-depth)
 	return at
 
+const LEAF=1.92
 func sliding_door(x,z,j):
-	var h=1.92
-	box("9aa9ae",x,.02,z,T,.03,.3)
-	for a in [-1,1]:
-		box("c9d3d6",x+a*1.1,h/2,z,.11,h,.3)
-	box("c9d3d6",x,h+.07,z,T+.12,.14,.3)
-	box(JADE,x,h+.07,z+.153,T*.5,.07,.01)
+	var h=LEAF
+	cut(func():
+		box("9aa9ae",x,.02,z,T,.03,.3)
+		for a in [-1,1]:
+			box("c9d3d6",x+a*1.1,h/2,z,.11,h,.3)
+		box("c9d3d6",x,h+.07,z,T+.12,.14,.3)
+		box(JADE,x,h+.07,z+.153,T*.5,.07,.01))
 	glaze()
 	var leaves=[]
 	for a in [-1,1]:
@@ -643,6 +686,60 @@ func sliding_door(x,z,j):
 		leaf.add_child(rim)
 		leaves.append([leaf,leaf.position.x,a])
 	doors.append({"at":Vector2(x,z),"leaves":leaves,"open":0.0})
+
+# ── Lo que ocupa sitio ───────────────────────────────────────────────────────
+# A pie no se atraviesan muebles ni paredes: todo lo que se construye deja aquí su planta, repartida por casillas.
+# Cada pieza: centro (x, z), medio ancho, medio fondo y hacia dónde mira su lado ancho.
+var solids=[]
+var bulk={}
+func gather(walls):
+	bulk.clear()
+	var cube=AABB(Vector3.ONE*-.5,Vector3.ONE)
+	for w in walls:hinder(w[0],cube)
+	for pair in solids:
+		for c in pair[0]:
+			for tr in pair[0][c]:hinder(tr,cube)
+		for k in pair[1]:
+			if k=="AO":continue
+			var size=parts[k].get_aabb()
+			for tr in pair[1][k]:hinder(tr,size)
+func hinder(tr,size):
+	var mid=tr*size.get_center()
+	var half=size.size*tr.basis.get_scale()*.5
+	# Ni lo que cuelga del techo ni lo que se pisa.
+	if mid.y-half.y>1.9 or mid.y+half.y<.24:return
+	var way=tr.basis.x.normalized()
+	var rx=absf(way.x)*half.x+absf(way.z)*half.z+.4
+	var rz=absf(way.z)*half.x+absf(way.x)*half.z+.4
+	var piece=[mid.x,mid.z,half.x,half.z,way.x,way.z]
+	for i in range(int(floor((mid.x-rx)/T)),int(floor((mid.x+rx)/T))+1):
+		for j in range(int(floor((mid.z-rz)/T)),int(floor((mid.z+rz)/T))+1):
+			var c=Vector2i(i,j)
+			if not bulk.has(c):bulk[c]=[]
+			bulk[c].append(piece)
+# Saca de los obstáculos un círculo de radio `r` (menos de .4): así se resbala junto a ellos en lugar de clavarse.
+func clear_of(p,r):
+	for turn in 4:
+		var moved=false
+		for q in bulk.get(Vector2i(int(floor(p.x/T)),int(floor(p.z/T))),[]):
+			var dx=p.x-q[0]
+			var dz=p.z-q[1]
+			var u=dx*q[4]+dz*q[5]
+			var v=dz*q[4]-dx*q[5]
+			var eu=u-clampf(u,-q[2],q[2])
+			var ev=v-clampf(v,-q[3],q[3])
+			var d=sqrt(eu*eu+ev*ev)
+			if d>=r:continue
+			if d>.0001:
+				eu*=(r-d)/d
+				ev*=(r-d)/d
+			elif q[2]-absf(u)<q[3]-absf(v):eu=(q[2]-absf(u)+r)*(1.0 if u>=0.0 else -1.0)
+			else:ev=(q[3]-absf(v)+r)*(1.0 if v>=0.0 else -1.0)
+			p.x+=eu*q[4]-ev*q[5]
+			p.z+=eu*q[5]+ev*q[4]
+			moved=true
+		if not moved:break
+	return p
 
 # El marco de una hoja, en una sola malla compartida por todas las puertas.
 var frames={}
@@ -667,10 +764,9 @@ func glaze():
 		glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 		glass.albedo_color=Color(0.72,0.9,0.95,0.28)
 		glass.roughness=.08
-		frame=StandardMaterial3D.new()
-		frame.albedo_color=Color("b7c4c8")
-		frame.metallic=.4
-		frame.roughness=.35
+		frame=gem.material.duplicate()
+		var tone=Color("b7c4c8")
+		frame.set_shader_parameter("tinte",Vector3(tone.r,tone.g,tone.b))
 
 func pane(parent,material,pos,size):
 	var m=MeshInstance3D.new()
@@ -682,12 +778,52 @@ func pane(parent,material,pos,size):
 	parent.add_child(m)
 	m.position=pos
 
+# Quien recorre la planta (nulo en la vista de siempre): las puertas también se le abren.
+var walker=null
+# Puertas que acaban de empezar a abrirse.
+var creaks=[]
+# Empujón de quien está demasiado cerca. Si se va derecho hacia alguien, se le rodea por el lado más corto.
+func crowd(at,going=Vector3.ZERO):
+	var push=Vector3.ZERO
+	for id in actors:
+		var d=at-actors[id].root.position
+		d.y=0
+		var far=d.length()
+		if far>=1.1 or far<.01:continue
+		push+=d/far*maxf(0.0,.95-far)*7.0
+		if going.dot(d)<0.0:
+			var side=going.normalized().cross(Vector3.UP)
+			push+=side*(-1.0 if side.dot(d)<-.02 else 1.0)*(1.1-far)*8.0
+	return push
+# A pie, el personal que no está ocupado mira a quien se le acerca y saluda.
+func gaze(delta,still):
+	if walker==null:return
+	for id in actors:
+		var a=actors[id]
+		var at=a.root.position
+		var d=Vector3(walker.x-at.x,0,walker.y-at.z)
+		var far=d.length()
+		# Tan cerca, la cámara estaría dentro de su cabeza.
+		a.root.visible=far>.6
+		var turn=angle_difference(a.root.rotation.y,atan2(d.x,d.z))
+		var free=a.pose in ["stand","walk"]
+		var want=clampf(turn,-1.05,1.05) if free and far<4.8 and absf(turn)<1.9 else 0.0
+		a.look=lerpf(a.look,want,1.0 if still else 1-exp(-delta*5.0))
+		a.head.rotation.y+=a.look
+		a.mask.rotation.y=a.head.rotation.y
+		a.hello-=delta
+		if a.pose=="stand" and far<3.0 and absf(turn)<1.0 and a.hello<-25.0:a.hello=1.6
+		if a.hello>0.0 and a.pose=="stand" and not still:
+			var up=smoothstep(0.0,.3,a.hello)*smoothstep(1.6,1.3,a.hello)
+			a.rig.set_bone_pose_rotation(2,Quaternion.from_euler(Vector3(-.12,0,.12)).slerp(Quaternion.from_euler(Vector3(-2.5,0,.5)),up))
+			a.rig.set_bone_pose_rotation(3,Quaternion.from_euler(Vector3(-.16,0,0)).slerp(Quaternion.from_euler(Vector3(-.35,0,.42*sin(a.hello*13.0))),up))
 func move_doors(delta):
 	for door in doors:
-		var near=false
+		var near=walker!=null and walker.distance_to(door.at)<2.5
 		for id in actors:
 			var at=actors[id].root.position
 			if Vector2(at.x,at.z).distance_to(door.at)<1.9:near=true
+		if near and door.open==0.0 and walker!=null:creaks.append(Vector3(door.at.x,0,door.at.y))
 		door.open=move_toward(door.open,1.0 if near else 0.0,delta*2.5)
 		for leaf in door.leaves:
 			leaf[0].position.x=leaf[1]+leaf[2]*door.open*.92
@@ -728,10 +864,11 @@ func room_extras(s,r):
 
 func door_plate(r,z):
 	var x=(r.x+1.5)*T+1.38
-	box("c9d3d6",x,.72,z,.07,1.44,.07)
-	box(NAVY,x,1.56,z,.62,.4,.08)
-	box(PEA,x,1.34,z,.62,.06,.085)
-	sign3(str(int(r.x)/4+1+(0 if r.y<5 else 4)),Vector3(x,1.58,z+.09),.3,MILK)
+	cut(func():
+		box("c9d3d6",x,.72,z,.07,1.44,.07)
+		box(NAVY,x,1.56,z,.62,.4,.08)
+		box(PEA,x,1.34,z,.62,.06,.085))
+	sign3(str(int(r.x)/4+1+(0 if r.y<5 else 4)),Vector3(x,1.58,z+.09),.3,MILK).reparent(low)
 
 func counter(x,z):
 	box("46707c",x,.46,z,.62,.92,2.1)
@@ -999,7 +1136,7 @@ func actor(info,index):
 	sh.position.y=.024
 	sh.scale=Vector3(1,.1,.79)
 	a.add_child(sh)
-	return {"rig":rig,"eyes":eyes,"elbows":elbows,"root":a,"body":body,"head":head,"normal":normal,"ppe":ppe,"mask":mask,"legs":legs,"arms":arms}
+	return {"rig":rig,"eyes":eyes,"elbows":elbows,"root":a,"body":body,"head":head,"normal":normal,"ppe":ppe,"mask":mask,"legs":legs,"arms":arms,"pose":"stand","look":0.0,"hello":-30.0}
 
 func sync(s):
 	scene_data=s
@@ -1063,7 +1200,8 @@ func animate_hosted(step,delta,still):
 	hosted=true
 	if not scene_data:return
 	animate(step,still)
-	move_doors(delta)
+	gaze(delta,still)
+	move_doors(1.0 if still else delta)
 
 func animate(delta,still):
 	if hosted:sync_time+=delta
@@ -1083,6 +1221,7 @@ func animate(delta,still):
 		var pos=Vector3(lerpf(f[0],g[0],frac)*T,.04,lerpf(f[1],g[1],frac)*T)
 		a.root.position=pos
 		a.root.rotation.y=f[3]
+		a.pose=f[2]
 		if f[2]=="stand":
 			a.root.rotation.y+=.38*sin(info.id.hash()%37)
 			a.head.rotation.y=0 if still else .118*sin(sync_time*1.6+info.id.hash()%37)
@@ -1123,7 +1262,7 @@ func animate(delta,still):
 		a.eyes.scale.y=1.0 if still or delta==0 else smoothstep(0,.098,blink)*.945+.055
 		a.head.rotation.x=-.158 if f[2] in ["care","rub","wipe"] else 0
 		a.mask.rotation.x=a.head.rotation.x
-	move_doors(1.0 if still or delta==0 else delta)
+	if not hosted:move_doors(1.0 if still or delta==0 else delta)
 	for id in beds:
 		var b=beds[id]
 		b.cloth.scale.y=1.0 if still else 1.0+sin(sync_time*2.17+id.hash()%13)*.012
@@ -1223,9 +1362,9 @@ func place_chips(cam,unit,still):
 	for id in beds:
 		var rec=beds[id]
 		var dist=cam.global_position.distance_to(rec.pos)
-		var big=clampf(34.0*unit*dist,.6,2.4)
+		var big=clampf(34.0*unit*dist,.6,2.4) if walker==null else clampf(30.0*unit*dist,.2,.62)
 		rec.badge.pixel_size=big/160.0
-		rec.badge.position=rec.pos+Vector3(0,1.5+big/2+bob,0)+right*maxf(.95,big*.7)
+		rec.badge.position=rec.pos+Vector3(0,1.5+big/2+bob,0)+right*maxf(.95,big*.7) if walker==null else rec.pos+Vector3(0,1.82+big/2+bob*.4,-.7*rec.sign_dir)
 		rec.pending.pixel_size=big*.8/160.0
 		rec.pending.position=rec.badge.position-right*big*.82
 	for id in actors:
@@ -1380,95 +1519,31 @@ func flow_clues(delta,still):
 	overlay_time+=delta
 	for m in dashes:m.uv1_offset.x=-overlay_time*.9
 
-# Los trazados del monitor (superficies 4, 5 y 6 del modelo) se animan con un barrido.
-var monitor_mats=[]
-func monitor_lines():
-	var mon=parts.get("Monitor")
-	if mon==null or mon.get_surface_count()<7:return
-	for i in [4,5,6]:
-		var old=mon.surface_get_material(i)
-		if not old is BaseMaterial3D:continue
-		var mat=ShaderMaterial.new()
-		mat.shader=preload("res://monitor.gdshader")
-		mat.set_shader_parameter("tint",old.albedo_color)
-		mat.set_shader_parameter("glow",1.0 if old.emission_enabled else .55)
-		mon.surface_set_material(i,mat)
-		monitor_mats.append(mat)
-func monitors_still(still):
-	for mat in monitor_mats:mat.set_shader_parameter("speed",0.0 if still else .24)
-
-# ── Cierre para el recorrido en primera persona ──────────────────────────────
-# En la vista de planta los tabiques son bajos para poder ver dentro; al recorrerla se suben hasta un techo.
-const CEIL=3.0
+# ── Recorrido a pie ──────────────────────────────────────────────────────────
+const Shell=preload("res://recorrido.gd")
 var shell
-func build_shell(s):
-	if is_instance_valid(shell):shell.free()
-	shell=group(self)
+func need_shell():
+	if shell:return shell
+	shell=Shell.new()
 	shell.visible=false
-	var rows=s.tiles.size()
-	var w=map_size.x
-	var d=map_size.y
-	for j in range(1,rows):
-		var row=s.tiles[j]
-		for i in row.size():
-			var x=(i+.5)*T
-			var z=(j+.5)*T
-			if row[i]=="door":
-				# Dintel sobre la puerta corredera.
-				box("e7ebe7",x,(2.1+CEIL)/2,z,T+.12,CEIL-2.1,.3)
-			if row[i]!="wall" or gate(s,i,j):continue
-			var arms=[]
-			for n in [Vector2i(-1,0),Vector2i(1,0),Vector2i(0,-1),Vector2i(0,1)]:
-				if not solid(s,i+n.x,j+n.y):continue
-				arms.append([n,row_height(j,rows) if n.y==0 else side_height(s,i,j,n.y)])
-			var post=.38
-			for arm in arms:post=maxf(post,arm[1])
-			shell_box(x,z,.245,.245,post)
-			for arm in arms:
-				var n=arm[0]
-				var half=T/2-.1225
-				var off=.1225+half/2
-				shell_box(x+n.x*off,z+n.y*off,half if n.x!=0 else .24,half if n.y!=0 else .245,arm[1])
-	var wall_mesh=finish()
-	map_root.remove_child(wall_mesh)
-	shell.add_child(wall_mesh)
-	# Techo liso: no proyecta sombra, para que la luz de fuera siga entrando como en la vista de planta.
-	var ceiling=MeshInstance3D.new()
-	var slab=BoxMesh.new()
-	slab.size=Vector3(w-T+.3,.12,d-T+.3)
-	var paint_ceiling=StandardMaterial3D.new()
-	paint_ceiling.albedo_color=Color("f1f4f1")
-	paint_ceiling.roughness=1.0
-	paint_ceiling.emission_enabled=true
-	paint_ceiling.emission=Color("dfe5e1")
-	paint_ceiling.emission_energy_multiplier=1.0
-	slab.material=paint_ceiling
-	ceiling.mesh=slab
-	ceiling.position=Vector3(w/2,CEIL+.06,d/2)
-	ceiling.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	shell.add_child(ceiling)
-	# Luminarias empotradas cada tres baldosas, sobre suelo transitable.
-	var spots=[]
-	for j in range(1,rows-1):
-		for i in s.tiles[j].size():
-			if i%3==1 and j%3==1 and s.tiles[j][i] in ["floor","bed","nurse"]:spots.append(Vector3((i+.5)*T,CEIL-.01,(j+.5)*T))
-	var panel=BoxMesh.new()
-	panel.size=Vector3(1.3,.03,.5)
-	var glow=StandardMaterial3D.new()
-	glow.albedo_color=Color("ffffff")
-	glow.emission_enabled=true
-	glow.emission=Color("fff4dc")
-	glow.emission_energy_multiplier=1.4
-	panel.material=glow
-	var multi=MultiMesh.new()
-	multi.transform_format=MultiMesh.TRANSFORM_3D
-	multi.mesh=panel
-	multi.instance_count=spots.size()
-	for k in spots.size():multi.set_instance_transform(k,Transform3D(Basis.IDENTITY,spots[k]))
-	var lamps=MultiMeshInstance3D.new()
-	lamps.multimesh=multi
-	lamps.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	shell.add_child(lamps)
-func shell_box(x,z,dx,dz,h):
-	if h>=CEIL-.1:return
-	box("e7ebe7",x,(h+.075+CEIL)/2,z,dx,CEIL-h-.075,dz)
+	add_child(shell)
+	shell.setup(self)
+	return shell
+func roam(on):
+	if on:
+		need_shell()
+		if shell.s==null or shell.s.unit!=scene_data.unit:
+			shell.build(scene_data)
+			gather(shell.walls)
+	elif not shell:return
+	shell.visible=on
+	low.visible=not on
+	walker=null
+	creaks.clear()
+	for id in actors:actors[id].root.visible=true
+	shell.tune("andar",1.0 if on else 0.0)
+	# Las hojas crecen hasta el dintel de las puertas altas.
+	for door in doors:
+		for leaf in door.leaves:leaf[0].scale.y=shell.DOOR/LEAF if on else 1.0
+	for id in beds:
+		for k in ["badge","pending"]:beds[id][k].no_depth_test=not on

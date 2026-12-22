@@ -59,7 +59,9 @@ var web=OS.has_feature("web")
 var host=false
 # Banco de pruebas (`banco/banco.gd`): se dibuja como dentro de la web, pero sin navegador.
 var bench=false
+# Centro del hueco que deja libre la interfaz: el de ahora y al que va.
 var inset=Vector2.ZERO
+var inset_goal=Vector2.ZERO
 var moving=false
 # Exterior: cámara en perspectiva propia; `goal` es adonde va y `lens` dónde está.
 var street
@@ -95,8 +97,18 @@ var wlook=null
 var grid
 var bed_tiles={}
 const EYE=1.85
-const WALK_FOV=68.0
 const WALK_SPEED=3.4
+# Velocidad y giro con algo de inercia, camino andado (pasos y balanceo) y lo que se tiene delante.
+var wvel=Vector3.ZERO
+var wturn=0.0
+var wgone=0.0
+var wbob=0.0
+var wtime=0.0
+var wstuck=0.0
+var wleft=INF
+var wghost=0.0
+var waim=""
+const REACH=4.3
 
 func t(k):
 	return str(lex[lang].get(k,k))
@@ -130,9 +142,8 @@ func _ready():
 	add_child(sun)
 	sun.rotation_degrees=Vector3(-53,-32,0)
 	sun.shadow_enabled=true
-	sun.shadow_bias=.046
-	sun.shadow_normal_bias=.67
 	sun.shadow_blur=1.55
+	inner_sun()
 	cam=Camera3D.new()
 	add_child(cam)
 	cam.projection=Camera3D.PROJECTION_PERSPECTIVE
@@ -221,6 +232,9 @@ func receive(s):
 
 func light_scene():
 	if on_front:return
+	if walking:
+		indoor_light()
+		return
 	var daylight=1.0 if mode==0 else (0.0 if mode==1 else smoothstep(5,9,data.hour)*(1.0-smoothstep(17,21,data.hour)))
 	# Con la interfaz web la noche se queda a media luz: las camas tienen que leerse.
 	if host:daylight=lerpf(.55,1.0,daylight)
@@ -239,15 +253,42 @@ func light_scene():
 
 func resized():
 	if not data.is_empty():update_camera();ui()
+# La cámara se desliza hasta donde se le pide. Cualquier gesto de quien juega la suelta donde esté.
+var glide={}
+# Encuadre que había antes de acercarse a un aviso.
+var before={}
+func framing():
+	return glide if not glide.is_empty() else {"target":target,"yaw":yaw,"pitch":pitch,"zoom":zoom}
+func glide_to(g):
+	glide=framing().duplicate()
+	glide.merge(g,true)
+	if reduced or not host:glide_process(9.0)
+func glide_process(dt):
+	if glide.is_empty():return
+	var k=1-exp(-dt*6.5)
+	target=target.lerp(glide.target,k)
+	yaw=lerp_angle(yaw,glide.yaw,k)
+	pitch=lerpf(pitch,glide.pitch,k)
+	zoom=exp(lerpf(log(zoom),log(glide.zoom),k))
+	if target.distance_to(glide.target)<.01 and absf(angle_difference(yaw,glide.yaw))<.002 and absf(pitch-glide.pitch)<.002 and absf(zoom/glide.zoom-1)<.002:glide={}
+	update_camera()
+func let_go():
+	glide={}
+	before={}
+func overview():
+	var size=ward.map_size
+	return {"target":Vector3(minf(size.x*.5,19.5),0.55,size.y*.5),"yaw":.096,"pitch":.79,"zoom":31.0}
+
 func center():
+	let_go()
 	follow_id=""
 	ward.crew_view(false)
 	leave_street()
-	var size=ward.map_size
-	target=Vector3(minf(size.x*.5,19.5),0.55,size.y*.5)
-	yaw=.096
-	pitch=.79
-	zoom=31.0
+	var g=overview()
+	target=g.target
+	yaw=g.yaw
+	pitch=g.pitch
+	zoom=g.zoom
 	update_camera()
 func update_camera():
 	if walking:
@@ -266,10 +307,20 @@ func update_camera():
 	cam.position=point+dir3*dist
 	cam.look_at(point)
 	if web:pixel_ratio=view.y/maxf(1.0,float(js("window.innerHeight")))
-	# El plano cercano se adelanta con la cámara: así las sombras gastan su resolución en la planta.
-	cam.near=maxf(.5,dist-70)
-	sun.directional_shadow_max_distance=dist+46
+	# Los planos cercano y lejano de la sombra abrazan el suelo que se ve: así una sola pasada basta para toda la planta.
+	var deep=minf(zoom*.5/tan(pitch)+4.0,64.0)
+	cam.near=maxf(.5,dist-deep-14)
+	sun.directional_shadow_max_distance=dist+deep+10
 	place_sky()
+
+# Dentro de una planta: una sola sombra, ajustada al encuadre, de lo que hay en la planta y de los árboles que se ven.
+func inner_sun():
+	sun.rotation_degrees=Vector3(-53,-32,0)
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_fade_start=.94
+	sun.shadow_caster_mask=1|Street.CROWNS
+	sun.shadow_bias=.08
+	sun.shadow_normal_bias=1.5
 func outside():
 	follow_id=""
 	ward.crew_view(false)
@@ -282,6 +333,9 @@ func need_street():
 	add_child(street)
 	street.words=words
 	street.build(ward.parts,lite)
+	street.own_layer(street)
+	# En el móvil, la mitad de resolución y de precisión: a su tamaño no se nota.
+	RenderingServer.directional_shadow_atlas_set_size(2048 if lite else 4096,lite)
 	street.set_words(words)
 func surround():
 	need_street()
@@ -306,6 +360,8 @@ func enter_street(new_words,small=false):
 	cam.near=.5
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL if lite else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance=105
+	sun.directional_shadow_fade_start=.8
+	sun.shadow_caster_mask=0xFFFFF
 	sun.shadow_bias=.09
 	sun.shadow_normal_bias=2.2
 	goal=home()
@@ -325,10 +381,7 @@ func leave_street():
 	cam.h_offset=0
 	cam.v_offset=0
 	env.fog_enabled=false
-	sun.rotation_degrees=Vector3(-53,-32,0)
-	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.shadow_bias=.046
-	sun.shadow_normal_bias=.67
+	inner_sun()
 	light_scene()
 	update_camera()
 # Encuadre para que quepan la entrada y Urgencias en el hueco que dejan los paneles.
@@ -389,11 +442,7 @@ func team():
 	if not data.staff.size():return
 	leave_street()
 	var a=ward.actors[data.staff[1 if data.staff.size()>1 else 0].id].root
-	target=a.position+Vector3(1.03,1.29,-.83)
-	pitch=.431
-	yaw=-.293
-	zoom=7.39
-	update_camera()
+	glide_to({"target":a.position+Vector3(1.03,1.29,-.83),"pitch":.431,"yaw":-.293,"zoom":7.39})
 func follow():
 	if not data.staff.size() or reduced:return
 	ward.crew_view(false)
@@ -442,7 +491,6 @@ func hosted(msg):
 				selection=""
 				if walking:walk_off()
 				center()
-			elif walking:build_grid()
 			light_scene()
 		"icons":
 			ward.set_icons(msg.images)
@@ -465,12 +513,13 @@ func hosted(msg):
 			if reduced!=msg.still:ward.monitors_still(msg.still)
 			reduced=msg.still
 			var wanted=2 if msg.night else 0
+			# Sin ciclo de día y noche, fuera siempre es media mañana.
+			street_hour=msg.hour if msg.night else 11.0
 			if mode!=wanted or int(msg.hour)!=int(data.hour):
 				mode=wanted
 				data.hour=msg.hour
 				light_scene()
-			# Sin ciclo de día y noche, fuera siempre es media mañana.
-			street_hour=msg.hour if msg.night else 11.0
+			elif walking and absf(street_hour-lit_hour)>.08:indoor_light()
 			if not on_front:ward.follow_staff(data.staff)
 		"street":
 			reduced=msg.still
@@ -489,9 +538,13 @@ func hosted(msg):
 			settled=true
 		"look":
 			if on_front:look(msg.id)
+		"signs":ward.need_shell().set_signs(msg)
+		"board":ward.need_shell().set_board(msg)
 		"inset":
 			var same=inset==Vector2.ZERO
-			inset=Vector2(msg.x,msg.y)
+			inset_goal=Vector2(msg.x,msg.y)
+			# Dentro se desliza (ver _process), para que abrir una ficha no dé un salto.
+			if on_front or same or reduced or data.is_empty():inset=inset_goal
 			if on_front and same and not cover:goal=home()
 			if not data.is_empty():update_camera()
 		"camera":
@@ -503,14 +556,29 @@ func hosted(msg):
 				"right":rotate_view(1)
 				"center":
 					if on_front:goal=home()
-					else:center()
+					elif walking:walk_to_bed(selection if ward.beds.has(selection) else str(data.layout[0].id))
+					else:
+						ward.crew_view(false)
+						glide_to(overview())
 				"staff":
-					if not on_front:team()
+					if not on_front and not walking:team()
 				"higher":tilt(.12)
 				"lower":tilt(-.12)
+		"stage":
+			# Un aviso: la cámara se acerca a la cama de la que habla o al control, y luego vuelve a donde estaba.
+			if walking or on_front or data.is_empty():return
+			if msg.on:
+				var was=framing().duplicate()
+				var bed=str(msg.get("bed",""))
+				glide_to({"target":ward.beds[bed].pos+Vector3.UP if ward.beds.has(bed) else desk(),"pitch":.62,"zoom":12.0 if ward.beds.has(bed) else 15.0})
+				before=was
+			elif not before.is_empty():
+				glide_to(before)
+				before={}
 		"walk":
-			if msg.on:walk_on()
+			if msg.on:walk_on(msg.get("from",""))
 			elif walking:walk_off()
+			announce=2
 		"walkkeys":
 			wkeys=Vector3(msg.turn,msg.fwd,msg.strafe)
 		"select":
@@ -521,17 +589,27 @@ func hosted(msg):
 			ward.focus_mark.visible=ward.beds.has(selection)
 			if ward.focus_mark.visible:ward.focus_mark.position=ward.beds[selection].pos+Vector3.UP*.046
 			if ward.beds.has(selection):
-				target=ward.beds[selection].pos+Vector3(0,1.0,0)
-				zoom=minf(zoom,17.0)
-				update_camera()
+				before={}
+				var g={"target":ward.beds[selection].pos+Vector3(0,1.0,0)}
+				if msg.get("near",true):g.zoom=minf(framing().zoom,17.0)
+				glide_to(g)
 
 func tilt(k):
 	if on_front:
 		goal.pitch+=k
 		street_limits()
 		return
-	pitch=clampf(pitch+k,.133,1.54)
-	update_camera()
+	glide_to({"pitch":clampf(framing().pitch+k,.133,1.54)})
+# Control de enfermería.
+func desk():
+	var sum=Vector3.ZERO
+	var n=0
+	for j in data.tiles.size():
+		for i in data.tiles[j].size():
+			if str(data.tiles[j][i])=="nurse":
+				sum+=Vector3((i+.5)*Plant.T,1.0,(j+.5)*Plant.T)
+				n+=1
+	return sum/n if n else overview().target
 
 # ── Portada ──────────────────────────────────────────────────────────────────
 # El menú enseña la calle con el edificio en el hueco que dejan el título y la tarjeta, a la hora real de quien juega.
@@ -540,6 +618,7 @@ func set_cover(msg):
 	street_hour=msg.hour
 	hole=Vector2(msg.box[2],msg.box[3])
 	inset=Vector2(msg.box[0],msg.box[1])
+	inset_goal=inset
 	if walking:walk_off()
 	if not cover or not on_front:
 		cover=true
@@ -586,7 +665,12 @@ func _process(dt):
 		if on_front:
 			street_process(dt)
 			return
+		if inset!=inset_goal:
+			inset=inset.lerp(inset_goal,1-exp(-dt*9.0))
+			if inset.distance_to(inset_goal)<.0005:inset=inset_goal
+			update_camera()
 		if walking:walk_process(dt)
+		else:glide_process(dt)
 		ward.animate_hosted(dt if moving else 0.0,dt,reduced)
 		ward.transport(dt,reduced)
 		var unit=2.0*tan(deg_to_rad(cam.fov/2))*pixel_ratio/get_viewport().get_visible_rect().size.y
@@ -673,6 +757,7 @@ func _unhandled_input(e):
 			walk_cam()
 			return
 		follow_id=""
+		let_go()
 		ward.crew_view(false)
 		if on_front:
 			if e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
@@ -717,6 +802,7 @@ func pinch(e):
 		goal.pitch+=tilt_by
 		street_limits()
 	else:
+		let_go()
 		zoom=clampf(zoom*was.length()/now.length(),4,64)
 		yaw+=turn
 		pitch=clampf(pitch+tilt_by,.133,1.54)
@@ -728,15 +814,13 @@ func rotate_view(k):
 		goal.yaw+=k*.32
 		street_limits()
 		return
-	yaw+=k*PI/4
-	update_camera()
+	glide_to({"yaw":framing().yaw+k*PI/4})
 func zoom_by(factor):
 	if on_front:
 		goal.dist*=factor
 		street_limits()
 		return
-	zoom=clampf(zoom*factor,4,64)
-	update_camera()
+	glide_to({"zoom":clampf(framing().zoom*factor,4,64)})
 func play(k):
 	if not offline and data.dialog==null and data.ending==null:
 		speed=k
@@ -1113,14 +1197,19 @@ func initial(value):
 	return value.left(1).to_upper()+value.substr(1)
 
 # ── Recorrido en primera persona ─────────────────────────────────────────────
-# Solo se mueve la cámara: la simulación no se entera. Las baldosas transitables son las mismas que usa el personal.
+# Solo se mueve la cámara: la simulación no se entera. Para ir a un sitio se usa la cuadrícula del personal (más el
+# vestíbulo, dos casillas al este); para no chocar, la planta real de cada pared y cada mueble (`clear_of`).
+const BODY=.3
 func build_grid():
 	var tiles=data.tiles
+	var cols=tiles[0].size()
 	grid=AStarGrid2D.new()
-	grid.region=Rect2i(0,0,tiles[0].size(),tiles.size())
+	grid.region=Rect2i(0,0,cols+2,tiles.size())
 	grid.cell_size=Vector2.ONE
 	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_NEVER
 	grid.update()
+	var gates=range(tiles.size()).filter(func(j):return str(tiles[j][cols-1])=="entrance")
+	gate_z=(gates[0]+gates[-1]+1)*.5*Plant.T if gates.size() else 0.0
 	bed_tiles.clear()
 	for b in data.layout:
 		# La cama ocupa su baldosa y la siguiente, hacia los pies.
@@ -1128,78 +1217,160 @@ func build_grid():
 		bed_tiles[Vector2i(int(b.x),int(b.y))]=true
 		bed_tiles[Vector2i(int(b.x),int(b.y)+dir)]=true
 	for j in tiles.size():
-		for i in tiles[j].size():
-			var kind=str(tiles[j][i])
-			grid.set_point_solid(Vector2i(i,j),not (kind in ["floor","door","entrance"]) or bed_tiles.has(Vector2i(i,j)))
+		for i in cols+2:
+			var c=Vector2i(i,j)
+			var open=str(tiles[j][i]) in ["floor","door","entrance"] if i<cols else j in [5,6,7]
+			if open:
+				var p=tile_centre(c)
+				open=not bed_tiles.has(c) and p.distance_to(ward.clear_of(p,BODY))<.2
+			grid.set_point_solid(c,not open)
+# Mitad de la puerta del vestíbulo: por ahí se pasa, aunque ocupe varias filas.
+var gate_z=0.0
 func tile_centre(c):
-	return Vector3((c.x+.5)*Plant.T,0,(c.y+.5)*Plant.T)
+	return Vector3((c.x+.5)*Plant.T,0,gate_z if c.x==data.tiles[0].size()-1 else (c.y+.5)*Plant.T)
 func tile_of(p):
 	return Vector2i(int(floor(p.x/Plant.T)),int(floor(p.z/Plant.T)))
-func walk_open(p):
-	var c=tile_of(p)
-	return grid.is_in_boundsv(c) and not grid.is_point_solid(c)
-func walk_free(p):
-	for d in [Vector3(.3,0,.3),Vector3(-.3,0,.3),Vector3(.3,0,-.3),Vector3(-.3,0,-.3)]:
-		if not walk_open(p+d):return false
-	return true
-func walk_on():
+func walk_on(from=""):
 	if data.is_empty() or not data.has("tiles") or data.layout.is_empty():return
 	leave_street()
 	follow_id=""
 	ward.crew_view(false)
+	ward.focus_mark.visible=false
+	ward.roam(true)
 	build_grid()
-	ward.build_shell(data)
-	ward.shell.visible=true
+	announce=2
+	wvel=Vector3.ZERO
+	wturn=0.0
+	wbob=0.0
+	waim=""
 	var bed=selection if ward.beds.has(selection) else str(data.layout[0].id)
-	wpos=tile_centre(stand_tile(bed))
 	wpath.clear()
 	wkeys=Vector3.ZERO
 	wpitch=-.06
-	face(ward.beds[bed].pos)
+	if from=="lift":
+		# Se sale mirando a la puerta, con el rótulo de la planta a la izquierda.
+		wpos=ward.shell.arrival
+		face(Vector3((data.tiles[0].size()-.5)*Plant.T,0,gate_z+.55))
+	else:
+		wpos=stand_point(bed)
+		face(ward.beds[bed].pos)
 	walking=true
-	cam.fov=WALK_FOV
-	cam.near=.1
-	sun.directional_shadow_max_distance=70
+	cam.near=.12
+	# Dentro, la sombra es la de las luminarias: casi a plomo, corta y solo cerca de quien mira.
+	sun.rotation_degrees=Vector3(-80,-28,0)
+	sun.directional_shadow_max_distance=26
+	sun.directional_shadow_fade_start=.7
+	sun.shadow_caster_mask=1
+	sun.shadow_bias=.03
+	sun.shadow_normal_bias=1.0
+	indoor_light()
 	walk_cam()
 func walk_off():
 	walking=false
-	if is_instance_valid(ward.shell):ward.shell.visible=false
+	announce=2
+	js("higieaHost.sense&&higieaHost.sense('',0,0,0,0)")
+	ward.focus_mark.visible=ward.beds.has(selection)
+	if ward.focus_mark.visible:ward.focus_mark.position=ward.beds[selection].pos+Vector3.UP*.046
+	ward.roam(false)
 	wpath.clear()
 	wkeys=Vector3.ZERO
 	cam.fov=LONG
+	inner_sun()
+	light_scene()
 	center()
 func face(p):
 	var d=p-wpos
 	wyaw=atan2(-d.x,-d.z)
+# En vertical el ojo abarca más alto que ancho: sin abrir el objetivo se vería como por un tubo.
+func walk_fov():
+	var view=get_viewport().get_visible_rect().size
+	return clampf(remap(view.x/view.y,.46,1.8,84,64),56,86)
 func walk_cam():
 	cam.h_offset=0
 	cam.v_offset=0
-	cam.position=wpos+Vector3(0,EYE,0)
-	cam.rotation=Vector3(wpitch,wyaw,0)
+	cam.fov=walk_fov()
+	cam.position=wpos+Vector3(cos(wyaw)*sin(wgone*PI/.86)*.011*wbob,EYE-absf(cos(wgone*PI/.86))*.026*wbob,-sin(wyaw)*sin(wgone*PI/.86)*.011*wbob)
+	# Con la ficha abierta se gira lo justo para que lo que se mira quede en el hueco libre.
+	var view=get_viewport().get_visible_rect().size
+	var half=tan(deg_to_rad(cam.fov/2))
+	cam.rotation=Vector3(clampf(wpitch+atan(2*inset.y*half),-1.3,1.3),wyaw+atan(2*inset.x*half*view.x/view.y),0)
 	target=wpos
 	place_sky()
-func walk_to(c):
+# Luz del recorrido: la de las luminarias, la claridad de las ventanas y el sol según la hora de la partida.
+# A qué hora se puso la luz de dentro: se renueva cada pocos minutos de juego y así no va a saltos.
+var lit_hour=-1.0
+func indoor_light():
+	var h=street_hour
+	lit_hour=h
+	var day=smoothstep(6.5,9,h)*(1.0-smoothstep(18,20.5,h))
+	illumination=1.0
+	ward.local_lighting(target,1.0)
+	sun.light_energy=lerpf(.17,.21,day)
+	sun.light_color=Color("e6edff").lerp(Color("fff6e6"),day)
+	var around_us=Color("e9eef6").lerp(Color("f2f6fb"),day)
+	env.ambient_light_color=around_us
+	env.ambient_light_energy=.3
+	var arc=clampf((h-6.0)/14.0,0,1)
+	var face=Basis.from_euler(Vector3(-deg_to_rad(16+34*sin(arc*PI)),deg_to_rad(lerpf(58,-58,arc)),0)).z
+	ward.shell.tune("dia",day)
+	ward.shell.tune("sol",face)
+	ward.shell.tune("solazo",.62*smoothstep(7.0,9.0,h)*(1.0-smoothstep(17.0,19.5,h)))
+	ward.shell.tell_time(h)
+	ward.shell.tune("ambiente",Vector3(around_us.r,around_us.g,around_us.b)*.3)
+func walk_to(p):
 	wlook=null
-	if not grid.is_in_boundsv(c) or grid.is_point_solid(c):return
-	var path=grid.get_id_path(tile_of(wpos),c)
 	wpath.clear()
-	for i in range(1,path.size()):wpath.append(tile_centre(path[i]))
-# Dónde se queda quien visita una cama: a los pies, a dos o tres baldosas, para verla entera.
-func stand_tile(id):
-	var spot=Vector2i(1,1)
-	var dir=int(ward.beds[id].sign_dir)
-	for b in data.layout:
-		if str(b.id)!=id:continue
-		spot=Vector2i(int(b.side.x),int(b.side.y))
-		for k in [2,3,4]:
-			var c=Vector2i(int(b.x),int(b.y)+dir*k)
-			if grid.is_in_boundsv(c) and not grid.is_point_solid(c):
-				spot=c
-				break
-	return spot
+	wleft=INF
+	wstuck=0.0
+	p=ward.clear_of(p,BODY)
+	var a=foothold(wpos)
+	var b=foothold(p)
+	if a==null or b==null:return
+	var path=grid.get_id_path(a,b)
+	if path.is_empty():return
+	for c in path:wpath.append(tile_centre(c))
+	if tile_of(p)==b:wpath.pop_back()
+	if tile_of(wpos)==a:wpath.pop_front()
+	wpath.append(p)
+# La casilla transitable de un punto: la suya o, en el hueco junto a una pared o un mueble, la más cercana.
+func foothold(p):
+	var c=tile_of(p)
+	var best=null
+	var near=INF
+	for j in [0,-1,1]:
+		for i in [0,-1,1]:
+			var q=c+Vector2i(i,j)
+			if not grid.is_in_boundsv(q) or grid.is_point_solid(q):continue
+			if i==0 and j==0:return q
+			var far=p.distance_to(tile_centre(q))
+			if far<near:
+				near=far
+				best=q
+	return best
+# Dónde se queda quien visita una cama: a los pies, para verla entera, donde quepa y sin pisar a nadie.
+func stand_point(id):
+	var b=ward.beds[id]
+	var spare=null
+	for off in [Vector2(0,3.3),Vector2(1.3,3.1),Vector2(-1.3,3.1),Vector2(0,4.2),Vector2(1.9,1.2),Vector2(-1.9,1.2)]:
+		var p=b.pos+Vector3(off.x,0,off.y*b.sign_dir)
+		p.y=0
+		var q=ward.clear_of(p,BODY)
+		if q.distance_to(p)>.3 or foothold(q)==null:continue
+		if spare==null:spare=q
+		if ward.crowd(q)==Vector3.ZERO:return q
+	return spare if spare!=null else ward.shell.arrival
 func walk_to_bed(id):
-	walk_to(stand_tile(id))
-	wlook=ward.beds[id].pos
+	var at=ward.beds[id].pos
+	# Si ya se está junto a la cama, basta con volverse hacia ella.
+	if by_bed(id):wpath.clear()
+	else:walk_to(stand_point(id))
+	wlook=at
+# ¿Se está al alcance de una cama, en su misma sala?
+func by_bed(id):
+	var at=ward.beds[id].pos
+	var here=tile_of(wpos)
+	var there=tile_of(at)
+	return Vector2(at.x-wpos.x,at.z-wpos.z).length()<REACH and ward.shell.room(here.x,here.y)==ward.shell.room(there.x,there.y)
 func walk_click(at):
 	var v=cam.project_ray_normal(at)
 	var q=cam.project_ray_origin(at)
@@ -1216,32 +1387,125 @@ func walk_click(at):
 		walk_to_bed(chosen)
 	else:
 		var f=q+v*(-q.y/v.y)
-		walk_to(tile_of(f))
+		walk_to(f)
 func walk_process(delta):
 	var dt=minf(delta,.05)
-	var strafe=wkeys.z
-	var ahead=wkeys.y
-	wyaw-=wkeys.x*dt*1.9
-	var manual=strafe!=0.0 or ahead!=0.0
+	var manual=wkeys.y!=0.0 or wkeys.z!=0.0
+	wturn=lerpf(wturn,wkeys.x,1-exp(-dt*14.0))
+	wyaw-=wturn*dt*2.1
+	var wish=Vector3.ZERO
 	if manual:
 		wpath.clear()
 		wlook=null
-	if wpath.size()>0:
-		var d=wpath[0]-wpos
-		d.y=0
-		if d.length()<.1:
-			wpath.pop_front()
-		else:
-			wpos+=d.normalized()*minf(WALK_SPEED*dt,d.length())
-			if wlook==null or wpath.size()>1:wyaw=lerp_angle(wyaw,atan2(-d.x,-d.z),1-exp(-dt*6.0))
-	elif wlook!=null and not manual:
-		var d=wlook-wpos
-		wyaw=lerp_angle(wyaw,atan2(-d.x,-d.z),1-exp(-dt*5.0))
-		if absf(angle_difference(wyaw,atan2(-d.x,-d.z)))<.02:wlook=null
-	elif manual:
 		var fwd=Vector3(-sin(wyaw),0,-cos(wyaw))
 		var rgt=Vector3(cos(wyaw),0,-sin(wyaw))
-		var step=(fwd*ahead+rgt*strafe)*WALK_SPEED*dt
-		if walk_free(wpos+Vector3(step.x,0,0)):wpos.x+=step.x
-		if walk_free(wpos+Vector3(0,0,step.z)):wpos.z+=step.z
+		wish=(fwd*wkeys.y+rgt*wkeys.z).limit_length(1.0)*WALK_SPEED
+	elif wpath.size()>0:
+		# Se da por alcanzada cada baldosa un poco antes, para doblar las esquinas en curva; la última, con frenada.
+		while wpath.size()>1 and wpos.distance_to(wpath[1])<wpath[0].distance_to(wpath[1]):wpath.pop_front()
+		var d=wpath[0]-wpos
+		d.y=0
+		var last=wpath.size()==1
+		if d.length()<(.06 if last else .5):wpath.pop_front()
+		else:
+			wish=d.normalized()*(minf(WALK_SPEED,.25+d.length()*3.6) if last else WALK_SPEED)
+			if wlook==null or wpath.size()>1:wyaw=lerp_angle(wyaw,atan2(-d.x,-d.z),1-exp(-dt*5.0))
+	if wlook!=null and wpath.size()<2:
+		var d=wlook-wpos
+		var to=atan2(-d.x,-d.z)
+		wyaw=lerp_angle(wyaw,to,1-exp(-dt*5.0))
+		wpitch=lerpf(wpitch,-.2,1-exp(-dt*4.0))
+		if wpath.is_empty() and absf(angle_difference(wyaw,to))<.02:wlook=null
+	wvel=wvel.lerp(wish,1-exp(-dt*(11.0 if manual else 16.0)))
+	if wvel.length()<.02:wvel=Vector3.ZERO
+	# Nadie atraviesa a nadie: el personal aparta un poco a quien se le pone delante.
+	# Pero si alguien corta el camino a donde se ha pedido ir, se pasa a su lado sin esperar a que se aparte.
+	var from=wpos
+	wghost-=dt
+	var push=ward.crowd(wpos,wvel) if wghost<0.0 else Vector3.ZERO
+	wpos=ward.clear_of(wpos+wvel*dt+push*dt,BODY)
+	# En un hueco por el que no se cabe, mejor quedarse donde se estaba.
+	if wpos.distance_to(from)>WALK_SPEED*dt*1.6+.02 or wpos.distance_to(ward.clear_of(wpos,BODY-.04))>.01:wpos=from
+	var gone=from.distance_to(wpos)
+	# ¿Se acerca de verdad a la siguiente casilla?
+	if wpath.size():
+		var left=wpos.distance_to(wpath[0])+wpath.size()*9.0
+		if left<wleft-.3*dt:
+			wstuck=0.0
+			wleft=left
+		else:wstuck+=dt
+		if wstuck>.4 and wghost<-.4:wghost=1.0
+		if wstuck>1.6:wpath.clear()
+	else:
+		wstuck=0.0
+		wleft=INF
+	if floorf((wgone+gone)/.86)>floorf(wgone/.86) and wvel.length()>.6:cue("step",0,.5+.1*randf())
+	wgone+=gone
+	wbob=lerpf(wbob,0.0 if reduced else clampf(gone/dt/WALK_SPEED,0,1),1-exp(-dt*8.0))
+	ward.walker=Vector2(wpos.x,wpos.z)
+	for at in ward.creaks:cue("door",at)
+	ward.creaks.clear()
 	walk_cam()
+	wtime+=dt
+	if wtime>.16:
+		wtime=0
+		sense()
+
+# Avisos a la web para que suenen: `at` es dónde ocurre (0 si es uno mismo).
+func cue(kind,at=0,force=1.0):
+	var heard=hear(at) if at is Vector3 else Vector2(0,force)
+	if heard.y>.02:js("higieaHost.cue&&higieaHost.cue('%s',%.2f,%.2f)"%[kind,heard.x,heard.y])
+# De qué lado llega un sonido y con qué fuerza.
+func hear(at):
+	var d=at-wpos
+	d.y=0
+	var far=d.length()
+	return Vector2(clampf(d.normalized().dot(Vector3(cos(wyaw),0,-sin(wyaw)))*.8,-1,1),1.0/(1.0+far*far*.09)*clampf((13.0-far)/3.0,0,1))
+# Lo que hay delante y lo que se oye alrededor: cama, dispensador de gel o pizarra al alcance de la mano.
+func sense():
+	var fwd=Vector3(-sin(wyaw),0,-cos(wyaw))
+	var here=tile_of(wpos)
+	var mine=ward.shell.room(here.x,here.y)
+	var found=""
+	var best=.8
+	for id in ward.beds:
+		var b=ward.beds[id]
+		var d=b.pos-wpos
+		d.y=0
+		var far=d.length()
+		if far>REACH:continue
+		var c=Vector2i(int(floor(b.pos.x/Plant.T)),int(floor(b.pos.z/Plant.T)))
+		if ward.shell.room(c.x,c.y)!=mine:continue
+		var front=d.normalized().dot(fwd)-far*.03
+		if front>best:
+			best=front
+			found="bed:"+str(id)
+	if found=="":
+		best=.86
+		for spot in ward.shell.touch:
+			var d=spot[1]-wpos
+			d.y=0
+			var far=d.length()
+			if far>spot[2]:continue
+			var front=d.normalized().dot(fwd)-far*.03
+			if front>best:
+				best=front
+				found=spot[0]
+	# El monitor y el respirador más cercanos que estén funcionando.
+	var beep=Vector2.ZERO
+	var vent=Vector2.ZERO
+	for id in ward.beds:
+		var b=ward.beds[id]
+		if not b.body.visible:continue
+		var c=Vector2i(int(floor(b.pos.x/Plant.T)),int(floor(b.pos.z/Plant.T)))
+		# A través de una pared se oye mucho menos.
+		var wall=1.0 if ward.shell.room(c.x,c.y)==mine else .22
+		var h=hear(b.pos)*Vector2(1,wall)
+		if h.y>beep.y:beep=h
+		if b.vent.visible and h.y>vent.y:vent=h
+	js("higieaHost.sense&&higieaHost.sense('%s',%.2f,%.2f,%.2f,%.2f)"%[found,beep.x,beep.y,vent.x,vent.y])
+	if found==waim:return
+	waim=found
+	var bed=found.trim_prefix("bed:")
+	ward.focus_mark.visible=ward.beds.has(bed)
+	if ward.focus_mark.visible:ward.focus_mark.position=ward.beds[bed].pos+Vector3.UP*.046

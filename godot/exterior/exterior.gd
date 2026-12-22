@@ -203,24 +203,41 @@ func b(c,x,y,z,w,h,d,turn=0.0,shine=0.0):
 func cyl(c,x,y,z,r,h,shine=0.0):put("cyl",c,x,y,z,r*2,h,r*2,Basis.IDENTITY,shine)
 func ball(c,x,y,z,w,h,d):put("leaf",c,x,y,z,w,h,d,Basis(Vector3.UP,x*3.1+z))
 
+# Por tramos a lo ancho: desde una planta solo se ve un trozo de calle, y lo demás no hace falta dibujarlo.
+const STRIP=26.0
 func flush(parent):
 	for shape in buckets:
-		var list=buckets[shape]
-		var mm=MultiMesh.new()
-		mm.transform_format=MultiMesh.TRANSFORM_3D
-		mm.use_colors=true
-		mm.mesh=shapes[shape]
-		mm.instance_count=list.size()
-		for i in list.size():
-			mm.set_instance_transform(i,list[i][0])
-			mm.set_instance_color(i,list[i][1])
-		var mi=MultiMeshInstance3D.new()
-		mi.multimesh=mm
-		mi.material_override=leafy if shape=="leaf" else solid
-		if parent==behind and shape!="leaf" and shape!="cyl":mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(mi)
+		var strips={}
+		for piece in buckets[shape]:
+			var at=piece[0]
+			var k=99 if at.basis.x.length()>STRIP else int(floor(at.origin.x/STRIP))
+			if not strips.has(k):strips[k]=[]
+			strips[k].append(piece)
+		for k in strips:
+			var list=strips[k]
+			var mm=MultiMesh.new()
+			mm.transform_format=MultiMesh.TRANSFORM_3D
+			mm.use_colors=true
+			mm.mesh=shapes[shape]
+			mm.instance_count=list.size()
+			for i in list.size():
+				mm.set_instance_transform(i,list[i][0])
+				mm.set_instance_color(i,list[i][1])
+			var mi=MultiMeshInstance3D.new()
+			mi.multimesh=mm
+			mi.material_override=leafy if shape=="leaf" else solid
+			if parent==behind and shape!="leaf" and shape!="cyl":mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if shape=="leaf":mi.set_meta("copa",true)
+			parent.add_child(mi)
 	buckets.clear()
 	if panes.size():glazing(parent)
+
+# Todo lo de fuera va en su propia capa: desde dentro de una planta solo proyectan sombra las copas de los árboles.
+const LAYER=2
+const CROWNS=4
+func own_layer(node):
+	if node is GeometryInstance3D:node.layers=LAYER|(CROWNS if node.has_meta("copa") else 0)
+	for n in node.get_children():own_layer(n)
 
 func text(parent,key,x,y,z,size,color,turn=0.0):
 	var l=Label3D.new()
@@ -897,21 +914,21 @@ func bake(list):
 		if mesh is String:mesh=shapes[mesh] if shapes.has(mesh) else kit[mesh]
 		var xf=p[1]
 		var turn=xf.basis.inverse().transposed()
+		var light=1.0-(p[3] if p.size()>3 else 0.0)
 		for s in mesh.get_surface_count():
 			var arr=mesh.surface_get_arrays(s)
-			var c
-			if p[2] is Dictionary:
-				var own=mesh.surface_get_material(s).albedo_color.to_html(false)
-				c=Color(p[2].get(own,own))
-			else:c=Color(p[2])
-			c.a=1.0-(p[3] if p.size()>3 else 0.0)
+			var size=arr[Mesh.ARRAY_VERTEX].size()
 			var base=verts.size()
 			verts.append_array(xf*arr[Mesh.ARRAY_VERTEX])
 			for n in arr[Mesh.ARRAY_NORMAL]:norms.append((turn*n).normalized())
-			var cc=PackedColorArray()
-			cc.resize(arr[Mesh.ARRAY_VERTEX].size())
-			cc.fill(c)
-			cols.append_array(cc)
+			# Los modelos llegan en una sola superficie, con los vértices de cada color seguidos: así se cambia la ropa.
+			for band in mesh.get_meta("tramos") if p[2] is Dictionary else [["",0,size]]:
+				var c=Color(p[2].get(band[0],band[0])) if p[2] is Dictionary else Color(p[2])
+				c.a=light
+				var cc=PackedColorArray()
+				cc.resize(band[2])
+				cc.fill(c)
+				cols.append_array(cc)
 			for i in arr[Mesh.ARRAY_INDEX]:index.append(base+i)
 	var out=[]
 	out.resize(Mesh.ARRAY_MAX)

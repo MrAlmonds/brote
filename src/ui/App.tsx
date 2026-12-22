@@ -12,6 +12,7 @@ import {
   sheetOpen,
   view,
   viewedUnit,
+  walkMode,
 } from '../app/store';
 import { FloorBanner, FloorPanel, LiftDoors } from './FloorPanel';
 import { Debrief } from './Debrief';
@@ -32,6 +33,7 @@ import { SidePanel } from './SidePanel';
 import { Toasts } from './Toasts';
 import { TopBar } from './TopBar';
 import { Tutorial } from './Tutorial';
+import { WalkCard, WalkVeil } from './WalkCard';
 
 export function App() {
   const s = screen.value;
@@ -73,8 +75,10 @@ export function App() {
           <DeferredDialogs view={v} />
           <FloorBanner />
           <FloorPanel />
+          {!noWebGL.value && <WalkCard view={fv} />}
           {!noWebGL.value && <MapControls />}
-          {outside.value ? <StreetCard view={v} /> : <Legend compact />}
+          {outside.value ? <StreetCard view={v} /> : !walkMode.value && <Legend compact />}
+          <WalkVeil />
           <LiftDoors />
         </div>
         <SidePanel view={fv} missionView={v} />
