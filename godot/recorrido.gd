@@ -2,6 +2,7 @@ extends Node3D
 # Interior completo para recorrer la planta a pie. La vista de planta recorta los muros para poder ver dentro; aquí se
 # cambian por paredes hasta el techo, con ventanas a la calle, falso techo de placas, luminarias, puertas altas,
 # pasamanos y rótulos. Todo sale del mismo plano, así que vale para cualquier planta.
+# Con `cut` monta lo mismo para la vista de planta: muros recortados, sin techo, y lo que cuelga, bajado hasta que cabe.
 const T=2.3
 const H=3.4
 const W=.24
@@ -19,6 +20,13 @@ const HALL=[Vector2i(0,5),Vector2i(0,7)]
 # Con alfa 0, luce.
 const COVE="fff1d600"
 
+# Alturas de la vista de planta: fondo, muros de dentro y murete del cabecero en la fachada de delante.
+const BACK=3.02
+const CUT=2.0
+const FRONT=1.3
+
+var cut=false
+var sink=0.0
 var plan
 var s
 var cols=0
@@ -83,10 +91,15 @@ func build(data):
 		for j in range(q.y,q.y+q.h):
 			for i in range(q.x,q.x+q.w):room_at[Vector2i(i,j)]=k
 	west=s.tiles[6][1]!="wall"
+	# Con una cama de espaldas a quien mira, el muro de su cabecero baja para no taparla.
+	dips.clear()
+	if cut:
+		for b in s.layout:
+			if b.headDown:dips[Vector2i(b.x,b.y+1)]=true
 	windows()
 	lamps()
 	runs()
-	doors()
+	if not cut:doors()
 	corridor()
 	dress_corridor()
 	dress_rooms()
@@ -97,7 +110,7 @@ func build(data):
 	lobby()
 	flush()
 	hang_signs()
-	ceiling(Vector2(cols*T/2,rows*T/2),Vector2(cols*T-T+W,rows*T-T+W))
+	if not cut:ceiling(Vector2(cols*T/2,rows*T/2),Vector2(cols*T-T+W,rows*T-T+W))
 	light()
 
 func tile(i,j):
@@ -106,7 +119,21 @@ func tile(i,j):
 func room(i,j):
 	var k=room_at.get(Vector2i(i,j),-1)
 	return s.rooms[k] if k>=0 else null
-func box(c,x,y,z,w,h,d,turn=0.0):plan.box(c,x,y,z,w,h,d,turn)
+func box(c,x,y,z,w,h,d,turn=0.0):
+	if cut:
+		# Lo que baja no asoma por debajo del suelo.
+		var top=y-sink+h/2
+		h=minf(h,top)
+		if h<=0:return
+		y=top-h/2
+	plan.box(c,x,y,z,w,h,d,turn)
+# Cuelga algo que llega a la altura `top` en la pared de `z`: donde el muro está recortado, baja hasta que cabe.
+func hung(top,x,z,fn,w=.5):
+	if cut and z>(rows-1)*T:return
+	var was=sink
+	if cut:sink=maxf(sink,top-roof(x,z,w)+.07)
+	fn.call()
+	sink=was
 func side(x,y,z,w,h,d,c=IVORY):
 	walls.append([Transform3D(Basis.from_scale(Vector3(w,h,d)),Vector3(x,y,z)),Color(c)])
 
@@ -126,18 +153,27 @@ func windows():
 
 func runs():
 	# Tramos de pared en medias casillas: cada tabique va por el centro de las suyas.
-	for j in rows:
+	# En la vista de planta, la fachada de delante la pone planta.gd.
+	for j in rows-1 if cut else rows:
+		var high=tall(j)
 		var on=[]
 		for i in cols:
 			var here=tile(i,j)=="wall"
 			var open=(j==0 and north.has(i)) or (j==rows-1 and south.has(i))
 			if open:opening(i,j)
+			# Las que dentro no están (tapadas por un cabecero o un lavabo) sí se ven desde la calle.
+			elif cut and j==0 and i>0 and i<cols-1:plan.cover_window((i+.5)*T,1.95,(j+.5)*T-W/2,1.36,i,-1)
 			on.append(here and not open and i>0 and plan.solid(s,i-1,j))
 			on.append(here and not open and i<cols-1 and plan.solid(s,i+1,j))
-		stretch(on,func(a,b):
+		var row=func(a,b,high):
 			var x0=a*T/2-(W/2 if int(a)%2==1 else 0.0)
 			var x1=b*T/2+(W/2 if int(b)%2==1 else 0.0)
-			side((x0+x1)/2,H/2,(j+.5)*T,x1-x0,H,W))
+			side((x0+x1)/2,high/2,(j+.5)*T,x1-x0,high,W)
+			cap((x0+x1)/2,high,(j+.5)*T,x1-x0,W)
+		var low=[]
+		for k in on.size():low.append(on[k] and dips.has(Vector2i(k/2,j)))
+		stretch(range(on.size()).map(func(k):return on[k] and not low[k]),row.bind(high))
+		stretch(low,row.bind(FRONT))
 	for i in cols:
 		var on=[]
 		for j in rows:
@@ -148,8 +184,24 @@ func runs():
 			# Donde ya pasa un tramo horizontal, el vertical empieza en su cara.
 			var z0=a*T/2+(W/2 if int(a)%2==1 else 0.0)
 			var z1=b*T/2-(W/2 if int(b)%2==1 else 0.0)
-			side((i+.5)*T,H/2,(z0+z1)/2,W,H,z1-z0))
+			var high=tall(1)
+			side((i+.5)*T,high/2,(z0+z1)/2,W,high,z1-z0)
+			cap((i+.5)*T,high,(z0+z1)/2,W,z1-z0))
 	if west:big_window()
+
+# Hasta dónde llega el muro recortado en ese trozo de pared.
+var dips={}
+func roof(x,z,w=.5):
+	if z<T:return BACK
+	if z>(rows-1)*T:return FRONT
+	for i in range(int(floor((x-w/2)/T)),int(floor((x+w/2)/T))+1):
+		if dips.has(Vector2i(i,int(z/T))):return FRONT
+	return CUT
+func tall(j):
+	return H if not cut else (BACK if j==0 else CUT)
+# El canto oscuro de los muros recortados.
+func cap(x,y,z,w,d):
+	if cut:box(NAVY,x,y+.037,z,w+.016,.074,d+.016)
 
 func stretch(on,fn):
 	var start=-1
@@ -166,9 +218,11 @@ func opening(i,j):
 	# `dir` apunta hacia dentro de la sala.
 	var dir=1 if j==0 else -1
 	var half=.9
-	for a in [-1,1]:side(x+a*(half+(T/2-half)/2),H/2,z,T/2-half,H,W)
+	var high=tall(j)
+	cap(x,high,z,T,W)
+	for a in [-1,1]:side(x+a*(half+(T/2-half)/2),high/2,z,T/2-half,high,W)
 	side(x,SILL/2,z,half*2,SILL,W)
-	side(x,(HEAD+H)/2,z,half*2,H-HEAD,W)
+	side(x,(HEAD+high)/2,z,half*2,high-HEAD,W)
 	var mid=(SILL+HEAD)/2
 	var tall=HEAD-SILL
 	for a in [-1,1]:box(WHITE,x+a*(half-.03),mid,z,.06,tall,.15)
@@ -189,11 +243,13 @@ func big_window():
 	var z1=8*T
 	var mid=(z0+z1)/2
 	side(x,.15,mid,W,.3,z1-z0)
-	side(x,(2.9+H)/2,mid,W,H-2.9,z1-z0)
-	for k in 4:box(WHITE,x,1.6,z0+k*T+(.04 if k==0 else (-.04 if k==3 else 0.0)),.16,2.6,.08)
-	for y in [.33,2.16,2.87]:box(WHITE,x,y,mid,.14,.06,z1-z0)
+	var top=CUT if cut else 2.9
+	if cut:cap(x,top,mid,W,z1-z0)
+	else:side(x,(2.9+H)/2,mid,W,H-2.9,z1-z0)
+	for k in 4:box(WHITE,x,.3+(top-.3)/2,z0+k*T+(.04 if k==0 else (-.04 if k==3 else 0.0)),.16,top-.3,.08)
+	for y in [.33,1.2 if cut else 2.16,top-.03]:box(WHITE,x,y,mid,.14,.06,z1-z0)
 	box(WHITE,x+.2,.32,mid,.26,.05,z1-z0+.1)
-	pane(Vector3(x,1.6,mid),Vector3(.02,2.6,z1-z0-.1))
+	pane(Vector3(x,.3+(top-.3)/2,mid),Vector3(.02,top-.3,z1-z0-.1))
 
 func pane(at,size):
 	var m=MeshInstance3D.new()
@@ -313,7 +369,8 @@ func light():
 	wall_mat.set_shader_parameter("zocalo",tone.darkened(.42).lerp(Color("31505c"),.5))
 
 func all_materials():
-	return plan.materials()+[wall_mat,ceiling_mat,sign_mat,board_mat]
+	return own() if cut else plan.materials()+own()
+func own():return [wall_mat,ceiling_mat,sign_mat,board_mat]
 func tune(key,value):
 	for m in all_materials():m.set_shader_parameter(key,value)
 
@@ -324,7 +381,7 @@ func corridor():
 	var x0=.5*T+W/2
 	var x1=(cols-.5)*T-W/2
 	# Foseados a los lados con luz indirecta: bajan el techo junto a las paredes y dan fondo al centro.
-	for a in [[top,1],[low,-1]]:
+	for a in [] if cut else [[top,1],[low,-1]]:
 		box("eef0eb",(x0+x1)/2,H-.17,a[0]+a[1]*.6,x1-x0,.34,1.2)
 		box(COVE,(x0+x1)/2,H-.3,a[0]+a[1]*1.215,x1-x0,.05,.03)
 	# Pasamanos con topes, a lo largo de cada tramo de pared.
@@ -338,7 +395,8 @@ func corridor():
 			var u=maxf(p*T/2,x0)+.14
 			var v=minf(q*T/2,x1)-.14
 			if v-u<.5:return
-			var z=a[1]+a[2]*.075
+			# Recortado, va pegado al muro: así pasa por detrás de lo que se ha bajado.
+			var z=a[1]+a[2]*(.018 if cut else .075)
 			box(JADE,(u+v)/2,1.1,z,v-u,.11,.045)
 			box("7fbfc0",(u+v)/2,1.16,z,v-u,.02,.05)
 			for k in [u,v]:box(JADE,k,1.1,a[1]+a[2]*.045,.05,.11,.1)
@@ -346,9 +404,11 @@ func corridor():
 
 # ── Rótulos y decoración ─────────────────────────────────────────────────────
 # `turn`: 0 mira al sur, PI al norte, PI/2 al este y -PI/2 al oeste.
-func mark(key,x,y,z,turn,grow=1.0):marks.append([key,Vector3(x,y,z),turn,grow])
+func mark(key,x,y,z,turn,grow=1.0):marks.append([key,Vector3(x,y-sink,z),turn,grow])
 # Cuadro o cartel con su marco. `d` es hacia dónde mira: (0,1) al sur, (1,0) al este…
 func frame(key,x,y,z,turn,w,h,tone="cb925c",rim=.05):
+	hung(y+h/2+rim,x,z,framed.bind(key,x,y,z,turn,w,h,tone,rim),w if absf(sin(turn))<.5 else .1)
+func framed(key,x,y,z,turn,w,h,tone,rim):
 	var out=Vector3(0,0,1).rotated(Vector3.UP,turn)
 	box(tone,x+out.x*.02,y,z+out.z*.02,w+rim*2,h+rim*2,.05,turn)
 	mark(key,x+out.x*.052,y,z+out.z*.052,turn)
@@ -372,7 +432,7 @@ func fire_point(x,z,turn):
 	box("24333f",at.x,1.23,at.z,.07,.08,.16,turn)
 	box("24333f",at.x+out.z*.15,.98,at.z-out.x*.15,.035,.4,.035,turn+.2)
 	box("e9ecec",at.x+out.x*.112,.9,at.z+out.z*.112,.12,.16,.01,turn)
-	mark("fire",x+out.x*.012,1.72,z+out.z*.012,turn)
+	hung(1.97,x,z,mark.bind("fire",x+out.x*.012,1.72,z+out.z*.012,turn))
 # Banco de espera de tres plazas.
 func bench(x,z,turn,seats=3):
 	var out=Vector3(0,0,1).rotated(Vector3.UP,turn)
@@ -432,7 +492,7 @@ func dress_corridor():
 		for x in doors:
 			var r=room(int(x/T),j-1 if face==0 else j+1)
 			portal(x,z,out)
-			if r:mark("room:"+str(r.id),x+out*1.57,1.86,z+out*.062,turn)
+			if r:hung(2.1,x+out*1.57,z,mark.bind("room:"+str(r.id),x+out*1.57,1.86,z+out*.062,turn))
 			dispenser(x-out*1.52,1.42,z+out*.045,turn)
 		var edges=[x0-1.9]+doors+[x1+1.9]
 		var turnover=0
@@ -443,7 +503,7 @@ func dress_corridor():
 			if length<1.0:continue
 			# La pizarra de camas, frente al control.
 			if face==0 and station>=edges[k] and station<edges[k+1] and length>3.0:
-				board((a+b)/2,z,turn)
+				hung(3.0,(a+b)/2,z,board.bind((a+b)/2,z,turn),2.8)
 				if length>6.5:
 					frame("notices",b-.9,1.82,z,turn,1.9,1.127)
 					poster("hands",a+.4,1.85,z,turn)
@@ -454,7 +514,7 @@ func dress_corridor():
 				hang(lists[face][turnover%lists[face].size()],x,z,turn,length/count)
 				turnover+=1
 	# Letreros del techo, cada uno con dos caras.
-	for f in ([.36,.7] if cols>36 else [.42,.78]):
+	for f in [] if cut else ([.36,.7] if cols>36 else [.42,.78]):
 		var x=cols*T*f
 		var z=(top+low)/2
 		box("dfe6e8",x,H-.62,z,.1,.52,3.0)
@@ -463,16 +523,17 @@ func dress_corridor():
 		mark("hang:desk",x+.056,H-.62,z,PI/2)
 	# Reloj y salida al final del pasillo.
 	clock(x1-.01,2.62,(top+low)/2-2.1,-PI/2)
-	mark("exit",x1-.012,2.72,(top+low)/2,-PI/2,1.25)
+	if not cut:mark("exit",x1-.012,2.72,(top+low)/2,-PI/2,1.25)
 
 # Marco de color de suelo a foseado alrededor de cada puerta: se sabe dónde se entra desde la otra punta del pasillo.
 func portal(x,z,out):
 	var c=Color(plan.COLORS[s.unit]).darkened(.16).to_html(false)
-	var top=H-.34
 	for a in [-1,1]:
+		var top=roof(x+a*1.59,z,.8) if cut else H-.34
 		box(c,x+a*1.59,top/2,z+out*.022,.86,top,.05)
 		box("f7f5ee",x+a*2.035,top/2,z+out*.022,.03,top,.056)
-	box(c,x,(DOOR+.16+top)/2,z+out*.022,T+.02,top-DOOR-.16,.05)
+	var top=H-.34
+	if not cut:box(c,x,(DOOR+.16+top)/2,z+out*.022,T+.02,top-DOOR-.16,.05)
 
 var art=0
 func hang(what,x,z,turn,room_for=9.0):
@@ -504,14 +565,15 @@ func board(x,z,turn):
 	box("b7c4c8",x,y,z+out*.02,w+.1,h+.1,.05)
 	box("dfe6e8",x,y-h/2-.05,z+out*.09,w*.5,.03,.12)
 	for k in 3:box(["c9413d","117983","284052"][k],x-.3+k*.22,y-h/2-.02,z+out*.09,.16,.03,.03)
-	sheet_of(board_mat,[[Transform3D(Basis(Vector3.UP,turn)*Basis.from_scale(Vector3(w,h,1)),Vector3(x,y,z+out*.052)),Color(0,0,1,1)]])
+	sheet_of(board_mat,[[Transform3D(Basis(Vector3.UP,turn)*Basis.from_scale(Vector3(w,h,1)),Vector3(x,y-sink,z+out*.052)),Color(0,0,1,1)]])
 
-func clock(x,y,z,turn):
+func clock(x,y,z,turn):hung(y+.28,x,z,clocked.bind(x,y,z,turn))
+func clocked(x,y,z,turn):
 	mark("clock",x,y,z,turn)
 	var node=Node3D.new()
 	add_child(node)
 	var out=Vector3(0,0,1).rotated(Vector3.UP,turn)
-	node.position=Vector3(x,y,z)+out*.012
+	node.position=Vector3(x,y-sink,z)+out*.012
 	node.rotation.y=turn
 	for k in 2:
 		var hand=MeshInstance3D.new()
@@ -567,9 +629,10 @@ func dress_rooms():
 		else:frame("today",right,1.98,(q.y+1.5)*T,-PI/2,1.0,.733,"b7c4c8",.03)
 		if door>0:
 			var beside=door+(1.42 if door-left<right-door else -1.42)
-			dispenser(beside,1.42,z,turn)
 			var out=1.0 if turn==0.0 else -1.0
-			gloves(beside,1.79,z,turn)
+			hung(2.24,beside,z,func():
+				dispenser(beside,1.42,z,turn)
+				gloves(beside,1.79,z,turn))
 			box("f7f6fd",beside,.93,z+out*.015,.17,.21,.03)
 			box("dfe8ea",beside,.93,z+out*.035,.09,.13,.02)
 			switches[room_at[Vector2i(q.x,q.y)]]=Vector3(beside,.95,z+out*.06)
@@ -585,7 +648,8 @@ func gloves(x,y,z,turn):
 		box(["8fb8e8","b9a5e0","94d4ca"][k],x,y+.06+k*.145,z+out*.085,.27,.125,.11)
 		box("ffffff",x,y+.06+k*.145,z+out*.142,.14,.05,.008)
 		box("5a8fc4",x+.01,y+.05+k*.145,z+out*.15,.06,.035,.02)
-func shelf(x,y,z,turn,k):
+func shelf(x,y,z,turn,k):hung(y+.36,x,z,shelved.bind(x,y,z,turn,k))
+func shelved(x,y,z,turn,k):
 	var out=Vector3(0,0,1).rotated(Vector3.UP,turn)
 	var way=Vector3(1,0,0).rotated(Vector3.UP,turn)
 	var at=Vector3(x,y,z)+out*.12
@@ -596,7 +660,7 @@ func shelf(x,y,z,turn,k):
 		var tall=[.27,.22,.3,.24,.26][(n+k)%5]
 		box(["375169","eaad52","c9604a","2f9490","dcd5e8"][(n+k)%5],b.x,y+.022+tall/2,b.z,.06,tall,.17,turn)
 	var pot=at+way*.3
-	plan.static_model("Planta",pot.x,y+.02,pot.z,.5)
+	plan.static_model("Planta",pot.x,y-sink+.02,pot.z,.5)
 	box("f7f5ee",at.x+way.x*.03,y+.09,at.z+way.z*.03,.13,.14,.13,turn)
 
 # Cabeceros: panel de color con su luz indirecta, el número de la cama y, enfrente, la tele.
@@ -609,12 +673,20 @@ func dress_beds():
 		var x=(b.x+.5)*T
 		var face=(b.y-.5)*T+W/2 if dir==1 else (b.y+1.5)*T-W/2
 		var wood=s.unit=="uci-kpc" and b.y==1 and dir==1
+		if cut:
+			# En la fachada de delante el muro es bajo: el cabecero lleva el suyo.
+			var ahead=face>(rows-1)*T
+			if ahead:
+				side(x,FRONT/2,face+W/2,T,FRONT,W)
+				cap(x,FRONT,face+W/2,T,W)
+			sink=maxf(0.0,2.55-roof(x,face)) if not wood else 0.0
 		if not wood:
 			box(panel,x,1.42,face+dir*.02,2.24,2.1,.05)
 			for k in 9:box("cb925c" if k%2 else "d9a672",x+(k-4)*.246,1.96,face+dir*.055,.215,.94,.03)
 			box("f7f5ee",x,2.49,face+dir*.05,2.3,.05,.12)
 			box(COVE,x,2.525,face+dir*.045,2.2,.02,.07)
 		mark("bed:"+str(b.id),x,2.2 if not wood else 2.86,face+dir*(.076 if not wood else .012),turn)
+		sink=0.0
 		# La tele cuelga donde la pared de enfrente es ciega.
 		var r=room(b.x,b.y)
 		if r==null or r.rect.w<4:continue
@@ -622,9 +694,10 @@ func dress_beds():
 		if tile(b.x,far)!="wall" or (far==rows-1 and south.has(b.x)) or (far==0 and north.has(b.x)):continue
 		var z=(far+.5)*T-dir*W/2
 		if s.layout.any(func(o):return o.x==b.x and o.headDown!=b.headDown and room(o.x,o.y)==r):continue
-		box("8fa0a8",x,2.3,z-dir*.05,.3,.2,.1)
-		box("1b2a36",x,2.3,z-dir*.12,1.24,.74,.06)
-		mark("tv",x,2.3,z-dir*.152,PI-turn)
+		hung(2.69,x,z,func():
+			box("8fa0a8",x,2.3,z-dir*.05,.3,.2,.1)
+			box("1b2a36",x,2.3,z-dir*.12,1.24,.74,.06)
+			mark("tv",x,2.3,z-dir*.152,PI-turn))
 
 # La lámina de rótulos: un solo dibujo para todos.
 func hang_signs():
@@ -654,17 +727,17 @@ func sheet_of(material,list):
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	return node
-func picture(data):
+static func picture(data):
 	var img=Image.new()
 	img.load_png_from_buffer(Marshalls.base64_to_raw(data))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
-func set_signs(msg):
-	sign_map=msg.map
-	sign_mat.set_shader_parameter("lamina",picture(msg.image))
+func set_signs(map,image):
+	sign_map=map
+	sign_mat.set_shader_parameter("lamina",image)
 	if s!=null:hang_signs()
-func set_board(msg):
-	board_mat.set_shader_parameter("lamina",picture(msg.image))
+func set_board(image):
+	board_mat.set_shader_parameter("lamina",image)
 
 # ── Vestíbulo de ascensores ──────────────────────────────────────────────────
 func lobby():
@@ -674,15 +747,16 @@ func lobby():
 	var z0=10.55
 	var z1=19.4
 	var cx=(lx0+lx1)/2
-	side(lx1,H/2,(z0+z1)/2,W,H,z1-z0+W)
-	side(cx,(3.0+H)/2,z0,5.6,H-3.0,W)
-	side(cx,H/2,z1,5.6,H,W)
-	side(cx,H/2,z0+.006,5.6,H,W)
-	ceiling(Vector2(cx,(z0+z1)/2),Vector2(5.8,z1-z0+W))
+	if not cut:
+		side(lx1,H/2,(z0+z1)/2,W,H,z1-z0+W)
+		side(cx,(3.0+H)/2,z0,5.6,H-3.0,W)
+		side(cx,H/2,z1,5.6,H,W)
+		side(cx,H/2,z0+.006,5.6,H,W)
+		ceiling(Vector2(cx,(z0+z1)/2),Vector2(5.8,z1-z0+W))
 	for a in [-1,1]:touch.append(["lift",Vector3(cx+a*1.32,1.3,z0+.2),3.6])
 	arrival=Vector3(cx+1.1,0,z0+2.3)
 	# Qué planta es, junto a la puerta; enfrente, dónde sentarse a esperar.
-	mark("level",(cols-.5)*T+W/2+.015,1.95,17.72,PI/2)
+	hung(2.4,lx1,z1,mark.bind("level",(cols-.5)*T+W/2+.015,1.95,17.72,PI/2))
 	bench(lx1-W/2,z0+3.7,-PI/2,4)
 	painting(0,lx1-W/2,2.02,z0+3.7,-PI/2)
 	painting(2,lx1-W/2,1.95,z0+6.6,-PI/2)
@@ -696,8 +770,8 @@ func flush():
 		zones[z][0].append(w[0])
 		zones[z][1].append(w[1])
 	# Las paredes no dan sombra: la luz que marca los contactos con el suelo es la del techo, que cae dentro de cada sala.
-	for z in zones:plan.batch(brick(),zones[z][0],false,zones[z][1],self)
-	plan.finish(self,false)
+	for z in zones:plan.batch(brick(),zones[z][0],cut,zones[z][1],self)
+	plan.finish(self,cut)
 
 var brick_mesh
 func brick():

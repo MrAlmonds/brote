@@ -255,6 +255,7 @@ func light_scene():
 		sun.light_energy=.09
 		env.ambient_light_color=Color("7486c4")
 		env.ambient_light_energy=.17
+	if ward.mock:ward.mock.tell_time(data.hour)
 	surround()
 
 func resized():
@@ -302,7 +303,6 @@ func whole():
 func center():
 	let_go()
 	follow_id=""
-	ward.crew_view(false)
 	leave_street()
 	var g=overview()
 	target=g.target
@@ -342,7 +342,6 @@ func inner_sun():
 	sun.shadow_normal_bias=1.5
 func outside():
 	follow_id=""
-	ward.crew_view(false)
 	enter_street({})
 # ── Exterior ─────────────────────────────────────────────────────────────────
 # El edificio existe siempre: dentro rodea a la planta que se visita y fuera se ve entero.
@@ -458,14 +457,12 @@ func amenities_detail():
 	update_camera()
 func team():
 	follow_id=""
-	ward.crew_view(true)
 	if not data.staff.size():return
 	leave_street()
 	var a=ward.actors[data.staff[1 if data.staff.size()>1 else 0].id].root
 	glide_to({"target":a.position+Vector3(1.03,1.29,-.83),"pitch":.431,"yaw":-.293,"zoom":7.39})
 func follow():
 	if not data.staff.size() or reduced:return
-	ward.crew_view(false)
 	leave_street()
 	var ids=[]
 	for nurse in data.staff:ids.append(nurse.id)
@@ -477,7 +474,6 @@ func follow():
 	update_camera()
 func focus(id):
 	follow_id=""
-	ward.crew_view(false)
 	selection=id
 	tab="care"
 	scroll_y=0
@@ -548,7 +544,6 @@ func hosted(msg):
 			if msg.has("hour"):street_hour=msg.hour
 			if msg.on!=on_front:announce=2
 			if msg.on and not on_front:
-				ward.crew_view(false)
 				enter_street(msg.words,msg.lite)
 			elif not msg.on and on_front:center()
 			if street==null:return
@@ -560,8 +555,7 @@ func hosted(msg):
 			settled=true
 		"look":
 			if on_front:look(msg.id)
-		"signs":ward.need_shell().set_signs(msg)
-		"board":ward.need_shell().set_board(msg)
+		"signs","board":ward.hang_sheet(msg)
 		"inset":
 			var same=inset==Vector2.ZERO
 			inset_goal=Vector2(msg.x,msg.y)
@@ -580,7 +574,6 @@ func hosted(msg):
 					if on_front:goal=home()
 					elif walking:walk_to_bed(selection if ward.beds.has(selection) else str(data.layout[0].id))
 					else:
-						ward.crew_view(false)
 						# La primera vez, la planta entera; si ya se ve, de cerca.
 						var g=whole()
 						if absf(framing().zoom/g.zoom-1)<.03 and framing().target.distance_to(g.target)<1.0:g=overview()
@@ -663,7 +656,6 @@ func set_cover(msg):
 	if walking:walk_off()
 	if not cover or not on_front:
 		cover=true
-		ward.crew_view(false)
 		enter_street(msg.words,msg.lite)
 		street.set_state({},true)
 		announce=2
@@ -808,7 +800,6 @@ func _unhandled_input(e):
 			return
 		follow_id=""
 		let_go()
-		ward.crew_view(false)
 		if on_front:
 			if e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
 				goal.yaw-=e.relative.x*.005
@@ -1284,7 +1275,6 @@ func walk_on(from=""):
 	if data.is_empty() or not data.has("tiles") or data.layout.is_empty():return
 	leave_street()
 	follow_id=""
-	ward.crew_view(false)
 	ward.focus_mark.visible=false
 	ward.roam(true)
 	build_grid()

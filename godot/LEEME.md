@@ -56,3 +56,7 @@ cabeza. El rubor lo pinta `assets/fundir.gd` al importar. Si cambias `Clinica.gl
 En `recorrido.gd`, `portal` enmarca las puertas del pasillo, `dress_beds` pone cabeceros, número de cama y teles, y
 `dress_rooms`, el resto; el mural de colinas lo dibuja `muro.gdshader`. Los cuadros y carteles nuevos se añaden en
 `src/game/godot/signage.ts`.
+
+La vista de planta monta esas mismas paredes con `cut` (en `planta.gd`, `mock`): muros recortados, sin techo, y cada
+cosa bajada con `hung` hasta que cabe. Lo que se añada en `recorrido.gd` sale así en las dos vistas; si cuelga de una
+pared, que pase por `hung`.

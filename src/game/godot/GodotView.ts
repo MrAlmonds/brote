@@ -182,7 +182,7 @@ export class GodotView {
       effect(() => {
         void locale.value;
         const v = floorView.value ?? view.value;
-        if (this.walking && v) this.sendSigns(v);
+        if (this.host.ready && v) this.sendSigns(v);
       }),
       // El ambiente suena mientras se va a pie (y el sonido esté activado).
       effect(() => {
@@ -296,8 +296,6 @@ export class GodotView {
     const go = (): void => {
       // Un doble toque rápido puede haberlo deshecho mientras bajaba el velo, o ya se ha cambiado de planta.
       if (this.gone || this.walking !== on) return;
-      const v = this.current();
-      if (on && v) this.sendSigns(v);
       this.send({ type: 'walk', on, from: this.arriving ? 'lift' : '' });
       this.arriving = false;
       if (!on) {
@@ -330,8 +328,9 @@ export class GodotView {
     else this.send({ type: 'lamp', on: false });
   }
 
-  /** Rótulos y pizarra: solo hacen falta a pie, y se rehacen si cambia el idioma o lo que se sabe de las camas. */
+  /** Rótulos y pizarra, los mismos desde arriba y a pie: se rehacen si cambia el idioma o lo que se sabe de las camas. */
   private sendSigns(v: SimView): void {
+    if (commonFloor.peek() !== null) return;
     if (this.signs !== locale.value) {
       this.signs = locale.value;
       const level = hospitalView.peek() ? floorKey(levelOf(hospitalView.peek()!, this.unit)) : '';
@@ -443,6 +442,7 @@ export class GodotView {
       this.wasReady = true;
       skipFrames(4);
       this.sendScene(v);
+      this.sendSigns(v);
       this.sendStreet();
       this.sendHeat();
       this.sendClues();

@@ -152,7 +152,7 @@ func finish(parent=map_root,shadows=true):
 			if not spots.has(z):spots[z]=[]
 			spots[z].append(tr)
 		for z in spots:batch(sheet if k=="AO" else parts[k],spots[z],shadows and k!="AO",null,parent)
-	if parent!=low:solids.append([buckets,instanced])
+	if parent!=low and parent!=mock:solids.append([buckets,instanced])
 	buckets={}
 	instanced={}
 
@@ -180,7 +180,6 @@ func interior(s):
 	people=group(self)
 	beds.clear()
 	extra_people.clear()
-	foreground.clear()
 	pickables.clear()
 	doors.clear()
 	actors.clear()
@@ -221,7 +220,8 @@ func interior(s):
 			var tile=row[i]
 			match tile:
 				"wall":
-					cut(wall_piece.bind(s,i,j))
+					# En las plantas con camas, los muros los monta recorrido.gd, con todo lo que cuelga de ellos.
+					if common or j==s.tiles.size()-1:cut(wall_piece.bind(s,i,j))
 				"door":
 					sliding_door(x,z,j)
 				"sink":
@@ -280,20 +280,11 @@ func interior(s):
 		var orientation=1 if b.side.x>b.x else -1
 		static_model("Cama",x,.035,z,1.64,rot)
 		if panel:static_model("Panel",x,.02,face+.16*dir,1,rot)
-		elif not tall:
-			# Cabecera baja: pared propia donde el muro está recortado.
-			var high=1.56 if dir==1 else .8
-			cut(func():
-				box("e7ebe7",x,high/2,face-dir*.11,2.3,high,.22)
-				box(NAVY,x,high+.037,face-dir*.11,2.32,.074,.236))
 		static_model("Cabecero",x,.02 if dir==1 else -.55,rail,1.29,rot)
 		static_model("Monitor",x-orientation*1.13,0,face+dir*.75,1.24,rot+orientation*.31)
 		static_model("Bomba",x+orientation*(1.12 if tall else 1.0),0,face+dir*.93,1.56,rot)
 		if last=="uci-kpc":
 			shade(x,face+dir*.6,3.4,1.5)
-			var nameplate=sign3(b.id if dir==1 else "",Vector3(x,2.83 if tall else 1.88,face+dir*.3),.277,MILK)
-			nameplate.reparent(low)
-			if b.y>7:foreground.append(nameplate)
 		overbed_table(x,z+dir*.62,orientation)
 		# El timbre, enganchado en la barandilla, con su cable hasta el cabecero.
 		var bell=Vector3(x-orientation*.69,1.17,z-dir*.62)
@@ -378,20 +369,12 @@ func interior(s):
 			furnish(s,r)
 	lobby(w,d)
 	if common:amenities(s)
-	else:
-		# Entre puerta y puerta, sin tapar ninguna. A pie, el pasillo se amuebla de otra manera.
-		var back=4.5*T+.12
-		cut(func():
-			for group_x in [22.6,24.6]:
-				for k in 3:
-					static_model("Sillon",(group_x+k*.52)*T,.01,back+.42,1.427)
-			for plant_x in [17.6,29.6]:
-				static_model("Planta",plant_x*T,.01,back+.48,1.526))
 	finish()
 	buckets=cutaway[0]
 	instanced=cutaway[1]
 	finish(low)
 	cutaway=[{},{}]
+	model_walls(s,common)
 	paint_light(s)
 	focus_mark=group(map_root)
 	var ring=MeshInstance3D.new()
@@ -893,18 +876,7 @@ func room_extras(s,r):
 		box("e6c36a",cx+a*1.25,.014,(r.y+.95)*T,.07,.008,far-(r.y+.08)*T)
 	if door_south:
 		static_model("Residuos",(r.x+2.62)*T,0,bottom-.3,1.0,PI)
-		door_plate(r,bottom+.12+.16)
-	else:
-		door_plate(r,(r.y-.5)*T-.16)
 	return seat
-
-func door_plate(r,z):
-	var x=(r.x+1.5)*T+1.38
-	cut(func():
-		box("c9d3d6",x,.72,z,.07,1.44,.07)
-		box(NAVY,x,1.56,z,.62,.4,.08)
-		box(PEA,x,1.34,z,.62,.06,.085))
-	sign3(str(int(r.x)/4+1+(0 if r.y<5 else 4)),Vector3(x,1.58,z+.09),.3,MILK).reparent(low)
 
 func counter(x,z):
 	box("46707c",x,.46,z,.62,.92,2.1)
@@ -1543,10 +1515,7 @@ func transport(dt,still):
 	trolley.position=start.lerp(finish_pos,f-i)
 	trolley.rotation.y=atan2(finish_pos.x-start.x,finish_pos.z-start.z)
 
-var foreground=[]
 var extra_people=[]
-func crew_view(active):
-	for node in foreground:node.visible=not active
 
 # ── Luz de la maqueta ────────────────────────────────────────────────────────
 # Lo que de noche o de día ilumina cada rincón, pintado una vez sobre el plano (ver maqueta.gdshaderinc).
@@ -1603,7 +1572,7 @@ func paint_light(s):
 			var n=y*cols*GRAIN+x
 			img.set_pixel(x,y,Color(walls.get_pixel(x,y).r,1.0-exp(-lamp[n]*1.25),sun[n]))
 	var map=ImageTexture.create_from_image(img)
-	for m in materials():
+	for m in materials()+(mock.own() if mock else []):
 		m.set_shader_parameter("mapa",map)
 		m.set_shader_parameter("extension",map_size)
 
@@ -1626,7 +1595,7 @@ func glow_at(s,into,cols,at,reach,power):
 
 # `night` de 0 a 1. Con `on` a falso (la calle), los modelos vuelven a su luz de siempre.
 func ambience(on,night):
-	for m in materials():
+	for m in materials()+(mock.own() if mock else []):
 		m.set_shader_parameter("maqueta",1.0 if on else 0.0)
 		m.set_shader_parameter("nocturno",night)
 
@@ -1926,7 +1895,31 @@ func need_shell():
 	shell.visible=false
 	add_child(shell)
 	shell.setup(self)
+	give_sheets(shell)
 	return shell
+# Lo mismo que se ve a pie, para la vista de planta.
+var mock
+func model_walls(s,common):
+	if common:
+		if mock:mock.visible=false
+		return
+	if not mock:
+		mock=Shell.new()
+		mock.cut=true
+		add_child(mock)
+		mock.setup(self)
+		give_sheets(mock)
+	mock.build(s)
+	mock.visible=true
+# La lámina de rótulos y la pizarra, que manda la web, son las mismas en las dos vistas.
+var sheets={}
+func hang_sheet(msg):
+	sheets[msg.type]=[msg.get("map"),Shell.picture(msg.image)]
+	for one in [shell,mock]:
+		if one:give_sheets(one)
+func give_sheets(one):
+	if sheets.has("signs"):one.set_signs(sheets.signs[0],sheets.signs[1])
+	if sheets.has("board"):one.set_board(sheets.board[1])
 func roam(on):
 	if on:
 		need_shell()
@@ -1936,6 +1929,7 @@ func roam(on):
 	elif not shell:return
 	shell.visible=on
 	low.visible=not on
+	if mock:mock.visible=not on
 	walker=null
 	creaks.clear()
 	for id in actors:actors[id].root.visible=true

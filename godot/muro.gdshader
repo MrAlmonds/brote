@@ -2,6 +2,7 @@ shader_type spatial;
 // Paredes del recorrido: zócalo, friso del color de la planta, pasamanos pintado y revoque claro hasta el techo.
 // En las habitaciones, sobre el friso, un mural de colinas del mismo color.
 #include "res://andar.gdshaderinc"
+#include "res://maqueta.gdshaderinc"
 uniform vec3 friso:source_color=vec3(.6,.7,.75);
 uniform vec3 zocalo:source_color=vec3(.36,.5,.54);
 uniform vec3 listel:source_color=vec3(.07,.47,.51);
@@ -17,7 +18,10 @@ void fragment(){
 	float y=world_p.y;
 	float s=clamp(fwidth(y)*.7,.002,.06);
 	vec3 c=COLOR.rgb;
-	if(abs(n.y)<.5){
+	// En la vista de planta los muros también se ven por fuera: ahí son fachada.
+	bool fuera=andar<.5&&((n.z<-.5&&world_p.z<CASILLA*.5)||(n.x<-.5&&world_p.x<CASILLA*.5));
+	if(fuera)c=mix(c,listel,smoothstep(.6-s,.6+s,y)*smoothstep(.72+s,.72-s,y));
+	else if(abs(n.y)<.5){
 		// Colinas en tres planos. `x+z` hace que sigan de una pared a la otra sin salto en las esquinas.
 		// En las esquinas el punto cae en la casilla del muro: se mira también un poco a cada lado.
 		vec2 aqui=world_p.xz+n.xz*1.4;
@@ -42,5 +46,10 @@ void fragment(){
 	}
 	ALBEDO=c;
 	ROUGHNESS=.8;
-	EMISSION=interior(c,world_p,n,normalize(CAMERA_POSITION_WORLD-world_p));
+	if(andar>.5)EMISSION=interior(c,world_p,n,normalize(CAMERA_POSITION_WORLD-world_p));
+	else{
+		vec3 luce=luz_maqueta(c,world_p,n);
+		ALBEDO=c;
+		EMISSION=luce;
+	}
 }
