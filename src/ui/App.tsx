@@ -47,8 +47,9 @@ export function App() {
       <main class="main" aria-label={t('ui.game.canvasLabel')}>
         <div class="map-layer">
           <DetectivePanel view={v} />
-          <Toasts view={v} />
-          <AuditReport key={viewedUnit()} view={v} />
+          <Toasts view={v}>
+            <AuditReport key={viewedUnit()} view={v} />
+          </Toasts>
           {noWebGL.value && (
             <div class="no-webgl note note-yellow" role="alert">
               <Icon name="warning" size={20} />

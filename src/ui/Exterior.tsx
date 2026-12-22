@@ -46,7 +46,7 @@ export function ExteriorButton() {
       onClick={() => goOutside(!on, here)}
     >
       <Icon name={on ? 'lift' : 'exterior'} size={20} />
-      <span>{t(on ? 'ui.exterior.back' : 'ui.exterior.open')}</span>
+      <span class="exterior-label">{t(on ? 'ui.exterior.back' : 'ui.exterior.open')}</span>
       {news && (
         <span class="exterior-dot">
           <span class="sr-only">{t('ui.exterior.news')}</span>

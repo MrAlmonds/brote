@@ -2,6 +2,7 @@ import type { SimView } from '../engine';
 import { t } from '../app/i18n';
 import { useEffect, useRef } from 'preact/hooks';
 import { activeTab, seenAlerts, selectedBed, sheetOpen, type Tab } from '../app/store';
+import { openBriefing } from './Briefing';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { PatientSheet } from './PatientSheet';
@@ -74,6 +75,12 @@ export function SidePanel({ view: v, missionView }: { view: SimView; missionView
         {!bed && (
           <header class="panel-head">
             <h2>{t(`ui.tabs.${tab}`)}</h2>
+            {tab === 'actions' && (
+              <button type="button" class="btn btn-sm btn-ghost" onClick={openBriefing}>
+                <Icon name="check" size={18} />
+                {t('ui.briefing.open')}
+              </button>
+            )}
             <IconButton
               icon="close"
               label={t('ui.panel.close')}

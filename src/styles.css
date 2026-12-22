@@ -329,8 +329,8 @@ dd {
   margin: 5px 0;
   border: 0;
   border-radius: 999px;
-  background: #807b9c;
-  box-shadow: inset 0 3px 4px rgba(30, 27, 50, 0.3);
+  background: #7c959c;
+  box-shadow: inset 0 3px 4px rgba(14, 39, 54, 0.3);
   cursor: pointer;
   transition: background 0.15s;
 }
@@ -351,7 +351,7 @@ dd {
   height: 25px;
   border-radius: 999px;
   background: var(--white);
-  box-shadow: 0 3px 0 #cfcbe3;
+  box-shadow: 0 3px 0 var(--line);
   transition: transform 0.18s var(--ease);
 }
 
@@ -950,6 +950,13 @@ button.toast {
   }
 }
 
+/* En escritorio la fila de arriba es del ascensor y del rótulo de planta: los avisos van justo debajo. */
+@media (min-width: 1100px) {
+  .toasts {
+    top: 66px;
+  }
+}
+
 /* ── Partida: panel lateral ──────────────────────────────────────────────── */
 
 .sidepanel {
@@ -1041,6 +1048,7 @@ button.toast {
   justify-content: space-between;
 }
 .panel-head h2 {
+  flex: 1;
   font-size: var(--fs-xl);
 }
 
@@ -2900,6 +2908,9 @@ ol.db-list {
     display: flex;
     margin-bottom: var(--s2);
   }
+  .objectives-link {
+    display: none;
+  }
   .panel-head,
   .sheet-header {
     position: sticky;
@@ -3212,6 +3223,15 @@ ol.db-list {
     width: 40px;
     min-width: 40px;
   }
+}
+
+/* La marca queda a la altura de la primera línea, que mide lo que un botón. */
+.briefing .objectives {
+  gap: 0;
+}
+.briefing .objectives li > .icon {
+  flex: none;
+  margin-top: 10px;
 }
 
 /* El botón principal de un aviso largo queda siempre a la vista al pie de la ventana. */
@@ -3655,24 +3675,25 @@ button.lift-floor:hover:not(:disabled) {
     scroll-margin-bottom: 140px;
   }
 }
-/* Informe del auditor: una tarjeta que no detiene la partida. */
+/* Informe del auditor: una tarjeta más de la pila de avisos, que no detiene la partida. */
 .audit-report {
-  position: fixed;
-  left: var(--s3);
-  bottom: 72px;
-  z-index: 5;
-  max-width: 300px;
-  padding: var(--s3);
-  border-radius: var(--r-lg);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: 6px 4px 8px 7px;
+  border-radius: 14px;
   background: var(--paper);
   box-shadow: var(--sh-card);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
   pointer-events: auto;
+  animation: drop 0.28s var(--ease);
 }
-@media (max-width: 767px) {
-  .audit-report {
-    bottom: 150px;
-    right: var(--s3);
-  }
+.audit-report > div {
+  padding-top: 5px;
+}
+.audit-report p {
+  color: var(--ink-2);
 }
 
 /* ECOS */
@@ -3965,7 +3986,6 @@ button.elines:hover,
 .map-controls .btn {
   border-radius: var(--r-md);
 }
-.map-controls .btn:nth-child(6),
 .map-controls .btn[aria-pressed='true'] {
   background: linear-gradient(var(--ward-scrub), var(--blu-2));
   color: var(--white);
@@ -4216,7 +4236,7 @@ button.elines:hover,
   .lift-panel,
   .floor-banner + .lift-panel {
     width: auto;
-    max-width: 22rem;
+    max-width: 30rem;
   }
 }
 @media (max-width: 1099px) {
@@ -4639,8 +4659,21 @@ button.elines:hover,
     padding: 3px;
   }
   .map-controls .btn {
+    position: relative;
     width: 40px;
     min-height: 40px;
+  }
+  /* Se ven de 40 px, pero se tocan en 44. */
+  .clock .btn,
+  .hud-menu .btn {
+    position: relative;
+  }
+  .map-controls .btn::after,
+  .clock .btn::after,
+  .hud-menu .btn::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
   }
 }
 @media (max-width: 767px) and (pointer: coarse) {
@@ -4655,6 +4688,36 @@ button.elines:hover,
   .lift-arrow,
   .lift-toggle {
     min-height: 40px;
+  }
+  .lift-arrow {
+    min-width: 40px;
+  }
+  /* El número de planta ya dice que es el ascensor: así cabe el nombre, en dos líneas si hace falta. */
+  .lift-toggle > .icon {
+    display: none;
+  }
+  .lift-toggle {
+    padding-inline: 2px;
+  }
+  .lift-here {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.1;
+  }
+}
+@media (max-width: 389px) {
+  .exterior-btn {
+    padding-inline: 11px;
+  }
+  .exterior-btn > .exterior-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -4687,13 +4750,13 @@ button.elines:hover,
 /* Móvil: recursos y medidores comparten fila, sin cortar ningún valor. */
 @media (max-width: 767px) {
   .topbar {
-    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: 'clock clock menu' 'res meters meters';
   }
   .resources {
     border-radius: 14px 0 0 14px;
     padding: 3px 6px;
-    gap: 2px;
+    gap: 9px;
     justify-content: space-between;
   }
   .meters {
@@ -4750,11 +4813,11 @@ button.elines:hover,
     height: 11px;
   }
   .resources {
-    padding-inline: 4px;
-    gap: 1px;
+    padding-inline: 5px;
+    gap: 6px;
   }
   .meters {
-    gap: 3px;
+    gap: 5px;
   }
 }
 

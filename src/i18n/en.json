@@ -561,7 +561,7 @@
         "full": "Admission diverted to another hospital: {unit} full"
       },
       "positive": "{pathogen} positive in bed {bed} ({kind})",
-      "typing": "Typing result: {clones} clones in {count} isolates",
+      "typing": "Typing result: {clones} {clones|clone|clones} in {count} {count|isolate|isolates}",
       "alert": "Alert: signal in {metric}",
       "rejected": "Could not do “{action}”: {reason}",
       "suspended": "“{lever}” suspended: {reason}",
@@ -753,13 +753,13 @@
       },
       "objectives": "Objectives",
       "objective": {
-        "controlTransmission": "Control transmission: {value} real acquisitions (maximum {target})",
+        "controlTransmission": "Control transmission: {value} real {value|acquisition|acquisitions} (maximum {target})",
         "earlyDetection": "Detect the outbreak within {target} days of its arrival: {value}",
         "earlyDetectionNone": "Detect the outbreak within {target} days of its arrival: not detected",
         "earlyDetectionNoOutbreak": "Detect the outbreak within {target} days of its arrival: there was no outbreak",
-        "noClosure": "Keep admissions open: {value} days closed",
-        "sustainableCare": "Care without paralysing the hospital: {value} bed-days lost (maximum {target})",
-        "safeLines": "Keep a phlebitis from ending badly: {value} complicated or fatal bacteraemias (maximum {target})"
+        "noClosure": "Keep admissions open: {value} {value|day|days} closed",
+        "sustainableCare": "Care without paralysing the hospital: {value} {value|bed-day|bed-days} lost (maximum {target})",
+        "safeLines": "Keep a phlebitis from ending badly: {value} complicated or fatal {value|bacteraemia|bacteraemias} (maximum {target})"
       },
       "met": "Met",
       "unmet": "Not met",
@@ -773,7 +773,7 @@
         "lostBedDays": "Bed-days lost: {value}",
         "trust": "Final management trust: {value}",
         "morale": "Final morale: {value}",
-        "detection": "Delay in detecting the outbreak: {value} days"
+        "detection": "Delay in detecting the outbreak: {value} {value|day|days}"
       },
       "points": "{points} pts",
       "compareTitle": "The same game, played other ways",
@@ -946,7 +946,7 @@
           "count": "Deaths"
         },
         "undetected": "{count} of the deaths from infection were recorded on the ward as multi-organ failure: the lab had not detected the infection. That is what happens when nobody looks.",
-        "care": "You escalated care {escalations} times and prevented {rescued} deaths. Some patients who get worse recover on their own and others cannot be saved: acting early costs resources, but it is what saves those who can be saved.",
+        "care": "You escalated care {escalations} {escalations|time|times} and prevented {rescued} {rescued|death|deaths}. Some patients who get worse recover on their own and others cannot be saved: acting early costs resources, but it is what saves those who can be saved.",
         "none": "No patient died."
       },
       "or": {
@@ -993,10 +993,13 @@
       },
       "lines": {
         "title": "Bacteraemia chain",
-        "note": "{count} cases",
-        "summary": "{phlebitis} phlebitis, {bacteremias} bacteraemias, {endocarditis} endocarditis and {metastatic} distant foci. Each case is a chain: here you see where it could have been cut.",
+        "note": {
+          "one": "{count} case",
+          "other": "{count} cases"
+        },
+        "summary": "Phlebitis: {phlebitis}. Bacteraemias: {bacteremias}. Endocarditis: {endocarditis}. Distant foci: {metastatic}. Each case is a chain: here you see where it could have been cut.",
         "none": "There was no S. aureus bacteraemia.",
-        "pressure": "{days} days of glycopeptide or broad-spectrum were given that were not needed. The accumulated antibiotic pressure pushes up the share of MRSA among new cases (points: {pressure}).",
+        "pressure": "Days of glycopeptide or broad-spectrum that were not needed: {days}. The accumulated antibiotic pressure pushes up the share of MRSA among new cases (points: {pressure}).",
         "case": "Patient {id} · {organism} · {outcome}",
         "organism": {
           "mrsa": "MRSA",
@@ -1012,7 +1015,7 @@
         "clean": "No avoidable point found: the chain was handled well.",
         "why": "These links are the truth of the case, including what nobody could see while it happened. They train the eye: the phlebitis seen in time, the line taken out, the blood culture ordered for a fever and the search for endocarditis before shortening the course.",
         "link": {
-          "lineLong": "The line had been in for {days} days.",
+          "lineLong": "The line had been in for {days} {days|day|days}.",
           "phlebitis": "A phlebitis appears (grade {grade}).",
           "phlebitisSeen": "Nursing sees the local signs.",
           "lineRemoved": {
@@ -1040,16 +1043,16 @@
           "death": "Dies of the bacteraemia."
         },
         "bp": {
-          "longDwell": "The line had been in for {days} days when the phlebitis appeared: a systematic check would have removed it sooner.",
-          "lateSigns": "{days} days passed between the phlebitis and the moment it was seen.",
+          "longDwell": "The line had been in for {days} {days|day|days} when the phlebitis appeared: a systematic check would have removed it sooner.",
+          "lateSigns": "{days} {days|day|days} passed between the phlebitis and the moment it was seen.",
           "neverSeen": "The phlebitis was never seen before the bacteraemia.",
-          "signsIgnored": "The signs were seen, but the line stayed in {days} days until the bacteraemia.",
-          "lateCulture": "Blood cultures were ordered {days} days after the bacteraemia began.",
-          "lateTherapy": "Treatment started {days} days after the bacteraemia.",
+          "signsIgnored": "The signs were seen, but the line stayed in {days} {days|day|days} until the bacteraemia.",
+          "lateCulture": "Blood cultures were ordered {days} {days|day|days} after the bacteraemia began.",
+          "lateTherapy": "Treatment started {days} {days|day|days} after the bacteraemia.",
           "noTherapy": "The bacteraemia never received targeted treatment.",
           "wrongRegimen": "It was treated with {regimen}, which does not cover the organism: the blood did not clear.",
           "needlessBroad": "A glycopeptide or broad-spectrum drug was kept on a susceptible organism: worse treatment and more resistance pressure.",
-          "focusKept": "The source stayed in {days} days after the bacteraemia.",
+          "focusKept": "The source stayed in {days} {days|day|days} after the bacteraemia.",
           "focusNever": "The line that caused the bacteraemia was never removed.",
           "missed": {
             "endocarditis": "There was an endocarditis nobody ever diagnosed: with S. aureus in the blood you have to look for it.",
@@ -1476,7 +1479,8 @@
         "body": "Observed hand hygiene: {pct} % over {n} opportunities.",
         "good": "Good compliance. Remember the team knew they were being watched.",
         "fair": "There is room to improve: a campaign would help.",
-        "poor": "Low compliance: it leaves the door open to transmission."
+        "poor": "Low compliance: it leaves the door open to transmission.",
+        "close": "Close the report"
       }
     },
     "surv": {

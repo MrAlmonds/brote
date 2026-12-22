@@ -561,7 +561,7 @@
         "full": "Ingrés derivat a un altre hospital: {unit} plena"
       },
       "positive": "{pathogen} positiu al llit {bed} ({kind})",
-      "typing": "Resultat de tipatge: {clones} clons en {count} aïllats",
+      "typing": "Resultat de tipatge: {clones} {clones|clon|clons} en {count} {count|aïllat|aïllats}",
       "alert": "Alerta: senyal en {metric}",
       "rejected": "No s’ha pogut «{action}»: {reason}",
       "suspended": "Se suspèn «{lever}»: {reason}",
@@ -753,13 +753,13 @@
       },
       "objectives": "Objectius",
       "objective": {
-        "controlTransmission": "Controlar la transmissió: {value} adquisicions reals (màxim {target})",
+        "controlTransmission": "Controlar la transmissió: {value} {value|adquisició real|adquisicions reals} (màxim {target})",
         "earlyDetection": "Detectar el brot com a màxim {target} dies després que entri: {value}",
         "earlyDetectionNone": "Detectar el brot com a màxim {target} dies després que entri: no es va detectar",
         "earlyDetectionNoOutbreak": "Detectar el brot com a màxim {target} dies després que entri: no hi va haver brot",
-        "noClosure": "No tancar ingressos: {value} dies tancats",
-        "sustainableCare": "Cuidar sense paralitzar l'hospital: {value} dies-llit perduts (màxim {target})",
-        "safeLines": "Que una flebitis no acabi malament: {value} bacterièmies complicades o mortals (màxim {target})"
+        "noClosure": "No tancar ingressos: {value} {value|dia tancat|dies tancats}",
+        "sustainableCare": "Cuidar sense paralitzar l'hospital: {value} {value|dia-llit perdut|dies-llit perduts} (màxim {target})",
+        "safeLines": "Que una flebitis no acabi malament: {value} {value|bacterièmia complicada o mortal|bacterièmies complicades o mortals} (màxim {target})"
       },
       "met": "Assolit",
       "unmet": "No assolit",
@@ -773,7 +773,7 @@
         "lostBedDays": "Dies-llit perduts: {value}",
         "trust": "Confiança de direcció final: {value}",
         "morale": "Moral final: {value}",
-        "detection": "Retard a detectar el brot: {value} dies"
+        "detection": "Retard a detectar el brot: {value} {value|dia|dies}"
       },
       "points": "{points} pts",
       "compareTitle": "La mateixa partida, jugada d'altres maneres",
@@ -946,7 +946,7 @@
           "count": "Morts"
         },
         "undetected": "{count} de les morts per infecció van constar a la planta com a fallada multiorgànica: el laboratori no havia detectat la infecció. És el que passa quan no es busca.",
-        "care": "Vas escalar les cures {escalations} cops i vas evitar {rescued} morts. Alguns dels que empitjoren es recuperen sols i d'altres no tenen salvació: actuar aviat costa recursos, però és el que salva qui es pot salvar.",
+        "care": "Vas escalar les cures {escalations} {escalations|cop|cops} i vas evitar {rescued} {rescued|mort|morts}. Alguns dels que empitjoren es recuperen sols i d'altres no tenen salvació: actuar aviat costa recursos, però és el que salva qui es pot salvar.",
         "none": "No va morir cap pacient."
       },
       "or": {
@@ -993,10 +993,13 @@
       },
       "lines": {
         "title": "Cadena de la bacterièmia",
-        "note": "{count} casos",
-        "summary": "{phlebitis} flebitis, {bacteremias} bacterièmies, {endocarditis} endocarditis i {metastatic} focus a distància. Cada cas és una cadena: aquí veus on es podia haver tallat.",
+        "note": {
+          "one": "{count} cas",
+          "other": "{count} casos"
+        },
+        "summary": "Flebitis: {phlebitis}. Bacterièmies: {bacteremias}. Endocarditis: {endocarditis}. Focus a distància: {metastatic}. Cada cas és una cadena: aquí veus on es podia haver tallat.",
         "none": "No hi va haver cap bacterièmia per S. aureus.",
-        "pressure": "Es van donar {days} dies de glicopèptid o ampli espectre que no calien. La pressió antibiòtica acumulada empeny el percentatge de SARM entre els nous casos (punts: {pressure}).",
+        "pressure": "Dies de glicopèptid o ampli espectre que no calien: {days}. La pressió antibiòtica acumulada empeny el percentatge de SARM entre els nous casos (punts: {pressure}).",
         "case": "Pacient {id} · {organism} · {outcome}",
         "organism": {
           "mrsa": "SARM",
@@ -1012,7 +1015,7 @@
         "clean": "No s'ha trobat cap punt evitable: la cadena es va gestionar bé.",
         "why": "Aquests eslabons són la veritat del cas, inclòs el que ningú no va poder veure mentre passava. Serveixen per entrenar l'ull: la flebitis que es veu a temps, la via que es retira, l'hemocultiu que es demana davant la febre i la cerca d'endocarditis abans d'acurçar el curs.",
         "link": {
-          "lineLong": "La via portava {days} dies posada.",
+          "lineLong": "La via portava {days} {days|dia|dies} posada.",
           "phlebitis": "Apareix una flebitis (grau {grade}).",
           "phlebitisSeen": "Infermeria veu els signes locals.",
           "lineRemoved": {
@@ -1040,16 +1043,16 @@
           "death": "Mor per la bacterièmia."
         },
         "bp": {
-          "longDwell": "La via portava {days} dies posada quan va aparèixer la flebitis: una revisió sistemàtica l'hauria retirat abans.",
-          "lateSigns": "Van passar {days} dies entre la flebitis i el moment en què es va veure.",
+          "longDwell": "La via portava {days} {days|dia|dies} posada quan va aparèixer la flebitis: una revisió sistemàtica l'hauria retirat abans.",
+          "lateSigns": "{days|Va|Van} passar {days} {days|dia|dies} entre la flebitis i el moment en què es va veure.",
           "neverSeen": "La flebitis no es va veure mai abans de la bacterièmia.",
-          "signsIgnored": "Es van veure els signes, però la via va seguir posada {days} dies fins a la bacterièmia.",
-          "lateCulture": "Els hemocultius es van demanar {days} dies després de començar la bacterièmia.",
-          "lateTherapy": "El tractament va començar {days} dies després de la bacterièmia.",
+          "signsIgnored": "Es van veure els signes, però la via va seguir posada {days} {days|dia|dies} fins a la bacterièmia.",
+          "lateCulture": "Els hemocultius es van demanar {days} {days|dia|dies} després de començar la bacterièmia.",
+          "lateTherapy": "El tractament va començar {days} {days|dia|dies} després de la bacterièmia.",
           "noTherapy": "La bacterièmia no va arribar a rebre tractament dirigit.",
           "wrongRegimen": "Es va tractar amb {regimen}, que no cobreix el germen: la sang no es va netejar.",
           "needlessBroad": "Es va mantenir un glicopèptid o un ampli espectre sobre un germen sensible: pitjor tractament i més pressió de resistències.",
-          "focusKept": "El focus va seguir posat {days} dies després de la bacterièmia.",
+          "focusKept": "El focus va seguir posat {days} {days|dia|dies} després de la bacterièmia.",
           "focusNever": "La via que va causar la bacterièmia no es va retirar.",
           "missed": {
             "endocarditis": "Hi havia una endocarditis que ningú no va arribar a diagnosticar: davant un S. aureus en sang cal cercar-la.",
@@ -1476,7 +1479,8 @@
         "body": "Higiene de mans observada: {pct} % en {n} oportunitats.",
         "good": "Bon compliment. Recorda que l'equip sabia que el miraven.",
         "fair": "Hi ha marge: convé reforçar-ho amb una campanya.",
-        "poor": "Compliment baix: és una via oberta a la transmissió."
+        "poor": "Compliment baix: és una via oberta a la transmissió.",
+        "close": "Tancar l'informe"
       }
     },
     "surv": {

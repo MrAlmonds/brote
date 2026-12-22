@@ -14,7 +14,8 @@ function flatten(dict: Dict, prefix = ''): Map<string, string | Dict> {
 
 function placeholders(value: string | Dict): string[] {
   const text = typeof value === 'string' ? value : Object.values(value).join(' ');
-  return [...new Set(text.match(/\{\w+\}/g) ?? [])].sort();
+  // {n} y {n|uno|varios} son el mismo marcador.
+  return [...new Set([...text.matchAll(/\{(\w+)(?:\|[^{}]*)?\}/g)].map((m) => m[1]!))].sort();
 }
 
 const flat = Object.fromEntries(LOCALES.map((l) => [l, flatten(dictionaries[l])])) as Record<
@@ -62,6 +63,13 @@ describe('i18n: helper t()', () => {
   it('elige el plural', () => {
     expect(t('n', { count: 1 })).toBe('1 día');
     expect(t('n', { count: 3 })).toBe('3 días');
+  });
+  it('concuerda una palabra con un número dentro de la frase', () => {
+    const inline = createTranslator({ x: '{n|Pasó|Pasaron} {n} {n|día|días} y {m} {m|vez|veces}' }, 'es');
+    expect(inline('x', { n: 1, m: 2 })).toBe('Pasó 1 día y 2 veces');
+    expect(inline('x', { n: '3', m: '1' })).toBe('Pasaron 3 días y 1 vez');
+    // Un número con formato no es uno exacto.
+    expect(inline('x', { n: '1,5', m: '1.000' })).toBe('Pasaron 1,5 días y 1.000 veces');
   });
   it('devuelve la clave si no existe', () => expect(t('no.existe')).toBe('no.existe'));
 });

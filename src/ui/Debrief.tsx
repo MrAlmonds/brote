@@ -737,6 +737,15 @@ export function Debrief() {
                 ))}
               </div>
             </Fold>
+            <TeacherDebrief
+              scenarioId={sim.scenario.id}
+              seed={seed}
+              stars={r.stars}
+              score={r.score}
+              acquired={r.player.acquired}
+              infections={r.player.infections}
+              deaths={r.player.attributableDeaths}
+            />
             <Fold icon="download" label={t('ui.debrief.exportTitle')}>
               <div class="db-actions">
                 <button
@@ -769,16 +778,6 @@ export function Debrief() {
             </Fold>
           </div>
         </section>
-
-        <TeacherDebrief
-          scenarioId={sim.scenario.id}
-          seed={seed}
-          stars={r.stars}
-          score={r.score}
-          acquired={r.player.acquired}
-          infections={r.player.infections}
-          deaths={r.player.attributableDeaths}
-        />
 
         <footer class="db-actions">
           <button

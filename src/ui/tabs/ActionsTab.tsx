@@ -226,6 +226,7 @@ export function ActionsTab({ view: v }: { view: SimView }) {
   const pending = pendingActions.value.length;
   return (
     <div class="actions-tab">
+      {/* En el móvil este botón va en la cabecera de la hoja, junto al de cerrar. */}
       <button type="button" class="btn btn-sm btn-ghost objectives-link" onClick={openBriefing}>
         <Icon name="check" size={18} />
         {t('ui.briefing.open')}

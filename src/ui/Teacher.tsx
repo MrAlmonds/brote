@@ -3,6 +3,7 @@ import { classBoard, decodeChallenge, encodeChallenge, encodeResult } from '../a
 import { formatNumber } from './format';
 import { locale, t } from '../app/i18n';
 import { CAMPAIGN_ORDER } from '../scenarios';
+import { Fold } from './Disclosure';
 import { Icon } from './Icon';
 
 const KNOWN: readonly string[] = CAMPAIGN_ORDER;
@@ -139,13 +140,14 @@ export function TeacherDebrief(p: {
   deaths: number;
 }) {
   return (
-    <section class="db-teacher" aria-label={t('ui.teacher.title')}>
-      <h3>{t('ui.teacher.title')}</h3>
-      <CopyField
-        label={t('ui.teacher.challengeCode')}
-        value={encodeChallenge({ scenarioId: p.scenarioId, seed: p.seed })}
-      />
-      <CopyField label={t('ui.teacher.resultCode')} value={encodeResult(p)} />
-    </section>
+    <Fold icon="press" label={t('ui.teacher.title')}>
+      <div class="db-teacher">
+        <CopyField
+          label={t('ui.teacher.challengeCode')}
+          value={encodeChallenge({ scenarioId: p.scenarioId, seed: p.seed })}
+        />
+        <CopyField label={t('ui.teacher.resultCode')} value={encodeResult(p)} />
+      </div>
+    </Fold>
   );
 }

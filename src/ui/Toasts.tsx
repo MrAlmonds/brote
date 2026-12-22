@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ObservableEvent, SimView } from '../engine';
 import { feed, selectedBed } from '../app/store';
@@ -28,8 +29,8 @@ interface Toast {
 
 let nextId = 0;
 
-/** Avisos breves sobre la planta, con un toque que abre la ficha de la cama. */
-export function Toasts({ view: v }: { view: SimView }) {
+/** Avisos breves sobre la planta, con un toque que abre la ficha de la cama. `children` va el primero. */
+export function Toasts({ view: v, children }: { view: SimView; children?: ComponentChildren }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const seen = useRef<readonly ObservableEvent[]>(feed.value);
   const items = feed.value;
@@ -47,6 +48,7 @@ export function Toasts({ view: v }: { view: SimView }) {
 
   return (
     <div class="toasts" role="status">
+      {children}
       {toasts.map(({ id, event }) => {
         const text = feedLine(event, v);
         if (!text) return null;

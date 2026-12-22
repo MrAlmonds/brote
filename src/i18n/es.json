@@ -561,7 +561,7 @@
         "full": "Ingreso derivado a otro hospital: {unit} llena"
       },
       "positive": "{pathogen} positivo en la cama {bed} ({kind})",
-      "typing": "Resultado de tipado: {clones} clones en {count} aislados",
+      "typing": "Resultado de tipado: {clones} {clones|clon|clones} en {count} {count|aislado|aislados}",
       "alert": "Alerta: señal en {metric}",
       "rejected": "No se pudo «{action}»: {reason}",
       "suspended": "Se suspende «{lever}»: {reason}",
@@ -753,13 +753,13 @@
       },
       "objectives": "Objetivos",
       "objective": {
-        "controlTransmission": "Controlar la transmisión: {value} adquisiciones reales (máximo {target})",
+        "controlTransmission": "Controlar la transmisión: {value} {value|adquisición real|adquisiciones reales} (máximo {target})",
         "earlyDetection": "Detectar el brote como mucho {target} días después de que entre: {value}",
         "earlyDetectionNone": "Detectar el brote como mucho {target} días después de que entre: no se detectó",
         "earlyDetectionNoOutbreak": "Detectar el brote como mucho {target} días después de que entre: no hubo brote",
-        "noClosure": "No cerrar ingresos: {value} días cerrados",
-        "sustainableCare": "Cuidar sin paralizar el hospital: {value} días-cama perdidos (máximo {target})",
-        "safeLines": "Que una flebitis no acabe mal: {value} bacteriemias complicadas o mortales (máximo {target})"
+        "noClosure": "No cerrar ingresos: {value} {value|día cerrado|días cerrados}",
+        "sustainableCare": "Cuidar sin paralizar el hospital: {value} {value|día-cama perdido|días-cama perdidos} (máximo {target})",
+        "safeLines": "Que una flebitis no acabe mal: {value} {value|bacteriemia complicada o mortal|bacteriemias complicadas o mortales} (máximo {target})"
       },
       "met": "Cumplido",
       "unmet": "No cumplido",
@@ -773,7 +773,7 @@
         "lostBedDays": "Días-cama perdidos: {value}",
         "trust": "Confianza de dirección final: {value}",
         "morale": "Moral final: {value}",
-        "detection": "Retraso en detectar el brote: {value} días"
+        "detection": "Retraso en detectar el brote: {value} {value|día|días}"
       },
       "points": "{points} pts",
       "compareTitle": "La misma partida, jugada de otras formas",
@@ -946,7 +946,7 @@
           "count": "Muertes"
         },
         "undetected": "{count} de las muertes por infección constaron en planta como fallo multiorgánico: el laboratorio no había detectado la infección. Es lo que ocurre cuando no se busca.",
-        "care": "Escalaste los cuidados {escalations} veces y evitaste {rescued} muertes. Algunos de los que empeoran se recuperan solos y otros no tienen salvación: actuar pronto cuesta recursos, pero es lo que salva a quien se puede salvar.",
+        "care": "Escalaste los cuidados {escalations} {escalations|vez|veces} y evitaste {rescued} {rescued|muerte|muertes}. Algunos de los que empeoran se recuperan solos y otros no tienen salvación: actuar pronto cuesta recursos, pero es lo que salva a quien se puede salvar.",
         "none": "No murió ningún paciente."
       },
       "or": {
@@ -993,10 +993,13 @@
       },
       "lines": {
         "title": "Cadena de la bacteriemia",
-        "note": "{count} casos",
-        "summary": "{phlebitis} flebitis, {bacteremias} bacteriemias, {endocarditis} endocarditis y {metastatic} focos a distancia. Cada caso es una cadena: aquí ves dónde se podía haber cortado.",
+        "note": {
+          "one": "{count} caso",
+          "other": "{count} casos"
+        },
+        "summary": "Flebitis: {phlebitis}. Bacteriemias: {bacteremias}. Endocarditis: {endocarditis}. Focos a distancia: {metastatic}. Cada caso es una cadena: aquí ves dónde se podía haber cortado.",
         "none": "No hubo ninguna bacteriemia por S. aureus.",
-        "pressure": "Se dieron {days} días de glicopéptido o amplio espectro que no hacían falta. La presión antibiótica acumulada empuja el porcentaje de SARM entre los nuevos casos (puntos: {pressure}).",
+        "pressure": "Días de glicopéptido o amplio espectro que no hacían falta: {days}. La presión antibiótica acumulada empuja el porcentaje de SARM entre los nuevos casos (puntos: {pressure}).",
         "case": "Paciente {id} · {organism} · {outcome}",
         "organism": {
           "mrsa": "SARM",
@@ -1012,7 +1015,7 @@
         "clean": "No se encontró ningún punto evitable: la cadena se manejó bien.",
         "why": "Estos eslabones son la verdad del caso, incluido lo que nadie pudo ver mientras pasaba. Sirven para entrenar el ojo: la flebitis que se ve a tiempo, la vía que se retira, el hemocultivo que se pide ante la fiebre y la búsqueda de endocarditis antes de acortar el curso.",
         "link": {
-          "lineLong": "La vía llevaba {days} días puesta.",
+          "lineLong": "La vía llevaba {days} {days|día|días} puesta.",
           "phlebitis": "Aparece una flebitis (grado {grade}).",
           "phlebitisSeen": "Enfermería ve los signos locales.",
           "lineRemoved": {
@@ -1040,16 +1043,16 @@
           "death": "Fallece por la bacteriemia."
         },
         "bp": {
-          "longDwell": "La vía llevaba {days} días puesta cuando apareció la flebitis: una revisión sistemática la habría retirado antes.",
-          "lateSigns": "Pasaron {days} días entre la flebitis y el momento en que se vio.",
+          "longDwell": "La vía llevaba {days} {days|día|días} puesta cuando apareció la flebitis: una revisión sistemática la habría retirado antes.",
+          "lateSigns": "{days|Pasó|Pasaron} {days} {days|día|días} entre la flebitis y el momento en que se vio.",
           "neverSeen": "La flebitis no se vio nunca antes de la bacteriemia.",
-          "signsIgnored": "Se vieron los signos, pero la vía siguió puesta {days} días hasta la bacteriemia.",
-          "lateCulture": "Los hemocultivos se pidieron {days} días después de empezar la bacteriemia.",
-          "lateTherapy": "El tratamiento empezó {days} días después de la bacteriemia.",
+          "signsIgnored": "Se vieron los signos, pero la vía siguió puesta {days} {days|día|días} hasta la bacteriemia.",
+          "lateCulture": "Los hemocultivos se pidieron {days} {days|día|días} después de empezar la bacteriemia.",
+          "lateTherapy": "El tratamiento empezó {days} {days|día|días} después de la bacteriemia.",
           "noTherapy": "La bacteriemia no llegó a recibir tratamiento dirigido.",
           "wrongRegimen": "Se trató con {regimen}, que no cubre el germen: la sangre no se limpió.",
           "needlessBroad": "Se mantuvo un glicopéptido o un amplio espectro sobre un germen sensible: peor tratamiento y más presión de resistencias.",
-          "focusKept": "El foco siguió puesto {days} días después de la bacteriemia.",
+          "focusKept": "El foco siguió puesto {days} {days|día|días} después de la bacteriemia.",
           "focusNever": "La vía que causó la bacteriemia no se retiró.",
           "missed": {
             "endocarditis": "Había una endocarditis que nadie llegó a diagnosticar: ante un S. aureus en sangre hay que buscarla.",
@@ -1476,7 +1479,8 @@
         "body": "Higiene de manos observada: {pct} % en {n} oportunidades.",
         "good": "Buen cumplimiento. Recuerda que el equipo sabía que le miraban.",
         "fair": "Hay margen: conviene reforzar con una campaña.",
-        "poor": "Cumplimiento bajo: es una vía abierta a la transmisión."
+        "poor": "Cumplimiento bajo: es una vía abierta a la transmisión.",
+        "close": "Cerrar el informe"
       }
     },
     "surv": {
