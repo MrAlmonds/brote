@@ -254,7 +254,7 @@ def scalp(c,crown,edge,bulk,locks,groove=.02,steps=7,flare=0):
   rings.append(r)
  rings.append([skull(ends[k],-.022) for k in range(n)])
  tube(c,rings,.62)
-def lock(c,pts,wide,thick,m=3,n=8,tip=(True,True)):
+def lock(c,pts,wide,thick,m=4,n=9,tip=(True,True)):
  """Mechón pegado a la cabeza: puntos (phi, altura, separación)."""
  strand(c,[on(*p) for p in pts],radial,wide,thick,m,n,tip)
 def leaf(w,peak=.45,end=.12):
@@ -267,21 +267,30 @@ NOSE=['e6a583','b9744b','7a412e','ecb594','9b5d3f','cc946a']
 LIPS=['a85a4a','85432f','4f231c','b5604c','673224','96553c']
 HAIR=['4a2f3f','5a3a2a','2c2430','b9562c','2b2632','b3a9a2']
 def features(i,sick):
- skin,hair=SKIN[i],HAIR[i]
+ skin,hair,soft=SKIN[i],HAIR[i],NOSE[i]
+ # Piel fina: el rubor de las mejillas se pinta en los vértices al importar (ver assets/fundir.gd).
  rows=[[(0,-HH,0)]]
- for th in (-74,-58,-42,-27,-13,1,15,30,46,64):rows.append([tuple(on(k*18,th)) for k in range(20)])
+ for th in (-76,-62,-49,-38,-29,-21,-13,-5,4,14,25,38,54,72):rows.append([tuple(on(k*10,th)) for k in range(36)])
  tube(skin,rows+[[tuple(on(0,90))]],2)
  for s in [-1,1]:
-  blob(skin,s*.297,-.035,-.012,.082,.135,.1,10,2.3,R(s*.25,'Y').to_3x3())
-  blob(BLUSH[i],s*.314,-.035,.022,.05,.078,.05,8,2.2,R(s*.25,'Y').to_3x3())
+  blob(skin,s*.297,-.035,-.012,.082,.135,.1,14,2.2,R(s*.25,'Y').to_3x3())
+  blob(BLUSH[i],s*.316,-.035,.02,.048,.084,.052,12,2.1,R(s*.25,'Y').to_3x3())
   # Cejas gruesas: cada cara tiene su gesto.
   lift,slope,w=[(.112,.012,.02),(.122,-.01,.022),(.112,.004,.021),(.116,.016,.019),(.112,-.008,.022),(.122,-.016,.019)][i]
   if sick:lift-=.012;slope=-.012
-  strand(hair,[face(s*.058,lift-slope*.6,.004),face(s*.108,lift+.012,.008),face(s*.168,lift-.012+slope,.002)],ahead,lambda t:w*(.86+.3*sin(pi*min(1,t*1.25))-.42*t),.017,4,8,(False,False),2)
-  if sick:strand('3a2a30',[face(s*.072,-.004,.002),face(s*.115,-.024,.003),face(s*.158,-.004,.001)],ahead,.0085,.008,3,6,(False,False))
- blob(NOSE[i],0,-.06,face(0,-.06).z+.012,.072,.062,.056,12,2.7)
- y=-.142;bend=[.014,.012,.017,.018,.008,.014][i]*(.2 if sick else 1)
- strand(LIPS[i],[face(-.052,y+bend,.001),face(0,y-bend*.3,.002),face(.052,y+bend,.001)],ahead,.0085,.007,3,6,(False,False))
+  strand(hair,[face(s*.058,lift-slope*.6,.004),face(s*.108,lift+.012,.008),face(s*.168,lift-.012+slope,.002)],ahead,lambda t:w*(.86+.3*sin(pi*min(1,t*1.25))-.42*t),.017,6,10,(False,False),2)
+  # Ojeras de paciente.
+  if sick:strand(soft,[face(s*.08,-.056,.0005),face(s*.116,-.066,.001),face(s*.154,-.05,.0005)],ahead,leaf(.0066,.5,.4),.0045,5,6)
+  if i==3:
+   for a,b,k in [(.074,-.052,.012),(.102,-.07,.014),(.136,-.058,.012),(.118,-.094,.011),(.166,-.074,.013),(.15,-.1,.011)]:
+    q=face(s*a,b);blob(BLUSH[i],q.x,q.y,q.z-.0005,k,k*.9,.005,8,2)
+  if i==5:
+   # Arrugas de reír.
+   for a in (-1,1):strand(soft,[face(s*.186,.012+a*.012,.001),face(s*.214,.013+a*.028,.001)],ahead,leaf(.0052,.4,.5),.004,3,6)
+   strand(soft,[face(s*.058,-.082,.0005),face(s*.086,-.112,.001),face(s*.092,-.15,.0005)],ahead,leaf(.0058,.45,.3),.0045,4,6)
+ blob(soft,0,-.058,face(0,-.058).z+.01,.068,.056,.056,18,2.2)
+ y=-.142;bend=[.017,.015,.02,.021,.012,.017][i]*(.2 if sick else 1);wide=.05 if sick else .058
+ strand(LIPS[i],[face(-wide,y+bend,.0005),face(-wide*.55,y-bend*.12,.002),face(0,y-bend*.42,.0025),face(wide*.55,y-bend*.12,.002),face(wide,y+bend,.0005)],ahead,lambda t:.0066+.0034*sin(pi*t),.0072,4,8,(False,False))
 
 def specs(c):
  # Gafas de pasta.
@@ -331,10 +340,10 @@ def hairdo(i,sick):
   scalp(h,(180,80),line(34,2,-34),.04,8,.004)
   for th,n,r,off,l in [(88,1,.1,0,.05),(62,6,.1,30,.05),(38,10,.092,18,.045)]:
    for k in range(n):
-    q=on(off+360*k/n,th,l);blob(h,q.x,q.y,q.z,r*2,r*1.86,r*2,8,2)
+    q=on(off+360*k/n,th,l);blob(h,q.x,q.y,q.z,r*2,r*1.86,r*2,10,2)
   for th,l,r in [(12,.036,.08),(-14,.03,.07)]:
    for k in range(7):
-    q=on(90+30*k,th,l);blob(h,q.x,q.y,q.z,r*2,r*1.9,r*2,8,2)
+    q=on(90+30*k,th,l);blob(h,q.x,q.y,q.z,r*2,r*1.9,r*2,10,2)
  elif i==3:
   # Cortinilla abierta en el centro y coleta alta.
   scalp(h,(180,58),line(40,-6,-32),.04,12)
@@ -347,7 +356,8 @@ def hairdo(i,sick):
    for s in [-1,1]:strand(h,[(s*.02,.29,-.25),(s*.07,.3,-.36),(s*.075,.16,-.45),(s*.04,-.01,-.43)],lambda p:Vector((s*.6,.3,-1)),leaf(.055,.45,.3),.045,3,8)
  elif i==4:
   # Gorro de quirófano, con el pelo asomando en las sienes.
-  scalp(h,(180,80),line(30,0,-30),.02,8,.01)
+  if sick:scalp(h,(170,72),line(36,-2,-30),.036,10,.016)
+  else:scalp(h,(180,80),line(30,0,-30),.02,8,.01)
   for s in [-1,1]:lock(h,[(s*58,34,.02),(s*74,10,.03),(s*80,-16,.012)],leaf(.05,.35,.4),.02)
   if sick:
    tuft(h)
@@ -490,12 +500,29 @@ for i,skin in enumerate(SKIN+[sky]):
   loft(dark,[(-.082,.05,.053),(-.085,.058,.061),(-.108,.057,.06),(-.111,.048,.051)],12,2.3)
   blob(ice,0,-.097,.062,.05,.05,.024,10,3)
  end()
-start('Ojos')
-for a in [-1,1]:
- x=.115*a;z=face(x,0).z
- blob('17232d',x,.016,z+.001,.07,.112,.036,14,2.25,R(a*.3,'Y').to_3x3())
- blob('2e4854',x,-.011,z+.0125,.04,.036,.018,10,2.2,R(a*.3,'Y').to_3x3())
- blob(white,x-.012,.044,z+.016,.02,.024,.012,8,2)
+# Ojos: óvalos oscuros con el iris asomando por abajo y dos brillos. El color y las pestañas, según la cara.
+IRIS=['4f7a63','7a4a26','6a3d22','4c86a0','5c3a24','5f7f98']
+for i in range(6):
+ start('Ojos'+str(i))
+ for a in [-1,1]:
+  x=.115*a;z=face(x,0).z;turn=R(a*.3,'Y').to_3x3()
+  blob('17232d',x,.016,z+.001,.072,.114,.036,20,2.15,turn)
+  blob(IRIS[i],x,-.002,z+.0112,.054,.068,.02,16,2.1,turn)
+  blob('0c151c',x,.008,z+.0166,.034,.046,.014,14,2.1,turn)
+  blob(white,x-.011,.042,z+.019,.022,.027,.011,12,2)
+  blob(white,x+.013,-.014,z+.0195,.0105,.012,.007,8,2)
+  if i in (0,3,5):
+   for u,v,e in [(.034,.044,.024),(.039,.026,.022)]:strand('17232d',[face(x+a*u*.75,v,.008),face(x+a*(u+e*.5),v+e*.45,.012),face(x+a*(u+e*.95),v+e*1.05,.011)],ahead,leaf(.0056,.3,.6),.005,4,6)
+ end()
+# Ojos cerrados, para los pacientes que duermen.
+start('Parpados')
+for s in [-1,1]:strand('3a2a30',[face(s*.072,-.002,.002),face(s*.115,-.024,.003),face(s*.158,-.002,.001)],ahead,lambda t:.006+.004*sin(pi*t),.008,6,8,(False,False))
+end()
+# Boca abierta: se estira y se encoge al hablar. El origen está en el centro de los labios.
+start('Boca')
+blob('5a2329',0,0,0,.074,.054,.026,16,2.2)
+blob('c96a6c',0,-.012,.0055,.046,.024,.019,12,2.1)
+blob(white,0,.0165,.0065,.046,.0115,.015,12,2.8)
 end()
 start('Pierna')
 loft(dark,[(.03,.07,.072),(0,.086,.09),(-.1,.086,.09),(-.19,.09,.094),(-.222,.094,.098),(-.232,.084,.088)],14,2.5)

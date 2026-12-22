@@ -340,6 +340,105 @@ function paintings(): Sign[] {
       }
       round(g, 0, h - 16, w, 16, 0, '#6fae6a');
     }),
+    art('lemons', '#dfeee9', (g, w, h) => {
+      round(g, 0, 126, w, h - 126, 0, '#5e9aa0');
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.ellipse(150, 138, 96, 20, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#c3dcd9';
+      g.beginPath();
+      g.ellipse(150, 136, 74, 13, 0, 0, Math.PI * 2);
+      g.fill();
+      for (const [x, y, turn, c] of [
+        [112, 112, -0.3, '#f2b632'],
+        [186, 114, 0.35, '#f2b632'],
+        [148, 98, 0.05, '#ffcf4d'],
+      ] as const) {
+        g.save();
+        g.translate(x, y);
+        g.rotate(turn);
+        g.fillStyle = c;
+        g.beginPath();
+        g.ellipse(0, 0, 33, 25, 0, 0, Math.PI * 2);
+        g.ellipse(33, 0, 8, 7, 0, 0, Math.PI * 2);
+        g.fill();
+        g.globalAlpha = 0.45;
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.ellipse(-8, -11, 13, 5, -0.2, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+      solid(g, 'M0 0c10-26 34-32 52-26c-6 20-28 32-52 26z', 152, 78, 1, '#3f8a5a');
+      solid(g, 'M0 0c-6-22-24-32-42-30c2 20 20 34 42 30z', 148, 78, 1, '#5aa86a');
+    }),
+    art('balloons', '#ffe7cf', (g, _w, h) => {
+      ridge(g, [0, 150, 80, 132, 170, 152, 288, 128], h, '#7fb8a4');
+      ridge(g, [0, 172, 110, 154, 220, 170, 288, 156], h, '#3f8a83');
+      const balloon = (x: number, y: number, k: number, a: string, b: string) => {
+        solid(
+          g,
+          'M0-34c22 0 32 16 32 31c0 18-20 30-24 40h-16c-4-10-24-22-24-40c0-15 10-31 32-31z',
+          x,
+          y,
+          k,
+          a,
+        );
+        solid(g, 'M0-34c10 0 13 16 13 31c0 18-8 30-9 40h-8c-1-10-9-22-9-40c0-15 3-31 13-31z', x, y, k, b);
+        round(g, x - 7 * k, y + 45 * k, 14 * k, 11 * k, 2, '#8a5a34');
+      };
+      balloon(84, 66, 1.05, '#e0614c', '#ffd565');
+      balloon(196, 50, 0.72, '#2f8f9c', '#bfe6e0');
+      balloon(244, 98, 0.45, '#8a6cc4', '#ffc3b3');
+    }),
+    art('rooftop', '#2d3f63', (g, w, h) => {
+      disc(g, 218, 48, 26, '#ffe9b0');
+      disc(g, 208, 42, 24, '#2d3f63');
+      for (let k = 0; k < 16; k++)
+        disc(g, (k * 61.7) % w, 10 + ((k * 37.1) % 80), 1.4 + (k % 3) * 0.6, '#ffffff');
+      for (let k = 0; k < 7; k++) {
+        const tall = 46 + ((k * 29) % 40);
+        round(g, k * 44 - 6, h - tall - 20, 42, tall + 20, 0, ['#3f5a86', '#4c6b9a', '#384f78'][k % 3]!);
+        for (let n = 0; n < 4; n++)
+          round(
+            g,
+            k * 44 + 3 + (n % 2) * 15,
+            h - tall - 8 + Math.floor(n / 2) * 20,
+            8,
+            11,
+            1,
+            (k + n) % 3 ? '#ffd565' : '#2d3f63',
+          );
+      }
+      ridge(g, [0, 168, 96, 136, 192, 168, 288, 160], h, '#c9604a');
+      // Un gato sentado en el tejado.
+      solid(g, 'M-13 0c-3-20 2-30 6-36l-2-13 8 6h7l8-6-2 14c5 8 6 20 3 35z', 98, 140, 1, '#1d2740');
+      stroke(g, 'M14 0c16 0 18-10 12-18', 98, 138, 1, 5, '#1d2740');
+    }),
+    art('shapes', '#f3ead8', (g) => {
+      disc(g, 92, 92, 56, '#e9a03f');
+      round(g, 120, 34, 74, 118, 37, '#2f8f9c');
+      g.globalAlpha = 0.85;
+      disc(g, 206, 118, 42, '#c9604a');
+      g.globalAlpha = 1;
+      round(g, 36, 134, 118, 16, 8, INK);
+      for (let k = 0; k < 5; k++) round(g, 216 + k * 10, 26, 4, 44, 2, INK);
+      disc(g, 157, 70, 14, '#f3ead8');
+    }),
+    art('lighthouse', '#bfe3ea', (g, w, h) => {
+      disc(g, 70, 44, 17, '#fff3c9');
+      wave(g, 122, 3, 24, w, h, '#4fa3bd');
+      wave(g, 146, 5, 19, w, h, '#2f7f9c');
+      ridge(g, [0, 184, 150, 184, 184, 128, 236, 118, 288, 140], h, '#6d8f5a');
+      solid(g, 'M-17 0l5-84h24l5 84z', 222, 122, 1, '#ffffff');
+      solid(g, 'M-15.6-22l1.3-20h28.6l1.3 20zM-13.4-58l1.2-18h24.4l1.2 18z', 222, 122, 1, '#d9534a');
+      round(g, 210, 22, 24, 17, 2, '#ffd565');
+      solid(g, 'M-16 0l16-15 16 15z', 222, 23, 1, INK);
+      solid(g, 'M0 0l-104-16v34z', 210, 30, 1, 'rgba(255,240,180,0.55)');
+      solid(g, 'M0 0l0-26 18 26z', 74, 128, 1, '#ffffff');
+      round(g, 62, 128, 34, 7, 3, '#c9604a');
+    }),
   ];
 }
 
@@ -399,6 +498,169 @@ function noticeBoard(): Sign {
       pin(50, '#f5b941');
     },
   };
+}
+
+/** Dibujos y notas de pacientes y familias. */
+function thanksBoard(): Sign {
+  const p = (k: string) => t(`ui.signs.thanks.${k}`);
+  return {
+    key: 'thanks',
+    w: 452,
+    h: 268,
+    metres: 1.9,
+    back: '#e6f1ee',
+    draw: (g, w) => {
+      const card = (
+        x: number,
+        y: number,
+        cw: number,
+        ch: number,
+        turn: number,
+        paper: string,
+        draw: () => void,
+      ) => {
+        g.save();
+        g.translate(x + cw / 2, y + ch / 2);
+        g.rotate(turn);
+        g.translate(-cw / 2, -ch / 2);
+        round(g, 3, 4, cw, ch, 4, 'rgba(40,64,82,0.22)');
+        round(g, 0, 0, cw, ch, 4, paper);
+        draw();
+        round(g, cw / 2 - 15, -6, 30, 12, 1, 'rgba(255,213,101,0.85)');
+        g.restore();
+      };
+      write(g, p('title'), w / 2, 27, w - 40, 34, JADE, 'center', 900);
+      card(18, 56, 128, 92, -0.04, '#ffffff', () => {
+        // Casa, sol y familia, de mano infantil.
+        disc(g, 106, 20, 11, '#ffc83d');
+        round(g, 16, 44, 40, 34, 2, '#ff9a5c');
+        solid(g, 'M0 0l26-22 26 22z', 10, 46, 1, '#d9534a');
+        round(g, 31, 58, 11, 20, 1, '#8a5a34');
+        for (let k = 0; k < 3; k++) {
+          disc(g, 72 + k * 17, 54 + (k % 2) * 7, 6, ['#f0c39c', '#8a5a3c', '#e5a97e'][k]!);
+          stroke(
+            g,
+            'M0 0v14M-6 5h12M0 14l-4 8M0 14l4 8',
+            72 + k * 17,
+            60 + (k % 2) * 7,
+            0.8,
+            2.6,
+            ['#5070c6', '#1f8a5f', '#c9413d'][k]!,
+          );
+        }
+      });
+      card(162, 52, 132, 86, 0.03, '#ffe98a', () => {
+        wrap(g, p('a'), 66, 28, 116, 15.5, INK, 'center', 700);
+      });
+      card(308, 58, 126, 92, -0.03, '#ffffff', () => {
+        solid(
+          g,
+          'M0 14c-24-18-34-30-26-42c7-9 20-7 26 4c6-11 19-13 26-4c8 12-2 24-26 42z',
+          63,
+          56,
+          1.15,
+          '#ef6a6a',
+        );
+      });
+      card(18, 160, 148, 94, 0.035, '#c9efe6', () => {
+        wrap(g, p('b'), 74, 24, 134, 14, INK, 'center', 700);
+      });
+      card(182, 158, 104, 94, -0.05, '#ffffff', () => {
+        // Un superhéroe con bata.
+        solid(g, 'M0 0l-24 44h48z', 52, 34, 1, '#d9534a');
+        round(g, 40, 38, 24, 34, 6, '#4fb9b3');
+        disc(g, 52, 28, 13, '#c98a5c');
+        round(g, 40, 22, 24, 7, 3, INK);
+        round(g, 42, 70, 8, 13, 3, INK);
+        round(g, 54, 70, 8, 13, 3, INK);
+      });
+      card(304, 170, 130, 80, 0.03, '#ffd2c4', () => {
+        wrap(g, p('c'), 65, 25, 112, 15, INK, 'center', 700);
+      });
+    },
+  };
+}
+
+/** Hoja plastificada de cada habitación, para pacientes y visitas. */
+function roomSheet(): Sign {
+  const p = (k: string) => t(`ui.signs.today.${k}`);
+  return {
+    key: 'today',
+    w: 300,
+    h: 220,
+    metres: 1,
+    back: '#fbfcfd',
+    draw: (g, w) => {
+      round(g, 0, 0, w, 48, 0, JADE);
+      write(g, p('title'), w / 2, 25, w - 30, 25, '#ffffff', 'center');
+      const row = (y: number, color: string, glyph: string, text: string) => {
+        disc(g, 34, y, 20, color);
+        solid(g, glyph, 34 - 14.4, y - 14.4, 1.2, '#ffffff');
+        const max = w - 78;
+        g.font = font(17, 700);
+        const long = g.measureText(text).width > max;
+        wrap(g, text, 64, long ? y - 9 : y + 1, max, 17, INK, 'left', 700);
+      };
+      row(
+        80,
+        '#d9534a',
+        'M12 3a6 6 0 0 0-6 6v5l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19h4a2 2 0 0 1-4 0z',
+        p('bell'),
+      );
+      row(132, '#2f8fc6', DROP, p('visits'));
+      row(184, '#5755bc', GLOVE, p('ask'));
+    },
+  };
+}
+
+/** Lo que dan en la tele: el tiempo. */
+function television(): Sign {
+  return {
+    key: 'tv',
+    w: 280,
+    h: 160,
+    metres: 1.18,
+    back: '#3f7fc4',
+    draw: (g, w, h) => {
+      round(g, 0, 0, w, h, 0, '#5b9bd8');
+      solid(g, 'M0 0l40-22 52 6 30 28-14 40-44 26-58-10-22-34z', 56, 56, 1.15, '#8fcf8a');
+      disc(g, 88, 62, 13, '#ffd23f');
+      for (const [x, y] of [
+        [148, 88],
+        [116, 110],
+      ] as const) {
+        disc(g, x - 12, y, 9, '#ffffff');
+        disc(g, x, y - 6, 12, '#ffffff');
+        disc(g, x + 13, y, 9, '#ffffff');
+        round(g, x - 14, y, 29, 9, 4, '#ffffff');
+      }
+      // La presentadora.
+      round(g, 212, 78, 52, 90, 18, '#c9413d');
+      disc(g, 238, 56, 23, '#5a3a2a');
+      disc(g, 238, 60, 18, '#e5a97e');
+      stroke(g, 'M0 0l-26-14', 216, 100, 1, 9, '#c9413d');
+      round(g, 0, h - 22, w, 22, 0, INK);
+      for (let k = 0; k < 5; k++) round(g, 14 + k * 54, h - 14, 34, 6, 3, k % 2 ? '#ffd565' : '#8fd0e8');
+    },
+  };
+}
+
+/** Número de cada cama, sobre el cabecero. */
+function bedPlates(unit: string, rooms: ParsedMap['rooms']): Sign[] {
+  const tone = UNIT_TONE[unit] ?? JADE;
+  return rooms
+    .flatMap((r) => r.bedIds)
+    .map((id) => ({
+      key: `bed:${id}`,
+      w: 124,
+      h: 56,
+      metres: 0.52,
+      back: '#ffffff',
+      draw: (g: Pen, w: number, h: number) => {
+        round(g, 0, 0, 12, h, 0, tone);
+        write(g, id, w / 2 + 6, h / 2 + 2, w - 26, 38, INK, 'center', 900);
+      },
+    }));
 }
 
 function clockFace(): Sign {
@@ -640,6 +902,10 @@ export function signSheet(
     ...posters(unit, pathogen),
     ...paintings(),
     noticeBoard(),
+    thanksBoard(),
+    roomSheet(),
+    television(),
+    ...bedPlates(unit, rooms),
     clockFace(),
     wayOut(),
     extinguisher(),

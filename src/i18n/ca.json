@@ -2152,6 +2152,18 @@
       "beds": {
         "title": "Llits de {unit}",
         "day": "Dia {day}"
+      },
+      "thanks": {
+        "title": "Gràcies!",
+        "a": "Per cuidar l’avi com si fos vostre",
+        "b": "El millor: les vostres bromes. El pitjor: el puré.",
+        "c": "Vaig venir caminant i me’n vaig caminant"
+      },
+      "today": {
+        "title": "La seva habitació",
+        "bell": "Timbre: el botó vermell de la barana",
+        "visits": "Visites: gel en entrar i en sortir",
+        "ask": "Ens hem rentat les mans? Pregunti-ho"
       }
     },
     "bedside": {

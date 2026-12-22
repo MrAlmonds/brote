@@ -36,7 +36,7 @@ llamadas de dibujo y triángulos cuesta cada toma. `tools/portada.py` lo usa par
   partida; `vida.gd` mueve gente, coches y ambulancias. Lo que puede aparecer lo decide
   `src/game/logic/exterior.ts`, solo con lo conocido.
 - `fuentes/Brote.blend` y `fuentes/taller.py`: modelos originales, que se exportan a `assets/Clinica.glb`
-  (Blender 4.3, o `python taller.py` con el paquete `bpy` 4.3).
+  (Blender 4.3 o posterior, o `python taller.py` con el paquete `bpy`; con el 5.3.1 salen idénticos).
   Los retratos de la interfaz salen de ese mismo fichero (`tools/retratos.cjs`).
 - `sim/` y `web/`: modo autónomo anterior, con el motor dentro de Godot. La web publicada no lo usa.
 
@@ -48,3 +48,11 @@ Todo el contenido es original. Godot Engine se usa bajo licencia MIT (`public/go
 repasar la tablilla, mirar la hora, estirarse o bostezar. El cansancio (`tired`) y la moral (`morale`) llegan con cada
 mensaje `frame` y son los mismos que enseña la interfaz. `patients` despierta y duerme a los pacientes solo con lo que
 se ve en la planta: la hora, el ventilador y si empeoran. Con movimiento reducido nadie se mueve.
+
+## Caras y paredes de cerca
+
+Los ojos (`Ojos0`–`Ojos5`), los párpados cerrados (`Parpados`) y la boca que habla (`Boca`) son modelos aparte de la
+cabeza. El rubor lo pinta `assets/fundir.gd` al importar. Si cambias `Clinica.glb`, regenera también los retratos.
+En `recorrido.gd`, `portal` enmarca las puertas del pasillo, `dress_beds` pone cabeceros, número de cama y teles, y
+`dress_rooms`, el resto; el mural de colinas lo dibuja `muro.gdshader`. Los cuadros y carteles nuevos se añaden en
+`src/game/godot/signage.ts`.

@@ -8,7 +8,7 @@ const W=.24
 const SILL=.95
 const HEAD=2.62
 const DOOR=2.36
-const IVORY="f1f1ea"
+const IVORY="e7e8e0"
 const FRAME="c9d3d6"
 const WHITE="f7f6fd"
 const NAVY="284052"
@@ -90,6 +90,7 @@ func build(data):
 	corridor()
 	dress_corridor()
 	dress_rooms()
+	dress_beds()
 	for j in rows:
 		for i in cols:
 			if tile(i,j) in ["rub","sink"]:touch.append(["gel" if tile(i,j)=="rub" else "sink:%d,%d"%[i,j],Vector3((i+.5)*T,1,(j+.5)*T),2.6])
@@ -280,7 +281,9 @@ func light():
 							v+=u
 							n+=1
 				if n:v/=n
-			img.set_pixel(i,j,Color(v.x,v.y,1.0 if t in spots else 0.0,0))
+			# El alfa dice si las paredes de la sala llevan el mural.
+			var here=room(i,j)
+			img.set_pixel(i,j,Color(v.x,v.y,1.0 if t in spots else 0.0,1.0 if here!=null and here.kind in ["bay","single"] else 0.0))
 	for i in cols:
 		for face in 2:
 			var set=[south,north][face]
@@ -306,6 +309,7 @@ func light():
 		m.set_shader_parameter("tamano",Vector2(wide,rows)*T)
 	var tone=Color(plan.COLORS[s.unit])
 	wall_mat.set_shader_parameter("friso",tone.lerp(Color("e9edea"),.42))
+	wall_mat.set_shader_parameter("mural",tone.lerp(Color("e9edea"),.22))
 	wall_mat.set_shader_parameter("zocalo",tone.darkened(.42).lerp(Color("31505c"),.5))
 
 func all_materials():
@@ -349,7 +353,8 @@ func frame(key,x,y,z,turn,w,h,tone="cb925c",rim=.05):
 	box(tone,x+out.x*.02,y,z+out.z*.02,w+rim*2,h+rim*2,.05,turn)
 	mark(key,x+out.x*.052,y,z+out.z*.052,turn)
 func poster(key,x,y,z,turn):frame(key,x,y,z,turn,.86,1.21,"f7f5ee",.03)
-func painting(k,x,y,z,turn):frame(["sea","peaks","woods"][k%3],x,y,z,turn,1.34,.856)
+const ART=["sea","lemons","peaks","balloons","woods","rooftop","shapes","lighthouse"]
+func painting(k,x,y,z,turn):frame(ART[k%ART.size()],x,y,z,turn,1.34,.856,["cb925c","f7f5ee","284052"][k%3])
 # Dispensador de gel de pared, con su bandeja.
 func dispenser(x,y,z,turn):
 	var out=Vector3(0,0,1).rotated(Vector3.UP,turn)
@@ -415,7 +420,7 @@ func dress_corridor():
 	if n:station/=n
 	else:station=cols*T/2
 	# Lo que se cuelga entre puerta y puerta: se reparte siguiendo una lista, distinta en cada pared.
-	var lists=[["hands","art","chairs","contact","fire","art","line","linen","wanted","chairs"],["art","fever","fire","wanted","chairs","line","art","stretcher","contact","hands"]]
+	var lists=[["hands","art","chairs","contact","fire","thanks","line","linen","wanted","chairs"],["art","fever","fire","wanted","chairs","line","thanks","stretcher","contact","hands"]]
 	for face in 2:
 		var j=4 if face==0 else 8
 		var z=top if face==0 else low
@@ -426,8 +431,9 @@ func dress_corridor():
 			if tile(i,j)=="door":doors.append((i+.5)*T)
 		for x in doors:
 			var r=room(int(x/T),j-1 if face==0 else j+1)
-			if r:mark("room:"+str(r.id),x+out*1.52,1.86,z+out*.015,turn)
-			dispenser(x-out*1.42,1.42,z,turn)
+			portal(x,z,out)
+			if r:mark("room:"+str(r.id),x+out*1.57,1.86,z+out*.062,turn)
+			dispenser(x-out*1.52,1.42,z+out*.045,turn)
 		var edges=[x0-1.9]+doors+[x1+1.9]
 		var turnover=0
 		for k in edges.size()-1:
@@ -445,7 +451,7 @@ func dress_corridor():
 			var count=maxi(1,int(floor(length/2.7)))
 			for m in count:
 				var x=a+(m+.5)*length/count
-				hang(lists[face][turnover%lists[face].size()],x,z,turn)
+				hang(lists[face][turnover%lists[face].size()],x,z,turn,length/count)
 				turnover+=1
 	# Letreros del techo, cada uno con dos caras.
 	for f in ([.36,.7] if cols>36 else [.42,.78]):
@@ -459,9 +465,19 @@ func dress_corridor():
 	clock(x1-.01,2.62,(top+low)/2-2.1,-PI/2)
 	mark("exit",x1-.012,2.72,(top+low)/2,-PI/2,1.25)
 
+# Marco de color de suelo a foseado alrededor de cada puerta: se sabe dónde se entra desde la otra punta del pasillo.
+func portal(x,z,out):
+	var c=Color(plan.COLORS[s.unit]).darkened(.16).to_html(false)
+	var top=H-.34
+	for a in [-1,1]:
+		box(c,x+a*1.59,top/2,z+out*.022,.86,top,.05)
+		box("f7f5ee",x+a*2.035,top/2,z+out*.022,.03,top,.056)
+	box(c,x,(DOOR+.16+top)/2,z+out*.022,T+.02,top-DOOR-.16,.05)
+
 var art=0
-func hang(what,x,z,turn):
+func hang(what,x,z,turn,room_for=9.0):
 	var out=1 if turn==0.0 else -1
+	if what=="thanks" and room_for<2.3:what="art"
 	match what:
 		"art":
 			painting(art,x,1.92,z,turn)
@@ -473,6 +489,7 @@ func hang(what,x,z,turn):
 		"fire":
 			fire_point(x-.5,z,turn)
 			plant(x+.55,z+out*.5)
+		"thanks":frame("thanks",x,1.95,z,turn,1.9,1.127)
 		"linen":linen(x,z,turn)
 		"stretcher":stretcher(x,z,turn)
 		_:poster(what,x,1.86,z,turn)
@@ -517,7 +534,7 @@ func ink():
 func tell_time(hour):
 	for h in hands:h[0].rotation.z=-TAU*(fmod(hour,12.0)/12.0 if h[1]==0 else fmod(hour,1.0))
 
-# Habitaciones: un cuadro, un cartel junto a la puerta, el reloj y la tele frente a la cama.
+# Habitaciones: cuadros, la hoja de la habitación, reloj o balda y, junto a la puerta, gel, guantes y un cartel.
 func dress_rooms():
 	var k=0
 	for r in s.rooms:
@@ -538,18 +555,76 @@ func dress_rooms():
 		if r.kind=="operating":
 			clock((left+right)/2,2.7,(q.y-.5)*T+W/2 if north_side else (q.y+q.h+.5)*T-W/2,0.0 if north_side else PI)
 			continue
-		painting(k,left,1.95,(q.y+(1.3 if north_side else 1.7))*T,PI/2)
-		if q.w>3:painting(k+1,right,1.95,(q.y+1.5)*T,-PI/2)
+		var deep=1.3 if north_side else 1.7
+		painting(k*2,left,1.95,(q.y+deep)*T,PI/2)
+		if q.w>3:
+			painting(k*2+1,right,1.95,(q.y+1.5)*T,-PI/2)
+			# Hacia la puerta: la hoja de la habitación, el reloj y una balda.
+			var near=(q.y+(2.35 if north_side else .62))*T
+			frame("today",left,1.86,near,PI/2,1.0,.733,"b7c4c8",.03)
+			if k%2:shelf(right,1.72,near,-PI/2,k)
+			else:clock(right-.005,2.3,near,-PI/2)
+		else:frame("today",right,1.98,(q.y+1.5)*T,-PI/2,1.0,.733,"b7c4c8",.03)
 		if door>0:
 			var beside=door+(1.42 if door-left<right-door else -1.42)
 			dispenser(beside,1.42,z,turn)
 			var out=1.0 if turn==0.0 else -1.0
+			gloves(beside,1.79,z,turn)
 			box("f7f6fd",beside,.93,z+out*.015,.17,.21,.03)
 			box("dfe8ea",beside,.93,z+out*.035,.09,.13,.02)
 			switches[room_at[Vector2i(q.x,q.y)]]=Vector3(beside,.95,z+out*.06)
 			if right-left>5:
 				var x=door+(2.35 if door-left<right-door else -2.35)
 				if x>left+.7 and x<right-.7 and north_side:poster("hands" if k%2 else "line",x,1.85,z,turn)
+
+# Tres cajas de guantes en su soporte, como las que hay junto a cualquier puerta.
+func gloves(x,y,z,turn):
+	var out=1.0 if turn==0.0 else -1.0
+	box("c9d3d6",x,y+.2,z+out*.02,.32,.47,.03)
+	for k in 3:
+		box(["8fb8e8","b9a5e0","94d4ca"][k],x,y+.06+k*.145,z+out*.085,.27,.125,.11)
+		box("ffffff",x,y+.06+k*.145,z+out*.142,.14,.05,.008)
+		box("5a8fc4",x+.01,y+.05+k*.145,z+out*.15,.06,.035,.02)
+func shelf(x,y,z,turn,k):
+	var out=Vector3(0,0,1).rotated(Vector3.UP,turn)
+	var way=Vector3(1,0,0).rotated(Vector3.UP,turn)
+	var at=Vector3(x,y,z)+out*.12
+	box("cb925c",at.x,y,at.z,1.15,.045,.23,turn)
+	for e in [-1,1]:box("a8703f",at.x+way.x*e*.45,y-.07,at.z+way.z*e*.45,.03,.1,.18,turn)
+	for n in 5:
+		var b=at+way*(-.46+n*.075)
+		var tall=[.27,.22,.3,.24,.26][(n+k)%5]
+		box(["375169","eaad52","c9604a","2f9490","dcd5e8"][(n+k)%5],b.x,y+.022+tall/2,b.z,.06,tall,.17,turn)
+	var pot=at+way*.3
+	plan.static_model("Planta",pot.x,y+.02,pot.z,.5)
+	box("f7f5ee",at.x+way.x*.03,y+.09,at.z+way.z*.03,.13,.14,.13,turn)
+
+# Cabeceros: panel de color con su luz indirecta, el número de la cama y, enfrente, la tele.
+func dress_beds():
+	var tone=Color(plan.COLORS[s.unit])
+	var panel=tone.darkened(.1).to_html(false)
+	for b in s.layout:
+		var dir=-1 if b.headDown else 1
+		var turn=PI if b.headDown else 0.0
+		var x=(b.x+.5)*T
+		var face=(b.y-.5)*T+W/2 if dir==1 else (b.y+1.5)*T-W/2
+		var wood=s.unit=="uci-kpc" and b.y==1 and dir==1
+		if not wood:
+			box(panel,x,1.42,face+dir*.02,2.24,2.1,.05)
+			for k in 9:box("cb925c" if k%2 else "d9a672",x+(k-4)*.246,1.96,face+dir*.055,.215,.94,.03)
+			box("f7f5ee",x,2.49,face+dir*.05,2.3,.05,.12)
+			box(COVE,x,2.525,face+dir*.045,2.2,.02,.07)
+		mark("bed:"+str(b.id),x,2.2 if not wood else 2.86,face+dir*(.076 if not wood else .012),turn)
+		# La tele cuelga donde la pared de enfrente es ciega.
+		var r=room(b.x,b.y)
+		if r==null or r.rect.w<4:continue
+		var far=r.rect.y+r.rect.h if dir==1 else r.rect.y-1
+		if tile(b.x,far)!="wall" or (far==rows-1 and south.has(b.x)) or (far==0 and north.has(b.x)):continue
+		var z=(far+.5)*T-dir*W/2
+		if s.layout.any(func(o):return o.x==b.x and o.headDown!=b.headDown and room(o.x,o.y)==r):continue
+		box("8fa0a8",x,2.3,z-dir*.05,.3,.2,.1)
+		box("1b2a36",x,2.3,z-dir*.12,1.24,.74,.06)
+		mark("tv",x,2.3,z-dir*.152,PI-turn)
 
 # La lámina de rótulos: un solo dibujo para todos.
 func hang_signs():

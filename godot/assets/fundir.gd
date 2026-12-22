@@ -49,6 +49,7 @@ func weld(mesh,key):
 			if trace and v.z>.05 and v.z<.0885 and v.x>-.23 and v.x<.26 and v.y>.8:c.a=.2+.25*clampf((v.x+.277)/.554,0,1)
 			elif trace:c.a=0.0 if hex in LIGHT else 1.0
 			flat.append(c)
+	if key.begins_with("Cabeza") or key.begins_with("Paciente"):blush(verts,flat,bands[0],.72 if key.begins_with("Cabeza") else .35)
 	var arrays=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=verts
@@ -70,10 +71,26 @@ func weld(mesh,key):
 	var made=ArrayMesh.new()
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],lods,Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 	made.surface_set_material(0,finish[1 if key=="Manta" else 0])
-	made.shadow_mesh=silhouette(verts,index,lods)
+	# La sombra de una cabeza no necesita todos sus rizos, y la de unos ojos no se ve: menos que dibujar y que descargar.
+	if key.begins_with("Cabeza") or key.begins_with("Paciente"):
+		var near=lods.keys()
+		near.sort()
+		var rest={}
+		for d in near.slice(1):rest[d]=lods[d]
+		made.shadow_mesh=silhouette(verts,lods[near[0]],rest)
+	elif not key.begins_with("Ojos"):made.shadow_mesh=silhouette(verts,index,lods)
 	made.set_meta("tramos",bands)
 	made.resource_name=key
 	return made
+
+# Rubor en mejillas y punta de las orejas, difuminado sobre la piel (el primer tramo de cada cabeza).
+func blush(verts,flat,skin,force):
+	for i in range(skin[1],skin[1]+skin[2]):
+		var v=verts[i]
+		var k=exp(-pow((absf(v.x)-.185)/.058,2)-pow((v.y+.088)/.044,2)) if v.z>0 else 0.0
+		k=maxf(k,.5*smoothstep(.3,.335,absf(v.x)))*force
+		var c=flat[i]
+		flat[i]=Color(minf(1.0,c.r*(1.0+.03*k)),c.g*(1.0-.25*k),c.b*(1.0-.27*k),c.a)
 
 # Solo posiciones y vértices compartidos: lo que hace falta para proyectar sombra.
 func silhouette(verts,index,lods):
@@ -109,6 +126,8 @@ func corners(verts,norms,flat,index,key):
 	for v in verts:box=box.expand(v)
 	var reach=clampf(box.get_longest_axis_size()*.22,.05,.34)
 	var floor_here=key in STANDING
+	# En las cabezas, menos: la sombra de cada mechón mancharía la frente.
+	var force=.55 if key.begins_with("Cabeza") or key.begins_with("Paciente") else .85
 	# Se mide un poco hacia dentro de cada cara: en una cara grande, lo que pasa en la esquina no puede teñirla entera.
 	var middle=PackedVector3Array()
 	middle.resize(verts.size())
@@ -145,7 +164,7 @@ func corners(verts,norms,flat,index,key):
 					if norms[index[hit.face_index*3]].dot(way)<0:dark+=1.0-.7*from.distance_to(hit.position)/reach
 				elif floor_here and way.y<0 and from.y+way.y*reach<box.position.y:dark+=.45
 			# En las caras grandes el degradado de esquina a esquina canta: ahí se nota menos.
-			done[id]=dark/RAYS*.85*clampf(reach*.55/maxf(inward.length(),.0001),.35,1)
+			done[id]=dark/RAYS*force*clampf(reach*.55/maxf(inward.length(),.0001),.35,1)
 		var k=clampf(1.0-done[id],0,1)
 		# La sombra tira a frío, como el resto de la planta. Los colores se quedan en sRGB: así los pinta este renderizador.
 		out.append(Color(c.r*pow(k,.95),c.g*pow(k,.85),c.b*pow(k,.76),c.a))

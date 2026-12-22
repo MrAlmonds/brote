@@ -2152,6 +2152,18 @@
       "beds": {
         "title": "Camas de {unit}",
         "day": "Día {day}"
+      },
+      "thanks": {
+        "title": "¡Gracias!",
+        "a": "Por cuidar del abuelo como si fuera vuestro",
+        "b": "Lo mejor: vuestras bromas. Lo peor: el puré.",
+        "c": "Vine andando y me voy andando"
+      },
+      "today": {
+        "title": "Su habitación",
+        "bell": "Timbre: el botón rojo de la barandilla",
+        "visits": "Visitas: gel al entrar y al salir",
+        "ask": "¿Nos hemos lavado las manos? Pregúntenoslo"
       }
     },
     "bedside": {

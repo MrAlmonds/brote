@@ -93,7 +93,7 @@ func model(parent,key,pos=Vector3.ZERO,sc=1.0,turn=0.0):
 	var m=MeshInstance3D.new()
 	m.mesh=parts[key]
 	# Piezas tan pequeñas que su sombra queda dentro de la del cuerpo: dibujarla solo cuesta tiempo.
-	if key.begins_with("Mano") or key in ["Ojos","Mascarilla","Manta"]:m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if key.begins_with("Mano") or key.begins_with("Ojos") or key in ["Boca","Parpados","Mascarilla","Manta"]:m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(m)
 	m.position=pos
 	m.scale=Vector3.ONE*sc
@@ -320,6 +320,9 @@ func interior(s):
 		model(body,"Pijama"+str(beds.size()%6))
 		var head=model(body,"Paciente"+str(beds.size()%6),Vector3(0,.874,-.486),.835)
 		head.rotation.x=-1.17
+		var eyes=model(head,"Ojos0",Vector3(0,-.016,0))
+		eyes.visible=false
+		var lids=model(head,"Parpados")
 		var equip=model(map_root,"Ventilador",Vector3(x+1.33*orientation,.035,face+1.75*dir),1.31,rot)
 		# El carro de aislamiento espera junto a la puerta, por fuera.
 		var cart_at=pos+Vector3(1.3*orientation,0,.9*dir)
@@ -339,7 +342,7 @@ func interior(s):
 		map_root.add_child(plate)
 		var id_label=sign3(b.id,pos+Vector3(0,.012,1.9*dir),.66,"ffffff",true)
 		id_label.outline_size=14
-		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"cart":cart,"badge":badge,"corner":corner,"plate":plate,"heat":false,"head":head,"points":points}
+		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"cart":cart,"badge":badge,"corner":corner,"plate":plate,"heat":false,"head":head,"eyes":eyes,"lids":lids,"points":points}
 		pickables.append([pos,b.id])
 	for room in s.rooms:
 		var r=room.rect
@@ -1136,7 +1139,9 @@ func actor(info,index):
 	var normal=model(body,"Torso"+str(role))
 	var ppe=model(body,"Torso4")
 	var head=model(body,"Cabeza"+str(index%6),Vector3(0,.955,0))
-	var eyes=model(head,"Ojos",Vector3(0,-.016,0))
+	var eyes=model(head,"Ojos"+str(index%6),Vector3(0,-.016,0))
+	var mouth=model(head,"Boca",Vector3(0,-.142,.254))
+	mouth.visible=false
 	var mask=model(body,"Mascarilla",head.position)
 	var rig=Skeleton3D.new()
 	body.add_child(rig)
@@ -1169,7 +1174,7 @@ func actor(info,index):
 	sh.position.y=.024
 	sh.scale=Vector3(1,.1,.79)
 	a.add_child(sh)
-	return {"rig":rig,"eyes":eyes,"elbows":elbows,"root":a,"body":body,"head":head,"normal":normal,"ppe":ppe,"mask":mask,"legs":legs,"arms":arms,"pose":"stand","look":0.0,"hello":-30.0,"mix":1.0,"from":[],"lean":0.0,"turn":0.0,"mate":null}
+	return {"rig":rig,"eyes":eyes,"mouth":mouth,"elbows":elbows,"root":a,"body":body,"head":head,"normal":normal,"ppe":ppe,"mask":mask,"legs":legs,"arms":arms,"pose":"stand","look":0.0,"hello":-30.0,"mix":1.0,"from":[],"lean":0.0,"turn":0.0,"mate":null}
 
 func sync(s):
 	scene_data=s
@@ -1182,6 +1187,7 @@ func sync(s):
 		if occupied:
 			var appearance=str((int(p.id.substr(1))+2)%6)
 			rec.head.mesh=parts["Paciente"+appearance]
+			rec.eyes.mesh=parts["Ojos"+appearance]
 			rec.body.get_child(0).mesh=parts["Pijama"+appearance]
 		rec.body.visible=occupied
 		rec.cloth.visible=occupied or info.deceased
@@ -1460,6 +1466,12 @@ func animate(delta,still):
 		if act=="yawn":lids*=1.0-.9*power
 		elif act=="rest":lids*=1.0-.75*power
 		a.eyes.scale.y=lids if still or delta==0 else maxf(.055,(smoothstep(0,.098,blink)*.945+.055)*lids)
+		# La boca se abre a golpes desiguales al hablar, y del todo al bostezar.
+		var open=0.0
+		if act=="talk":open=power*absf(sin(u*8.3))*(.45+.35*sin(u*3.1))
+		elif act=="yawn":open=1.5*smoothstep(.35,1.0,power)
+		a.mouth.visible=open>.12 and not gown
+		if a.mouth.visible:a.mouth.scale=Vector3(1.0-.16*open,maxf(.2,open),1)
 		var tilt=-.158 if f[2] in ["care","rub","wipe"] else .1*slump+nod
 		match act:
 			"read","watch":tilt+=.2*power
@@ -1474,7 +1486,6 @@ func animate(delta,still):
 # ── Pacientes ────────────────────────────────────────────────────────────────
 # De día, casi todos están despiertos y miran a quien se acerca. Duermen de noche; también los ventilados, los que
 # empeoran (se les ve menos reactivos) y, a ratos, cualquiera. Todo sale de lo que se ve en la planta.
-# Los ojos van encima de los párpados cerrados del modelo, que hacen de pestañas y asoman al parpadear.
 func patients(delta,still):
 	for id in beds:
 		var b=beds[id]
@@ -1486,8 +1497,8 @@ func patients(delta,still):
 		if p==null:continue
 		var nap=roll(str(p.id)+str(int(hour/2.0)))<24
 		var awake=hour>=7.5 and hour<22.0 and not worse and not p.devices.mv and not nap
-		if not b.has("eyes"):b.eyes=model(b.head,"Ojos",Vector3(0,-.016,0))
 		b.eyes.visible=awake
+		b.lids.visible=not awake
 		var want=0.0
 		if awake:
 			# A quien tenga más cerca; si no hay nadie, a ratos mira a un lado y a otro.

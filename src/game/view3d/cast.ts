@@ -65,7 +65,7 @@ export function buildActor(kit: Map<string, THREE.Object3D>, role: Uniform, face
   root.add(body);
   add(body, `Torso${UNIFORM[role]}`);
   const head = add(body, `Cabeza${face % 6}`, 0, 0.955, 0);
-  const eyes = add(head, 'Ojos', 0, -0.016, 0);
+  const eyes = add(head, `Ojos${face % 6}`, 0, -0.016, 0);
   const arms: THREE.Group[] = [];
   const elbows: THREE.Group[] = [];
   for (const side of [-1, 1]) {

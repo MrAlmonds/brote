@@ -2152,6 +2152,18 @@
       "beds": {
         "title": "{unit} beds",
         "day": "Day {day}"
+      },
+      "thanks": {
+        "title": "Thank you!",
+        "a": "For looking after Grandad as if he were yours",
+        "b": "Best part: your jokes. Worst part: the purée.",
+        "c": "I walked in and I’m walking out"
+      },
+      "today": {
+        "title": "Your room",
+        "bell": "Call bell: the red button on the bed rail",
+        "visits": "Visitors: hand gel on the way in and out",
+        "ask": "Have we cleaned our hands? Please ask"
       }
     },
     "bedside": {

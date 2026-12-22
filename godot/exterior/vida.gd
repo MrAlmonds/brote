@@ -55,7 +55,7 @@ func torso(clothes,role,legs_color):
 func head_mesh(face,staff,masked):
 	var key="cabeza%d%s%s"%[face,staff,masked]
 	if not cache.has(key):
-		var list=[["Cabeza"+str(face),ONE,{} if staff else {"0b7b82":"d3a24c","89cbbc":"e9c987"}],["Ojos",Transform3D(Basis.IDENTITY,Vector3(0,-.016,0)),{}]]
+		var list=[["Cabeza"+str(face),ONE,{} if staff else {"0b7b82":"d3a24c","89cbbc":"e9c987"}],["Ojos"+str(face),Transform3D(Basis.IDENTITY,Vector3(0,-.016,0)),{}]]
 		if masked:list.append(["Mascarilla",ONE,{}])
 		cache[key]=ext.bake(list)
 	return cache[key]
@@ -446,7 +446,7 @@ func traffic_setup():
 	gurney.scale=Vector3.ONE*.95
 	gurney.visible=false
 	part(gurney,ext.part_mesh("Cama"))
-	part(gurney,ext.bake([["Manta",ONE,{}],["Pijama1",ONE,{}],["Paciente1",Transform3D(Basis(Vector3.RIGHT,-1.17)*Basis.from_scale(Vector3.ONE*.835),Vector3(0,.874,-.486)),{}]]))
+	part(gurney,ext.bake([["Manta",ONE,{}],["Pijama1",ONE,{}],["Paciente1",Transform3D(Basis(Vector3.RIGHT,-1.17)*Basis.from_scale(Vector3.ONE*.835),Vector3(0,.874,-.486)),{}],["Parpados",Transform3D(Basis(Vector3.RIGHT,-1.17)*Basis.from_scale(Vector3.ONE*.835),Vector3(0,.874,-.486)),{}]]))
 
 func launch(kind,c,way,go=0.0,speed=5.0):
 	var v=vehicle(kind,c)
