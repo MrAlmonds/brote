@@ -1,6 +1,6 @@
 // Animación del personal: puramente visual. El motor decide los contactos de cada hora; aquí cada
 // persona los convierte en visitas (andar hasta la cama, higiene de manos, atender) a ritmo de
-// animación. A ×1 una hora dura ~0,4 s, así que se anima una muestra: la cola guarda las visitas
+// animación. Una hora dura muy poco (2 s a ×1), así que se anima una muestra: la cola guarda las visitas
 // más recientes y descarta las antiguas. Nunca se muestra el estado real de manos ni pacientes.
 
 import type { BedView, ObservableEvent, StaffRole, StaffView } from '../../engine';
@@ -77,7 +77,7 @@ export type Facing = 'down' | 'up' | 'side';
 export type Pose = 'walk' | 'stand' | 'rub' | 'care' | 'dress' | 'mop' | 'wipe';
 
 /**
- * Duraciones en segundos de animación (a ×1). El tiempo está comprimido (una hora dura ~0,4 s), pero se
+ * Duraciones en segundos de animación (a ×1 van a la mitad de ritmo). El tiempo está comprimido (una hora dura 2 s a ×1), pero se
  * guarda la proporción entre gestos: la fricción con solución hidroalcohólica dura 20–30 s (OMS, WHO
  * Guidelines on Hand Hygiene in Health Care, 2009) y ponerse bata y guantes lleva algo más; la limpieza
  * terminal de una habitación, mucho más que una limpieza de rutina. // diseño de juego

@@ -69,7 +69,7 @@ Estructura orientativa:
 ## 3. Motor de simulación
 
 ### 3.1 Tiempo
-- Tick base = 1 hora de juego. A ×1, un día de juego dura unos 24 s reales (ajustable).
+- Tick base = 1 hora de juego. A ×1, un día de juego dura unos 48 s reales (12 s a ×2 y 6 s a ×4) (ajustable).
 - La lógica epidemiológica avanza por ticks. La animación de los sprites es solo visual e interpola entre ticks.
 
 ### 3.2 Agentes

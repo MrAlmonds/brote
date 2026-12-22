@@ -73,8 +73,8 @@ function iconImages(): Record<string, string> {
 const VEIL_MS = 170;
 const VEIL_LIMIT_MS = 4000;
 
-/** La animación va algo más rápida a ×2 y ×4, pero no al mismo ritmo que la simulación. */
-const VISUAL_SPEED: Record<number, number> = { 1: 1, 2: 1.5, 4: 2.5 };
+/** La animación acompaña a la velocidad elegida, pero a ×2 y ×4 no va al mismo ritmo que la simulación. */
+const VISUAL_SPEED: Record<number, number> = { 1: 0.5, 2: 1.5, 4: 2.5 };
 
 export class GodotView {
   private readonly host: Host;
