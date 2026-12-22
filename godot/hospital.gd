@@ -37,7 +37,6 @@ var reduced=false
 var mode=0
 var target=Vector3.ZERO
 var follow_id=""
-var illumination=1.0
 var yaw=.095
 var pitch=.876
 var zoom=30.0
@@ -69,6 +68,8 @@ var street_hour=11.0
 const FOV=28.0
 # Dentro, un objetivo más largo: casi no deforma la planta, pero la calle se ve más lejos cuanto más arriba se está.
 const LONG=17.0
+# Lo más que se aleja: lo que ocupa la planta más larga en una pantalla apaisada.
+const FAR=86.0
 const LEVELS={"lab":-1,"cafe":0,"cirugia-isq":1,"medicina-sarm":2,"uci-kpc":3,"geriatria-cdiff":4}
 var words={}
 var pixel_ratio=1.0
@@ -243,13 +244,12 @@ func light_scene():
 		return
 	var daylight=1.0 if mode==0 else (0.0 if mode==1 else smoothstep(5,9,data.hour)*(1.0-smoothstep(17,21,data.hour)))
 	# Con la interfaz web la noche se queda a media luz: las camas tienen que leerse.
-	if host:daylight=lerpf(.55,1.0,daylight)
-	illumination=daylight
-	ward.local_lighting(target,illumination)
-	sun.light_energy=lerpf(.205,.385,daylight)
+	ward.ambience(true,(1.0-daylight) if ward.clues==null else 0.0)
+	if host:daylight=lerpf(.08,1.0,daylight)
+	sun.light_energy=lerpf(.15,.385,daylight)
 	sun.light_color=Color("9fbfff").lerp(Color("fff1d2"),daylight)
-	env.ambient_light_color=Color("a7c7ed").lerp(Color("edf7ff"),daylight)
-	env.ambient_light_energy=lerpf(.245,.335,daylight)
+	env.ambient_light_color=Color("8fb0ea").lerp(Color("edf7ff"),daylight)
+	env.ambient_light_energy=lerpf(.2,.335,daylight)
 	# Investigando, la planta queda a oscuras y solo destacan las pistas.
 	if ward.clues!=null:
 		sun.light_energy=.09
@@ -284,6 +284,20 @@ func let_go():
 func overview():
 	var size=ward.map_size
 	return {"target":Vector3(minf(size.x*.5,19.5),0.55,size.y*.5),"yaw":.096,"pitch":.79,"zoom":31.0}
+# Todas las camas a la vez, en el hueco que dejan los paneles. En un móvil vertical no caben: manda el plano de camas.
+func whole():
+	var g=overview()
+	var a=INF
+	var b=-INF
+	for id in ward.beds:
+		a=minf(a,ward.beds[id].pos.x)
+		b=maxf(b,ward.beds[id].pos.x)
+	if a>b:return g
+	var view=get_viewport().get_visible_rect().size
+	var free=view.x*(1.0-2.0*absf(inset.x))/view.y
+	g.target.x=(a+b)/2
+	g.zoom=clampf((b-a+9.0)/free,31.0,FAR) if view.x>view.y else g.zoom
+	return g
 
 func center():
 	let_go()
@@ -301,7 +315,6 @@ func update_camera():
 		walk_cam()
 		return
 	var view=get_viewport().get_visible_rect().size
-	ward.local_lighting(target,illumination)
 	if on_front:
 		aim()
 		return
@@ -362,6 +375,7 @@ func enter_street(new_words,small=false):
 	street.cut(null)
 	on_front=true
 	ward.visible=false
+	ward.ambience(false,0.0)
 	cam.fov=FOV
 	cam.near=.5
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL if lite else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -565,7 +579,10 @@ func hosted(msg):
 					elif walking:walk_to_bed(selection if ward.beds.has(selection) else str(data.layout[0].id))
 					else:
 						ward.crew_view(false)
-						glide_to(overview())
+						# La primera vez, la planta entera; si ya se ve, de cerca.
+						var g=whole()
+						if absf(framing().zoom/g.zoom-1)<.03 and framing().target.distance_to(g.target)<1.0:g=overview()
+						glide_to(g)
 				"staff":
 					if not on_front and not walking:team()
 				"higher":tilt(.12)
@@ -669,8 +686,11 @@ func cover_process(dt):
 		goal.yaw=shot.yaw+.1*sin(drift*.13)
 		goal.pitch=shot.pitch+.014*sin(drift*.19)
 	street_process(dt)
-	# La luna, entera y junto al título.
-	if street.night>.7:street.sky_mat.set_shader_parameter("hacia",Vector3(-.4,.19,-1))
+	# La luna, entera y a la izquierda del título: acompaña al vaivén de la cámara para no pasar por detrás de las letras.
+	if street.night>.7:
+		var view=get_viewport().get_visible_rect().size
+		var where=Vector3(-.51 if view.x>view.y else -.4,.19,-1).rotated(Vector3.UP,lens.yaw-shot.yaw)
+		street.sky_mat.set_shader_parameter("hacia",where)
 
 func _process(dt):
 	if host:
@@ -831,7 +851,7 @@ func pinch(e):
 		street_limits()
 	else:
 		let_go()
-		zoom=clampf(zoom*was.length()/now.length(),4,64)
+		zoom=clampf(zoom*was.length()/now.length(),4,FAR)
 		yaw+=turn
 		pitch=clampf(pitch+tilt_by,.133,1.54)
 		follow_id=""
@@ -848,7 +868,7 @@ func zoom_by(factor):
 		goal.dist*=factor
 		street_limits()
 		return
-	glide_to({"zoom":clampf(framing().zoom*factor,4,64)})
+	glide_to({"zoom":clampf(framing().zoom*factor,4,FAR)})
 func play(k):
 	if not offline and data.dialog==null and data.ending==null:
 		speed=k
@@ -1341,8 +1361,6 @@ func indoor_light():
 	var h=street_hour
 	lit_hour=h
 	var day=smoothstep(6.5,9,h)*(1.0-smoothstep(18,20.5,h))
-	illumination=1.0
-	ward.local_lighting(target,1.0)
 	sun.light_energy=lerpf(.17,.21,day)
 	sun.light_color=Color("e6edff").lerp(Color("fff6e6"),day)
 	var around_us=Color("e9eef6").lerp(Color("f2f6fb"),day)

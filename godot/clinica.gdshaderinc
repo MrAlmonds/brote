@@ -1,5 +1,6 @@
 // Modelos de la planta: color por vértice (con la sombra de los rincones) y acabado en el alfa (ver assets/fundir.gd).
 #include "res://andar.gdshaderinc"
+#include "res://maqueta.gdshaderinc"
 uniform float barrido=.24;
 varying vec3 world_p;
 varying vec3 world_n;
@@ -18,6 +19,8 @@ void fragment(){
 	float metal=step(.5,a)*step(a,.8);
 	ROUGHNESS=.49-.2*metal;
 	METALLIC=.62*metal;
+	vec3 luce=vec3(0.);
+	if(andar<.5&&a>=.5)luce=luz_maqueta(c,world_p,normalize(world_n));
 	ALBEDO=c;
 	if(a<.1)EMISSION=c*1.35;
 	else if(a<.5){
@@ -28,4 +31,5 @@ void fragment(){
 		EMISSION=c*k*.75;
 	}
 	else if(andar>.5)EMISSION=interior(c,world_p,normalize(world_n),normalize(CAMERA_POSITION_WORLD-world_p));
+	else EMISSION=luce;
 }

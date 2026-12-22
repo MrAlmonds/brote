@@ -336,8 +336,8 @@ func interior(s):
 		plate.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		plate.visible=false
 		map_root.add_child(plate)
-		var id_label=sign3(b.id,pos+Vector3(0,.008,1.825*dir),.417,MILK,true)
-		id_label.outline_size=2
+		var id_label=sign3(b.id,pos+Vector3(0,.012,1.9*dir),.66,"ffffff",true)
+		id_label.outline_size=14
 		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"cart":cart,"badge":badge,"pending":pending,"plate":plate,"heat":false,"head":head,"points":points}
 		pickables.append([pos,b.id])
 	for room in s.rooms:
@@ -388,6 +388,7 @@ func interior(s):
 	instanced=cutaway[1]
 	finish(low)
 	cutaway=[{},{}]
+	paint_light(s)
 	focus_mark=group(map_root)
 	var ring=MeshInstance3D.new()
 	var mesh=TorusMesh.new()
@@ -1185,6 +1186,11 @@ func sync(s):
 		rec.cloth.visible=occupied or info.deceased
 		rec.vent.visible=occupied and p.devices.mv
 		rec.cart.visible=occupied and p.precautions.contact
+		# Un positivo nuevo en alguien que ya estaba ingresado: una onda señala la cama.
+		var who=str(p.id) if p!=null else ""
+		if not rebuilt and who!="" and rec.get("who","")==who and info.state in ["colonized","infected"] and not rec.get("state","") in ["colonized","infected",""]:
+			ripple(rec.pos,Color("ff8a3d") if info.state=="colonized" else Color("f0443c"))
+		rec.who=who
 		rec.state=info.state
 		rec.waiting=info.pending
 		paint(rec)
@@ -1219,6 +1225,35 @@ func sync(s):
 	sync_time=0
 	animate(0,false)
 
+# Ondas en marcha: tres aros que crecen y se apagan. Con movimiento reducido no se dibujan.
+var ripples=[]
+func ripple(at,color):
+	for k in 3:
+		var r=MeshInstance3D.new()
+		var t=TorusMesh.new()
+		t.inner_radius=.93
+		t.outer_radius=1.0
+		t.rings=48
+		t.ring_segments=4
+		r.mesh=t
+		r.material_override=flat_material(color)
+		r.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		r.position=at+Vector3.UP*.12
+		r.visible=false
+		map_root.add_child(r)
+		ripples.append([r,-.45*k])
+func flow_ripples(delta,still):
+	for w in ripples.duplicate():
+		w[1]+=delta
+		if still or w[1]>1.6 or not is_instance_valid(w[0]):
+			if is_instance_valid(w[0]):w[0].queue_free()
+			ripples.erase(w)
+			continue
+		var k=clampf(w[1]/1.6,0,1)
+		w[0].visible=w[1]>0 and walker==null
+		w[0].scale=Vector3.ONE*lerpf(1.0,4.6,1.0-pow(1.0-k,3))
+		w[0].material_override.albedo_color.a=.9*(1.0-k)
+
 var hosted=false
 func follow_staff(staff):
 	if not scene_data:return
@@ -1232,6 +1267,7 @@ func animate_hosted(step,delta,still):
 	hosted=true
 	if not scene_data:return
 	animate(step,still)
+	flow_ripples(delta,still)
 	gaze(delta,still)
 	move_doors(1.0 if still else delta)
 
@@ -1321,29 +1357,90 @@ func transport(dt,still):
 
 var foreground=[]
 var extra_people=[]
-var lamps=[]
 func crew_view(active):
 	for node in foreground:node.visible=not active
 
-func local_lighting(point,daylight):
-	var sites=[]
-	for id in beds:
-		var b=beds[id]
-		var p=b.pos+Vector3(0,2.52,b.sign_dir*-.55)
-		if p.distance_squared_to(point)<350:sites.append(p)
-	sites.sort_custom(func(a,b):return a.distance_squared_to(point)<b.distance_squared_to(point))
-	for i in 4:
-		if i>=lamps.size():
-			var lamp=OmniLight3D.new()
-			add_child(lamp)
-			lamp.light_color=Color("ffda9d")
-			lamp.omni_range=3.35
-			lamp.omni_attenuation=1.28
-			lamps.append(lamp)
-		lamps[i].visible=i<sites.size() and daylight<.98
-		if lamps[i].visible:
-			lamps[i].position=sites[i]
-			lamps[i].light_energy=.43*(1-daylight)
+# ── Luz de la maqueta ────────────────────────────────────────────────────────
+# Lo que de noche o de día ilumina cada rincón, pintado una vez sobre el plano (ver maqueta.gdshaderinc).
+const GRAIN=8
+# De día el sol entra por la fachada sur, del mismo lado que las sombras (`inner_sun` en hospital.gd) pero más tendido.
+const SLANT=Vector2(.75,-1.2)
+func paint_light(s):
+	var cols=s.tiles[0].size()
+	var rows=s.tiles.size()
+	var walls=Image.create_empty(cols*GRAIN,rows*GRAIN,false,Image.FORMAT_RGBAH)
+	walls.fill(Color.WHITE)
+	var half=GRAIN/2
+	for j in rows:
+		for i in cols:
+			if s.tiles[j][i]!="wall":continue
+			var c=Vector2i(i*GRAIN+half,j*GRAIN+half)
+			if solid(s,i-1,j):walls.fill_rect(Rect2i(c.x-half,c.y-1,half,2),Color.BLACK)
+			if solid(s,i+1,j):walls.fill_rect(Rect2i(c.x,c.y-1,half,2),Color.BLACK)
+			if solid(s,i,j-1):walls.fill_rect(Rect2i(c.x-1,c.y-half,2,half),Color.BLACK)
+			if solid(s,i,j+1):walls.fill_rect(Rect2i(c.x-1,c.y,2,half),Color.BLACK)
+	for k in [2,1]:walls.resize(cols*GRAIN/4*k,rows*GRAIN/4*k,Image.INTERPOLATE_BILINEAR)
+	walls.resize(cols*GRAIN,rows*GRAIN,Image.INTERPOLATE_BILINEAR)
+	var lamp=PackedFloat32Array()
+	lamp.resize(cols*GRAIN*rows*GRAIN)
+	var sun=lamp.duplicate()
+	var heads={}
+	for b in s.layout:
+		if b.headDown:heads[b.x]=true
+		glow_at(s,lamp,cols,Vector2(b.x+.5,b.y+(.75 if b.headDown else .25)),1.55,1.0)
+	for j in rows:
+		for i in cols:
+			var tile=s.tiles[j][i]
+			if tile=="nurse":glow_at(s,lamp,cols,Vector2(i+.5,j+.5),2.3,.34)
+			elif tile=="door":
+				# Una luz de paso a cada lado de la puerta.
+				glow_at(s,lamp,cols,Vector2(i+.5,j-.4),1.0,.3)
+				glow_at(s,lamp,cols,Vector2(i+.5,j+1.4),1.0,.3)
+	for i in range(1,cols-1):
+		var r=room_of(s,i,rows-2)
+		if r==null or r.kind in ["support","operating"] or s.tiles[rows-2][i] in ["wall","sink"] or heads.has(i):continue
+		# Dos hojas por ventana, entre el alféizar y el dintel.
+		for py in range(int((rows-2.2)*GRAIN),int((rows-.5)*GRAIN)):
+			var up=((rows-.5)-(py+.5)/GRAIN)*T/-SLANT.y
+			var fade=smoothstep(.8,1.05,up)*(1.0-smoothstep(2.4,2.7,up))
+			if fade<=0:continue
+			for px in range(i*GRAIN,(i+4)*GRAIN):
+				var u=absf((px+.5)/GRAIN-(i+.5)-up*SLANT.x/T)*T
+				if u>1.1 or px>=cols*GRAIN or room_of(s,int(px/GRAIN),rows-2)!=r:continue
+				var n=py*cols*GRAIN+px
+				sun[n]=maxf(sun[n],fade*(1.0-smoothstep(.72,.98,u))*smoothstep(.0,.14,u))
+	var img=Image.create_empty(cols*GRAIN,rows*GRAIN,false,Image.FORMAT_RGBA8)
+	for y in rows*GRAIN:
+		for x in cols*GRAIN:
+			var n=y*cols*GRAIN+x
+			img.set_pixel(x,y,Color(walls.get_pixel(x,y).r,1.0-exp(-lamp[n]*1.25),sun[n]))
+	var map=ImageTexture.create_from_image(img)
+	for m in materials():
+		m.set_shader_parameter("mapa",map)
+		m.set_shader_parameter("extension",map_size)
+
+func room_of(s,i,j):
+	for r in s.rooms:
+		var q=r.rect
+		if i>=q.x and i<q.x+q.w and j>=q.y and j<q.y+q.h:return r
+	return null
+
+# Una lámpara: no atraviesa las paredes de su sala.
+func glow_at(s,into,cols,at,reach,power):
+	var r=room_of(s,int(at.x),int(at.y))
+	if r==null:return
+	var q=r.rect
+	var wide=cols*GRAIN
+	for y in range(maxi(int((q.y-.5)*GRAIN),int((at.y-reach*2)*GRAIN)),mini(int((q.y+q.h+.5)*GRAIN),int((at.y+reach*2)*GRAIN))):
+		for x in range(maxi(int((q.x-.5)*GRAIN),int((at.x-reach*2)*GRAIN)),mini(int((q.x+q.w+.5)*GRAIN),int((at.x+reach*2)*GRAIN))):
+			var d=Vector2((x+.5)/GRAIN,(y+.5)/GRAIN).distance_to(at)/reach
+			into[y*wide+x]+=power*exp(-d*d*1.7)*(1.0-smoothstep(1.5,2.0,d))
+
+# `night` de 0 a 1. Con `on` a falso (la calle), los modelos vuelven a su luz de siempre.
+func ambience(on,night):
+	for m in materials():
+		m.set_shader_parameter("maqueta",1.0 if on else 0.0)
+		m.set_shader_parameter("nocturno",night)
 
 func extra(x,y,z,kind,index,ang,sc):
 	var a=actor({"role":kind},index)
