@@ -85,7 +85,7 @@ export function initialLines(
   const insertedTick = has ? admittedTick + Math.floor(r.next() * (span + 1)) : 0;
   const pvc: PeripheralLine | null = has ? { insertedTick, phlebitis: null } : null;
   const chain: ChainLink[] = has ? [{ tick: insertedTick, kind: 'lineInserted' }] : [];
-  return { pvc, bacteremia: null, therapy: null, chain };
+  return { pvc, pvcRemovedTick: null, bacteremia: null, therapy: null, chain };
 }
 
 /** Días de curso pautados según lo que se sabe (una complicación conocida alarga el tratamiento). */
@@ -107,6 +107,14 @@ const colonizedByMission = (p: Patient, scenario: ScenarioDef): boolean => {
   const st = id ? p.carriage[id]?.status : undefined;
   return st === 'C' || st === 'I';
 };
+
+/** El catéter que causó la bacteriemia sigue puesto. Uno nuevo, en otro sitio, ya no es el foco. */
+function focusInPlace(p: Patient, bc: BacteremiaCase): boolean {
+  if (bc.focusRemovedTick !== null) return false;
+  if (bc.source === 'cvc') return p.devices.cvc;
+  const pvc = p.lines!.pvc;
+  return pvc !== null && pvc.insertedTick <= bc.onsetTick;
+}
 
 const link = (p: Patient, tick: number, kind: ChainLink['kind'], detail?: string | number): void => {
   p.lines!.chain.push(detail === undefined ? { tick, kind } : { tick, kind, detail });
@@ -155,7 +163,7 @@ function dailyLines(
   const day = Math.floor(tick / TICKS_PER_DAY);
   const r = streams.deriveChance(`lines:${p.arrivalIndex}:${day}`);
   // Se sortean siempre los mismos números, en el mismo orden, para que el destino no dependa del estado.
-  const u = Array.from({ length: 14 }, () => r.next());
+  const u = Array.from({ length: 16 }, () => r.next());
   const care = carePhase(state, tick);
   const known = knownLines(state, p.id);
 
@@ -165,12 +173,15 @@ function dailyLines(
     if (!lines.pvc.phlebitis && u[0]! < removal) {
       lines.pvc = null;
     }
-  } else if (u[1]! < def.pvcNewPerDay) {
+  } else if (
+    u[1]! < def.pvcNewPerDay &&
+    (lines.pvcRemovedTick === null || tick - lines.pvcRemovedTick >= TICKS_PER_DAY)
+  ) {
     lines.pvc = { insertedTick: tick, phlebitis: null };
     link(p, tick, 'lineInserted');
   }
-  const pvc = lines.pvc;
-  if (pvc) {
+  if (lines.pvc) {
+    const pvc = lines.pvc;
     const days = Math.floor((tick - pvc.insertedTick) / TICKS_PER_DAY);
     if (!pvc.phlebitis) {
       const over = Math.max(0, days - def.dwellThresholdDays);
@@ -192,22 +203,32 @@ function dailyLines(
       }
     } else {
       const ph = pvc.phlebitis;
-      if (ph.grade < 3 && u[4]! < def.phlebitis.worsenPerDay) ph.grade = (ph.grade + 1) as 2 | 3;
-      if (!ph.seen) {
+      const seenFor = ph.seen && known.phlebitisSeenTick !== null ? tick - known.phlebitisSeenTick : 0;
+      if (!care && seenFor >= TICKS_PER_DAY && u[14]! < def.phlebitis.removeSeenPerDay) {
+        // Práctica habitual: la vía con signos ya vistos la acaba retirando enfermería, al día siguiente o más tarde.
+        removeLineOf(p, 'pvc', tick);
+      } else {
+        if (ph.grade < 3 && u[4]! < def.phlebitis.worsenPerDay) ph.grade = (ph.grade + 1) as 2 | 3;
         const rec = care ? def.phlebitis.recognizeWithCarePerDay : def.phlebitis.recognizePerDay;
-        if (u[5]! < clamp(rec * (1 + 0.4 * (ph.grade - 1)), 0, 1)) {
+        const noticed = !ph.seen && u[5]! < clamp(rec * (1 + 0.4 * (ph.grade - 1)), 0, 1);
+        if (noticed) {
           ph.seen = true;
           known.phlebitisSeenTick = tick;
           link(p, tick, 'phlebitisSeen', ph.grade);
-          events.push({ type: 'phlebitisSeen', tick, patientId: p.id, bedId: p.bedId });
         }
+        if (ph.seen && care && u[14]! < def.phlebitis.removeSeenWithCarePerDay)
+          // Con la revisión sistemática, verla y retirarla es el mismo gesto: no hace falta avisar a nadie.
+          removeLineOf(p, 'pvc', tick);
+        else if (noticed && ph.grade >= 2)
+          // Un enrojecimiento leve se ve en la ficha de la cama; el aviso se guarda para los que preocupan.
+          events.push({ type: 'phlebitisSeen', tick, patientId: p.id, bedId: p.bedId });
       }
     }
   }
 
   // ── Tratamiento: días cumplidos, presión antibiótica y paro del empírico ──────────────
   const bc = lines.bacteremia;
-  const th = lines.therapy;
+  let th = lines.therapy;
   if (th) {
     th.daysDone++;
     if (th.regimen !== 'betalactam') {
@@ -217,14 +238,26 @@ function dailyLines(
       if (!(bc && bc.resolved === null && bc.resistant)) L.needlessBroadDays++;
     }
     if ((!bc || bc.resolved !== null) && th.daysDone >= def.course.empiricMaxDays) lines.therapy = null;
+    // PROA revisa cada día los tratamientos: con un sensible conocido, pasa a un betalactámico.
+    else if (
+      state.modifiers.stewardship &&
+      known.organism === 'susceptible' &&
+      th.regimen !== 'betalactam' &&
+      bc?.resolved === null
+    )
+      setTherapy(state, p, 'betalactam', tick);
+    th = lines.therapy;
   }
 
   // ── Bacteriemia: aparición ───────────────────────────────────────────────────────────
   if (!bc) {
     const colonized = colonizedByMission(p, scenario);
-    const cf = colonized ? def.bacteremia.colonizedFactor : 1;
-    const hPvc = pvc?.phlebitis ? def.bacteremia.perDayByGrade[pvc.phlebitis.grade - 1]! * cf : 0;
-    const hCvc = p.devices.cvc ? def.bacteremia.cvcPerDay * state.modifiers.bundleRisk.cvc * cf : 0;
+    const cf = (colonized ? def.bacteremia.colonizedFactor : 1) * def.bacteremia.amplification;
+    const ph = lines.pvc?.phlebitis;
+    const hPvc = ph ? clamp(def.bacteremia.perDayByGrade[ph.grade - 1]! * cf, 0, 0.9) : 0;
+    const hCvc = p.devices.cvc
+      ? clamp(def.bacteremia.cvcPerDay * state.modifiers.bundleRisk.cvc * cf, 0, 0.9)
+      : 0;
     const total = 1 - (1 - hPvc) * (1 - hCvc);
     if (total > 0 && u[6]! < total) {
       const source: 'pvc' | 'cvc' = u[7]! * total < hPvc || hCvc === 0 ? 'pvc' : 'cvc';
@@ -241,8 +274,15 @@ function dailyLines(
   if (bc.resolved !== null) return;
 
   // ── Bacteriemia: evolución diaria ────────────────────────────────────────────────────
+  // Práctica habitual: con el Gram positivo, el equipo médico acaba retirando el catéter que la causó.
+  if (
+    known.bloodstream === 'confirmed' &&
+    focusInPlace(p, bc) &&
+    u[15]! < def.diagnosis.usualSourceControlPerDay
+  )
+    removeLineOf(p, bc.source, tick);
   const eff = th ? regimenEfficacy(def, th.regimen, bc.resistant) : 0;
-  const focusPresent = bc.source === 'pvc' ? lines.pvc !== null : p.devices.cvc;
+  const focusPresent = focusInPlace(p, bc);
   if (!focusPresent && bc.focusRemovedTick === null) bc.focusRemovedTick = tick;
   const haz = (pair: { untreated: number; treated: number }) =>
     pair.untreated * (1 - eff) + pair.treated * eff;
@@ -262,19 +302,23 @@ function dailyLines(
   // Complicaciones: solo mientras hay bacteriemia sin limpiar, o si ya hay una complicación sin tratar.
   const active = bc.clearedTick === null;
   if (bc.stage === 'bacteremia' && active) {
-    if (u[12]! < haz(def.course.toEndocarditisPerDay)) {
+    const seeding = focusPresent ? def.course.focusPresentComplicationFactor : 1;
+    if (u[12]! < haz(def.course.toEndocarditisPerDay) * seeding) {
       toStage(state, p, bc, 'endocarditis', tick, events);
-    } else if (u[13]! < haz(def.course.toMetastaticPerDay)) {
+    } else if (u[13]! < haz(def.course.toMetastaticPerDay) * seeding) {
       toStage(state, p, bc, 'metastatic', tick, events);
     }
   }
 
-  // Muerte por sepsis: sin tratamiento eficaz. La complicación sin curar sigue matando aunque la sangre esté limpia.
+  // Muerte por la bacteriemia: mucho más probable sin tratamiento eficaz, pero no nula con él. La complicación sin
+  // curar sigue matando aunque la sangre esté limpia.
   const complicated = bc.stage !== 'bacteremia';
   const dying = active || complicated;
   if (dying && p.outcome !== 'death') {
-    const mort =
-      def.course.sepsisDeathPerDay * (1 - eff) * (complicated ? def.course.complicatedDeathFactor : 1);
+    const mort = Math.max(
+      active ? haz(def.course.deathPerDay) : 0,
+      complicated ? haz(def.course.complicatedDeathPerDay) : 0,
+    );
     const rd = streams.deriveChance(`lines:death:${p.arrivalIndex}:${day}`);
     if (rd.next() < mort) {
       p.outcome = 'death';
@@ -409,8 +453,10 @@ function deliverLines(state: SimState, scenario: ScenarioDef, tick: number, even
       }
     }
     if (c.positive && c.antibiogramTick === tick) {
+      // Los controles que siguen positivos repiten el mismo antibiograma: solo es noticia la primera vez.
+      const news = k.organism === 'unknown';
       k.organism = c.resistant ? 'resistant' : 'susceptible';
-      if (p) {
+      if (p && news) {
         events.push({
           type: 'bloodCultureResult',
           tick,
@@ -420,12 +466,6 @@ function deliverLines(state: SimState, scenario: ScenarioDef, tick: number, even
           organism: k.organism,
         });
         if (p.lines) link(p, tick, 'antibiogram', c.resistant ? 'MRSA' : 'MSSA');
-        // PROA: con el antibiograma de un sensible, el equipo pasa a un betalactámico.
-        const th = p.lines?.therapy;
-        if (p.lines && th && !c.resistant && th.regimen !== 'betalactam' && state.modifiers.stewardship) {
-          p.lines.therapy = { regimen: 'betalactam', sinceTick: tick, daysDone: 0 };
-          link(p, tick, 'therapyStarted', 'betalactam');
-        }
       }
     }
   }
@@ -482,6 +522,13 @@ export function takeCultures(
   if (p.lines) link(p, tick, 'cultureOrdered', by);
 }
 
+/** Último hemocultivo pedido a un paciente. */
+function lastCulture(L: LinesState, patientId: PatientId): LinesState['cultures'][number] | null {
+  for (let i = L.cultures.length - 1; i >= 0; i--)
+    if (L.cultures[i]!.patientId === patientId) return L.cultures[i]!;
+  return null;
+}
+
 /** Sospecha clínica habitual: a veces se piden hemocultivos sin que el jugador diga nada. Una vez por paciente y día. */
 export function clinicalCultureHour(
   state: SimState,
@@ -494,10 +541,18 @@ export function clinicalCultureHour(
   for (const id of Object.keys(state.patients).sort()) {
     const p = state.patients[id]!;
     const bc = p.lines?.bacteremia;
-    if (!bc || bc.resolved !== null || !bc.febrile) continue;
+    if (!bc || bc.resolved !== null) continue;
     if ((tick + p.arrivalIndex) % TICKS_PER_DAY !== 12) continue;
     const k = state.lines.known[id];
-    const f = k && k.phlebitisSeenTick !== null ? def.diagnosis.afterPhlebitisFactor : 1;
+    // Con una muestra en marcha no se pide otra; con la bacteriemia confirmada, controles cada 48 h hasta que
+    // la sangre se limpie.
+    const last = lastCulture(state.lines, id);
+    if (last && last.gramTick > tick) continue;
+    if (last && k?.bloodstream === 'confirmed' && tick - last.takenTick < 2 * TICKS_PER_DAY) continue;
+    if (k?.bloodstream === 'cleared' && bc.clearedTick !== null) continue;
+    const f =
+      (k && k.phlebitisSeenTick !== null ? def.diagnosis.afterPhlebitisFactor : 1) *
+      (bc.febrile ? 1 : def.diagnosis.afebrileFactor);
     const r = streams.deriveChance(`lines:sus:${p.arrivalIndex}:${tick}`);
     if (r.next() < clamp(def.diagnosis.clinicalCulturePerDay * f, 0, 1))
       takeCultures(state, def, streams, p, tick, 'clinical');
@@ -555,18 +610,25 @@ export function placeImaging(
   });
 }
 
-/** Pone un tratamiento (cambiar de régimen reinicia el curso). */
-export function setTherapy(p: Patient, regimen: TherapyRegimen, tick: number): void {
+/**
+ * Pone un tratamiento. Al cambiar de régimen los días ya dados cuentan (desescalar no alarga el curso), salvo que se
+ * sepa que lo anterior no cubría: un betalactámico sobre un resistente.
+ */
+export function setTherapy(state: SimState, p: Patient, regimen: TherapyRegimen, tick: number): void {
   if (!p.lines) return;
-  p.lines.therapy = { regimen, sinceTick: tick, daysDone: 0 };
+  const prev = p.lines.therapy;
+  const wasted = knownLines(state, p.id).organism === 'resistant' && prev?.regimen !== 'glycopeptide';
+  p.lines.therapy = { regimen, sinceTick: tick, daysDone: prev && !wasted ? prev.daysDone : 0 };
   link(p, tick, 'therapyStarted', regimen);
 }
 
 /** Retira la vía periférica o el catéter central. */
 export function removeLineOf(p: Patient, line: 'pvc' | 'cvc', tick: number): void {
   if (!p.lines) return;
-  if (line === 'pvc') p.lines.pvc = null;
-  else p.devices.cvc = false;
+  if (line === 'pvc') {
+    p.lines.pvc = null;
+    p.lines.pvcRemovedTick = tick;
+  } else p.devices.cvc = false;
   link(p, tick, 'lineRemoved', line);
 }
 
@@ -637,7 +699,7 @@ export function applyLinesAction(
       if (p.lines.therapy?.regimen === action.regimen) return 'noChange';
       const why = pay(state, scenario, def.costs.startTherapy, 'therapy');
       if (why) return why;
-      setTherapy(p, action.regimen, tick);
+      setTherapy(state, p, action.regimen, tick);
       return null;
     }
     case 'orderImaging': {

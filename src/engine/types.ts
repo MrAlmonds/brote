@@ -503,8 +503,8 @@ export type ObjectiveDef =
    * de la transmisión: la respuesta más contundente es la que más cuesta en camas y en personal.
    */
   | { id: 'sustainableCare'; maxLostBedDays: number; minMorale: number; maxClosedDays: number }
-  /** Vías: como mucho `maxComplications` endocarditis o focos a distancia y `maxDeaths` muertes por bacteriemia. */
-  | { id: 'safeLines'; maxComplications: number; maxDeaths: number };
+  /** Vías: como mucho `maxBacteremias` bacteriemias por catéter y `maxDeaths` muertes por ellas. */
+  | { id: 'safeLines'; maxBacteremias: number; maxDeaths: number };
 
 export interface ScenarioDef {
   id: string;
@@ -1463,7 +1463,10 @@ export interface LinesDef {
     /** Probabilidad diaria de que enfermería note los signos (sin revisión sistemática / con ella). */
     recognizePerDay: number;
     recognizeWithCarePerDay: number;
-    /** Fracción del riesgo que quita la revisión sistemática (escala, apósito, cambios a tiempo). */
+    /** Probabilidad diaria de que enfermería retire una vía cuyos signos ya ha visto (sin revisión / con ella). */
+    removeSeenPerDay: number;
+    removeSeenWithCarePerDay: number;
+    /** Fracción del riesgo por día de vía que quita la revisión sistemática (fijación y apósito cuidados). */
     careRiskReduction: number;
     /** Multiplica la retirada diaria de vías sin indicación con la revisión sistemática. */
     careRemovalMultiplier: number;
@@ -1473,11 +1476,21 @@ export interface LinesDef {
     worsenPerDay: number;
   };
   bacteremia: {
-    /** Probabilidad diaria de bacteriemia por grado de flebitis, con la vía aún puesta. */
+    /**
+     * Cuántas veces más frecuente es la bacteriemia en el juego que en la realidad (diseño de juego): sin ella
+     * una planta tardaría meses en ver un caso. El informe final se lo dice al jugador.
+     */
+    amplification: number;
+    /**
+     * Bacteriemias por catéter y por S. aureus por 1.000 pacientes-día en la realidad: el informe final las usa para
+     * decir cada cuánto pasaría esto de verdad. No interviene en la partida.
+     */
+    publishedPer1000PatientDays: number;
+    /** Probabilidad diaria real de bacteriemia por grado de flebitis, con la vía aún puesta (sin amplificar). */
     perDayByGrade: readonly [number, number, number];
     /** Multiplicador si el paciente está colonizado por el microorganismo de la misión. */
     colonizedFactor: number;
-    /** Probabilidad diaria de bacteriemia asociada a un catéter central (además de la flebitis). */
+    /** Probabilidad diaria real de bacteriemia por catéter central (sin amplificar). */
     cvcPerDay: number;
     /** Fracción de bacteriemias en no colonizados que son resistentes (antes de la presión antibiótica). */
     baseResistantShare: number;
@@ -1494,6 +1507,10 @@ export interface LinesDef {
     clinicalCulturePerDay: number;
     /** Multiplicador de esa probabilidad si ya se habían visto signos locales en la vía. */
     afterPhlebitisFactor: number;
+    /** Multiplicador si la bacteriemia no da fiebre: se sospecha más tarde, por otros signos. */
+    afebrileFactor: number;
+    /** Práctica habitual: probabilidad diaria de que el equipo médico retire el catéter causante tras un Gram positivo. */
+    usualSourceControlPerDay: number;
     /** Sensibilidad de un juego de hemocultivos con bacteriemia. */
     sensitivity: number;
     /** Práctica habitual del equipo médico: al ver el Gram positivo empieza un glicopéptido empírico. */
@@ -1512,6 +1529,8 @@ export interface LinesDef {
     clearPerDay: number;
     /** Si el foco sigue puesto, la limpieza cuesta más: multiplica `clearPerDay`. */
     focusPresentFactor: number;
+    /** Si el foco sigue puesto, cada día es más probable que la infección siembre una complicación. */
+    focusPresentComplicationFactor: number;
     /** Eficacia relativa de un glicopéptido sobre un S. aureus sensible (frente al betalactámico). */
     glycopeptideOnSusceptible: number;
     /** Eficacia relativa de un amplio espectro sobre un S. aureus sensible. */
@@ -1520,10 +1539,10 @@ export interface LinesDef {
     toEndocarditisPerDay: { untreated: number; treated: number };
     /** Probabilidad diaria de un foco a distancia (osteoarticular, absceso). */
     toMetastaticPerDay: { untreated: number; treated: number };
-    /** Probabilidad diaria de que la sepsis termine en muerte, sin tratamiento eficaz. */
-    sepsisDeathPerDay: number;
-    /** Multiplicador de esa probabilidad en la fase de endocarditis o foco a distancia. */
-    complicatedDeathFactor: number;
+    /** Probabilidad diaria de muerte por la bacteriemia mientras la sangre sigue positiva (sin / con tratamiento eficaz). */
+    deathPerDay: { untreated: number; treated: number };
+    /** La misma con una endocarditis o un foco a distancia sin curar, aunque la sangre ya esté limpia. */
+    complicatedDeathPerDay: { untreated: number; treated: number };
     /** Días de tratamiento que se pautan: bacteriemia no complicada y complicación conocida. */
     courseDays: { uncomplicated: number; complicated: number };
     /** Días tras los que se para un tratamiento empírico si no hay bacteriemia. */
@@ -1551,6 +1570,8 @@ export interface LinesDef {
 export interface PatientLines {
   /** Vía periférica: null si no la lleva. */
   pvc: PeripheralLine | null;
+  /** Cuándo se retiró la última vía periférica a propósito: no se pone otra hasta el día siguiente. */
+  pvcRemovedTick: number | null;
   /** Bacteriemia en curso o ya resuelta (null si nunca la tuvo). */
   bacteremia: BacteremiaCase | null;
   /** Tratamiento antibiótico que se le ha pautado (decisión del jugador). */

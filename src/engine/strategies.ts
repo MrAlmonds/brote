@@ -88,8 +88,9 @@ function lineManagement(v: SimView, mem: StrategyMemory): Action[] {
     )
       out.push({ type: 'bloodCultures', patientId: p.id });
     if (l.bloodstream === 'confirmed') {
-      if (l.pvc && once(mem, `focus:${p.id}`, v.tick)) {
-        out.push({ type: 'removeLine', patientId: p.id, line: 'pvc' });
+      // Control del foco: fuera los catéteres que llevaba.
+      if (once(mem, `focus:${p.id}`, v.tick)) {
+        if (l.pvc && !l.localSigns) out.push({ type: 'removeLine', patientId: p.id, line: 'pvc' });
         if (p.devices.cvc) out.push({ type: 'removeLine', patientId: p.id, line: 'cvc' });
       }
       const want =

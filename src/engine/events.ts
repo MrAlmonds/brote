@@ -136,15 +136,24 @@ function firstPatient(state: SimState, pick: (p: SimState['patients'][string]) =
   return null;
 }
 
-/** Vía con una flebitis que nadie ha visto todavía (la supervisora la ve en la ronda). */
-const unseenPhlebitis = (p: SimState['patients'][string]) =>
-  !!p.lines?.pvc?.phlebitis && !p.lines.pvc.phlebitis.seen;
-/** Fiebre por una bacteriemia sin hemocultivos que la confirmen. */
-const feverUnconfirmed = (state: SimState) => (p: SimState['patients'][string]) =>
-  !!p.lines?.bacteremia &&
-  p.lines.bacteremia.resolved === null &&
-  p.lines.bacteremia.febrile &&
-  state.lines?.known[p.id]?.bloodstream !== 'confirmed';
+/** Vía roja y dura (grado 2 o más) que nadie ha visto todavía: la supervisora la ve en la ronda. */
+const unseenPhlebitis = (p: SimState['patients'][string]) => {
+  const ph = p.lines?.pvc?.phlebitis;
+  return !!ph && !ph.seen && ph.grade >= 2;
+};
+/** Fiebre por una bacteriemia, con un catéter puesto y sin hemocultivos confirmados, en marcha ni recientes. */
+const feverUnconfirmed = (state: SimState) => (p: SimState['patients'][string]) => {
+  const L = state.lines;
+  const l = p.lines;
+  if (!L || !l?.bacteremia || l.bacteremia.resolved !== null || !l.bacteremia.febrile) return false;
+  if (!l.pvc && !p.devices.cvc) return false;
+  return (
+    L.known[p.id]?.bloodstream !== 'confirmed' &&
+    !L.cultures.some(
+      (c) => c.patientId === p.id && (c.gramTick > state.tick || state.tick - c.takenTick < TICKS_PER_DAY),
+    )
+  );
+};
 /** S. aureus confirmado en sangre y sin endocarditis diagnosticada ni prueba en marcha. */
 const confirmedWithoutEcho = (state: SimState) => (p: SimState['patients'][string]) => {
   const k = state.lines?.known[p.id];
@@ -199,7 +208,8 @@ const LINES_SPECS = {
       const p = ctx.state.patients[String(dialog.data.patientId)];
       if (!p?.lines || option === 'wait' || !ctx.streams) return;
       takeCultures(ctx.state, ctx.scenario.lines!, ctx.streams, p, ctx.tick, 'player');
-      if (option === 'cultureAndTherapy' && !p.lines.therapy) setTherapy(p, 'glycopeptide', ctx.tick);
+      if (option === 'cultureAndTherapy' && !p.lines.therapy)
+        setTherapy(ctx.state, p, 'glycopeptide', ctx.tick);
     },
   },
 

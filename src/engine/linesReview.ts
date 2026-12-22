@@ -2,7 +2,18 @@
 // Aquí SÍ se usa la verdad: es el debrief. Es una función pura sobre el estado final.
 
 import { TICKS_PER_DAY } from './time';
-import type { BacteremiaStage, ChainLink, PatientLines, SimState, TherapyRegimen } from './types';
+import type {
+  BacteremiaStage,
+  ChainLink,
+  PatientLines,
+  ScenarioDef,
+  SimState,
+  TherapyRegimen,
+} from './types';
+
+const DAYS_PER_MONTH = 30.4;
+/** A partir de aquí el retraso del tratamiento eficaz se paga con vidas: OR 3,8 de muerte (PMID 12766837). */
+const LATE_THERAPY_TICKS = 45;
 
 export type Breakpoint =
   /** La vía llevaba más días de los recomendados cuando apareció la flebitis. */
@@ -51,6 +62,8 @@ export interface LinesReview {
   needlessBroadDays: number;
   /** Presión antibiótica al terminar (la que empuja las resistencias). */
   pressure: number;
+  /** Cuánto se ha exagerado la frecuencia y cada cuántos meses vería un caso una planta así en la realidad. */
+  reality: { amplification: number; monthsPerCase: number };
   cases: CaseChain[];
 }
 
@@ -82,7 +95,8 @@ function breakpointsOf(l: PatientLines): Breakpoint[] {
   if (cx && days(onset, cx.tick) >= 1) out.push({ kind: 'lateCulture', days: days(onset, cx.tick) });
   const tx = first('therapyStarted', onset);
   if (!tx) out.push({ kind: 'lateTherapy', days: null });
-  else if (days(onset, tx.tick) >= 1) out.push({ kind: 'lateTherapy', days: days(onset, tx.tick) });
+  else if (tx.tick - onset > LATE_THERAPY_TICKS)
+    out.push({ kind: 'lateTherapy', days: Math.max(2, days(onset, tx.tick)) });
 
   const bad = links.find((c) => c.kind === 'therapyIneffective' && c.tick >= onset);
   if (bad) out.push({ kind: 'wrongRegimen', regimen: bad.detail as TherapyRegimen });
@@ -111,9 +125,10 @@ function breakpointsOf(l: PatientLines): Breakpoint[] {
 }
 
 /** Null si el escenario no modela las vías. */
-export function reviewLines(state: SimState): LinesReview | null {
-  if (!state.lines) return null;
+export function reviewLines(state: SimState, scenario: ScenarioDef): LinesReview | null {
+  if (!state.lines || !scenario.lines) return null;
   const all = [...Object.values(state.patients), ...state.departed];
+  const census = state.tick > 0 ? state.stats.patientTicks / state.tick : Object.keys(state.patients).length;
   const cases: CaseChain[] = [];
   for (const p of all) {
     const l = p.lines;
@@ -141,6 +156,12 @@ export function reviewLines(state: SimState): LinesReview | null {
     relapses: cases.filter((c) => c.breakpoints.some((b) => b.kind === 'shortCourse')).length,
     needlessBroadDays: state.lines.needlessBroadDays,
     pressure: Math.round(state.lines.pressure),
+    reality: {
+      amplification: scenario.lines.bacteremia.amplification,
+      monthsPerCase: Math.round(
+        1000 / (scenario.lines.bacteremia.publishedPer1000PatientDays * Math.max(1, census) * DAYS_PER_MONTH),
+      ),
+    },
     cases,
   };
 }

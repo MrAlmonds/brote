@@ -53,14 +53,15 @@ export function extractParams(source: string): ParamRow[] {
   const rows: ParamRow[] = [];
   const stack: { key: string; design: boolean }[] = [];
   let pendingDesign = false;
-  // Comentario `// CALIBRADO: …` (puede seguir en varias líneas) que precede al parámetro.
-  let calibrated: string[] | null = null;
+  // Comentario `// CALIBRADO: …` o `// PMID …` (puede seguir en varias líneas) que precede al parámetro.
+  let above: { kind: 'calibrado' | 'fuente'; text: string[] } | null = null;
   for (const raw of source.split('\n')) {
     const line = raw.trim();
     if (/^\/\/.*diseño de juego/i.test(line)) pendingDesign = true;
-    if (/^\/\/\s*CALIBRADO/.test(line)) calibrated = [];
-    if (calibrated && line.startsWith('//')) calibrated.push(line.replace(/^\/\/\s*/, ''));
-    else if (!line.startsWith('//') && !/^(\w+):\s*[-\d[{]/.test(line)) calibrated = null;
+    if (/^\/\/\s*CALIBRADO/.test(line)) above = { kind: 'calibrado', text: [] };
+    else if (/^\/\/\s*PMID/.test(line) && !above) above = { kind: 'fuente', text: [] };
+    if (above && line.startsWith('//')) above.text.push(line.replace(/^\/\/\s*/, ''));
+    else if (!line.startsWith('//') && !/^(\w+):\s*[-\d[{]/.test(line)) above = null;
     if (line.startsWith('//') || line === '') continue;
     const open = /^(?:export const (\w+)[^=]*=\s*|(\w+):\s*)?(\{|\[)\s*$/.exec(line);
     if (open) {
@@ -74,8 +75,8 @@ export function extractParams(source: string): ParamRow[] {
     if (m && !/^['"]/.test(m[2]!) && /[-\d[{]/.test(m[2]![0]!)) {
       const comment = m[3] ?? '';
       const inherited = stack.some((s) => s.design) || pendingDesign;
-      const kind: ParamRow['kind'] = calibrated
-        ? 'calibrado'
+      const kind: ParamRow['kind'] = above
+        ? above.kind
         : /REF_TODO/.test(comment)
           ? 'REF_TODO'
           : /diseño de juego/i.test(comment) || inherited
@@ -84,8 +85,8 @@ export function extractParams(source: string): ParamRow[] {
               ? 'sin anotar'
               : 'fuente';
       const note = (
-        calibrated
-          ? calibrated
+        above
+          ? above.text
               .join(' ')
               .replace(/^CALIBRADO\s*(\(([^)]*)\))?:?\s*/, (_m, _p, tag: string | undefined) =>
                 tag ? `${tag}: ` : '',
@@ -103,7 +104,7 @@ export function extractParams(source: string): ParamRow[] {
         note,
       });
       pendingDesign = false;
-      calibrated = null;
+      above = null;
     }
     const closes = (line.match(/^[}\]]/g) ?? []).length;
     for (let i = 0; i < closes; i++) stack.pop();

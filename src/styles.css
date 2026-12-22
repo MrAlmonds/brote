@@ -2990,6 +2990,7 @@ ol.db-list {
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  align-items: start;
   gap: var(--s3);
 }
 
@@ -3013,6 +3014,58 @@ ol.db-list {
   box-shadow:
     inset 0 0 0 2px #5bb98c,
     0 3px 0 #a8d8c0;
+}
+
+/* Qué encontró cada estudio: el veredicto va siempre con icono y texto, no solo con color. */
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--verdict);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.verdict-supports {
+  --verdict: var(--good);
+}
+.verdict-mixed {
+  --verdict: var(--info);
+}
+.verdict-noEffect {
+  --verdict: var(--warn);
+}
+.studies {
+  margin-top: var(--s2);
+  border-top: 1px solid var(--line);
+}
+.card .studies > summary {
+  gap: var(--s3);
+}
+.studies > ul {
+  display: grid;
+  gap: var(--s3);
+  padding-top: var(--s1);
+}
+.study {
+  display: grid;
+  gap: 0.15rem;
+  padding-left: var(--s3);
+  border-left: 3px solid var(--verdict);
+  line-height: 1.4;
+}
+.study a {
+  justify-self: start;
+  padding: var(--s1) 0;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .study a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 .db-actions {

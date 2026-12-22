@@ -11,6 +11,8 @@ export const CARD_IDS = [
   'environment',
   'stewardship',
   'bundles',
+  'lines',
+  'bacteremia',
   'admissions',
   'investigation',
   'decolonization',
@@ -44,6 +46,15 @@ const CARD_OF: Partial<Record<Action['type'], CardId>> = {
   requestTyping: 'investigation',
   decolonize: 'decolonization',
   communicate: 'communication',
+  setLineCare: 'lines',
+  removeLine: 'lines',
+  inspectLine: 'lines',
+  bloodCultures: 'bacteremia',
+  startTherapy: 'bacteremia',
+  orderImaging: 'bacteremia',
+  coachStaff: 'audit',
+  checkCleaning: 'environment',
+  swab: 'environment',
 };
 
 /** Medidas que el jugador llegó a aplicar (decisiones aceptadas por el motor). */

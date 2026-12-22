@@ -898,7 +898,7 @@
         "earlyDetectionNoOutbreak": "Detectar el brot com a màxim {target} dies després que entri: no hi va haver brot",
         "noClosure": "No tancar ingressos: {value} {value|dia tancat|dies tancats}",
         "sustainableCare": "Cuidar sense paralitzar l'hospital: {value} {value|dia-llit perdut|dies-llit perduts} (màxim {target})",
-        "safeLines": "Que una flebitis no acabi malament: {value} {value|bacterièmia complicada o mortal|bacterièmies complicades o mortals} (màxim {target})"
+        "safeLines": "Que una via no acabi malament: {value} {value|bacterièmia|bacterièmies} per catèter (màxim {target}) i {deaths} {deaths|mort|morts} per aquesta causa"
       },
       "met": "Assolit",
       "unmet": "No assolit",
@@ -1012,8 +1012,8 @@
           "barrier": "Un portador que ningú coneix viatja sense avís: el frenen el cribratge a l'ingrés a la planta que el rep, l'alerta a la història clínica i la neteja del material entre pacients."
         }
       },
-      "evidenceTitle": "Per què funciona cada mesura",
-      "evidenceNote": "Resum orientatiu: les referències bibliogràfiques estan pendents de verificar.",
+      "evidenceTitle": "Què diuen els estudis",
+      "evidenceNote": "Citacions comprovades a PubMed, també les de mesures que no van funcionar com s'esperava. Un estudi sol no tanca el debat: mira on es va fer i com.",
       "used": "La vas fer servir",
       "card": {
         "handHygiene": {
@@ -1063,7 +1063,72 @@
         "communication": {
           "title": "Comunicar a temps",
           "body": "Informar direcció i salut pública quan hi ha un senyal sòlid protegeix la confiança i la reputació. Fer-ho massa aviat o massa tard té costos."
+        },
+        "lines": {
+          "title": "Vies venoses: mirar-les i treure-les",
+          "body": "Cada dia amb la via posada suma risc de flebitis, i una flebitis que ningú veu és una porta oberta per a S. aureus. Mirar les vies cada dia i retirar les que no es fan servir talla la cadena en la primera baula."
+        },
+        "bacteremia": {
+          "title": "Bacterièmia per S. aureus",
+          "body": "No admet dreceres: hemocultius abans de l'antibiòtic, focus fora, tractament segons l'antibiograma, controls fins que surtin negatius i ecocardiograma per buscar endocarditis."
         }
+      },
+      "verdictOf": {
+        "supports": "A favor",
+        "mixed": "Amb matisos",
+        "noEffect": "Sense efecte demostrat"
+      },
+      "verdictCount": "{verdict}: {n}",
+      "studies": {
+        "one": "{count} estudi",
+        "other": "{count} estudis"
+      },
+      "study": {
+        "pittet2000": "Hospital de Ginebra: el compliment puja del 48 % al 66 % i els pacients amb infecció relacionada amb l'atenció sanitària baixen del 16,9 % al 9,9 %. Sense grup de control.",
+        "grayson2018": "132 hospitals d'Austràlia, vuit anys: per cada 10 % més de compliment, un 15 % menys de bacterièmies per S. aureus.",
+        "oughton2009": "Voluntaris amb C. difficile a les mans: l'aigua i sabó en treu al voltant del 99 %; la solució hidroalcohòlica, el mateix que no fer res.",
+        "ivers2026": "292 assaigs: mesurar i retornar les dades puja la pràctica correcta uns 6 punts de mitjana. Més si es partia de poc i si hi ha un pla concret de millora.",
+        "fuller2012": "Assaig en 60 plantes: observar vint minuts i comentar-ho al moment puja la higiene de mans entre 7 i 9 punts a l'UCI. En geriatria, només on es va arribar a aplicar de debò.",
+        "srigley2014": "Amb qui audita a la vista, els dispensadors s'usen unes tres vegades més. El que es mesura mirant no és el que passa quan marxes.",
+        "ohara2021": "Els guants o la bata acaben contaminats en un de cada deu contactes amb portadors d'enterobacteris resistents a carbapenèmics. Més a l'UCI i en tocar el pacient.",
+        "stiefel2011": "40 portadors de SARM: les mans es contaminen gairebé igual en tocar la seva pell (40 % de les vegades) que en tocar els mobles de l'habitació (45 %).",
+        "harris2013": "Assaig en 20 UCI: guants i bata amb tots els pacients, no només amb els portadors coneguts, no van reduir el total d'adquisicions. Les de SARM van baixar una mica; les d'enterococ resistent, no.",
+        "tomczyk2019": "17 estudis amb bacteris resistents a carbapenèmics: gairebé sempre baixen els casos, però amb diverses mesures alhora i amb estudis de baixa qualitat. No és fàcil saber quina va fer la feina.",
+        "schwaber2011": "Israel, tot el país: separar els portadors amb personal propi baixa els casos de 55,5 a 11,7 per 100.000 pacients-dia. Les mesures de cada hospital pel seu compte no havien estat suficients.",
+        "cepeda2005": "Dues UCI: moure els portadors de SARM a una habitació individual o a una cohort no va reduir la transmissió respecte a deixar-los on eren.",
+        "abad2010": "L'aïllament té un preu: la majoria dels 16 estudis veu més ansietat i depressió i, alguns, menys temps del personal amb el pacient.",
+        "hayden2015": "Quatre hospitals amb KPC endèmica: cribratge a l'ingrés i periòdic, aïllament, clorhexidina i formació, tot alhora, baixen les adquisicions a la meitat.",
+        "robicsek2008": "Tres hospitals: cribrant SARM en tots els ingressos, la infecció baixa de 8,9 a 3,9 per 10.000 pacients-dia. Amb els cultius clínics sols s'hauria vist menys del 18 % dels dies-pacient amb SARM.",
+        "harbarth2008": "Cirurgia, 21.754 pacients: cribrar SARM en tots els ingressos no va reduir les infeccions. Més de la meitat dels infectats havia ingressat sense.",
+        "longtin2016": "Hospital de Quebec: detectar i aïllar els portadors a l'ingrés baixa la infecció per C. difficile de 6,9 a 3,0 per 10.000 pacients-dia. Als hospitals de comparació no va baixar.",
+        "woelber2016": "El 60 % de les infeccions de localització quirúrgica apareix després de l'alta (entre el 14 % i el 95 %, segons l'estudi). Sense seguiment, no es veuen.",
+        "mitchell2015": "Ocupar l'habitació que deixa un pacient colonitzat duplica les probabilitats d'adquirir el seu microorganisme (OR 2,1).",
+        "mitchell2019": "Assaig en 11 hospitals: els punts ben nets pugen del 55 % al 76 % als banys. Baixen les infeccions per enterococ resistent; les de S. aureus i C. difficile, no.",
+        "anderson2017": "Assaig en 9 hospitals: afegir llum UV a la neteja terminal redueix les adquisicions un 30 %. En C. difficile, on ja es feia servir lleixiu, no va canviar res.",
+        "mathers2018": "UCI amb KPC: tapar els abocadors i tractar els sifons dels lavabos baixa les adquisicions a la meitat.",
+        "baur2017": "32 estudis: amb un programa d'optimització hi ha un 51 % menys de gramnegatius multiresistents, un 37 % menys de SARM i un 32 % menys de C. difficile. Rendeix més al costat de la higiene de mans.",
+        "feazel2014": "16 estudis: la infecció per C. difficile baixa a la meitat (RR 0,48), sobretot en geriatria i quan es restringeixen antibiòtics concrets.",
+        "pronovost2006": "103 UCI de Michigan: la bacterièmia de catèter baixa de 7,7 a 1,4 per 1.000 dies de catèter i segueix així als 18 mesos.",
+        "schweizer2015": "20 hospitals, cirurgia cardíaca i de pròtesis: cribratge, descolonització i profilaxi dirigida baixen les infeccions profundes per S. aureus de 36 a 21 per 10.000 operacions.",
+        "mermel2017": "Només el 0,18 % de 85.063 vies perifèriques va acabar en bacterièmia. És poc per cada via, però se'n posen moltíssimes: són el 6 % de les bacterièmies nosocomials.",
+        "mestre2013": "Amb un programa de cura de les vies, la flebitis baixa del 23,3 % al 12,1 %, i també baixen les bacterièmies. Per dia de via no va millorar: es retiraven abans.",
+        "saliba2018": "Un programa per a les vies perifèriques baixa la bacterièmia d'1,17 a 0,36 per 10.000 pacients-dia.",
+        "rickard2012": "Assaig amb 3.283 pacients: canviar la via cada tres dies per sistema dona la mateixa flebitis (7 %) que canviar-la quan hi ha motiu. Mirar-la, sí; canviar-la per calendari, no cal.",
+        "lopezCortes2013": "12 hospitals espanyols: repetir hemocultius, controlar aviat el focus, donar cloxacil·lina si és sensible i tractar el temps que toca s'associa a gairebé la meitat de mortalitat a 30 dies (OR 0,56).",
+        "fowler2005": "Deixar posat el catèter s'associa al doble de complicacions (RR 2,3). També suma cada dia amb símptomes abans del diagnòstic.",
+        "mcdanel2015": "Si S. aureus és sensible a meticil·lina, el tractament definitiu amb un betalactàmic s'associa a un 35 % menys de mortalitat que amb vancomicina.",
+        "tong2025": "Més d'un terç de les bacterièmies per S. aureus sembra altres focus, i al voltant del 12 % és endocarditis. D'aquí l'ecocardiograma a tothom.",
+        "hansen2007": "De 1.561 brots publicats, només el 12 % va acabar amb alguna unitat tancada, dues setmanes de mediana. En geriatria, el 30 %.",
+        "otter2017": "Un brot de 40 pacients va costar 1,1 milions d'euros en deu mesos. El més car van ser les operacions que no es van fer per falta de llits.",
+        "snitkin2012": "El genoma del bacteri va mostrar que un brot de 18 pacients venia d'una sola persona, donada d'alta tres setmanes abans del cas següent.",
+        "price2014": "UCI, 14 mesos: només 7 de 37 adquisicions de S. aureus venien d'un altre pacient. El tipatge clàssic va assenyalar tres transmissions que no ho eren.",
+        "eyre2013": "957 casos seqüenciats: només el 35 % encaixava amb el contagi des d'un cas anterior. El 45 % era diferent de tots els altres.",
+        "huang2013": "Assaig en 74 UCI: descolonitzar tots els pacients baixa un 37 % els cultius amb SARM i un 44 % les bacterièmies. Cribrar i aïllar, sense descolonitzar, gairebé res.",
+        "huang2019": "La mateixa idea fora de l'UCI, en 53 hospitals: sense diferències significatives en bacteris multiresistents.",
+        "tacconelli2019": "La guia europea no recomana descolonitzar de rutina els portadors d'enterobacteris resistents a carbapenèmics.",
+        "bode2010": "Assaig amb 917 portadors: mupirocina nasal i sabó de clorhexidina baixen la infecció per S. aureus del 7,7 % al 3,4 %. A la ferida profunda, un 79 % menys.",
+        "tang2020": "20 assaigs: descolonitzar el nas baixa la infecció de localització quirúrgica un 41 %; amb clorhexidina a la pell, un 53 %.",
+        "slayton2015": "Model matemàtic de deu centres connectats: respondre de manera coordinada evita el 74 % de les adquisicions en cinc anys respecte a anar cadascú pel seu compte."
       },
       "exportTitle": "Exportar per a classe",
       "exportJson": "Descarregar el resum (JSON)",
@@ -1138,6 +1203,7 @@
         },
         "summary": "Flebitis: {phlebitis}. Bacterièmies: {bacteremias}. Endocarditis: {endocarditis}. Focus a distància: {metastatic}. Cada cas és una cadena: aquí veus on es podia haver tallat.",
         "none": "No hi va haver cap bacterièmia per S. aureus.",
+        "reality": "A la realitat és molt més rar: una planta com aquesta tindria una bacterièmia per catèter i S. aureus cada {months} mesos. Aquí és {factor} vegades més freqüent perquè càpiga en dotze setmanes. El que ve després (complicacions, mortalitat, efecte d'actuar aviat) segueix les xifres publicades.",
         "pressure": "Dies de glicopèptid o ampli espectre que no calien: {days}. La pressió antibiòtica acumulada empeny el percentatge de SARM entre els nous casos (punts: {pressure}).",
         "case": "Pacient {id} · {organism} · {outcome}",
         "organism": {
@@ -1330,7 +1396,7 @@
         "earlyDetection": "Detectar el brot com a màxim {days} dies després que entri a la unitat.",
         "noClosure": "No tancar ingressos.",
         "sustainableCare": "Cuidar sense paralitzar l'hospital: com a màxim {bedDays} dies-llit perduts, moral del personal de {morale} o més i com a màxim {closed} dies amb els ingressos tancats.",
-        "safeLines": "Que una via no acabi en tragèdia: com a molt {complications} endocarditis o focus a distància i {deaths} morts per bacterièmia."
+        "safeLines": "Que una via no acabi en tragèdia: com a molt {bacteremias} bacterièmies per catèter i {deaths} {deaths|mort|morts} per aquesta causa."
       },
       "short": {
         "controlTransmission": "Controlar la transmissió",

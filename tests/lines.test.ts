@@ -47,7 +47,8 @@ const calm = (s: typeof scenario) => ({
       ...s.lines!.course,
       toEndocarditisPerDay: { untreated: 0, treated: 0 },
       toMetastaticPerDay: { untreated: 0, treated: 0 },
-      sepsisDeathPerDay: 0,
+      deathPerDay: { untreated: 0, treated: 0 },
+      complicatedDeathPerDay: { untreated: 0, treated: 0 },
     },
   },
 });
@@ -117,6 +118,131 @@ describe('vías, flebitis y bacteriemia', () => {
     sim.dispatch({ type: 'removeLine', patientId: p.id, line: 'pvc' });
     sim.step();
     expect(sim.state.actionLog.at(-1)?.rejected).toBe('noLine');
+  });
+
+  it('la vía retirada no vuelve a aparecer el mismo día', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const sim = createSim(scenario, seed);
+      const p = withLine(sim);
+      sim.run(5);
+      if (!p.lines!.pvc) continue;
+      sim.dispatch({ type: 'removeLine', patientId: p.id, line: 'pvc' });
+      sim.step();
+      for (let h = 0; h < 22; h++) {
+        expect(sim.state.patients[p.id]?.lines?.pvc ?? null).toBeNull();
+        sim.step();
+      }
+    }
+  });
+
+  it('práctica habitual: enfermería retira la vía con signos ya vistos, pero nunca el mismo día', () => {
+    let removed = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const sim = createSim(calm(scenario), seed);
+      const p = withLine(sim);
+      const t0 = sim.state.tick;
+      p.lines!.pvc!.phlebitis = { onsetTick: t0, grade: 1, seen: true };
+      sim.state.lines!.known[p.id] = {
+        inspected: null,
+        phlebitisSeenTick: t0,
+        organism: 'unknown',
+        bloodstream: 'none',
+        endocarditis: false,
+        metastatic: false,
+      };
+      sim.run(23);
+      expect(p.lines!.pvc?.insertedTick).toBe(t0);
+      sim.run(3 * TICKS_PER_DAY);
+      if (p.lines!.pvc?.insertedTick !== t0) removed++;
+    }
+    expect(removed).toBeGreaterThan(15);
+  });
+
+  it('una vía nueva en otro sitio no es el foco: el control del foco no se deshace', () => {
+    const sim = createSim(calm(scenario), 21);
+    const p = withLine(sim);
+    p.devices.cvc = false;
+    inject(sim, p);
+    sim.dispatch({ type: 'removeLine', patientId: p.id, line: 'pvc' });
+    sim.run(TICKS_PER_DAY + 1);
+    const removedAt = p.lines!.bacteremia!.focusRemovedTick;
+    expect(removedAt).not.toBeNull();
+    p.lines!.pvc = { insertedTick: sim.state.tick, phlebitis: null };
+    sim.state.lines!.known[p.id]!.bloodstream = 'confirmed';
+    sim.run(2 * TICKS_PER_DAY);
+    expect(p.lines!.bacteremia!.focusRemovedTick).toBe(removedAt);
+    // Tampoco la retira el control del foco habitual: ya no es la causa.
+    expect(p.lines!.chain.filter((c) => c.kind === 'lineRemoved')).toHaveLength(1);
+  });
+
+  it('con la bacteriemia confirmada, el equipo médico acaba retirando el catéter aunque nadie lo pida', () => {
+    let gone = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const sim = createSim(calm(scenario), seed);
+      const p = withLine(sim);
+      p.devices.cvc = true;
+      p.lines!.pvc = null;
+      inject(sim, p);
+      p.lines!.bacteremia!.source = 'cvc';
+      sim.dispatch({ type: 'bloodCultures', patientId: p.id });
+      sim.run(9 * TICKS_PER_DAY);
+      if (p.lines!.bacteremia!.focusRemovedTick !== null) gone++;
+    }
+    expect(gone).toBeGreaterThan(14);
+  });
+
+  it('sin fiebre se piden hemocultivos más tarde, pero se acaban pidiendo', () => {
+    const wait = (febrile: boolean) => {
+      let total = 0;
+      for (let seed = 1; seed <= 25; seed++) {
+        const sim = createSim(calm(scenario), seed);
+        const p = withLine(sim);
+        p.lines!.pvc = null;
+        inject(sim, p);
+        p.lines!.bacteremia!.febrile = febrile;
+        let h = 0;
+        while (h < 20 * TICKS_PER_DAY && !sim.state.lines!.cultures.some((c) => c.patientId === p.id)) {
+          sim.step();
+          h++;
+        }
+        expect(h).toBeLessThan(20 * TICKS_PER_DAY);
+        total += h;
+      }
+      return total / 25;
+    };
+    expect(wait(false)).toBeGreaterThan(wait(true));
+  });
+
+  it('con la bacteriemia confirmada, los controles son cada 48 horas como mucho', () => {
+    const sim = createSim(calm(scenario), 6);
+    const p = withLine(sim);
+    p.lines!.pvc = null;
+    inject(sim, p, { resistant: true });
+    p.lines!.therapy = { regimen: 'betalactam', sinceTick: sim.state.tick, daysDone: 0 }; // no lo cubre: sigue positivo
+    sim.run(12 * TICKS_PER_DAY);
+    const taken = sim.state.lines!.cultures.filter((c) => c.patientId === p.id).map((c) => c.takenTick);
+    expect(taken.length).toBeGreaterThan(1);
+    const confirmed = sim.state.lines!.cultures.find((c) => c.patientId === p.id && c.positive)!;
+    const after = taken.filter((t) => t >= confirmed.takenTick);
+    for (let i = 1; i < after.length; i++) expect(after[i]! - after[i - 1]!).toBeGreaterThanOrEqual(48);
+  });
+
+  it('la frecuencia de las bacteriemias se amplifica con un solo parámetro', () => {
+    const count = (amplification: number) => {
+      const sc = {
+        ...scenario,
+        lines: { ...def, bacteremia: { ...def.bacteremia, amplification } },
+      };
+      let n = 0;
+      for (let seed = 1; seed <= 6; seed++) {
+        const sim = createSim(sc, seed);
+        sim.runToEnd();
+        n += sim.state.stats.bacteremias;
+      }
+      return n;
+    };
+    expect(count(0)).toBe(0);
+    expect(count(1)).toBeLessThan(count(def.bacteremia.amplification) / 3);
   });
 
   it('un hemocultivo positivo se ve con retraso y el antibiograma, después', () => {
@@ -192,6 +318,29 @@ describe('vías, flebitis y bacteriemia', () => {
     b.run(5 * TICKS_PER_DAY);
     expect(b.state.lines!.needlessBroadDays).toBeGreaterThan(0);
     expect(b.state.lines!.pressure).toBeGreaterThan(0);
+  });
+
+  it('desescalar no reinicia el curso; corregir un tratamiento que no cubría, sí', () => {
+    const run = (organism: 'susceptible' | 'resistant', from: 'betalactam' | 'glycopeptide') => {
+      const sim = createSim(calm(scenario), 9);
+      const p = withLine(sim);
+      p.lines!.pvc = null;
+      inject(sim, p, { resistant: organism === 'resistant' });
+      sim.dispatch({ type: 'startTherapy', patientId: p.id, regimen: from });
+      sim.run(4 * TICKS_PER_DAY);
+      sim.state.lines!.known[p.id]!.organism = organism;
+      const before = p.lines!.therapy!.daysDone;
+      expect(before).toBeGreaterThan(2);
+      sim.dispatch({
+        type: 'startTherapy',
+        patientId: p.id,
+        regimen: from === 'betalactam' ? 'glycopeptide' : 'betalactam',
+      });
+      sim.step();
+      return p.lines!.therapy!.daysDone - before;
+    };
+    expect(run('susceptible', 'glycopeptide')).toBeGreaterThanOrEqual(0);
+    expect(run('resistant', 'betalactam')).toBeLessThan(0);
   });
 
   it('con una bacteriemia sin resolver, el paciente no recibe el alta', () => {
@@ -274,7 +423,7 @@ describe('vías, flebitis y bacteriemia', () => {
     inject(sim, p);
     p.lines!.chain.push({ tick: t0 + 24 * 3, kind: 'bacteremia', detail: 'pvc' });
     p.lines!.bacteremia!.onsetTick = t0 + 24 * 3;
-    const r = reviewLines(sim.state)!;
+    const r = reviewLines(sim.state, scenario)!;
     const c = r.cases.find((x) => x.patientId === p.id)!;
     const kinds = c.breakpoints.map((b) => b.kind);
     expect(kinds).toContain('longDwell');
@@ -282,13 +431,37 @@ describe('vías, flebitis y bacteriemia', () => {
     expect(kinds).toContain('lateTherapy');
     expect(kinds).toContain('focusKept');
     expect(c.outcome).toBe('ongoing');
+    // El informe dice cuánto se ha exagerado la frecuencia y cada cuánto pasaría de verdad.
+    expect(r.reality.amplification).toBe(def.bacteremia.amplification);
+    expect(r.reality.monthsPerCase).toBeGreaterThanOrEqual(6);
+    expect(r.reality.monthsPerCase).toBeLessThanOrEqual(14);
+  });
+
+  it('PROA: con el antibiograma de un sensible, el glicopéptido pasa a betalactámico', () => {
+    let switched = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const sim = createSim(calm(scenario), seed);
+      const p = withLine(sim);
+      p.lines!.pvc = null;
+      inject(sim, p, { resistant: false });
+      sim.dispatch({ type: 'setStewardship', enabled: true });
+      sim.dispatch({ type: 'startTherapy', patientId: p.id, regimen: 'glycopeptide' });
+      sim.dispatch({ type: 'bloodCultures', patientId: p.id });
+      // El programa tarda en ponerse en marcha; cuando lo hace, revisa también lo que ya estaba pautado.
+      sim.run((scenario.interventions.stewardship.delayDays + 4) * TICKS_PER_DAY);
+      // Uno de cada diez hemocultivos sale negativo aunque haya bacteriemia: ahí no hay antibiograma que valga.
+      if (sim.state.lines!.known[p.id]!.organism === 'unknown') continue;
+      expect(p.lines!.therapy?.regimen).toBe('betalactam');
+      switched++;
+    }
+    expect(switched).toBeGreaterThan(8);
   });
 
   it('el informe de una partida bien llevada tiene menos puntos evitables que la de no hacer nada', () => {
     const avoidable = (id: 'nothing' | 'expert') => {
       let n = 0;
       for (let seed = 1; seed <= 6; seed++) {
-        const r = reviewLines(playStrategy(scenario, seed, id).state)!;
+        const r = reviewLines(playStrategy(scenario, seed, id).state, scenario)!;
         n += r.cases.reduce((a, c) => a + c.breakpoints.length, 0);
       }
       return n;
@@ -337,6 +510,18 @@ describe('vías, flebitis y bacteriemia', () => {
       answer(sim, open(sim, 'feverCase').id, 'cultureAndTherapy');
       expect(sim.state.patients[p.id]!.lines!.therapy?.regimen).toBe('glycopeptide');
       expect(sim.state.lines!.cultures.length).toBeGreaterThan(0);
+      // Con los hemocultivos en marcha, el aviso («no se han pedido hemocultivos») ya no puede salir.
+      expect(EVENT_SPECS.feverCase.requires!(sim.state)).toBe(false);
+    });
+
+    it('un enrojecimiento leve no es motivo de aviso: la supervisora llama cuando la vía está roja y dura', () => {
+      const sim = createSim(calm(scenario), 13);
+      for (const x of Object.values(sim.state.patients)) if (x.lines?.pvc) x.lines.pvc.phlebitis = null;
+      const p = withLine(sim);
+      p.lines!.pvc!.phlebitis = { onsetTick: sim.state.tick, grade: 1, seen: false };
+      expect(EVENT_SPECS.redLine.requires!(sim.state)).toBe(false);
+      p.lines!.pvc!.phlebitis.grade = 2;
+      expect(EVENT_SPECS.redLine.requires!(sim.state)).toBe(true);
     });
 
     it('con S. aureus en sangre confirmado, el aviso del ecocardiograma pide la prueba', () => {

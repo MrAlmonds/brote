@@ -439,7 +439,7 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     refusedReturnDay: refusedReturn(sim),
     hygiene: hygieneReview(state),
     hospital: hospitalReview(sim),
-    lines: reviewLines(state),
+    lines: reviewLines(state, scenario),
     film: { mine: filmReel(state, scenario.pathogens[0]!.id), none: counterfactual.film ?? null },
   };
 }

@@ -898,7 +898,7 @@
         "earlyDetectionNoOutbreak": "Detect the outbreak within {target} days of its arrival: there was no outbreak",
         "noClosure": "Keep admissions open: {value} {value|day|days} closed",
         "sustainableCare": "Care without paralysing the hospital: {value} {value|bed-day|bed-days} lost (maximum {target})",
-        "safeLines": "Keep a phlebitis from ending badly: {value} complicated or fatal {value|bacteraemia|bacteraemias} (maximum {target})"
+        "safeLines": "Keep a line from ending badly: {value} catheter {value|bacteraemia|bacteraemias} (maximum {target}) and {deaths} {deaths|death|deaths} from them"
       },
       "met": "Met",
       "unmet": "Not met",
@@ -1012,8 +1012,8 @@
           "barrier": "A carrier nobody knows about travels without warning: what stops them is admission screening on the receiving floor, the alert in the medical record and cleaning shared equipment between patients."
         }
       },
-      "evidenceTitle": "Why each measure works",
-      "evidenceNote": "An indicative summary: the bibliographic references are pending verification.",
+      "evidenceTitle": "What the studies say",
+      "evidenceNote": "Citations checked in PubMed, including measures that did not work as expected. One study never settles the debate: look at where and how it was done.",
       "used": "You used it",
       "card": {
         "handHygiene": {
@@ -1063,7 +1063,72 @@
         "communication": {
           "title": "Timely communication",
           "body": "Informing management and public health when there is a solid signal protects trust and reputation. Doing it too early or too late has costs."
+        },
+        "lines": {
+          "title": "Venous lines: check them, remove them",
+          "body": "Every day with a line in place adds phlebitis risk, and phlebitis nobody notices is an open door for S. aureus. Checking lines daily and removing the ones not in use breaks the chain at its first link."
+        },
+        "bacteremia": {
+          "title": "S. aureus bacteraemia",
+          "body": "There are no shortcuts: blood cultures before antibiotics, source out, treatment guided by susceptibility results, repeat cultures until negative, and an echocardiogram to look for endocarditis."
         }
+      },
+      "verdictOf": {
+        "supports": "In favour",
+        "mixed": "With caveats",
+        "noEffect": "No proven effect"
+      },
+      "verdictCount": "{verdict}: {n}",
+      "studies": {
+        "one": "{count} study",
+        "other": "{count} studies"
+      },
+      "study": {
+        "pittet2000": "Geneva hospital: compliance rises from 48% to 66% and patients with a healthcare-associated infection fall from 16.9% to 9.9%. No control group.",
+        "grayson2018": "132 Australian hospitals over eight years: every 10% rise in compliance goes with 15% fewer S. aureus bacteraemias.",
+        "oughton2009": "Volunteers with C. difficile on their hands: soap and water removes about 99%; alcohol-based hand rub, the same as doing nothing.",
+        "ivers2026": "292 trials: measuring and feeding data back raises correct practice by about 6 points on average. More when the starting point is low and there is a specific improvement plan.",
+        "fuller2012": "Trial on 60 wards: twenty minutes of observation with immediate feedback raises hand hygiene by 7 to 9 points in ICUs. In geriatrics, only where it was really applied.",
+        "srigley2014": "With an auditor in sight, dispensers are used about three times more. What you measure by watching is not what happens once you leave.",
+        "ohara2021": "Gloves or gowns end up contaminated in one in ten contacts with carriers of carbapenem-resistant Enterobacterales. More so in ICUs and when touching the patient.",
+        "stiefel2011": "40 MRSA carriers: hands get contaminated almost as often from touching their skin (40% of the time) as from touching the furniture in the room (45%).",
+        "harris2013": "Trial in 20 ICUs: gloves and gowns for every patient, not just known carriers, did not reduce total acquisitions. MRSA fell slightly; resistant enterococcus did not.",
+        "tomczyk2019": "17 studies on carbapenem-resistant bacteria: cases almost always fall, but with several measures at once and in low-quality studies. It is hard to tell which one did the work.",
+        "schwaber2011": "Israel, nationwide: separating carriers with dedicated staff cuts cases from 55.5 to 11.7 per 100,000 patient-days. Each hospital acting alone had not been enough.",
+        "cepeda2005": "Two ICUs: moving MRSA carriers to a single room or a cohort did not reduce transmission compared with leaving them where they were.",
+        "abad2010": "Isolation has a price: most of the 16 studies find more anxiety and depression and some, less staff time with the patient.",
+        "hayden2015": "Four hospitals with endemic KPC: admission and periodic screening, isolation, chlorhexidine and training, all at once, halve acquisitions.",
+        "robicsek2008": "Three hospitals: screening every admission for MRSA cuts infection from 8.9 to 3.9 per 10,000 patient-days. Clinical cultures alone would have caught under 18% of MRSA patient-days.",
+        "harbarth2008": "Surgery, 21,754 patients: screening every admission for MRSA did not reduce infections. More than half of those infected had been admitted without it.",
+        "longtin2016": "Quebec hospital: detecting and isolating carriers on admission cuts C. difficile infection from 6.9 to 3.0 per 10,000 patient-days. It did not fall in the comparison hospitals.",
+        "woelber2016": "60% of surgical site infections appear after discharge (14% to 95%, depending on the study). Without follow-up, nobody sees them.",
+        "mitchell2015": "Taking the room a colonised patient leaves behind doubles the odds of acquiring their microorganism (OR 2.1).",
+        "mitchell2019": "Trial in 11 hospitals: properly cleaned points rise from 55% to 76% in bathrooms. Resistant enterococcus infections fall; S. aureus and C. difficile do not.",
+        "anderson2017": "Trial in 9 hospitals: adding UV light to terminal cleaning cuts acquisitions by 30%. For C. difficile, where bleach was already in use, nothing changed.",
+        "mathers2018": "ICU with KPC: covering waste hoppers and treating sink traps halves acquisitions.",
+        "baur2017": "32 studies: with a stewardship programme there are 51% fewer multidrug-resistant Gram-negatives, 37% less MRSA and 32% less C. difficile. It works better alongside hand hygiene.",
+        "feazel2014": "16 studies: C. difficile infection is halved (RR 0.48), especially in geriatrics and when specific antibiotics are restricted.",
+        "pronovost2006": "103 Michigan ICUs: catheter bloodstream infection falls from 7.7 to 1.4 per 1,000 catheter-days and stays there at 18 months.",
+        "schweizer2015": "20 hospitals, cardiac and joint replacement surgery: screening, decolonisation and targeted prophylaxis cut deep S. aureus infections from 36 to 21 per 10,000 operations.",
+        "mermel2017": "Only 0.18% of 85,063 peripheral lines ended in bacteraemia. Little per line, but so many are placed that they make up 6% of hospital-acquired bacteraemias.",
+        "mestre2013": "With a line care programme, phlebitis falls from 23.3% to 12.1%, and bacteraemias fall too. Per line-day it did not improve: lines came out sooner.",
+        "saliba2018": "A programme for peripheral lines cuts bacteraemia from 1.17 to 0.36 per 10,000 patient-days.",
+        "rickard2012": "Trial with 3,283 patients: replacing the line every three days by routine gives the same phlebitis (7%) as replacing it when there is a reason. Check it, yes; replace it by calendar, no need.",
+        "lopezCortes2013": "12 Spanish hospitals: repeat blood cultures, early source control, cloxacillin when susceptible and the right treatment length go with almost half the 30-day mortality (OR 0.56).",
+        "fowler2005": "Leaving the catheter in goes with twice as many complications (RR 2.3). Every day with symptoms before diagnosis adds to it as well.",
+        "mcdanel2015": "If S. aureus is methicillin-susceptible, definitive treatment with a beta-lactam goes with 35% lower mortality than with vancomycin.",
+        "tong2025": "More than a third of S. aureus bacteraemias seed other sites, and about 12% are endocarditis. Hence an echocardiogram for everyone.",
+        "hansen2007": "Of 1,561 published outbreaks, only 12% ended with a unit closed, for a median of two weeks. In geriatrics, 30%.",
+        "otter2017": "An outbreak of 40 patients cost 1.1 million euros over ten months. The biggest item was the surgery not done for lack of beds.",
+        "snitkin2012": "The genome of the bacterium showed that an outbreak of 18 patients came from a single person, discharged three weeks before the next case.",
+        "price2014": "ICU, 14 months: only 7 of 37 S. aureus acquisitions came from another patient. Classic typing flagged three transmissions that were not.",
+        "eyre2013": "957 sequenced cases: only 35% fitted transmission from an earlier case. 45% were different from all the others.",
+        "huang2013": "Trial in 74 ICUs: decolonising every patient cuts MRSA cultures by 37% and bacteraemias by 44%. Screening and isolating without decolonising, hardly at all.",
+        "huang2019": "The same idea outside the ICU, in 53 hospitals: no significant difference in multidrug-resistant bacteria.",
+        "tacconelli2019": "The European guideline does not recommend routine decolonisation of carriers of carbapenem-resistant Enterobacterales.",
+        "bode2010": "Trial with 917 carriers: nasal mupirocin and chlorhexidine soap cut S. aureus infection from 7.7% to 3.4%. For deep wound infection, 79% less.",
+        "tang2020": "20 trials: nasal decolonisation cuts surgical site infection by 41%; with chlorhexidine on the skin, by 53%.",
+        "slayton2015": "Mathematical model of ten connected facilities: a coordinated response prevents 74% of acquisitions over five years compared with each acting alone."
       },
       "exportTitle": "Export for class",
       "exportJson": "Download the summary (JSON)",
@@ -1138,6 +1203,7 @@
         },
         "summary": "Phlebitis: {phlebitis}. Bacteraemias: {bacteremias}. Endocarditis: {endocarditis}. Distant foci: {metastatic}. Each case is a chain: here you see where it could have been cut.",
         "none": "There was no S. aureus bacteraemia.",
+        "reality": "In real life this is much rarer: a ward like this would see one S. aureus catheter bacteraemia every {months} months. Here it is {factor} times more frequent so that it fits into twelve weeks. What comes next (complications, mortality, the effect of acting early) follows published figures.",
         "pressure": "Days of glycopeptide or broad-spectrum that were not needed: {days}. The accumulated antibiotic pressure pushes up the share of MRSA among new cases (points: {pressure}).",
         "case": "Patient {id} · {organism} · {outcome}",
         "organism": {
@@ -1330,7 +1396,7 @@
         "earlyDetection": "Detect the outbreak within {days} days of it entering the unit.",
         "noClosure": "Do not close admissions.",
         "sustainableCare": "Care without paralysing the hospital: at most {bedDays} bed-days lost, staff morale of {morale} or more and at most {closed} days with admissions closed.",
-        "safeLines": "Keep a line from ending in tragedy: at most {complications} endocarditis or distant focus and {deaths} deaths from bacteraemia."
+        "safeLines": "Keep a line from ending in tragedy: at most {bacteremias} catheter bacteraemias and {deaths} {deaths|death|deaths} from them."
       },
       "short": {
         "controlTransmission": "Control transmission",

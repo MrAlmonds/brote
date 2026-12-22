@@ -5,25 +5,84 @@ import { debrief, futures, FUTURES, getSession, hasSession } from '../app/store'
 import { summarizeFutures, type LinesReview } from '../engine';
 import { LineChart } from './charts/LineChart';
 import {
-  CARD_IDS,
   EXPORT_VERSION,
   exportSummary,
   floorCrossings,
   pickLessons,
   usedCards,
+  type CardId,
   type Lesson,
 } from './debriefData';
+import { cardsFor, STUDIES, studiesFor, studyUrl, type Verdict } from './evidence';
 import { downloadJson, downloadPng, SERIES_COLORS } from './exporting';
 import { orName } from './feedLine';
 import { formatNumber, leverLabel } from './format';
 import { ICON } from './glyphs';
 import { Fold, More } from './Disclosure';
-import { Icon, Logo, Stars, StatusBadge } from './Icon';
+import { Icon, Logo, Stars, StatusBadge, type IconName } from './Icon';
 import { Portrait } from './Portrait';
 import { Film } from './film/Film';
 import { TeacherDebrief } from './Teacher';
 
 const MAX_DECISIONS = 40;
+
+const VERDICTS: readonly Verdict[] = ['supports', 'mixed', 'noEffect'];
+const VERDICT_ICON: Record<Verdict, IconName> = { supports: 'check', mixed: 'info', noEffect: 'zoomOut' };
+
+/** Una medida: para qué sirve, si se usó y qué encontraron los estudios (también los que no vieron efecto). */
+function EvidenceCard({ id, used }: { id: CardId; used: boolean }) {
+  const { scenario } = getSession().sim;
+  const studies = studiesFor(id, scenario.pathogens[0]!.id);
+  const tally = VERDICTS.map((v) => ({ v, n: studies.filter((s) => STUDIES[s].verdict === v).length }));
+  return (
+    <article class={`card${used ? ' card-used' : ''}`}>
+      <h3>{t(`ui.debrief.card.${id}.title`)}</h3>
+      {used && (
+        <span class="chip chip-green">
+          <Icon name="check" size={16} />
+          {t('ui.debrief.used')}
+        </span>
+      )}
+      <p>{t(`ui.debrief.card.${id}.body`, { site: t(`scenarios.${scenario.id}.site`) })}</p>
+      <details class="more studies">
+        <summary>
+          <span>{t('ui.debrief.studies', { count: studies.length })}</span>
+          {tally.map(
+            ({ v, n }) =>
+              n > 0 && (
+                <span
+                  key={v}
+                  class={`verdict verdict-${v}`}
+                  role="img"
+                  aria-label={t('ui.debrief.verdictCount', { verdict: t(`ui.debrief.verdictOf.${v}`), n })}
+                >
+                  <Icon name={VERDICT_ICON[v]} size={16} />
+                  {n}
+                </span>
+              ),
+          )}
+        </summary>
+        <ul>
+          {studies.map((s) => {
+            const { cite, verdict } = STUDIES[s];
+            return (
+              <li key={s} class={`study verdict-${verdict}`}>
+                <span class="verdict">
+                  <Icon name={VERDICT_ICON[verdict]} size={16} />
+                  {t(`ui.debrief.verdictOf.${verdict}`)}
+                </span>
+                <span class="study-text">{t(`ui.debrief.study.${s}`)}</span>
+                <a href={studyUrl(s)} target="_blank" rel="noopener noreferrer">
+                  {cite}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </details>
+    </article>
+  );
+}
 
 function lessonText(l: Lesson): string {
   switch (l.key) {
@@ -270,6 +329,10 @@ function LinesChains({ d }: { d: DebriefData }) {
           endocarditis: r.endocarditis,
           metastatic: r.metastatic,
         })}
+      </p>
+      <p class="note">
+        <Icon name="info" size={20} />
+        {t('ui.debrief.lines.reality', { months: r.reality.monthsPerCase, factor: r.reality.amplification })}
       </p>
       {r.needlessBroadDays > 0 && (
         <p class="note note-yellow">
@@ -602,6 +665,8 @@ export function Debrief() {
   const seed = sim.state.seed;
   const r = d.result;
   const used = usedCards(d.decisions);
+  // Primero, lo que se usó en la partida.
+  const cards = cardsFor(sim.scenario).sort((a, b) => Number(used.has(b)) - Number(used.has(a)));
   const weeks = sim.getView().surveillance.weeks.filter((w) => !w.partial);
   const pdWeek = weeks.length ? weeks.reduce((a, w) => a + w.patientDays, 0) / weeks.length : 0;
   const lessons = pickLessons(d, pdWeek);
@@ -658,6 +723,7 @@ export function Debrief() {
                       : t(`ui.debrief.objective.${o.id}`, {
                           value: formatNumber(loc, o.value ?? 0, o.id === 'noClosure' ? 1 : 0),
                           target: o.target ?? 0,
+                          deaths: o.deaths ?? 0,
                         })}
                   </More>
                   <strong class={o.met ? 'good' : 'error'}>
@@ -726,17 +792,8 @@ export function Debrief() {
             <Fold icon="hygiene" label={t('ui.debrief.evidenceTitle')}>
               <p class="muted small">{t('ui.debrief.evidenceNote')}</p>
               <div class="cards">
-                {CARD_IDS.map((id) => (
-                  <article key={id} class={`card${used.has(id) ? ' card-used' : ''}`}>
-                    <h3>{t(`ui.debrief.card.${id}.title`)}</h3>
-                    {used.has(id) && (
-                      <span class="chip chip-green">
-                        <Icon name="check" size={16} />
-                        {t('ui.debrief.used')}
-                      </span>
-                    )}
-                    <p>{t(`ui.debrief.card.${id}.body`)}</p>
-                  </article>
+                {cards.map((id) => (
+                  <EvidenceCard key={id} id={id} used={used.has(id)} />
                 ))}
               </div>
             </Fold>

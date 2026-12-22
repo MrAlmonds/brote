@@ -47,6 +47,8 @@ export interface ObjectiveResult {
   target: number | null;
   /** Solo en la detección: si hubo brote que detectar. */
   outbreak?: boolean;
+  /** Solo en las vías: muertes por bacteriemia. */
+  deaths?: number;
 }
 
 export interface GameResult {
@@ -117,15 +119,15 @@ function evaluateObjective(
       };
     }
     case 'safeLines': {
-      // Muertes por bacteriemia (verdad) y complicaciones que llegaron a aparecer, se diagnosticaran o no.
+      // Bacteriemias por catéter y muertes por ellas (verdad: se diagnosticaran o no).
       const all = [...Object.values(state.patients), ...state.departed];
       const deaths = all.filter((p) => p.lines?.bacteremia?.resolved === 'died').length;
-      const complications = state.stats.endocarditis + state.stats.metastatic;
       return {
         id: o.id,
-        met: deaths <= o.maxDeaths && complications <= o.maxComplications,
-        value: deaths + complications,
-        target: o.maxDeaths + o.maxComplications,
+        met: deaths <= o.maxDeaths && state.stats.bacteremias <= o.maxBacteremias,
+        value: state.stats.bacteremias,
+        target: o.maxBacteremias,
+        deaths,
       };
     }
     case 'noClosure':

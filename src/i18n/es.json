@@ -898,7 +898,7 @@
         "earlyDetectionNoOutbreak": "Detectar el brote como mucho {target} días después de que entre: no hubo brote",
         "noClosure": "No cerrar ingresos: {value} {value|día cerrado|días cerrados}",
         "sustainableCare": "Cuidar sin paralizar el hospital: {value} {value|día-cama perdido|días-cama perdidos} (máximo {target})",
-        "safeLines": "Que una flebitis no acabe mal: {value} {value|bacteriemia complicada o mortal|bacteriemias complicadas o mortales} (máximo {target})"
+        "safeLines": "Que una vía no acabe mal: {value} {value|bacteriemia|bacteriemias} por catéter (máximo {target}) y {deaths} {deaths|muerte|muertes} por ellas"
       },
       "met": "Cumplido",
       "unmet": "No cumplido",
@@ -1012,8 +1012,8 @@
           "barrier": "Un portador que nadie conoce viaja sin aviso: lo frenan el cribado al ingreso en la planta que lo recibe, la alerta en la historia clínica y la limpieza del material entre pacientes."
         }
       },
-      "evidenceTitle": "Por qué funciona cada medida",
-      "evidenceNote": "Resumen orientativo: las referencias bibliográficas están pendientes de verificar.",
+      "evidenceTitle": "Qué dicen los estudios",
+      "evidenceNote": "Citas comprobadas en PubMed, también las de medidas que no funcionaron como se esperaba. Un estudio suelto no cierra el debate: mira dónde se hizo y cómo.",
       "used": "La usaste",
       "card": {
         "handHygiene": {
@@ -1063,7 +1063,72 @@
         "communication": {
           "title": "Comunicar a tiempo",
           "body": "Informar a dirección y a salud pública cuando hay una señal sólida protege la confianza y la reputación. Hacerlo demasiado pronto o demasiado tarde tiene costes."
+        },
+        "lines": {
+          "title": "Vías venosas: mirarlas y quitarlas",
+          "body": "Cada día con la vía puesta suma riesgo de flebitis, y una flebitis que nadie ve es una puerta abierta para S. aureus. Mirar las vías a diario y retirar las que no se usan corta la cadena en el primer eslabón."
+        },
+        "bacteremia": {
+          "title": "Bacteriemia por S. aureus",
+          "body": "No admite atajos: hemocultivos antes del antibiótico, foco fuera, tratamiento según el antibiograma, controles hasta que salgan negativos y ecocardiograma para buscar endocarditis."
         }
+      },
+      "verdictOf": {
+        "supports": "A favor",
+        "mixed": "Con matices",
+        "noEffect": "Sin efecto demostrado"
+      },
+      "verdictCount": "{verdict}: {n}",
+      "studies": {
+        "one": "{count} estudio",
+        "other": "{count} estudios"
+      },
+      "study": {
+        "pittet2000": "Hospital de Ginebra: el cumplimiento sube del 48 % al 66 % y los pacientes con infección relacionada con la asistencia sanitaria bajan del 16,9 % al 9,9 %. Sin grupo de control.",
+        "grayson2018": "132 hospitales de Australia, ocho años: por cada 10 % más de cumplimiento, un 15 % menos de bacteriemias por S. aureus.",
+        "oughton2009": "Voluntarios con C. difficile en las manos: el agua y jabón quita en torno al 99 %; la solución hidroalcohólica, lo mismo que no hacer nada.",
+        "ivers2026": "292 ensayos: medir y devolver los datos sube la práctica correcta unos 6 puntos de media. Más si se partía de poco y si hay un plan concreto de mejora.",
+        "fuller2012": "Ensayo en 60 plantas: observar veinte minutos y comentarlo en el momento sube la higiene de manos entre 7 y 9 puntos en UCI. En geriatría, solo donde se llegó a aplicar de verdad.",
+        "srigley2014": "Con quien audita a la vista, los dispensadores se usan unas tres veces más. Lo que se mide mirando no es lo que pasa cuando te vas.",
+        "ohara2021": "Los guantes o la bata acaban contaminados en uno de cada diez contactos con portadores de enterobacterias resistentes a carbapenémicos. Más en UCI y al tocar al paciente.",
+        "stiefel2011": "40 portadores de SARM: las manos se contaminan casi igual al tocar su piel (40 % de las veces) que al tocar los muebles de la habitación (45 %).",
+        "harris2013": "Ensayo en 20 UCI: guantes y bata con todos los pacientes, no solo con los portadores conocidos, no redujeron el total de adquisiciones. Las de SARM bajaron algo; las de enterococo resistente, no.",
+        "tomczyk2019": "17 estudios con bacterias resistentes a carbapenémicos: casi siempre bajan los casos, pero con varias medidas a la vez y con estudios de baja calidad. No es fácil saber cuál hizo el trabajo.",
+        "schwaber2011": "Israel, todo el país: separar a los portadores con personal propio baja los casos de 55,5 a 11,7 por 100.000 pacientes-día. Las medidas de cada hospital por su cuenta no habían bastado.",
+        "cepeda2005": "Dos UCI: mover a los portadores de SARM a una habitación individual o a una cohorte no redujo la transmisión frente a dejarlos donde estaban.",
+        "abad2010": "El aislamiento tiene un precio: la mayoría de los 16 estudios ve más ansiedad y depresión y, algunos, menos tiempo del personal con el paciente.",
+        "hayden2015": "Cuatro hospitales con KPC endémica: cribado al ingreso y periódico, aislamiento, clorhexidina y formación, todo a la vez, bajan las adquisiciones a la mitad.",
+        "robicsek2008": "Tres hospitales: cribando SARM en todos los ingresos, la infección baja de 8,9 a 3,9 por 10.000 pacientes-día. Con los cultivos clínicos solos se habría visto menos del 18 % de los días-paciente con SARM.",
+        "harbarth2008": "Cirugía, 21.754 pacientes: cribar SARM en todos los ingresos no redujo las infecciones. Más de la mitad de los infectados había ingresado sin él.",
+        "longtin2016": "Hospital de Quebec: detectar y aislar a los portadores al ingreso baja la infección por C. difficile de 6,9 a 3,0 por 10.000 pacientes-día. En los hospitales de comparación no bajó.",
+        "woelber2016": "El 60 % de las infecciones de sitio quirúrgico aparece después del alta (entre el 14 % y el 95 %, según el estudio). Sin seguimiento, no se ven.",
+        "mitchell2015": "Ocupar la habitación que deja un paciente colonizado duplica las probabilidades de adquirir su microorganismo (OR 2,1).",
+        "mitchell2019": "Ensayo en 11 hospitales: los puntos bien limpios suben del 55 % al 76 % en los baños. Bajan las infecciones por enterococo resistente; las de S. aureus y C. difficile, no.",
+        "anderson2017": "Ensayo en 9 hospitales: añadir luz UV a la limpieza terminal reduce las adquisiciones un 30 %. En C. difficile, donde ya se usaba lejía, no cambió nada.",
+        "mathers2018": "UCI con KPC: tapar los vertederos y tratar los sifones de los lavabos baja las adquisiciones a la mitad.",
+        "baur2017": "32 estudios: con un programa de optimización hay un 51 % menos de gramnegativos multirresistentes, un 37 % menos de SARM y un 32 % menos de C. difficile. Rinde más junto a la higiene de manos.",
+        "feazel2014": "16 estudios: la infección por C. difficile baja a la mitad (RR 0,48), sobre todo en geriatría y cuando se restringen antibióticos concretos.",
+        "pronovost2006": "103 UCI de Míchigan: la bacteriemia de catéter baja de 7,7 a 1,4 por 1.000 días de catéter y sigue así a los 18 meses.",
+        "schweizer2015": "20 hospitales, cirugía cardiaca y de prótesis: cribado, descolonización y profilaxis dirigida bajan las infecciones profundas por S. aureus de 36 a 21 por 10.000 operaciones.",
+        "mermel2017": "Solo el 0,18 % de 85.063 vías periféricas acabó en bacteriemia. Es poco por cada vía, pero se ponen muchísimas: son el 6 % de las bacteriemias nosocomiales.",
+        "mestre2013": "Con un programa de cuidado de las vías, la flebitis baja del 23,3 % al 12,1 %, y también bajan las bacteriemias. Por día de vía no mejoró: se retiraban antes.",
+        "saliba2018": "Un programa para las vías periféricas baja la bacteriemia de 1,17 a 0,36 por 10.000 pacientes-día.",
+        "rickard2012": "Ensayo con 3.283 pacientes: cambiar la vía cada tres días por sistema da la misma flebitis (7 %) que cambiarla cuando hay motivo. Mirarla, sí; cambiarla por calendario, no hace falta.",
+        "lopezCortes2013": "12 hospitales españoles: repetir hemocultivos, controlar pronto el foco, dar cloxacilina si es sensible y tratar el tiempo debido se asocia a casi la mitad de mortalidad a 30 días (OR 0,56).",
+        "fowler2005": "Dejar puesto el catéter se asocia al doble de complicaciones (RR 2,3). También suma cada día con síntomas antes del diagnóstico.",
+        "mcdanel2015": "Si S. aureus es sensible a meticilina, el tratamiento definitivo con un betalactámico se asocia a un 35 % menos de mortalidad que con vancomicina.",
+        "tong2025": "Más de un tercio de las bacteriemias por S. aureus siembra otros focos, y en torno al 12 % es endocarditis. De ahí el ecocardiograma a todo el mundo.",
+        "hansen2007": "De 1.561 brotes publicados, solo el 12 % acabó con alguna unidad cerrada, dos semanas de mediana. En geriatría, el 30 %.",
+        "otter2017": "Un brote de 40 pacientes costó 1,1 millones de euros en diez meses. Lo más caro fueron las operaciones que no se hicieron por falta de camas.",
+        "snitkin2012": "El genoma de la bacteria mostró que un brote de 18 pacientes venía de una sola persona, dada de alta tres semanas antes del siguiente caso.",
+        "price2014": "UCI, 14 meses: solo 7 de 37 adquisiciones de S. aureus venían de otro paciente. El tipado clásico señaló tres transmisiones que no lo eran.",
+        "eyre2013": "957 casos secuenciados: solo el 35 % encajaba con el contagio desde un caso anterior. El 45 % era distinto de todos los demás.",
+        "huang2013": "Ensayo en 74 UCI: descolonizar a todos los pacientes baja un 37 % los cultivos con SARM y un 44 % las bacteriemias. Cribar y aislar, sin descolonizar, apenas nada.",
+        "huang2019": "La misma idea fuera de la UCI, en 53 hospitales: sin diferencias significativas en bacterias multirresistentes.",
+        "tacconelli2019": "La guía europea no recomienda descolonizar de rutina a los portadores de enterobacterias resistentes a carbapenémicos.",
+        "bode2010": "Ensayo con 917 portadores: mupirocina nasal y jabón de clorhexidina bajan la infección por S. aureus del 7,7 % al 3,4 %. En la herida profunda, un 79 % menos.",
+        "tang2020": "20 ensayos: descolonizar la nariz baja la infección de sitio quirúrgico un 41 %; con clorhexidina en la piel, un 53 %.",
+        "slayton2015": "Modelo matemático de diez centros conectados: responder de forma coordinada evita el 74 % de las adquisiciones en cinco años frente a ir cada uno por su cuenta."
       },
       "exportTitle": "Exportar para clase",
       "exportJson": "Descargar el resumen (JSON)",
@@ -1138,6 +1203,7 @@
         },
         "summary": "Flebitis: {phlebitis}. Bacteriemias: {bacteremias}. Endocarditis: {endocarditis}. Focos a distancia: {metastatic}. Cada caso es una cadena: aquí ves dónde se podía haber cortado.",
         "none": "No hubo ninguna bacteriemia por S. aureus.",
+        "reality": "En la realidad es mucho más raro: una planta como esta tendría una bacteriemia por catéter y S. aureus cada {months} meses. Aquí es {factor} veces más frecuente para que quepa en doce semanas. Lo que viene después (complicaciones, mortalidad, efecto de actuar pronto) sigue las cifras publicadas.",
         "pressure": "Días de glicopéptido o amplio espectro que no hacían falta: {days}. La presión antibiótica acumulada empuja el porcentaje de SARM entre los nuevos casos (puntos: {pressure}).",
         "case": "Paciente {id} · {organism} · {outcome}",
         "organism": {
@@ -1330,7 +1396,7 @@
         "earlyDetection": "Detectar el brote como mucho {days} días después de que entre en la unidad.",
         "noClosure": "No cerrar ingresos.",
         "sustainableCare": "Cuidar sin paralizar el hospital: como mucho {bedDays} días-cama perdidos, moral del personal de {morale} o más y como mucho {closed} días con los ingresos cerrados.",
-        "safeLines": "Que una vía no acabe en tragedia: como mucho {complications} endocarditis o foco a distancia y {deaths} muertes por bacteriemia."
+        "safeLines": "Que una vía no acabe en tragedia: como mucho {bacteremias} bacteriemias por catéter y {deaths} {deaths|muerte|muertes} por ellas."
       },
       "short": {
         "controlTransmission": "Controlar la transmisión",
