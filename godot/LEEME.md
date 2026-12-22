@@ -25,7 +25,9 @@ llamadas de dibujo y triángulos cuesta cada toma. `tools/portada.py` lo usa par
 
 ## Archivos
 
-- `hospital.gd`: cámara, luz, portada, primera persona y comunicación con la web (`hosted`). `planta.gd`: montaje de la planta y animaciones.
+- `hospital.gd`: cámara, luz, portada, primera persona y comunicación con la web (`hosted`). A pie: mando en
+  pantalla y arrastre para mirar en el móvil, WASD y ratón en el ordenador, techo y paredes cerradas solo en ese
+  modo, y la linterna de luz ultravioleta. `planta.gd`: montaje de la planta y animaciones.
 - `exterior/`: el edificio y la calle, uno solo para todo el juego. `cut(nivel)` lo coloca alrededor de la planta que
   se visita, a su altura real y sin los pisos de encima; sin nivel, se ve entero. Si cambia el ancho de las plantas
   (43 casillas), hay que ajustar `X0`, `X1`, `ZF` y `ZB`. `exterior.gd` monta la escena, la luz por horas y lo que aparece según la

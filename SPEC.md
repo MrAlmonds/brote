@@ -233,31 +233,31 @@ Menú de campaña con los escenarios desbloqueables y las estrellas obtenidas.
 ## 9. Fases y criterios de aceptación
 
 ### Fase 1 (empezar aquí)
-- [ ] Proyecto Vite + TS + Phaser montado, desplegable como web estática.
-- [ ] Motor headless con RNG con semilla, agentes, transmisión, laboratorio con retraso, cribado, vigilancia (curvas, SIR, funnel plot, alertas) y medidores.
-- [ ] Tests del motor: determinismo (misma semilla → mismo resultado), conservación del número de pacientes, IC de Poisson correctos, no hay detección sin cultivo o cribado.
-- [ ] Vista pixel art de la UCI con sprites generados por código y personal que se mueve haciendo rondas.
-- [ ] Tiempo real con pausa y ×1/×2/×4.
-- [ ] Todas las acciones de §3.7 aplicables a la UCI.
-- [ ] Panel de vigilancia completo (las cuatro piezas de §3.5).
-- [ ] Al menos 6 eventos con diálogo (guionizados + aleatorios).
-- [ ] Puntuación, estrellas, game over y **debrief con contrafactual**.
-- [ ] i18n ca/es/en completa con selector de idioma.
-- [ ] Responsive, probado a 375 px de ancho y en escritorio.
-- [ ] `tools/balance.ts` funcionando, con un informe del escenario de UCI.
-- [ ] Tutorial breve integrado (primeros 2–3 días guiados con globos de ayuda, que se pueden saltar). Incluye un paso para el ascensor: cambiar de planta y por qué el brote puede saltar entre plantas.
+- [x] Proyecto Vite + TS montado, desplegable como web estática (la vista es Godot, no Phaser: ver §11).
+- [x] Motor headless con RNG con semilla, agentes, transmisión, laboratorio con retraso, cribado, vigilancia (curvas, SIR, funnel plot, alertas) y medidores.
+- [x] Tests del motor: determinismo (misma semilla → mismo resultado), conservación del número de pacientes, IC de Poisson correctos, no hay detección sin cultivo o cribado.
+- [x] Vista de la UCI con modelos generados por código y personal que se mueve haciendo rondas (diorama 3D en vez de pixel art).
+- [x] Tiempo real con pausa y ×1/×2/×4.
+- [x] Todas las acciones de §3.7 aplicables a la UCI.
+- [x] Panel de vigilancia completo (las cuatro piezas de §3.5).
+- [x] Al menos 6 eventos con diálogo (guionizados + aleatorios): hay 23.
+- [x] Puntuación, estrellas, game over y **debrief con contrafactual**.
+- [x] i18n ca/es/en completa con selector de idioma.
+- [x] Responsive, probado en móvil y en escritorio (menú e informe, también a 320 px).
+- [x] `tools/balance.ts` funcionando, con un informe del escenario de UCI.
+- [x] Tutorial breve integrado (primeros 2–3 días guiados con globos de ayuda, que se pueden saltar). Incluye un paso para el ascensor: cambiar de planta y por qué el brote puede saltar entre plantas.
 
 ### Fase 2
-- [ ] Escenarios 2, 3 y 4.
-- [ ] Menú de campaña con estrellas y desbloqueos.
+- [x] Escenarios 2, 3 y 4.
+- [ ] Menú de campaña con estrellas y desbloqueos. Las estrellas están; los desbloqueos están programados pero desactivados (`UNLOCK_ALL_SCENARIOS` en `src/app/campaign.ts`): todos los escenarios salen abiertos.
 - [x] Guardado y carga de partida (adelantado a la Fase 1).
-- [ ] Ajuste de equilibrio con los informes Monte Carlo.
+- [x] Ajuste de equilibrio con los informes Monte Carlo.
 
 ### Futuro (no hacer ahora, pero que la arquitectura no lo impida)
-- Modo docente: el profesor comparte un código de escenario y semilla y luego compara los resultados de la clase.
-- Editor o modo libre de hospital.
-- Avatar caminable (modo híbrido).
-- Empaquetado móvil (Capacitor) para App Store y Google Play.
+- [x] Modo docente: el profesor comparte un código de escenario y semilla y luego compara los resultados de la clase (`src/app/challenge.ts`, «Modo docente» en el menú).
+- [ ] Editor o modo libre de hospital.
+- [x] Avatar caminable (modo híbrido): recorrido a pie en primera persona.
+- [ ] Empaquetado móvil (Capacitor) para App Store y Google Play. Mientras tanto, se instala como aplicación web (PWA) y funciona sin conexión.
 
 ---
 
@@ -269,3 +269,27 @@ Menú de campaña con los escenarios desbloqueables y las estrellas obtenidas.
 4. Al terminar cada hito: ejecuta los tests, levanta el servidor de desarrollo y dime cómo probarlo.
 5. **Parámetros epidemiológicos y evidencia:** nunca inventes cifras ni referencias presentándolas como reales. Valor orientativo = comentario `REF_TODO`. Al final de la Fase 1, genera `PARAMETERS.md` con una tabla de todos los parámetros, su valor, su fuente o `REF_TODO`, para que el autor los revise.
 6. No uses datos reales de pacientes ni de hospitales identificables. Todo es sintético.
+
+---
+
+## 11. Estado actual (diciembre de 2026)
+
+Lo que se ha construido se aparta del encargo en tres cosas:
+
+- **La vista es Godot 4, no Phaser ni pixel art.** La propuesta inicial de Phaser 3 se sustituyó por un
+  diorama en Three.js, y este por Godot: el proyecto de Godot (`godot/`, exportado a `public/godot/`) dibuja la portada
+  y la partida, y el diorama de Three.js (`src/game/view3d/`) se ha quedado solo para generar los
+  retratos de la interfaz. El motor no conoce ninguna de las dos.
+- **Hay recorrido a pie en primera persona**, que estaba en «futuro»: se entra desde el mapa, se anda
+  por la planta, se habla con el personal, se usan el lavabo y el gel y se revisa la limpieza con una
+  linterna de luz ultravioleta. No es un modo aparte: es la misma partida vista desde dentro.
+- **El hospital tiene varias plantas.** La del escenario es la de la misión; el resto siguen vivas y
+  se comunican por traslados, reingresos, material compartido y bajas del personal. Los cruces reales
+  de una cepa entre plantas solo se ven en el informe final.
+
+Además del encargo: la película del brote en el informe (quién contagió a quién), logros, la revisión
+de vías y bacteriemias en medicina interna, instalación como aplicación y juego sin conexión, y las
+herramientas de rigor (`npm run calibrate` y `npm run sensitivity`, con `REFERENCES.md`).
+
+Lo que **no** está hecho: los desbloqueos de campaña (desactivados), el editor o modo libre de hospital, el empaquetado para las tiendas, y la
+revisión del autor de los parámetros que siguen con `REF_TODO` (ver `PARAMETERS.md`).

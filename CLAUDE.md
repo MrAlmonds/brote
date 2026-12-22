@@ -12,6 +12,9 @@ npm run typecheck    # tsc --noEmit
 npm run build        # typecheck + build estático en dist/
 npm run format       # Prettier
 npm run parameters   # regenera PARAMETERS.md (un test falla si está desfasado)
+npm run calibrate    # compara el motor sin intervenir con las cifras publicadas → reports/calibration.md
+npm run sensitivity  # cuánto mueve el resultado cada parámetro → reports/sensitivity.md
+npm run balance      # Monte Carlo headless → reports/balance-*.md
 ```
 
 Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github/workflows/deploy.yml`). `base` relativo (`./`), así que `dist/` funciona en cualquier hosting estático.
@@ -24,10 +27,14 @@ Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github
 - **Vista de la partida y portada: Godot** (`src/game/godot/GodotView.ts` le pasa el snapshot conocido, `CoverView.ts` dibuja la portada y `engine.ts` arranca el motor, uno solo para toda la web; el build exportado está en `public/godot/` y se genera desde el proyecto Godot, que está en `godot/` (ver `godot/LEEME.md`)). La vista Three.js de `view3d/` ya no se usa en la web: solo sirve para generar los retratos (`tools/retratos.cjs`).
 - `src/game/`: vista del hospital. `view3d/` es el diorama 3D en Three.js (cámara libre en perspectiva con planos de cine, luz según la hora, modelos generados por código); `logic/` es la parte pura (plano, rutas A*, agentes animados, estado visible de la cama, cámara en órbita, luz del día, traslados en camilla, cuaderno del investigador, plantas del edificio y bundles visibles en la cama). Solo **leen** el snapshot del motor y envían acciones.
 - `src/ui/`: paneles Preact + `@preact/signals`. Solo **leen** y **envían acciones**.
-- `src/app/`: unión entre capas (reloj de juego, store, i18n reactivo, `storage.ts`).
+- `src/app/`: unión entre capas (reloj de juego, store, i18n reactivo, `storage.ts`, logros, modo docente,
+  pantalla completa). El diccionario del idioma se carga aparte (`app/i18n.ts`): el resto de la web importa de
+  `src/i18n/t` (puro), nunca de `src/i18n` (que trae los tres).
 - `src/i18n/`: `ca.json`, `es.json`, `en.json` y `t.ts` (puro).
 - `tools/`: scripts (`balance.ts`, Monte Carlo headless; `pwa.ts` y `sw.js`, instalación y juego sin conexión; `retratos.cjs` y `portada.py`, imágenes generadas desde los modelos).
 - `tests/`: Vitest.
+- Logros: las reglas son puras y viven en `src/engine/achievements.ts` (se calculan sobre el `Debrief`); lo que se
+  guarda en el navegador y los textos están en `src/app/achievements.ts` y `src/ui/Achievements.tsx`.
 
 ### Determinismo
 
@@ -52,6 +59,9 @@ El motor guarda el estado real (`truth`) y lo conocido (`known`). La UI y la vis
 - **Nunca inventar cifras ni referencias** presentándolas como reales.
 - Cada parámetro epidemiológico lleva un comentario con su fuente verificable o `// REF_TODO: valor orientativo, verificar`.
 - Al final de la Fase 1 se genera `PARAMETERS.md` con todos los parámetros, su valor y su fuente o REF_TODO.
+- Las referencias comprobadas (PMID, cita y qué aporta el resumen) están en `REFERENCES.md`, por bloques del modelo.
+  Un parámetro tomado de una fuente lleva `// CALIBRADO:` con su PMID y la conversión; `tests/evidence.test.ts`
+  comprueba que todos los PMID citados en el código están en `REFERENCES.md`.
 - Todo es sintético: ni datos reales de pacientes ni hospitales identificables.
 
 ## Arte y contenido
