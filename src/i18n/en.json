@@ -1475,7 +1475,9 @@
       "soundHint": "Short tones for a positive, an alert, a death or a notice. Everything is also shown on screen.",
       "music": "Background music",
       "musicHint": "A calm looping theme. It is ambience only: it adds no information.",
-      "musicCredit": "Music generated with Google AI"
+      "musicCredit": "Music generated with Google AI",
+      "fullscreen": "Full screen",
+      "fullscreenHint": "Hides the browser bar. Installed as an app it already opens like this."
     },
     "briefing": {
       "title": "Your objectives for these twelve weeks",

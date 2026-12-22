@@ -2,7 +2,7 @@
 // Todo se genera en el navegador; no se envía nada a ningún servidor.
 
 import type { Debrief } from '../engine';
-import type { Translate } from '../i18n';
+import type { Translate } from '../i18n/t';
 import { formatNumber } from './format';
 import { ICON } from './glyphs';
 

@@ -1,4 +1,4 @@
-import { LOCALES, type Locale } from '../i18n';
+import { LOCALES, type Locale } from '../i18n/t';
 import { locale, setLocale, t } from '../app/i18n';
 import { Icon } from './Icon';
 
@@ -10,7 +10,7 @@ export function LanguageSelect({ visibleLabel = false }: { visibleLabel?: boolea
         <Icon name="language" size={20} />
         <select
           value={locale.value}
-          onChange={(e) => setLocale((e.currentTarget as HTMLSelectElement).value as Locale)}
+          onChange={(e) => void setLocale((e.currentTarget as HTMLSelectElement).value as Locale)}
         >
           {LOCALES.map((l) => (
             <option key={l} value={l}>

@@ -1475,7 +1475,9 @@
       "soundHint": "Tonos breves con un positivo, una alerta, una muerte o un aviso. Todo se ve también en pantalla.",
       "music": "Música de fondo",
       "musicHint": "Un tema tranquilo en bucle. Es solo ambiente: no añade información.",
-      "musicCredit": "Música generada con IA de Google"
+      "musicCredit": "Música generada con IA de Google",
+      "fullscreen": "Pantalla completa",
+      "fullscreenHint": "Esconde la barra del navegador. Instalado como aplicación ya se abre así."
     },
     "briefing": {
       "title": "Tus objetivos para estas doce semanas",

@@ -1,3 +1,4 @@
+import { canFullscreen, fullscreen, toggleFullscreen } from '../app/fullscreen';
 import { echo } from '../app/echo';
 import { Echo, echoReady } from './Echo';
 import { useRef, useState } from 'preact/hooks';
@@ -69,7 +70,20 @@ const VIEW_SWITCHES = [
   { id: 'music', value: music },
 ] as const;
 
-type Switch = (typeof VIEW_SWITCHES)[number];
+/** La pantalla completa no es una preferencia guardada: se le pide al navegador y puede negarse. */
+const FULLSCREEN_SWITCH = {
+  id: 'fullscreen',
+  value: {
+    get value() {
+      return fullscreen.value;
+    },
+    set value(_on: boolean) {
+      void toggleFullscreen();
+    },
+  },
+} as const;
+
+type Switch = { id: string; value: { value: boolean } };
 
 /** Un ajuste: nombre e interruptor; la explicación, en el botón de información. */
 function Setting({ id, value }: Switch) {
@@ -113,6 +127,7 @@ function ViewSettings() {
       {VIEW_SWITCHES.map((s) => (
         <Setting key={s.id} {...s} />
       ))}
+      {canFullscreen() && <Setting {...FULLSCREEN_SWITCH} />}
       <label class="check">
         <span>{t('ui.viewSettings.graphics')}</span>
         <select value={graphics.value} onChange={(e) => (graphics.value = e.currentTarget.value as Graphics)}>

@@ -1,7 +1,7 @@
 // Formato de cifras y costes para la interfaz. Puro: recibe el traductor y el idioma.
 
 import type { Cost } from '../engine';
-import type { Translate } from '../i18n';
+import type { Translate } from '../i18n/t';
 
 export type CostUnit =
   'once' | 'perDay' | 'perWeek' | 'perSample' | 'perPatientDay' | 'perIsolate' | 'perCase';

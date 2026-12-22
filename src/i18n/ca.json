@@ -1475,7 +1475,9 @@
       "soundHint": "Tons breus amb un positiu, una alerta, una mort o un avís. Tot es veu també a la pantalla.",
       "music": "Música de fons",
       "musicHint": "Un tema tranquil en bucle. És només ambient: no afegeix informació.",
-      "musicCredit": "Música generada amb IA de Google"
+      "musicCredit": "Música generada amb IA de Google",
+      "fullscreen": "Pantalla completa",
+      "fullscreenHint": "Amaga la barra del navegador. Instal·lat com a aplicació ja s’obre així."
     },
     "briefing": {
       "title": "Els teus objectius per a aquestes dotze setmanes",
