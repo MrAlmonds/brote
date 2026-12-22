@@ -54,6 +54,7 @@ const LINES_ACTIONS = new Set<Action['type']>([
   'bloodCultures',
   'startTherapy',
   'orderImaging',
+  'inspectLine',
 ]);
 
 export const isLinesAction = (a: Action): boolean => LINES_ACTIONS.has(a.type);
@@ -61,6 +62,7 @@ export const isLinesAction = (a: Action): boolean => LINES_ACTIONS.has(a.type);
 export function knownLines(state: SimState, patientId: PatientId): KnownLines {
   const L = state.lines!;
   return (L.known[patientId] ??= {
+    inspected: null,
     phlebitisSeenTick: null,
     organism: 'unknown',
     bloodstream: 'none',
@@ -575,6 +577,7 @@ export function applyLinesAction(
   action: Action,
   streams: RngStreams,
   tick: number,
+  events: SimEvent[],
 ): string | null {
   const def = scenario.lines;
   const L = state.lines;
@@ -596,6 +599,26 @@ export function applyLinesAction(
       const why = pay(state, scenario, def.costs.removeLine, 'removeLine');
       if (why) return why;
       removeLineOf(p, action.line, tick);
+      return null;
+    }
+    case 'inspectLine': {
+      const p = state.patients[action.patientId];
+      const pvc = p?.lines?.pvc;
+      if (!p?.lines) return 'unknownPatient';
+      if (!pvc) return 'noLine';
+      const k = knownLines(state, p.id);
+      const again = k.inspected && k.inspected.tick >= pvc.insertedTick;
+      if (again && tick - k.inspected!.tick < TICKS_PER_DAY / 2) return 'alreadyChecked';
+      const why = pay(state, scenario, scenario.bedside.costs.inspectLine, 'inspectLine');
+      if (why) return why;
+      const ph = pvc.phlebitis;
+      k.inspected = { tick, grade: ph?.grade ?? 0 };
+      if (ph && !ph.seen) {
+        ph.seen = true;
+        k.phlebitisSeenTick = tick;
+        link(p, tick, 'phlebitisSeen', ph.grade);
+      }
+      events.push({ type: 'lineInspected', tick, patientId: p.id, bedId: p.bedId, grade: k.inspected.grade });
       return null;
     }
     case 'bloodCultures': {

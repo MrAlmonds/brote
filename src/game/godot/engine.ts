@@ -15,9 +15,11 @@ export interface Host {
   cue: (kind: string, pan: number, force: number) => void;
   /** En el recorrido: lo que se tiene delante y cuánto se oyen el monitor y el respirador más cercanos. */
   sense: (aim: string, beepPan: number, beep: number, ventPan: number, vent: number) => void;
+  /** Con la linterna UV encendida: una marca ha entrado en el haz. */
+  found: (point: string) => void;
 }
 
-export type Listeners = Partial<Pick<Host, 'pick' | 'cue' | 'sense'>>;
+export type Listeners = Partial<Pick<Host, 'pick' | 'cue' | 'sense' | 'found'>>;
 const nothing = (): void => undefined;
 
 interface GodotEngine {
@@ -80,6 +82,7 @@ export function attach(view: object, parent: HTMLElement, on: Listeners = {}): H
   h.pick = on.pick ?? nothing;
   h.cue = on.cue ?? nothing;
   h.sense = on.sense ?? nothing;
+  h.found = on.found ?? nothing;
   h.queue.length = 0;
   h.queue.push({ type: 'sleep', on: false });
   sceneShown.value = false;
@@ -109,6 +112,7 @@ function create(): Host {
     pick: nothing,
     cue: nothing,
     sense: nothing,
+    found: nothing,
     shown: () => {
       sceneShown.value = true;
       const done = waiting;

@@ -30,7 +30,8 @@ import {
   view,
 } from '../../app/store';
 import { goOutside } from '../../app/travel';
-import { useAim, visitBed } from '../../app/walk';
+import { lamp, settleLamp } from '../../app/tools';
+import { foundMark, toggleLamp, useAim, visitBed } from '../../app/walk';
 import { hear, startWalkSound, stopWalkSound, walkCue, type WalkCue } from '../../app/walkSound';
 import { parseMap, type ParsedMap, type SimView } from '../../engine';
 import { scenarios } from '../../scenarios';
@@ -50,7 +51,16 @@ import { attach, detach, nextShown, sampleFrame, sceneShown, skipFrames, type Ho
 import { bedBoard, signSheet } from './signage';
 
 /** Las chapas de estado se dibujan aquí, con los mismos símbolos que la leyenda, y Godot las usa tal cual. */
-const ICONS: IconKind[] = ['unknown', 'negative', 'colonized', 'infected', 'pending', 'missed', 'closed'];
+const ICONS: IconKind[] = [
+  'unknown',
+  'negative',
+  'colonized',
+  'infected',
+  'pending',
+  'missed',
+  'closed',
+  'watched',
+];
 let icons: Record<string, string> | null = null;
 
 function iconImages(): Record<string, string> {
@@ -85,6 +95,8 @@ export class GodotView {
   private raf = 0;
   private picked: string | null = null;
   private walking = false;
+  /** Lo último que se ha mandado de la linterna. */
+  private lit = '';
   private gone = false;
   /** Se ha entrado por el ascensor: el recorrido empieza en el vestíbulo. */
   private arriving: boolean;
@@ -97,6 +109,7 @@ export class GodotView {
     this.arriving = onFoot;
     this.host = attach(this, parent, {
       pick: (bed) => {
+        if (lamp.peek()) return;
         if (!walkMode.value) selectedBed.value = bed || null;
         // A pie se abre la ficha de la cama que ya se tiene delante; a las demás, Godot va andando.
         else if (bed && walkAim.peek() === `bed:${bed}`) visitBed(bed);
@@ -106,6 +119,7 @@ export class GodotView {
         if (walkAim.value !== aim) walkAim.value = aim;
         hear({ pan: beepPan, force: beep }, { pan: ventPan, force: vent });
       },
+      found: foundMark,
     });
     if (onFoot) walkMode.value = true;
 
@@ -147,6 +161,15 @@ export class GodotView {
       effect(() => this.sendStage()),
       effect(() => this.sendWalk()),
       effect(() => {
+        const v = floorView.value ?? view.value;
+        if (v) settleLamp(v);
+      }),
+      // La linterna se guarda al salir del recorrido o al abrir la ficha de una cama.
+      effect(() => {
+        if (!walkMode.value || selectedBed.value) lamp.value = null;
+      }),
+      effect(() => this.sendLamp()),
+      effect(() => {
         void walkStick.value;
         this.sendWalkKeys();
       }),
@@ -177,6 +200,7 @@ export class GodotView {
     walkVeil.value = false;
     walkAim.value = '';
     walkStick.value = { x: 0, y: 0 };
+    lamp.value = null;
     stopWalkSound();
     detach(this);
   }
@@ -288,6 +312,17 @@ export class GodotView {
     }, VEIL_MS);
   }
 
+  /** Linterna UV: se enciende al pedirla, y las marcas llegan cuando el motor responde. */
+  private sendLamp(): void {
+    const l = lamp.value;
+    const key = l ? `${l.bed} ${l.marks?.join() ?? '?'}` : '';
+    if (!this.host.ready || key === this.lit) return;
+    const same = l !== null && this.lit.startsWith(`${l.bed} `);
+    this.lit = key;
+    if (l) this.send({ type: 'lamp', on: true, bed: l.bed, marks: l.marks ?? [], near: !same });
+    else this.send({ type: 'lamp', on: false });
+  }
+
   /** Rótulos y pizarra: solo hacen falta a pie, y se rehacen si cambia el idioma o lo que se sabe de las camas. */
   private sendSigns(v: SimView): void {
     if (this.signs !== locale.value) {
@@ -368,7 +403,9 @@ export class GodotView {
   }
 
   private staffFrames(): object[] {
-    const audit = this.current()?.levers.audit.active ?? false;
+    const v = this.current();
+    const audit = v?.levers.audit.active ?? false;
+    const watched = v?.bedside.watching?.staffId;
     return [...this.agents.values()].map((a) => {
       const yaw = a.facing === 'down' ? 0 : a.facing === 'up' ? Math.PI : (a.flip ? -1 : 1) * (Math.PI / 2);
       return {
@@ -377,6 +414,7 @@ export class GodotView {
         frames: [[a.x + 0.5, a.y + 0.5, a.pose, yaw, a.gownAmount]],
         // La higiene omitida solo se ve con la auditoría activa (observación directa).
         missed: audit && a.missedHygiene,
+        watched: a.id === watched,
       };
     });
   }
@@ -466,8 +504,13 @@ export class GodotView {
       if (walkMode.value) {
         const k = e.key.toLowerCase();
         if (k === 'escape') {
-          if (selectedBed.value) selectedBed.value = null;
+          if (lamp.value) toggleLamp();
+          else if (selectedBed.value) selectedBed.value = null;
           else walkMode.value = false;
+          return;
+        }
+        if (k === 'l') {
+          if (!e.repeat) toggleLamp();
           return;
         }
         if (k === 'f' || k === 'enter') {

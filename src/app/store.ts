@@ -81,7 +81,7 @@ export const outside = signal(false);
 export const walkMode = signal(false);
 /** Mando en pantalla del recorrido: x a la derecha, y hacia atrás, de −1 a 1. */
 export const walkStick = signal({ x: 0, y: 0 });
-/** Lo que se tiene delante a pie, al alcance de la mano: `bed:<id>`, `gel`, `sink`, `board`, `lift` o nada. */
+/** Lo que se tiene delante a pie: `bed:<id>`, `staff:<id>`, `gel`, `sink:<x>,<y>`, `board`, `lift` o nada. */
 export const walkAim = signal('');
 /** Velo que tapa el paso de la vista de planta al recorrido y la vuelta. */
 export const walkVeil = signal(false);

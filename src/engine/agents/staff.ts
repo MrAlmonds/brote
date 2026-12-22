@@ -52,8 +52,10 @@ export function createRoster(scenario: ScenarioDef, streams: RngStreams): Staff[
           shift: s,
           onDuty: false,
           hands: Object.fromEntries(scenario.pathogens.map((p) => [p.id, null])),
+          handsFrom: Object.fromEntries(scenario.pathogens.map((p) => [p.id, null])),
           assignedBeds: [],
           cohort: false,
+          coached: null,
         });
       }
     }
@@ -97,7 +99,7 @@ export function startShift(state: SimState, shift: number): void {
     const absent = (state.absentStaff[s.id] ?? -1) > state.tick;
     s.onDuty = s.shift === shift && !absent;
     s.assignedBeds = [];
-    if (!s.onDuty) for (const k of Object.keys(s.hands)) s.hands[k] = null;
+    if (!s.onDuty) for (const k of Object.keys(s.hands)) s.hands[k] = s.handsFrom[k] = null;
   }
   assignBeds(state);
 }

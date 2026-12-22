@@ -118,7 +118,8 @@
         "pending": "Result pending",
         "cart": "Contact precautions",
         "empty": "Free bed",
-        "closed": "Closed bed"
+        "closed": "Closed bed",
+        "watched": "You're shadowing this person"
       },
       "controls": "Floor plan controls",
       "zoomIn": "Zoom in",
@@ -159,7 +160,65 @@
       "noSpores": "Gel doesn't remove spores: find a sink.",
       "tipTouch": "Use the pad to walk and drag to look around. Tap a bed to go and see it.",
       "tipKeys": "Walk with W, A, S and D, drag to look around and press F to use what's in front of you.",
-      "exit": "Leave"
+      "exit": "Leave",
+      "talk": {
+        "watched": {
+          "0": "Keep staring and I'll wash up to my elbows.",
+          "1": "Relax. They're only my hands."
+        },
+        "praised": "See that? Didn't miss a single one.",
+        "coached": "It's the wash after touching the bed that slips my mind. I'm working on it.",
+        "worse": "{bed} doesn't look right to me. I'd call someone.",
+        "noPrecautions": "{bed} came back positive and there isn't a single gown at the door.",
+        "line": "{bed} is complaining about the drip. I'd have it out already.",
+        "oldLine": "The drip in {bed} has been in for {days} days. Does anyone remember what for?",
+        "catheter": "The catheter in {bed} is practically family. Is it still needed?",
+        "antibiotic": "{bed} is on day {days} of antibiotics. Time for a rethink?",
+        "tired": {
+          "0": "What day is it? No, really.",
+          "1": "I've been here longer than the furniture."
+        },
+        "night": {
+          "0": "At night it's just the pumps and my coffee.",
+          "1": "Nobody say the Q word."
+        },
+        "outbreak": "In the café they're already asking whether we're catching.",
+        "cleanerReady": "I've just left {bed} good as new. Check it if you like.",
+        "cleanerLearned": "Noted: {point}. First thing I do from now on.",
+        "nurse": {
+          "0": "Three pens gone this week. I suspect the doctors.",
+          "1": "If you're here to watch, stand somewhere useful. With love.",
+          "2": "I'm not short of gloves. I'm short of hands."
+        },
+        "doctor": {
+          "0": "Don't swab my pen. I'd rather not know.",
+          "1": "I'll sign that as soon as I find a free computer.",
+          "2": "I gave up ties for you lot. You're welcome."
+        },
+        "aux": {
+          "0": "I know who ate breakfast and who hid it in the drawer.",
+          "1": "Gloves aren't a second skin. I know. I know.",
+          "2": "If it's missing, it wasn't me. If it turns up, it wasn't me either."
+        },
+        "cleaner": {
+          "0": "Nothing grows where I've been. Well, almost nothing.",
+          "1": "The wet floor sign isn't decoration.",
+          "2": "Nobody remembers the light switch. Not even me."
+        }
+      },
+      "tired": "looking tired",
+      "coachCost": "Shadow · {cost}",
+      "lampCost": "UV torch · {cost}",
+      "swabCost": "Swab the drain · {cost}",
+      "seen": {
+        "one": "Shadowing: {count} contact seen",
+        "other": "Shadowing: {count} contacts seen"
+      },
+      "busy": "You're shadowing {name} now",
+      "done": "Last time you shadowed them: {done} of {of}",
+      "lampHint": "Hint: {point}",
+      "lampCount": "{found} of {of}",
+      "lampWait": "Warming up…"
     },
     "bed": {
       "title": "Bed {id}",
@@ -238,7 +297,8 @@
         "perPatientDay": " per patient-day",
         "perIsolate": " per isolate",
         "perCase": " per operation"
-      }
+      },
+      "minutes": "{value} min"
     },
     "actions": {
       "pending": {
@@ -339,6 +399,14 @@
         "lineCare": {
           "label": "Systematic line checks",
           "hint": "A phlebitis score every shift, dressings and removal of lines no longer in use. Fewer phlebitis cases, and seen sooner."
+        },
+        "lamp": {
+          "label": "UV torch after terminal cleaning",
+          "hint": "Shows the points nobody has wiped. Seeing them with their own eyes is what makes the cleaning team improve; stop looking and the gain fades."
+        },
+        "coach": {
+          "label": "Shadow someone on shift",
+          "hint": "A few minutes watching one person and talking it through on the spot. It improves that person for some weeks; full marks also lift morale."
         }
       },
       "bundle": {
@@ -367,7 +435,8 @@
         "type": "Type",
         "management": "Inform",
         "publicHealth": "Notify",
-        "vaccinate": "Vaccinate"
+        "vaccinate": "Vaccinate",
+        "lamp": "Check {bed}"
       },
       "auditResult": "Observed: {pct}% ({n} opportunities, week {week})",
       "notification": {
@@ -388,7 +457,13 @@
         }
       },
       "vaccinated": "{count} of {staff} staff vaccinated",
-      "done": "Done"
+      "done": "Done",
+      "lampNone": "No terminal clean to check",
+      "lampReady": {
+        "one": "{count} bed to check",
+        "other": "{count} beds to check"
+      },
+      "lampLast": "Latest checks: {percent}% of points clean"
     },
     "patient": {
       "severity": {
@@ -636,7 +711,30 @@
       "imaging": {
         "positive": "Bed {bed}: the imaging test finds a complication.",
         "negative": "Bed {bed}: the imaging test finds nothing."
-      }
+      },
+      "cleaningChecked": {
+        "one": "Bed {bed}: the torch finds {count} missed point",
+        "other": "Bed {bed}: the torch finds {count} missed points"
+      },
+      "cleaningPerfect": "Bed {bed}: perfect terminal clean, not a single mark",
+      "lineInspected": {
+        "0": "Bed {bed}: the line looks fine",
+        "1": "Bed {bed}: redness at the line (grade 1)",
+        "2": "Bed {bed}: grade 2 phlebitis, with pain and swelling",
+        "3": "Bed {bed}: grade 3 phlebitis, with a venous cord"
+      },
+      "swab": {
+        "bed": {
+          "positive": "{pathogen} grows from the surfaces of bed {bed}",
+          "negative": "Surfaces of bed {bed}: no growth"
+        },
+        "sink": {
+          "positive": "{pathogen} grows from the drain by bed {bed}",
+          "negative": "Drain by bed {bed}: no growth"
+        }
+      },
+      "handsWatched": "You shadowed {name}: hands cleaned {done} of {of} times",
+      "handsNone": "You shadowed {name}, but they didn't get to see any patient"
     },
     "actionNames": {
       "setAdmissionsOpen": "admissions",
@@ -672,7 +770,11 @@
       "setLineCare": "line checks",
       "bloodCultures": "blood cultures",
       "startTherapy": "antibiotic treatment",
-      "orderImaging": "imaging test"
+      "orderImaging": "imaging test",
+      "checkCleaning": "UV torch",
+      "coachStaff": "shadowing on shift",
+      "inspectLine": "look at the line",
+      "swab": "environmental swab"
     },
     "levers": {
       "audit": "audit",
@@ -714,7 +816,13 @@
       "noLine": "the patient does not have that line",
       "alreadyOrdered": "already ordered",
       "noLines": "this scenario does not model lines",
-      "unknownAction": "unknown action"
+      "unknownAction": "unknown action",
+      "nothingToCheck": "there is no recent terminal clean to check",
+      "alreadyWatching": "you're already shadowing someone",
+      "notOnDuty": "they're not on shift now",
+      "notClinical": "they don't care for patients",
+      "alreadyChecked": "it has just been checked",
+      "notBedside": "unknown action"
     },
     "dialog": {
       "paused": "The game is paused until you decide.",
@@ -1187,7 +1295,10 @@
       "unique": {
         "one": "{count} clone seen in a single patient",
         "other": "{count} clones seen in a single patient each"
-      }
+      },
+      "places": "Clone {label} is also in {list}",
+      "placeBed": "bed {bed}",
+      "placeSink": "the drain by {bed}"
     },
     "viewSettings": {
       "title": "Sound, view and language",
@@ -1668,6 +1779,17 @@
       "benchmark": {
         "title": "Compare with other hospitals",
         "hint": "The SIR compares your cases with those expected from the reference rate. Useful to report to Management; to act, look at the cases."
+      },
+      "bedside": {
+        "title": "What you've checked in person",
+        "cleaning": "Points clean at each torch check",
+        "point": "Bed {bed}, day {day}: {percent}%",
+        "forgotten": "Most often forgotten",
+        "forgottenLine": "{point}: {missed} of {of} times",
+        "hands": "Hand hygiene of those you shadowed",
+        "swabs": "Environmental cultures",
+        "empty": "Nothing yet. The UV torch, shadowing and swabs are in Actions and on each bed's chart.",
+        "caveat": "This is what you see when you look: people who know they're watched clean their hands more, and the beds you check aren't a random sample."
       }
     },
     "info": {
@@ -1855,6 +1977,104 @@
       "beds": {
         "title": "{unit} beds",
         "day": "Day {day}"
+      }
+    },
+    "bedside": {
+      "points": {
+        "rail": "bed rails",
+        "table": "overbed table",
+        "locker": "bedside locker",
+        "call": "call bell",
+        "phone": "telephone",
+        "switch": "light switch",
+        "door": "door handle",
+        "tap": "tap",
+        "pole": "drip stand",
+        "chair": "armchair"
+      },
+      "lamp": {
+        "title": "Terminal clean",
+        "ready": {
+          "one": "Cleaned {count} hour ago. Did it reach everything?",
+          "other": "Cleaned {count} hours ago. Did it reach everything?"
+        },
+        "readyNow": "Just cleaned. Did it reach everything?",
+        "use": "Shine the UV torch",
+        "hint": "The gel marked beforehand glows where nobody has wiped.",
+        "score": "{clean} of {of} points clean",
+        "missed": "Missed: {list}.",
+        "fixed": "What glowed has been wiped, and the cleaning team now knows what it forgets.",
+        "perfect": "Not a single mark. Tell the cleaning team: they've earned it.",
+        "checked": "Checked on day {day}",
+        "none": "Marks can be checked for a day after a terminal clean, which is done when the bed becomes free.",
+        "search": "Sweep the bed with the torch",
+        "allFound": "All found and wiped",
+        "off": "Put the torch away"
+      },
+      "coach": {
+        "use": "Shadow {name}",
+        "hint": "You watch their next contacts and talk it through on the spot, no blame.",
+        "who": "Who",
+        "choose": "Choose someone on shift",
+        "person": "{name} ({role})",
+        "tired": "{name} ({role}, looks tired)",
+        "start": "Shadow",
+        "watching": "Shadowing {name}: {seen} of {total} contacts seen",
+        "score": "{name}: cleaned their hands {done} of {of} times",
+        "nobody": "{name} didn't get to see any patient while you watched",
+        "before": "Before",
+        "after": "After",
+        "yes": "yes",
+        "no": "no",
+        "contact": "Bed {bed}",
+        "last": "Last: {name}, {done} of {of}",
+        "perfect": "Full marks. You say so in front of the team, and it shows.",
+        "good": "On the right track: now they know which moment slips by.",
+        "poor": "Harder than it looks. You've shown them when it's due, no blame.",
+        "close": "Close",
+        "title": "Shadowing on shift"
+      },
+      "line": {
+        "use": "Look at the line up close",
+        "hint": "You look up from the chart and at the arm. That way phlebitis shows before there is any fever.",
+        "when": {
+          "one": "Checked {count} hour ago",
+          "other": "Checked {count} hours ago"
+        },
+        "now": "Checked just now",
+        "grade": {
+          "0": "Grade 0: healthy skin",
+          "1": "Grade 1: redness",
+          "2": "Grade 2: pain and swelling",
+          "3": "Grade 3: palpable venous cord"
+        },
+        "advice": {
+          "0": "It can stay, if it's still needed.",
+          "1": "Check it every shift, and ask whether it's still needed.",
+          "2": "It has to come out; if another is needed, use the other arm.",
+          "3": "Take it out now. If there's fever, draw blood cultures first."
+        }
+      },
+      "swab": {
+        "title": "Environmental cultures",
+        "bed": "Swab the surfaces",
+        "sink": "Swab the drain",
+        "hint": "Looks for the organism in the environment. If it grows, it can be typed against the patients' isolates.",
+        "place": {
+          "bed": "Surfaces of bed {bed}",
+          "sink": "Drain by bed {bed}"
+        },
+        "pending": "at the lab",
+        "negative": "no growth",
+        "positive": "{pathogen} grows",
+        "line": "{place}: {result}",
+        "caveat": "A negative swab doesn't rule out the reservoir: it may not have picked up enough."
+      },
+      "pathogen": {
+        "kpc": "KPC",
+        "mrsa": "MRSA",
+        "cdiff": "C. difficile",
+        "staph": "S. aureus"
       }
     }
   },

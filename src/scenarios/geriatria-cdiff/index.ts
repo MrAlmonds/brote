@@ -12,6 +12,7 @@ import {
 } from './rules';
 import { geriatriaStaffing } from './staffing';
 import { geriatriaSurveillance } from './surveillance';
+import { bedside } from '../shared/bedside';
 import { defaultDeterioration } from '../shared/deterioration';
 
 // Escenario 3: unidad de geriatría – Clostridioides difficile.
@@ -67,4 +68,5 @@ export const geriatriaCdiff: ScenarioDef = {
   },
   labOps, // laboratorio y fin de semana (src/scenarios/organization.ts)
   notification, // notificación obligatoria de brotes
+  bedside, // herramientas a pie de cama (src/scenarios/shared/bedside.ts)
 };

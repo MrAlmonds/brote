@@ -32,6 +32,9 @@ export const uciStaffing: StaffingDef = {
   workloadPenalty: 0.1, // REF_TODO: valor orientativo, verificar
   fatiguePenalty: 0.35, // REF_TODO: valor orientativo, verificar
   routineCleaningHour: 10, // diseño de juego
-  terminalCleaningCompliance: 0.8, // REF_TODO: valor orientativo, verificar
+  terminalCleaning: {
+    baseline: 0.495, // Carling 2010, PMID 20081531 (27 UCI: 49,5 % de los puntos marcados)
+    withFeedback: 0.82, // Carling 2010, PMID 20081531 (82 % tras varios ciclos de enseñar los resultados)
+  },
   people: staffPeople,
 };

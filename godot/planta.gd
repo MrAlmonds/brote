@@ -295,13 +295,23 @@ func interior(s):
 			nameplate.reparent(low)
 			if b.y>7:foreground.append(nameplate)
 		overbed_table(x,z+dir*.62,orientation)
+		# El timbre, enganchado en la barandilla, con su cable hasta el cabecero.
+		var bell=Vector3(x-orientation*.69,1.17,z-dir*.62)
+		box(MILK,bell.x,bell.y,bell.z,.08,.13,.06,orientation*.3)
+		box("d9534a",bell.x,bell.y+.025,bell.z+dir*.03,.045,.045,.02,orientation*.3)
+		box("8fa0a8",bell.x,bell.y-.05,(bell.z+rail)/2,.014,.014,absf(bell.z-rail)-.1)
+		var points={"rail":Vector3(x+orientation*.69,1.13,z+dir*.92),"table":Vector3(x+orientation*.57,1.35,z+dir*.74),
+			"call":bell+Vector3(0,.04,dir*.05),"pole":Vector3(x+orientation*(1.12 if tall else 1.0),1.74,face+dir*.99)}
+		var roomy=false
 		for room in s.rooms:
 			var q=room.rect
-			if room.kind=="bay" and b.x>=q.x and b.x<q.x+q.w and b.y>=q.y and b.y<q.y+q.h:
-				if dir==1 and s.tiles[b.y+3][b.x]!="door":screen(x+orientation*3.3,face)
-		if not b.door:
-			static_model("Mesilla",x-orientation*1.75,.018,face+dir*.42,1.3,rot)
-			static_model("Sillon",x-orientation*1.72,0,face+dir*2.35,1.5,orientation*PI/2)
+			if not (b.x>=q.x and b.x<q.x+q.w and b.y>=q.y and b.y<q.y+q.h):continue
+			if room.kind=="bay" and dir==1 and s.tiles[b.y+3][b.x]!="door":screen(x+orientation*3.3,face)
+			# En las habitaciones amplias, la mesilla y el sillón van aparte (más abajo).
+			roomy=room.kind=="single" and q.w>=3
+		if not roomy:
+			points.merge(nightstand(x-orientation*1.75,face+dir*.42,1.3,rot,orientation))
+			points.chair=armchair(x-orientation*1.72,face+dir*2.35,1.5,orientation*PI/2,dir)
 		shade(x,z,3.0,3.9)
 		shade(x+orientation*1.12,face+dir*.93,1.04,1.16)
 		var station=group(map_root,pos,1.64,rot)
@@ -328,7 +338,7 @@ func interior(s):
 		map_root.add_child(plate)
 		var id_label=sign3(b.id,pos+Vector3(0,.008,1.825*dir),.417,MILK,true)
 		id_label.outline_size=2
-		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"cart":cart,"badge":badge,"pending":pending,"plate":plate,"heat":false,"head":head}
+		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"cart":cart,"badge":badge,"pending":pending,"plate":plate,"heat":false,"head":head,"points":points}
 		pickables.append([pos,b.id])
 	for room in s.rooms:
 		var r=room.rect
@@ -344,14 +354,20 @@ func interior(s):
 				static_model("Estacion",right-.4,.02,(r.y+2.45)*T,1.0,-PI/2)
 				shade(right-.4,(r.y+2.45)*T,1.0,1.9)
 				static_model("Gel",(r.x+2.2)*T,0,bottom-.26,1.42)
-			# Si la puerta está en la pared del cabecero, la mesilla va al rincón libre.
+			# Si la puerta está en la pared del cabecero, la mesilla va al rincón libre, de cara a la habitación.
 			var table=Vector2((r.x+1.5)*T+.1,top+.4)
+			var turn=0.0
 			for i in range(r.x,r.x+r.w):
-				if s.tiles[r.y-1][i]=="door":table=Vector2(left+.5,bottom-.45)
-			static_model("Mesilla",table.x,.018,table.y,1.51)
+				if s.tiles[r.y-1][i]=="door":
+					table=Vector2(left+.5,bottom-.45)
+					turn=PI
+			var points={}
+			for b in s.layout:
+				if b.x>=r.x and b.x<r.x+r.w and b.y>=r.y and b.y<r.y+r.h:points=beds[b.id].points
+			points.merge(nightstand(table.x,table.y,1.51,turn,signf((r.x+1.0)*T-table.x)))
 			shade(table.x,table.y,1.3,1.0)
 			if last!="uci-kpc":cabinet(right-.55,(r.y+2.45)*T,.8)
-			room_extras(s,r)
+			points.chair=room_extras(s,r)
 		elif room.kind=="support" and not common:
 			storeroom(r)
 		elif room.kind=="bay":
@@ -835,6 +851,20 @@ func overbed_table(x,z,orientation):
 	box("8fd0d6",x-.3,1.42,z,.14,.2,.14)
 	box(MILK,x+.18,1.36,z,.36,.07,.26)
 
+# Mesilla con teléfono. Devuelve dónde se tocan el tirador y el auricular; `near` es el lado de la cama.
+func nightstand(x,z,sc,turn,near):
+	static_model("Mesilla",x,.018,z,sc,turn)
+	var top=.018+.654*sc
+	var out=Vector3(0,0,1).rotated(Vector3.UP,turn)*sc
+	var at=Vector3(x,top,z)+out*.14
+	box(NAVY,at.x,top+.025,at.z,.27,.05,.17,turn)
+	box(INK,at.x,top+.075,at.z,.29,.045,.06,turn)
+	return {"locker":Vector3(x+near*.24*sc,top+.02,z)+out*.2,"phone":at+Vector3.UP*.1}
+# Sillón. Devuelve el reposabrazos que queda hacia los pies de la cama.
+func armchair(x,z,sc,turn,dir):
+	static_model("Sillon",x,0,z,sc,turn)
+	return Vector3(x+sin(turn)*.12*sc,.485*sc,z+dir*.18*sc)
+
 func room_extras(s,r):
 	var left=(r.x-.5)*T+.12
 	var right=(r.x+r.w+.5)*T-.12
@@ -843,7 +873,7 @@ func room_extras(s,r):
 	# Zona de trabajo clínico en la pared izquierda.
 	counter(left+.34,(r.y+2.58)*T)
 	# Silla de visitas y armario en la pared derecha.
-	static_model("Sillon",right-.5,0,(r.y+1.62)*T,1.6,-PI/2)
+	var seat=armchair(right-.5,(r.y+1.62)*T,1.6,-PI/2,1)
 	shade(right-.5,(r.y+1.62)*T,1.5,1.3)
 	box(OAK,right-.34,.82,bottom-.8,.62,1.64,1.1)
 	for a in [-1,1]:
@@ -861,6 +891,7 @@ func room_extras(s,r):
 		door_plate(r,bottom+.12+.16)
 	else:
 		door_plate(r,(r.y-.5)*T-.16)
+	return seat
 
 func door_plate(r,z):
 	var x=(r.x+1.5)*T+1.38
@@ -1195,6 +1226,7 @@ func follow_staff(staff):
 	for i in staff.size():
 		if not actors.has(staff[i].id):actors[staff[i].id]=actor(staff[i],i)
 		mark_missed(staff[i])
+		mark_crew(staff[i])
 
 func animate_hosted(step,delta,still):
 	hosted=true
@@ -1356,6 +1388,8 @@ func paint(rec):
 	rec.pending.visible=rec.get("waiting",false) and rec.pending.texture!=null
 
 # `unit` es el alto en el mundo de un píxel de pantalla a una unidad de distancia.
+# A oscuras con la linterna, las chapas se apagan.
+var dark=false
 func place_chips(cam,unit,still):
 	var right=cam.global_transform.basis.x
 	var bob=0.0 if still else sin(Time.get_ticks_msec()/420.0)*.06
@@ -1363,15 +1397,54 @@ func place_chips(cam,unit,still):
 		var rec=beds[id]
 		var dist=cam.global_position.distance_to(rec.pos)
 		var big=clampf(34.0*unit*dist,.6,2.4) if walker==null else clampf(30.0*unit*dist,.2,.62)
+		rec.badge.visible=rec.badge.texture!=null and not dark
+		rec.pending.visible=rec.get("waiting",false) and rec.pending.texture!=null and not dark
 		rec.badge.pixel_size=big/160.0
 		rec.badge.position=rec.pos+Vector3(0,1.5+big/2+bob,0)+right*maxf(.95,big*.7) if walker==null else rec.pos+Vector3(0,1.82+big/2+bob*.4,-.7*rec.sign_dir)
 		rec.pending.pixel_size=big*.8/160.0
 		rec.pending.position=rec.badge.position-right*big*.82
 	for id in actors:
 		var a=actors[id]
+		var dist=cam.global_position.distance_to(a.root.position)
+		var big=clampf(28.0*unit*dist,.5,1.8) if walker==null else clampf(26.0*unit*dist,.13,.34)
+		# La chapa va en las coordenadas de la figura, que es 1,735 veces mayor; a pie, justo encima de la cabeza.
+		var over=2.1 if walker==null else 1.29+big/3.47+bob*.2
 		if a.has("missed") and a.missed.visible:
-			a.missed.pixel_size=clampf(28.0*unit*cam.global_position.distance_to(a.root.position),.5,1.8)/160.0
+			a.missed.pixel_size=big/160.0
+			a.missed.position.y=over
+		if a.has("tag") and a.tag.visible:
+			a.tag.pixel_size=big/160.0
+			a.tag.position.y=over+(.3 if walker==null else big/1.735) if a.has("missed") and a.missed.visible else over
 
+# A pie, a quién se mira (aro amarillo) y, desde cualquier vista, a quién se está acompañando (aro verde y chapa).
+var crew_aim=""
+func crew_ring(a,name,color):
+	if not a.has(name):
+		var r=MeshInstance3D.new()
+		var t=TorusMesh.new()
+		t.inner_radius=.25
+		t.outer_radius=.31
+		t.rings=40
+		t.ring_segments=6
+		r.mesh=t
+		r.material_override=flat_material(Color(color),false)
+		r.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		r.position.y=.012
+		a.root.add_child(r)
+		a[name]=r
+	return a[name]
+func mark_crew(info):
+	var a=actors[info.id]
+	var watched=info.get("watched",false)
+	var aimed=crew_aim==str(info.id) and not watched
+	if aimed or a.has("aimed"):crew_ring(a,"aimed","f9bb49").visible=aimed
+	if not watched and not a.has("with"):return
+	crew_ring(a,"with","46e0a4").visible=watched
+	if not a.has("tag") and icons.has("watched"):
+		a.tag=chip()
+		a.tag.reparent(a.root,false)
+		a.tag.texture=icons.watched
+	if a.has("tag"):a.tag.visible=watched
 func mark_missed(info):
 	var a=actors[info.id]
 	var missed=info.get("missed",false)
@@ -1520,6 +1593,37 @@ func flow_clues(delta,still):
 	for m in dashes:m.uv1_offset.x=-overlay_time*.9
 
 # ── Recorrido a pie ──────────────────────────────────────────────────────────
+func tile_at(p):return Vector2i(int(floor(p.x/T)),int(floor(p.z/T)))
+# El grifo de la misma sala que esa cama o, si no lo hay, el más cercano.
+func tap_near(id):
+	var from=beds[id].pos
+	var mine=shell.room_at.get(tile_at(from),-1)
+	var best=null
+	var least=INF
+	for j in scene_data.tiles.size():
+		for i in scene_data.tiles[j].size():
+			if str(scene_data.tiles[j][i])!="sink":continue
+			var face=wall_face(j)
+			var at=Vector3((i+.5)*T,1.3,face+(.55 if last=="uci-kpc" and j==1 else .35))
+			var far=at.distance_to(from)+(0.0 if shell.room_at.get(Vector2i(i,j),-2)==mine else 100.0)
+			if far<least:
+				least=far
+				best=at
+	return best
+# La hoja de la puerta de su sala: [nodo, x cerrada, lado].
+func leaf_near(id):
+	var from=beds[id].pos
+	var mine=shell.room_at.get(tile_at(from),-1)
+	var best=null
+	var least=INF
+	for door in doors:
+		var c=Vector2i(int(floor(door.at.x/T)),int(floor(door.at.y/T)))
+		var here=shell.room_at.get(c+Vector2i(0,-1),-2)==mine or shell.room_at.get(c+Vector2i(0,1),-2)==mine
+		var far=door.at.distance_to(Vector2(from.x,from.z))+(0.0 if here else 100.0)
+		if far<least:
+			least=far
+			best=door.leaves[0] if from.x<door.at.x else door.leaves[1]
+	return best
 const Shell=preload("res://recorrido.gd")
 var shell
 func need_shell():

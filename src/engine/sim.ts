@@ -16,6 +16,14 @@
 import { admit, createPatient, release } from './agents/patients';
 import { createRoster, generateContacts, shiftAt, startShift, updateFatigue } from './agents/staff';
 import {
+  applyBedsideAction,
+  createBedsideState,
+  deliverSwabs,
+  isBedsideAction,
+  terminalCleaning,
+} from './bedside';
+import { coachingHour } from './coaching';
+import {
   applyDeferred,
   checkTriggers,
   EXTRA_INDEX_BASE,
@@ -70,7 +78,7 @@ import { createOperatingRooms, surgeryHour } from './surgery';
 import { RngStreams, type RngState } from './rng';
 import { applySurveillanceAction, createSurveillanceState, evaluateAlerts } from './surveillance';
 import { hourOf, TICKS_PER_DAY, weekOf } from './time';
-import { environmentHour, processContacts, terminalCleaning } from './transmission';
+import { environmentHour, processContacts } from './transmission';
 import type {
   Action,
   InboundPatient,
@@ -246,6 +254,8 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
     absentStaff: {},
     hygieneWeeks: [],
     ...(scenario.lines ? { lines: createLinesState() } : {}),
+    bedside: createBedsideState(),
+    trace: { stays: [], transmissions: [] },
   };
 }
 
@@ -280,7 +290,8 @@ function applyAction(
       return rejected;
     }
     default:
-      if (isLinesAction(action)) return applyLinesAction(state, scenario, action, streams, tick);
+      if (isLinesAction(action)) return applyLinesAction(state, scenario, action, streams, tick, events);
+      if (isBedsideAction(action)) return applyBedsideAction(state, scenario, action, streams, tick, events);
       if (isLeverAction(action)) return applyLeverAction(state, scenario, action, streams, tick, events);
       return applyLabAction(state, scenario, action, streams.stream('labActions'), tick);
   }
@@ -484,12 +495,11 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
 
     // 2. Altas y fallecimientos (orden estable por id), con limpieza terminal de la cama. Un fallecido se
     //    queda en la cama unas horas hasta que el personal se lo lleva; entonces se limpia la cama.
-    const cleaningRng = streams.stream('cleaning');
     for (const bed of state.beds) {
       if (!bed.hold || bed.hold.untilTick > tick) continue;
       bed.hold = null;
       events.push({ type: 'bodyRemoved', tick, bedId: bed.id });
-      terminalCleaning(state, scenario, bed.id, cleaningRng, tick, events);
+      terminalCleaning(state, scenario, bed.id, streams, tick, events);
     }
     for (const id of Object.keys(state.patients).sort()) {
       const p = state.patients[id]!;
@@ -509,7 +519,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
         release(state, p, tick);
         state.stats.transfersOut++;
         events.push({ type: 'transferOut', tick, patientId: p.id, bedId: p.bedId, to });
-        terminalCleaning(state, scenario, p.bedId, cleaningRng, tick, events);
+        terminalCleaning(state, scenario, p.bedId, streams, tick, events);
         continue;
       }
       if (p.outcome !== 'death') scheduleLate(state, scenario, streams, p, tick);
@@ -525,11 +535,11 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
           cause: p.deathCause ?? { kind: 'multiOrgan' },
         });
         if (scenario.deterioration.bodyRemovalHours <= 0)
-          terminalCleaning(state, scenario, p.bedId, cleaningRng, tick, events);
+          terminalCleaning(state, scenario, p.bedId, streams, tick, events);
       } else {
         state.stats.discharged++;
         events.push({ type: 'discharge', tick, patientId: p.id, bedId: p.bedId });
-        terminalCleaning(state, scenario, p.bedId, cleaningRng, tick, events);
+        terminalCleaning(state, scenario, p.bedId, streams, tick, events);
       }
     }
 
@@ -571,6 +581,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     // 5. Contactos de la hora y transmisión por manos.
     const contacts = generateContacts(state, scenario, hour, streams, tick);
     processContacts(state, scenario, contacts, streams, tick, events);
+    coachingHour(state, scenario, tick, events);
     updateFatigue(state, scenario);
 
     // 6. Entorno: excreción, persistencia, desagües, limpieza diaria.
@@ -595,6 +606,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     chargeScreeningSamples(state, scenario, toPay.filter((x) => x.method === 'pcr').length, 'pcr');
     lateHour(state, scenario, streams, tick);
     deliverResults(state, scenario, tick, events);
+    deliverSwabs(state, tick, events);
     deliverTyping(state, tick, events);
     expireNegatives(state, scenario, tick);
 

@@ -7,7 +7,9 @@
 //   la palanca se suspende.
 // - Los efectos sobre el modelo se expresan en `state.modifiers`, que se recalcula cada hora.
 
+import { openStay } from './agents/patients';
 import { assignBeds } from './agents/staff';
+import { supervisedCleaning } from './bedside';
 import { clamp } from './math';
 import type { RngStreams } from './rng';
 import { TICKS_PER_DAY, TICKS_PER_WEEK } from './time';
@@ -203,6 +205,7 @@ export function applyLeverAction(
       if (from) from.patientId = null;
       to.patientId = p.id;
       p.bedId = to.id;
+      openStay(state, p, tick);
       if (to.roomKind !== 'single') p.precautions.isolation = false;
       return null;
     }
@@ -230,6 +233,7 @@ export function applyLeverAction(
       if (why) return why;
       for (const p of scenario.pathogens)
         reduceContamination(state.environment.surfaces[bed.id]![p.id]!, p.cleaningEfficacy.terminal);
+      supervisedCleaning(state, bed.id, tick);
       events.push({ type: 'cleaning', tick, bedId: bed.id, kind: 'terminal' });
       return null;
     }

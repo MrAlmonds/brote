@@ -15,6 +15,7 @@ import {
   walkMode,
 } from '../app/store';
 import { FloorBanner, FloorPanel, LiftDoors } from './FloorPanel';
+import { HandsReport } from './HandsReport';
 import { Debrief } from './Debrief';
 import { DetectivePanel } from './DetectivePanel';
 import { EndScreen } from './EndScreen';
@@ -53,6 +54,7 @@ export function App() {
           <DetectivePanel view={v} />
           <Toasts view={v}>
             <AuditReport key={viewedUnit()} view={v} />
+            <HandsReport key={`hands-${viewedUnit()}`} view={fv} />
           </Toasts>
           {noWebGL.value && (
             <div class="no-webgl note note-yellow" role="alert">

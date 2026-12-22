@@ -1,7 +1,8 @@
 import type { SimView } from '../engine';
-import { t } from '../app/i18n';
+import { locale, t } from '../app/i18n';
 import { detective, getSession, selectedBed } from '../app/store';
 import { DETECTIVE_COLORS as C } from '../game/logic/statusGlyphs';
+import { listOf } from './format';
 import { IconButton } from './IconButton';
 import { More } from './Disclosure';
 
@@ -33,7 +34,9 @@ export function DetectivePanel({ view: v }: { view: SimView }) {
   const f = log.findings(v, sim.scenario.pathogens[0]!.id, selectedBed.value);
   // Un clon con un solo paciente no une casos: se resume en una línea.
   const shared = f.clusters.filter((c) => c.patients > 1);
-  const unique = f.clusters.length - shared.length;
+  const unique = f.clusters.filter((c) => c.patients === 1).length;
+  // Lo que ha crecido en el entorno y coincide con el clon de algún paciente.
+  const around = f.clusters.filter((c) => c.patients > 0 && c.places.length > 0);
   const marks: Mark[] = ['positive', 'contact'];
   if (shared.length > 0) marks.push('clone');
   if ((f.focus?.route.length ?? 0) > 1) marks.push('route');
@@ -60,6 +63,19 @@ export function DetectivePanel({ view: v }: { view: SimView }) {
         <li>{t('ui.detective.positives', { count: f.positives.length })}</li>
         {shared.map((c) => (
           <li key={c.label}>{t('ui.detective.cluster', { label: c.label, count: c.patients })}</li>
+        ))}
+        {around.map((c) => (
+          <li key={`${c.label}-place`}>
+            {t('ui.detective.places', {
+              label: c.label,
+              list: listOf(
+                locale.value,
+                c.places.map((p) =>
+                  t(p.site === 'sink' ? 'ui.detective.placeSink' : 'ui.detective.placeBed', { bed: p.bedId }),
+                ),
+              ),
+            })}
+          </li>
         ))}
         {unique > 0 && <li>{t('ui.detective.unique', { count: unique })}</li>}
         {f.clusters.length === 0 && f.positives.length > 1 && <li>{t('ui.detective.noTyping')}</li>}

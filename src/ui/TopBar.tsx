@@ -42,18 +42,27 @@ interface ResourceProps {
   icon: IconName;
   label: string;
   value: string;
+  /** La cifra sin la unidad, para el móvil: allí ya lo dice el icono. */
+  short?: string;
   hint?: string;
   low?: boolean;
 }
 
-function Resource({ icon, label, value, hint, low = false }: ResourceProps) {
+function Resource({ icon, label, value, short, hint, low = false }: ResourceProps) {
   return (
     <div class={`res res-${icon}${low ? ' res-low' : ''}`} title={hint ?? label}>
       <span class="stat-icon">
         <Icon name={low ? 'warning' : icon} size={20} />
       </span>
       <span class="res-label">{label}</span>
-      <strong>{value}</strong>
+      <strong>
+        <span class={short && 'res-full'}>{value}</span>
+        {short && (
+          <span class="res-short" aria-hidden="true">
+            {short}
+          </span>
+        )}
+      </strong>
     </div>
   );
 }
@@ -69,6 +78,8 @@ export function TopBar() {
   const ended = v.status !== 'running';
   const m = v.meters;
   const total = scenario.durationDays;
+  const money = formatNumber(loc, m.budget);
+  const hours = formatNumber(loc, m.pciHours, m.pciHours % 1 ? 1 : 0);
   const progress = Math.min(100, ((v.day + v.hour / 24) / total) * 100);
   return (
     <header class="topbar">
@@ -115,14 +126,16 @@ export function TopBar() {
         <Resource
           icon="budget"
           label={t('ui.meters.budget')}
-          value={t('ui.meters.budgetValue', { value: formatNumber(loc, m.budget) })}
+          value={t('ui.meters.budgetValue', { value: money })}
+          short={money}
           hint={t('ui.meters.budgetHint', { monthly: formatNumber(loc, scenario.economy.monthlyBudget) })}
           low={m.budget < 0}
         />
         <Resource
           icon="hours"
           label={t('ui.meters.hours')}
-          value={t('ui.meters.hoursValue', { value: formatNumber(loc, m.pciHours, m.pciHours % 1 ? 1 : 0) })}
+          value={t('ui.meters.hoursValue', { value: hours })}
+          short={hours}
           hint={t('ui.meters.hoursHint')}
           low={m.pciHours <= 2}
         />

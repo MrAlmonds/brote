@@ -18,6 +18,9 @@ const SHOWN: ReadonlySet<ObservableEvent['type']> = new Set([
   'actionRejected',
   'leverSuspended',
   'supply',
+  'notificationRequired',
+  'notificationOverdue',
+  'swabResult',
 ]);
 const VISIBLE_MS = 6000;
 const MAX = 3;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { FloorView } from '../engine';
 import { t } from '../app/i18n';
 import { changeFloor } from '../app/launch';
-import { commonFloor, floor, hospitalView, lift, noWebGL, outside, rookie } from '../app/store';
+import { commonFloor, floor, hospitalView, lift, noWebGL, outside, rookie, walkMode } from '../app/store';
 import { STREET, goOutside } from '../app/travel';
 import { adjacentFloor, floorId, floorKey, floorsTopDown } from '../game/logic/floors';
 import { shortcutsBlocked } from '../game/keyboard';
@@ -88,7 +88,8 @@ export function FloorPanel() {
         >
           <Icon name="down" size={20} />
         </button>
-        {!noWebGL.value && rookie.value === null && <ExteriorButton />}
+        {/* A pie se sale con «Salir»: en el móvil no caben los dos botones. */}
+        {!noWebGL.value && !walkMode.value && rookie.value === null && <ExteriorButton />}
       </div>
       <ol class="lift-list" id="lift-list">
         {floors.map((f) => (

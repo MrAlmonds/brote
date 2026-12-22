@@ -185,6 +185,30 @@ function escalateDeteriorating(v: SimView, mem: StrategyMemory): Action[] {
   return out;
 }
 
+/**
+ * A pie de cama: mirar con la linterna algunas limpiezas (las primeras seguidas, que es cuando más se aprende;
+ * después, de vez en cuando para no perderlo) y acompañar a la enfermera con más camas del turno.
+ */
+function bedsideRounds(
+  v: SimView,
+  mem: StrategyMemory,
+  opts: { checkDays: number; coachDays: number | null },
+): Action[] {
+  const out: Action[] = [];
+  const due = v.beds.find((b) => b.terminal?.checkable);
+  const pace = v.bedside.checks.length < 4 ? 2 : opts.checkDays;
+  if (due && every(mem, 'checkCleaning', v.tick, day(pace)))
+    out.push({ type: 'checkCleaning', bedId: due.id });
+  if (opts.coachDays === null || v.bedside.watching) return out;
+  const seen = new Set(v.bedside.sessions.filter((s) => v.tick - s.tick < day(28)).map((s) => s.staffId));
+  const next = v.staff
+    .filter((s) => s.role === 'nurse' && !seen.has(s.id))
+    .sort((a, b) => b.assignedBeds.length - a.assignedBeds.length)[0];
+  if (next && every(mem, 'coach', v.tick, day(opts.coachDays)))
+    out.push({ type: 'coachStaff', staffId: next.id });
+  return out;
+}
+
 /** Quirófanos: limpieza profunda de la sala donde se agrupan los casos conocidos (como mucho cada dos semanas). */
 function orCluster(v: SimView, mem: StrategyMemory, opts: { clusterAt: number }): Action[] {
   const out: Action[] = [];
@@ -262,7 +286,7 @@ const max: Strategy = {
     }
     if (v.operatingRooms.length > 0 && once(mem, 'orThorough', v.tick))
       out.push({ type: 'setOrTurnover', mode: 'thorough' });
-    out.push(...escalateDeteriorating(v, mem));
+    out.push(...escalateDeteriorating(v, mem), ...bedsideRounds(v, mem, { checkDays: 2, coachDays: 3 }));
     if (every(mem, 'campaign', v.tick, day(14))) out.push({ type: 'hygieneCampaign' });
     for (const b of occupied(v))
       if (!b.patient.precautions.contact)
@@ -296,7 +320,7 @@ const reasonable: Strategy = {
     }
     out.push(...targetedControl(v, mem, { cohortAt: 3 }));
     out.push(...escalateDeteriorating(v, mem), ...orCluster(v, mem, { clusterAt: 2 }));
-    out.push(...lineManagement(v, mem));
+    out.push(...lineManagement(v, mem), ...bedsideRounds(v, mem, { checkDays: 10, coachDays: null }));
     out.push(...escalation(v, mem, { weeklyAt: 1, investigateAt: 2 }));
     out.push(...answerDialogs(v, (id) => SENSIBLE[id] ?? null));
     return out;
@@ -379,7 +403,7 @@ const expert: Strategy = {
       out.push({ type: 'setOrTurnover', mode: 'thorough' });
     out.push(...targetedControl(v, mem, { cohortAt: 2 }));
     out.push(...escalateDeteriorating(v, mem), ...orCluster(v, mem, { clusterAt: 2 }));
-    out.push(...lineManagement(v, mem));
+    out.push(...lineManagement(v, mem), ...bedsideRounds(v, mem, { checkDays: 7, coachDays: 7 }));
     out.push(...escalation(v, mem, { weeklyAt: 0, investigateAt: 1 }));
     out.push(...answerDialogs(v, (id) => SENSIBLE[id] ?? null));
     return out;

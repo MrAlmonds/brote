@@ -12,6 +12,7 @@ import {
 } from './rules';
 import { cirugiaStaffing } from './staffing';
 import { cirugiaSurveillance } from './surveillance';
+import { bedside } from '../shared/bedside';
 import { defaultDeterioration } from '../shared/deterioration';
 
 // Escenario 4: planta de cirugía – infección de sitio quirúrgico (ISQ).
@@ -85,4 +86,5 @@ export const cirugiaIsq: ScenarioDef = {
   },
   labOps, // laboratorio y fin de semana (src/scenarios/organization.ts)
   notification, // notificación obligatoria de brotes
+  bedside, // herramientas a pie de cama (src/scenarios/shared/bedside.ts)
 };

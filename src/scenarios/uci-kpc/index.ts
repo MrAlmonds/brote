@@ -5,6 +5,7 @@ import { kpc } from './pathogen-kpc';
 import { uciStaffing } from './staffing';
 import { uciEconomy, uciEvents, uciInterventions, uciMeters, uciObjectives, uciScoring } from './rules';
 import { uciSurveillance } from './surveillance';
+import { bedside } from '../shared/bedside';
 import { defaultDeterioration } from '../shared/deterioration';
 
 // Escenario 1: UCI – enterobacteria productora de carbapenemasa (KPC).
@@ -61,4 +62,5 @@ export const uciKpc: ScenarioDef = {
   },
   labOps, // laboratorio y fin de semana (src/scenarios/organization.ts)
   notification, // notificación obligatoria de brotes
+  bedside, // herramientas a pie de cama (src/scenarios/shared/bedside.ts)
 };

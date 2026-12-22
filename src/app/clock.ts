@@ -55,6 +55,13 @@ export class GameClock {
     if (n === MAX_TICKS_PER_FRAME || this.paused) this.acc = 0;
   }
 
+  /** Una hora más aunque esté parado: comprobar algo a pie de cama lleva su rato. */
+  advance(): void {
+    this.acc = 0;
+    if (!this.onTick()) this.paused = true;
+    this.onChange();
+  }
+
   togglePause(): void {
     this.paused = !this.paused;
     this.onChange();

@@ -94,6 +94,7 @@ var wpitch=-.06
 var wkeys=Vector3.ZERO
 var wpath=[]
 var wlook=null
+var wtilt=-.2
 var grid
 var bed_tiles={}
 const EYE=1.85
@@ -108,6 +109,8 @@ var wstuck=0.0
 var wleft=INF
 var wghost=0.0
 var waim=""
+# Linterna UV: se crea la primera vez que se enciende.
+var lamp
 const REACH=4.3
 
 func t(k):
@@ -581,6 +584,20 @@ func hosted(msg):
 			announce=2
 		"walkkeys":
 			wkeys=Vector3(msg.turn,msg.fwd,msg.strafe)
+		"lamp":
+			# La linterna UV: con las marcas que se dejó la limpieza de esa cama, o apagada.
+			if msg.on and walking:
+				if not lamp:
+					lamp=preload("res://linterna.gd").new()
+					ward.add_child(lamp)
+					lamp.setup(ward,cam,func(what):js("higieaHost.found&&higieaHost.found('%s')"%what))
+				lamp.light(msg.bed,msg.marks)
+				ward.focus_mark.visible=false
+				waim="?"
+				if msg.get("near",false) and ward.beds.has(msg.bed) and not by_bed(msg.bed):walk_to_bed(msg.bed)
+			elif lamp:
+				lamp.off()
+				waim="?"
 		"select":
 			selection=msg.bed
 			if walking:
@@ -1268,6 +1285,9 @@ func walk_on(from=""):
 func walk_off():
 	walking=false
 	announce=2
+	if lamp:lamp.off(true)
+	ward.dark=false
+	ward.crew_aim=""
 	js("higieaHost.sense&&higieaHost.sense('',0,0,0,0)")
 	ward.focus_mark.visible=ward.beds.has(selection)
 	if ward.focus_mark.visible:ward.focus_mark.position=ward.beds[selection].pos+Vector3.UP*.046
@@ -1365,6 +1385,17 @@ func walk_to_bed(id):
 	if by_bed(id):wpath.clear()
 	else:walk_to(stand_point(id))
 	wlook=at
+	wtilt=-.2
+# Acercarse a alguien del turno y mirarle a la cara.
+func walk_to_crew(id):
+	var at=ward.actors[id].root.position
+	at.y=0
+	var d=wpos-at
+	d.y=0
+	if d.length()>2.6:walk_to(at+d.normalized()*1.9)
+	else:wpath.clear()
+	wlook=at
+	wtilt=-.07
 # ¿Se está al alcance de una cama, en su misma sala?
 func by_bed(id):
 	var at=ward.beds[id].pos
@@ -1374,6 +1405,10 @@ func by_bed(id):
 func walk_click(at):
 	var v=cam.project_ray_normal(at)
 	var q=cam.project_ray_origin(at)
+	var who=touched_crew(q,v)
+	if who!="":
+		walk_to_crew(who)
+		return
 	if v.y>-.01:return
 	var p=q+v*((.91-q.y)/v.y)
 	var best=1.0
@@ -1388,6 +1423,23 @@ func walk_click(at):
 	else:
 		var f=q+v*(-q.y/v.y)
 		walk_to(f)
+# A quién del turno se ha tocado: la persona más cercana por la que pasa el rayo, si nada la tapa.
+func touched_crew(q,v):
+	var chosen=""
+	var near=9.0
+	var here=tile_of(wpos)
+	for id in ward.actors:
+		var a=ward.actors[id]
+		if not a.root.visible:continue
+		var p=a.root.position
+		var c=tile_of(p)
+		if ward.shell.room(c.x,c.y)!=ward.shell.room(here.x,here.y):continue
+		var pair=Geometry3D.get_closest_points_between_segments(q,q+v*near,p+Vector3.UP*.5,p+Vector3.UP*1.9)
+		var far=pair[0].distance_to(q)
+		if pair[0].distance_to(pair[1])<.36 and far<near:
+			near=far
+			chosen=str(id)
+	return chosen
 func walk_process(delta):
 	var dt=minf(delta,.05)
 	var manual=wkeys.y!=0.0 or wkeys.z!=0.0
@@ -1414,7 +1466,7 @@ func walk_process(delta):
 		var d=wlook-wpos
 		var to=atan2(-d.x,-d.z)
 		wyaw=lerp_angle(wyaw,to,1-exp(-dt*5.0))
-		wpitch=lerpf(wpitch,-.2,1-exp(-dt*4.0))
+		wpitch=lerpf(wpitch,wtilt,1-exp(-dt*4.0))
 		if wpath.is_empty() and absf(angle_difference(wyaw,to))<.02:wlook=null
 	wvel=wvel.lerp(wish,1-exp(-dt*(11.0 if manual else 16.0)))
 	if wvel.length()<.02:wvel=Vector3.ZERO
@@ -1446,6 +1498,9 @@ func walk_process(delta):
 	for at in ward.creaks:cue("door",at)
 	ward.creaks.clear()
 	walk_cam()
+	if lamp:
+		lamp.process(dt,reduced,Vector3(-sin(wyaw)*cos(wpitch),sin(wpitch),-cos(wyaw)*cos(wpitch)),inset)
+		ward.dark=lamp.power>.05
 	wtime+=dt
 	if wtime>.16:
 		wtime=0
@@ -1491,6 +1546,9 @@ func sense():
 			if front>best:
 				best=front
 				found=spot[0]
+	if not (lamp and lamp.on):
+		var who=facing(fwd,mine,found)
+		if who!="":found="staff:"+who
 	# El monitor y el respirador más cercanos que estén funcionando.
 	var beep=Vector2.ZERO
 	var vent=Vector2.ZERO
@@ -1507,5 +1565,28 @@ func sense():
 	if found==waim:return
 	waim=found
 	var bed=found.trim_prefix("bed:")
-	ward.focus_mark.visible=ward.beds.has(bed)
+	ward.focus_mark.visible=ward.beds.has(bed) and not (lamp and lamp.on)
 	if ward.focus_mark.visible:ward.focus_mark.position=ward.beds[bed].pos+Vector3.UP*.046
+	ward.crew_aim=found.trim_prefix("staff:") if found.begins_with("staff:") else ""
+# A quién del turno se mira a la cara. A quien ya se miraba se le sigue aunque se mueva un poco; si hay una cama delante
+# y se está mirando hacia abajo, lo que se mira es la cama.
+func facing(fwd,mine,found):
+	var chosen=""
+	var best=INF
+	var bed=ward.beds[found.trim_prefix("bed:")].pos if found.begins_with("bed:") else null
+	for id in ward.actors:
+		var a=ward.actors[id]
+		if not a.root.visible:continue
+		var d=a.root.position-wpos
+		d.y=0
+		var same=waim=="staff:"+str(id)
+		var far=d.length()
+		if d.dot(fwd)<=0.0 or far>(4.4 if same else 3.6):continue
+		if absf(d.cross(fwd).y)>(.62 if same else .4):continue
+		var c=tile_of(a.root.position)
+		if ward.shell.room(c.x,c.y)!=mine:continue
+		if bed!=null and wpitch<-.15 and Vector2(bed.x-wpos.x,bed.z-wpos.z).length()<far+.6:continue
+		if far<best:
+			best=far
+			chosen=str(id)
+	return chosen

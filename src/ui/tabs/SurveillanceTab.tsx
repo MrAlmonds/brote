@@ -7,6 +7,7 @@ import { acquisitionGrid, readSir } from '../charts/data';
 import { FunnelChart } from '../charts/FunnelChart';
 import { HeatMap } from '../charts/HeatMap';
 import { ICON } from '../glyphs';
+import { BedsideChecks } from '../surveillance/BedsideChecks';
 import { CaseList } from '../surveillance/CaseList';
 import { CaseMap } from '../surveillance/CaseMap';
 import { ControlChart } from '../surveillance/ControlChart';
@@ -49,6 +50,7 @@ export function SurveillanceTab({ view: v }: { view: SimView }) {
     <div class="surveillance-tab">
       <SituationBanner view={v} sit={sit} />
       <ProcessTiles p={proc} />
+      <BedsideChecks view={v} />
       <CaseList rows={rows} />
       <DailyCurve view={v} rows={rows} />
       <ControlChart view={v} />

@@ -1,51 +1,18 @@
 import { useState } from 'preact/hooks';
-import type { Action, SimView } from '../engine';
+import type { SimView } from '../engine';
 import { locale, t } from '../app/i18n';
 import { dispatch, isPending, missionPathogen, rookie, selectedBed, viewedScenario } from '../app/store';
 import { bedVisual } from '../game/logic/bedState';
+import { CoachNurse, LampCheck, lampNow, SwabOrders } from './BedsideSection';
 import { Fold, More } from './Disclosure';
 import { orName } from './feedLine';
 import { formatCost } from './format';
 import { Icon, StatusBadge, type IconName } from './Icon';
 import { IconButton } from './IconButton';
 import { LinesSection } from './LinesSection';
+import { Order } from './Order';
 
 const SEVERITY = ['low', 'medium', 'high'] as const;
-
-interface OrderProps {
-  action: Action;
-  icon: IconName;
-  label: string;
-  cost: string;
-  hint?: string;
-  /** Medida que ya está puesta: el botón la retira. */
-  active?: boolean;
-}
-
-/** Orden sobre el paciente o su habitación: un botón grande con icono, efecto y coste. */
-function Order({ action, icon, label, cost, hint, active = false }: OrderProps) {
-  const pending = isPending((a) => JSON.stringify(a) === JSON.stringify(action));
-  return (
-    <li>
-      <button
-        type="button"
-        class={`order${active ? ' order-active' : ''}`}
-        disabled={pending}
-        aria-busy={pending}
-        onClick={() => dispatch(action)}
-      >
-        <span class="order-icon">
-          <Icon name={pending ? 'wait' : icon} />
-        </span>
-        <span class="order-text">
-          <span class="order-label">{label}</span>
-          {hint && <span class="order-hint">{hint}</span>}
-          <span class="order-cost">{pending ? t('ui.actions.queued') : cost}</span>
-        </span>
-      </button>
-    </li>
-  );
-}
 
 function Fact({ icon, wide = false, children }: { icon: IconName; wide?: boolean; children: string }) {
   return (
@@ -94,6 +61,7 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
   const roomEmpty = v.beds.filter((b) => b.roomId === bed.roomId).every((b) => !b.patient);
   // Enfermería de turno que lleva esta cama (lo sabe cualquiera en la planta).
   const nurse = v.staff.find((s) => s.role === 'nurse' && s.assignedBeds.includes(bed.id));
+  const lamp = lampNow(bed, v);
 
   return (
     <section class="sheet" aria-labelledby="sheet-title">
@@ -133,6 +101,8 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
           <p>{t('ui.bed.deceasedBody')}</p>
         </div>
       )}
+
+      {lamp && <LampCheck bed={bed} view={v} />}
 
       {p && (
         <>
@@ -285,7 +255,7 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
               />
             )}
           </ul>
-          {p.lines && <LinesSection patient={p} />}
+          {p.lines && <LinesSection patient={p} view={v} />}
           <Fold icon="move" label={t('ui.patient.moveOther')}>
             <div class="move-row">
               <label class="field">
@@ -323,6 +293,8 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
         </>
       )}
 
+      {nurse && <CoachNurse nurse={nurse} view={v} />}
+
       {/* Sin paciente es lo único que se puede hacer; en la visita guiada, lo que se señala. */}
       <Fold icon="clean" label={t('ui.patient.roomActions')} open={!p || rookie.value !== null}>
         <ul class="orders orders-room">
@@ -348,6 +320,13 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
             />
           )}
         </ul>
+        {!lamp && (
+          <>
+            <h4>{t('ui.bedside.lamp.title')}</h4>
+            <LampCheck bed={bed} view={v} />
+          </>
+        )}
+        <SwabOrders bed={bed} view={v} />
       </Fold>
     </section>
   );

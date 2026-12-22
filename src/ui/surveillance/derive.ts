@@ -3,7 +3,7 @@
 // casos. Puro y sin textos: solo usa lo que expone la vista (lo conocido), nunca el estado real.
 
 import { funnelLimit, funnelZone, TICKS_PER_DAY, TICKS_PER_WEEK } from '../../engine';
-import type { Action, BedId, PatientId, SimView } from '../../engine';
+import type { Action, BedId, CleaningPoint, PatientId, SimView } from '../../engine';
 
 /** Una fila del listado de casos (una línea del «line list» de un brote). */
 export interface CaseRow {
@@ -171,6 +171,39 @@ export function processIndicators(v: SimView): ProcessIndicators {
     outage: v.activeEffects.some((e) => e.kind === 'labDelay'),
     hoursLeft: v.meters.pciHours,
   };
+}
+
+// ─── A pie de cama ────────────────────────────────────────────────────────────
+
+export interface CleaningCheckPoint {
+  tick: number;
+  bedId: BedId;
+  /** Parte de los puntos que estaban limpios (0–1). */
+  share: number;
+  /** Media de las últimas comprobaciones, esta incluida. */
+  mean: number;
+}
+
+/** Comprobaciones con la linterna, en orden, con la media de las seis últimas (sus puntos juntos). */
+export function cleaningChecks(v: SimView, window = 6): CleaningCheckPoint[] {
+  const { checks } = v.bedside;
+  return checks.map((c, i) => {
+    const near = checks.slice(Math.max(0, i - window + 1), i + 1);
+    const of = near.reduce((n, x) => n + x.of, 0);
+    const missed = near.reduce((n, x) => n + x.missed.length, 0);
+    return { tick: c.tick, bedId: c.bedId, share: 1 - c.missed.length / c.of, mean: 1 - missed / of };
+  });
+}
+
+/** Puntos que más se han encontrado sin limpiar (los que nunca han fallado no salen). */
+export function forgottenPoints(v: SimView, top = 5): { point: CleaningPoint; missed: number; of: number }[] {
+  const { checks } = v.bedside;
+  const count = new Map<CleaningPoint, number>();
+  for (const c of checks) for (const p of c.missed) count.set(p, (count.get(p) ?? 0) + 1);
+  return [...count]
+    .map(([point, missed]) => ({ point, missed, of: checks.length }))
+    .sort((a, b) => b.missed - a.missed || a.point.localeCompare(b.point))
+    .slice(0, top);
 }
 
 // ─── Situación: qué se ve y qué se puede hacer ───────────────────────────────

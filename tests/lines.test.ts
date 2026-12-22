@@ -246,6 +246,7 @@ describe('vías, flebitis y bacteriemia', () => {
     p.deathCause = { kind: 'infection', site: 'bloodstream', pathogen: scenario.pathogens[0]!.id };
     p.plannedLeaveTick = sim.state.tick + 2;
     sim.state.lines!.known[p.id] = {
+      inspected: null,
       phlebitisSeenTick: null,
       organism: 'unknown',
       bloodstream: 'confirmed',
@@ -343,6 +344,7 @@ describe('vías, flebitis y bacteriemia', () => {
       const p = withLine(sim);
       inject(sim, p, { stage: 'endocarditis' });
       sim.state.lines!.known[p.id] = {
+        inspected: null,
         phlebitisSeenTick: null,
         organism: 'susceptible',
         bloodstream: 'confirmed',

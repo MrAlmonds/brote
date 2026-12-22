@@ -25,6 +25,7 @@ import type {
   Patient,
   PathogenDef,
   PathogenId,
+  PatientId,
   ScenarioDef,
   SimEvent,
   SimState,
@@ -85,6 +86,8 @@ interface EquipmentState {
   contamination: Record<PathogenId, string | null>;
   /** Planta del paciente que contaminó el aparato (para saber si el contagio cruzó de planta). */
   source?: Record<PathogenId, string>;
+  /** Y de qué paciente (verdad: solo para reconstruir los contagios en el informe). */
+  patient?: Record<PathogenId, PatientId>;
 }
 
 interface FluState {
@@ -446,9 +449,12 @@ export function createHospital(
           if (!ps) continue;
           const strain = dev.contamination[p.id] ?? null;
           if (strain && ps.status === 'S' && ut < eq.transferProb) {
-            colonize(st, patient, p.id, strain, 'equipment', tick, st.events as SimEvent[]);
-            hs.stats.equipmentAcquisitions++;
             const from = dev.source?.[p.id] ?? unitId;
+            // El material viene de otra planta: aquí no se sabe de qué paciente.
+            colonize(st, patient, p.id, strain, 'equipment', tick, st.events as SimEvent[], {
+              from: from === unitId ? dev.patient?.[p.id] : null,
+            });
+            hs.stats.equipmentAcquisitions++;
             if (from !== unitId)
               hs.crossings.push({
                 tick,
@@ -461,6 +467,7 @@ export function createHospital(
           } else if (!strain && (ps.status === 'C' || ps.status === 'I') && uc < eq.contaminationProb) {
             dev.contamination[p.id] = ps.strainId;
             (dev.source ??= {})[p.id] = unitId;
+            (dev.patient ??= {})[p.id] = patient.id;
           }
         }
         if (ud < clean) dev.contamination = {};

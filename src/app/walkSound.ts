@@ -73,7 +73,7 @@ function place(a: Ctx, out: AudioNode, pan: number): AudioNode {
   return p;
 }
 
-export type WalkCue = 'step' | 'door' | 'gel' | 'water' | 'lift' | 'tap';
+export type WalkCue = 'step' | 'door' | 'gel' | 'water' | 'lift' | 'tap' | 'lamp' | 'found';
 
 let foot = 1;
 /** Un sonido suelto. Va aparte del ambiente para poder comprobarlo sin altavoces. */
@@ -186,6 +186,32 @@ export function renderCue(a: Ctx, out: AudioNode, cue: WalkCue, { pan, force }: 
         rise: 0.004,
         dur: 0.05,
       });
+      break;
+    case 'lamp':
+      // El pulsador de la linterna: baja y salta.
+      for (const [when, from] of [
+        [0, 2400],
+        [0.055, 3400],
+      ] as const)
+        puff(a, out, at + when, {
+          type: 'bandpass',
+          from,
+          to: from * 0.6,
+          q: 2.2,
+          gain: 0.3,
+          rise: 0.002,
+          dur: 0.024,
+        });
+      break;
+    case 'found': {
+      // Una campanilla que sube con cada marca (`force` es la parte ya encontrada); la última cierra el acorde.
+      const scale = [659.3, 740, 880, 987.8, 1108.7, 1318.5];
+      const base = scale[Math.min(scale.length - 1, Math.floor(force * (scale.length - 0.01)))]!;
+      note(a, out, at, base, 0.22, 0.05);
+      note(a, out, at + 0.07, base * 1.5, 0.3, 0.035);
+      if (force >= 1)
+        [659.3, 880, 1108.7, 1318.5].forEach((f, k) => note(a, out, at + 0.26 + k * 0.09, f, 0.5, 0.04));
+    }
   }
 }
 

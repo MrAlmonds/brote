@@ -53,6 +53,8 @@ export type {
   ObservedCause,
   OperatingRoomView,
   StaffView,
+  BedsideView,
+  SwabView,
 } from './view';
 export { parseMap, type ParsedMap, type TileKind } from './map';
 export { Rng, RngStreams, hashString } from './rng';

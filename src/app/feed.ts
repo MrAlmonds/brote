@@ -4,32 +4,59 @@ import type { ObservableEvent } from '../engine';
 
 export const FEED_LIMIT = 200;
 
-/** Eventos que aparecen en el registro (los contactos, la higiene y el relevo no: serían ruido). */
+type Kind = ObservableEvent['type'];
+type Rule<K extends Kind> = boolean | ((e: Extract<ObservableEvent, { type: K }>) => boolean);
+
+/**
+ * Qué sale en el registro. Está cada tipo de evento, uno a uno, para que al añadir uno nuevo al motor haya que
+ * decidirlo aquí (si falta, no compila). Lo que no sale es ruido: contactos, higiene de manos, relevos…
+ */
+const IN_FEED: { [K in Kind]: Rule<K> } = {
+  admission: true,
+  discharge: true,
+  transferIn: true,
+  transferOut: true,
+  diverted: true,
+  death: true,
+  bodyRemoved: false,
+  deterioration: true,
+  careEscalated: true,
+  surgeryStart: false,
+  surgeryEnd: false,
+  orCleaned: true,
+  phlebitisSeen: true,
+  bloodCultureResult: true,
+  imagingResult: true,
+  lineInspected: true,
+  cleaningChecked: true,
+  handsWatched: true,
+  swabResult: true,
+  staffAbsent: true,
+  notificationRequired: true,
+  notificationOverdue: true,
+  supply: true,
+  action: false,
+  actionRejected: true,
+  shiftChange: false,
+  contact: false,
+  handHygiene: false,
+  cleaning: (e) => e.kind === 'terminal',
+  sampleTaken: false,
+  labResult: (e) => e.result.positive,
+  typingResult: true,
+  alert: true,
+  dialogOpened: true,
+  dialogResolved: true,
+  leverSuspended: true,
+  meterDelta: false,
+  gameOver: true,
+};
+
+/** Eventos que aparecen en el registro. */
 export function feedEvents(events: readonly ObservableEvent[]): ObservableEvent[] {
   return events.filter((e) => {
-    switch (e.type) {
-      case 'admission':
-      case 'discharge':
-      case 'death':
-      case 'deterioration':
-      case 'careEscalated':
-      case 'orCleaned':
-      case 'diverted':
-      case 'typingResult':
-      case 'alert':
-      case 'actionRejected':
-      case 'leverSuspended':
-      case 'dialogOpened':
-      case 'dialogResolved':
-      case 'gameOver':
-        return true;
-      case 'labResult':
-        return e.result.positive;
-      case 'cleaning':
-        return e.kind === 'terminal';
-      default:
-        return false;
-    }
+    const rule = IN_FEED[e.type] as Rule<Kind>;
+    return typeof rule === 'function' ? rule(e as never) : rule;
   });
 }
 

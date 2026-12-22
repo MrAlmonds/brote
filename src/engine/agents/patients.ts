@@ -137,6 +137,18 @@ export function admit(state: SimState, patient: Patient): void {
     throw new Error(`Cama ${patient.bedId} no disponible`);
   bed.patientId = patient.id;
   state.patients[patient.id] = patient;
+  openStay(state, patient, state.tick);
+}
+
+/** Rastro para el informe final: quién ha estado en cada cama y cuándo. */
+export function openStay(state: SimState, patient: Patient, tick: number): void {
+  closeStay(state, patient, tick);
+  state.trace.stays.push({ patientId: patient.id, bedId: patient.bedId, from: tick, to: null });
+}
+
+function closeStay(state: SimState, patient: Patient, tick: number): void {
+  const open = state.trace.stays.findLast((s) => s.patientId === patient.id);
+  if (open?.to === null) open.to = tick;
 }
 
 export function release(
@@ -153,6 +165,7 @@ export function release(
       bed.hold = { untilTick: tick + bodyHours, patientId: patient.id };
   }
   delete state.patients[patient.id];
+  closeStay(state, patient, tick);
   const departed: DepartedPatient = {
     id: patient.id,
     arrivalIndex: patient.arrivalIndex,

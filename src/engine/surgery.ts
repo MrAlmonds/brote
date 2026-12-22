@@ -71,6 +71,7 @@ export function surgeryHour(
           const c = or.contamination[p.id]!;
           c.level = clamp(c.level + cfg.shedByCarrier, 0, 1);
           c.strainId = patient.carriage[p.id]!.strainId;
+          c.from = patient.id;
         }
       }
       state.stats.surgeries++;
@@ -117,7 +118,7 @@ export function surgeryHour(
       const c = or.contamination[p.id]!;
       const u = streams.deriveChance(`orSeed:${patient.arrivalIndex}:${p.id}`).next();
       if (patient.carriage[p.id]?.status === 'S' && c.strainId && u < cfg.woundSeedingPerLevel * c.level) {
-        colonize(state, patient, p.id, c.strainId, 'environment', tick, events);
+        colonize(state, patient, p.id, c.strainId, 'environment', tick, events, { from: c.from });
         or.seeded++;
       }
     }

@@ -118,7 +118,8 @@
         "pending": "Resultat pendent",
         "cart": "Precaucions de contacte",
         "empty": "Llit lliure",
-        "closed": "Llit tancat"
+        "closed": "Llit tancat",
+        "watched": "Acompanyes aquesta persona"
       },
       "controls": "Controls del plànol",
       "zoomIn": "Apropa",
@@ -159,7 +160,65 @@
       "noSpores": "El gel no elimina les espores: busca un rentamans.",
       "tipTouch": "Fes servir el comandament per caminar i arrossega per mirar. Toca un llit per anar-hi.",
       "tipKeys": "Camina amb W, A, S i D, arrossega per mirar i prem F per fer servir el que tinguis davant.",
-      "exit": "Sortir"
+      "exit": "Sortir",
+      "talk": {
+        "watched": {
+          "0": "Si em mires tant, em rento fins als colzes.",
+          "1": "Tranquil·litat. Només són les meves mans."
+        },
+        "praised": "Ho has vist? No me n'he saltat ni una.",
+        "coached": "Això de rentar-me-les després de tocar el llit se m'escapa. Hi treballo.",
+        "worse": "Al {bed} no li veig bona cara. Jo avisaria.",
+        "noPrecautions": "Al {bed} va sortir positiu i a la porta no hi ha ni una bata.",
+        "line": "Al {bed} es queixa de la via. Jo ja la trauria.",
+        "oldLine": "La via del {bed} fa {days} dies que hi és. Algú recorda per a què?",
+        "catheter": "La sonda del {bed} ja és de la família. Encara cal?",
+        "antibiotic": "Al {bed} portem {days} dies d'antibiòtic. Hi donem un tomb?",
+        "tired": {
+          "0": "Quin dia és avui? No, de debò.",
+          "1": "Porto aquí més hores que els mobles."
+        },
+        "night": {
+          "0": "De nit només se senten les bombes i el meu cafè.",
+          "1": "Que ningú digui en veu alta que està tranquil."
+        },
+        "outbreak": "A la cafeteria ja pregunten si això nostre s'encomana.",
+        "cleanerReady": "El {bed} l'acabo de deixar com nou. Comprova-ho, si vols.",
+        "cleanerLearned": "Apuntat: {point}. A partir d'ara, el primer de tot.",
+        "nurse": {
+          "0": "Aquesta setmana m'han desaparegut tres bolígrafs. Sospito de medicina.",
+          "1": "Si véns a mirar, posa't on no facis nosa. Amb afecte.",
+          "2": "Guants no me'n falten. Mans, sí."
+        },
+        "doctor": {
+          "0": "Al meu bolígraf no li facis cap cultiu. Prefereixo no saber-ho.",
+          "1": "Prometo signar això quan trobi un ordinador lliure.",
+          "2": "Vaig deixar la corbata per vosaltres. De res."
+        },
+        "aux": {
+          "0": "Sé qui ha esmorzat i qui ho ha amagat al calaix.",
+          "1": "Els guants no són una segona pell. Ja ho sé. Ja ho sé.",
+          "2": "Si falta res, no he estat jo. Si apareix, tampoc."
+        },
+        "cleaner": {
+          "0": "Per on passo jo no hi creix res. Bé, gairebé res.",
+          "1": "Això del terra mullat no és decoració.",
+          "2": "De l'interruptor del llum no se'n recorda ningú. Ni jo."
+        }
+      },
+      "tired": "se li nota el cansament",
+      "coachCost": "Acompanyar · {cost}",
+      "lampCost": "Llanterna UV · {cost}",
+      "swabCost": "Hisop del desguàs · {cost}",
+      "seen": {
+        "one": "L'acompanyes: {count} contacte vist",
+        "other": "L'acompanyes: {count} contactes vistos"
+      },
+      "busy": "Ara acompanyes {name}",
+      "done": "En l'últim acompanyament: {done} de {of}",
+      "lampHint": "Pista: {point}",
+      "lampCount": "{found} de {of}",
+      "lampWait": "S'està encenent…"
     },
     "bed": {
       "title": "Llit {id}",
@@ -238,7 +297,8 @@
         "perPatientDay": " per pacient-dia",
         "perIsolate": " per aïllat",
         "perCase": " per intervenció"
-      }
+      },
+      "minutes": "{value} min"
     },
     "actions": {
       "pending": {
@@ -339,6 +399,14 @@
         "lineCare": {
           "label": "Revisió sistemàtica de les vies",
           "hint": "Escala de flebitis a cada torn, apòsit i retirada de les vies que ja no s'usen. Menys flebitis, i es veuen abans."
+        },
+        "lamp": {
+          "label": "Llanterna UV després de la neteja terminal",
+          "hint": "Ensenya els punts que ningú ha netejat. Veure'ls amb els propis ulls és el que fa millorar l'equip de neteja; si es deixa de mirar, la millora es perd."
+        },
+        "coach": {
+          "label": "Acompanyar algú del torn",
+          "hint": "Uns minuts mirant una sola persona i comentant-li-ho al moment. Millora aquesta persona durant unes setmanes; un ple, a més, puja la moral."
         }
       },
       "bundle": {
@@ -367,7 +435,8 @@
         "type": "Tipa",
         "management": "Informa",
         "publicHealth": "Notifica",
-        "vaccinate": "Vacunar"
+        "vaccinate": "Vacunar",
+        "lamp": "Mirar {bed}"
       },
       "auditResult": "Observat: {pct} % ({n} oportunitats, setmana {week})",
       "notification": {
@@ -388,7 +457,13 @@
         }
       },
       "vaccinated": "{count} de {staff} persones vacunades",
-      "done": "Feta"
+      "done": "Feta",
+      "lampNone": "Cap neteja terminal per mirar",
+      "lampReady": {
+        "one": "{count} llit per mirar",
+        "other": "{count} llits per mirar"
+      },
+      "lampLast": "Últimes comprovacions: {percent} % de punts nets"
     },
     "patient": {
       "severity": {
@@ -636,7 +711,30 @@
       "imaging": {
         "positive": "Llit {bed}: la prova d'imatge troba una complicació.",
         "negative": "Llit {bed}: la prova d'imatge no troba res."
-      }
+      },
+      "cleaningChecked": {
+        "one": "Llit {bed}: la llanterna troba {count} punt sense netejar",
+        "other": "Llit {bed}: la llanterna troba {count} punts sense netejar"
+      },
+      "cleaningPerfect": "Llit {bed}: neteja terminal perfecta, ni una marca",
+      "lineInspected": {
+        "0": "Llit {bed}: la via està bé",
+        "1": "Llit {bed}: la via està envermellida (grau 1)",
+        "2": "Llit {bed}: flebitis de grau 2, amb dolor i inflor",
+        "3": "Llit {bed}: flebitis de grau 3, amb cordó venós"
+      },
+      "swab": {
+        "bed": {
+          "positive": "Creix {pathogen} a les superfícies del llit {bed}",
+          "negative": "Superfícies del llit {bed}: no creix res"
+        },
+        "sink": {
+          "positive": "Creix {pathogen} al desguàs del costat del llit {bed}",
+          "negative": "Desguàs al costat del llit {bed}: no creix res"
+        }
+      },
+      "handsWatched": "Vas acompanyar {name}: s'ha rentat les mans {done} de {of} vegades",
+      "handsNone": "Vas acompanyar {name}, però no va arribar a atendre ningú"
     },
     "actionNames": {
       "setAdmissionsOpen": "ingressos",
@@ -672,7 +770,11 @@
       "setLineCare": "revisió de vies",
       "bloodCultures": "hemocultius",
       "startTherapy": "tractament antibiòtic",
-      "orderImaging": "prova d'imatge"
+      "orderImaging": "prova d'imatge",
+      "checkCleaning": "llanterna UV",
+      "coachStaff": "acompanyament al torn",
+      "inspectLine": "mirar la via",
+      "swab": "hisop de l'entorn"
     },
     "levers": {
       "audit": "auditoria",
@@ -714,7 +816,13 @@
       "noLine": "el pacient no porta aquesta via",
       "alreadyOrdered": "ja està demanat",
       "noLines": "aquest escenari no modela les vies",
-      "unknownAction": "acció desconeguda"
+      "unknownAction": "acció desconeguda",
+      "nothingToCheck": "no hi ha cap neteja terminal recent per mirar",
+      "alreadyWatching": "ja estàs acompanyant algú",
+      "notOnDuty": "ara no està de torn",
+      "notClinical": "no atén pacients",
+      "alreadyChecked": "s'acaba de mirar",
+      "notBedside": "acció desconeguda"
     },
     "dialog": {
       "paused": "El joc està en pausa fins que decideixis.",
@@ -1187,7 +1295,10 @@
       "unique": {
         "one": "{count} clon vist en un sol pacient",
         "other": "{count} clons vists en un sol pacient cadascun"
-      }
+      },
+      "places": "El clon {label} també és a {list}",
+      "placeBed": "el llit {bed}",
+      "placeSink": "el desguàs del costat de {bed}"
     },
     "viewSettings": {
       "title": "So, vista i idioma",
@@ -1668,6 +1779,17 @@
       "benchmark": {
         "title": "Comparar amb altres hospitals",
         "hint": "El SIR compara els teus casos amb els esperats segons la taxa de referència. Útil per informar la Direcció; per actuar, mira els casos."
+      },
+      "bedside": {
+        "title": "El que has comprovat en persona",
+        "cleaning": "Punts nets a cada comprovació amb la llanterna",
+        "point": "Llit {bed}, dia {day}: {percent} %",
+        "forgotten": "El que més s'oblida",
+        "forgottenLine": "{point}: {missed} de {of} vegades",
+        "hands": "Higiene de mans de qui vas acompanyar",
+        "swabs": "Cultius de l'entorn",
+        "empty": "Encara res. La llanterna UV, l'acompanyament i els hisops són a Accions i a la fitxa de cada llit.",
+        "caveat": "És el que es veu quan es mira: qui se sap observat es renta més les mans, i els llits que comproves no són una mostra a l'atzar."
       }
     },
     "info": {
@@ -1855,6 +1977,104 @@
       "beds": {
         "title": "Llits de {unit}",
         "day": "Dia {day}"
+      }
+    },
+    "bedside": {
+      "points": {
+        "rail": "baranes",
+        "table": "taula de menjar",
+        "locker": "tauleta",
+        "call": "timbre",
+        "phone": "telèfon",
+        "switch": "interruptor",
+        "door": "maneta de la porta",
+        "tap": "aixeta",
+        "pole": "pal de sèrum",
+        "chair": "butaca"
+      },
+      "lamp": {
+        "title": "Neteja terminal",
+        "ready": {
+          "one": "Net des de fa {count} hora. Va arribar a tot arreu?",
+          "other": "Net des de fa {count} hores. Va arribar a tot arreu?"
+        },
+        "readyNow": "Acabat de netejar. Va arribar a tot arreu?",
+        "use": "Passar la llanterna UV",
+        "hint": "El gel que s'havia marcat abans brilla on ningú ha passat el drap.",
+        "score": "{clean} de {of} punts nets",
+        "missed": "Sense netejar: {list}.",
+        "fixed": "El que brillava s'ha repassat, i l'equip de neteja ja sap què s'oblida.",
+        "perfect": "Ni una marca. Digues-ho a l'equip de neteja: s'ho ha guanyat.",
+        "checked": "Comprovada el dia {day}",
+        "none": "Les marques es poden mirar durant un dia després de la neteja terminal, que es fa quan el llit queda lliure.",
+        "search": "Escombra el llit amb la llanterna",
+        "allFound": "Totes trobades i repassades",
+        "off": "Desar la llanterna"
+      },
+      "coach": {
+        "use": "Acompanyar {name}",
+        "hint": "Mires els seus pròxims contactes i li ho comentes al moment, sense retrets.",
+        "who": "A qui",
+        "choose": "Tria algú del torn",
+        "person": "{name} ({role})",
+        "tired": "{name} ({role}, se li nota el cansament)",
+        "start": "Acompanyar",
+        "watching": "Acompanyes {name}: {seen} de {total} contactes vistos",
+        "score": "{name}: s'ha rentat les mans {done} de {of} vegades",
+        "nobody": "{name} no va arribar a atendre ningú mentre miraves",
+        "before": "Abans",
+        "after": "Després",
+        "yes": "sí",
+        "no": "no",
+        "contact": "Llit {bed}",
+        "last": "Última: {name}, {done} de {of}",
+        "perfect": "Ple. L'hi dius davant de l'equip, i es nota.",
+        "good": "Va per bon camí: ara sap en quin moment se li escapa.",
+        "poor": "Costa més del que sembla. Li has ensenyat quan toca, sense retrets.",
+        "close": "Tancar",
+        "title": "Acompanyament al torn"
+      },
+      "line": {
+        "use": "Mirar la via de prop",
+        "hint": "Aixeques la vista de la gràfica i mires el braç. Així una flebitis es veu abans que hi hagi febre.",
+        "when": {
+          "one": "Mirada fa {count} hora",
+          "other": "Mirada fa {count} hores"
+        },
+        "now": "Mirada ara mateix",
+        "grade": {
+          "0": "Grau 0: pell sana",
+          "1": "Grau 1: envermelliment",
+          "2": "Grau 2: dolor i inflor",
+          "3": "Grau 3: cordó venós palpable"
+        },
+        "advice": {
+          "0": "Es pot quedar, si encara fa falta.",
+          "1": "Vigila-la a cada torn, i pregunta't si encara fa falta.",
+          "2": "Cal retirar-la i, si en fa falta una altra, canviar de braç.",
+          "3": "Retira-la ja. Amb febre, treu abans hemocultius."
+        }
+      },
+      "swab": {
+        "title": "Cultius de l'entorn",
+        "bed": "Hisop de les superfícies",
+        "sink": "Hisop del desguàs",
+        "hint": "Busca el microorganisme a l'entorn. Si creix, es pot tipar amb els dels pacients.",
+        "place": {
+          "bed": "Superfícies del llit {bed}",
+          "sink": "Desguàs al costat del llit {bed}"
+        },
+        "pending": "al laboratori",
+        "negative": "no creix res",
+        "positive": "creix {pathogen}",
+        "line": "{place}: {result}",
+        "caveat": "Un hisop negatiu no descarta el reservori: potser no en va recollir prou."
+      },
+      "pathogen": {
+        "kpc": "KPC",
+        "mrsa": "SARM",
+        "cdiff": "C. difficile",
+        "staph": "S. aureus"
       }
     }
   },

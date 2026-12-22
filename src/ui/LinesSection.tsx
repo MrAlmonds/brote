@@ -1,50 +1,14 @@
-import type { Action, ImagingTest, PatientView, TherapyRegimen } from '../engine';
+import type { ImagingTest, PatientView, SimView, TherapyRegimen } from '../engine';
 import { locale, t } from '../app/i18n';
-import { dispatch, isPending, viewedScenario } from '../app/store';
+import { viewedScenario } from '../app/store';
+import { LineCheck } from './BedsideSection';
 import { More } from './Disclosure';
 import { formatCost } from './format';
 import { Icon, type IconName } from './Icon';
+import { Order } from './Order';
 
 const REGIMENS: readonly TherapyRegimen[] = ['betalactam', 'glycopeptide', 'broad'];
 const TESTS: readonly ImagingTest[] = ['tte', 'tee', 'imaging'];
-
-function Order({
-  action,
-  icon,
-  label,
-  hint,
-  cost,
-  active = false,
-}: {
-  action: Action;
-  icon: IconName;
-  label: string;
-  hint?: string;
-  cost: string;
-  active?: boolean;
-}) {
-  const pending = isPending((a) => JSON.stringify(a) === JSON.stringify(action));
-  return (
-    <li>
-      <button
-        type="button"
-        class={`order${active ? ' order-active' : ''}`}
-        disabled={pending}
-        aria-busy={pending}
-        onClick={() => dispatch(action)}
-      >
-        <span class="order-icon">
-          <Icon name={pending ? 'wait' : icon} />
-        </span>
-        <span class="order-text">
-          <span class="order-label">{label}</span>
-          {hint && <span class="order-hint">{hint}</span>}
-          <span class="order-cost">{pending ? t('ui.actions.queued') : cost}</span>
-        </span>
-      </button>
-    </li>
-  );
-}
 
 function Fact({ icon, tone, children }: { icon: IconName; tone?: 'bad' | 'warn'; children: string }) {
   return (
@@ -56,7 +20,7 @@ function Fact({ icon, tone, children }: { icon: IconName; tone?: 'bad' | 'warn';
 }
 
 /** Vías, fiebre, hemocultivos, tratamiento y pruebas: solo lo que se ve en planta y lo que informa el laboratorio. */
-export function LinesSection({ patient: p }: { patient: PatientView }) {
+export function LinesSection({ patient: p, view: v }: { patient: PatientView; view: SimView }) {
   const l = p.lines;
   const def = viewedScenario().lines;
   if (!l || !def) return null;
@@ -113,6 +77,7 @@ export function LinesSection({ patient: p }: { patient: PatientView }) {
         </Fact>
       </ul>
       <More label={t('ui.info.why')}>{t('ui.lines.why')}</More>
+      {l.pvc && <LineCheck patient={p} view={v} />}
 
       <h4>{t('ui.lines.sections.line')}</h4>
       <ul class="orders orders-patient">

@@ -118,7 +118,8 @@
         "pending": "Resultado pendiente",
         "cart": "Precauciones de contacto",
         "empty": "Cama libre",
-        "closed": "Cama cerrada"
+        "closed": "Cama cerrada",
+        "watched": "Acompañas a esta persona"
       },
       "controls": "Controles del plano",
       "zoomIn": "Acercar",
@@ -159,7 +160,65 @@
       "noSpores": "El gel no elimina las esporas: busca un lavabo.",
       "tipTouch": "Usa el mando para andar y arrastra para mirar. Toca una cama para ir a verla.",
       "tipKeys": "Anda con W, A, S y D, arrastra para mirar y pulsa F para usar lo que tengas delante.",
-      "exit": "Salir"
+      "exit": "Salir",
+      "talk": {
+        "watched": {
+          "0": "Si me miras tanto, me lavo hasta los codos.",
+          "1": "Tranquilidad. Solo son mis manos."
+        },
+        "praised": "¿Has visto? Ni una me salté.",
+        "coached": "Lo de limpiármelas después de tocar la cama se me sigue escapando. Estoy en ello.",
+        "worse": "La {bed} no tiene buena cara. Yo avisaría.",
+        "noPrecautions": "Lo de la {bed} dio positivo y en la puerta no hay ni una bata.",
+        "line": "En la {bed} se queja de la vía. Yo la quitaba ya.",
+        "oldLine": "La vía de la {bed} lleva {days} días puesta. ¿Alguien recuerda para qué?",
+        "catheter": "La sonda de la {bed} ya es de la familia. ¿Todavía hace falta?",
+        "antibiotic": "En la {bed} llevamos {days} días de antibiótico. ¿Le damos una vuelta?",
+        "tired": {
+          "0": "¿Qué día es hoy? No, en serio.",
+          "1": "Llevo aquí más horas que el mobiliario."
+        },
+        "night": {
+          "0": "De noche solo se oyen las bombas y mi café.",
+          "1": "Que nadie diga en voz alta que está tranquilo."
+        },
+        "outbreak": "En la cafetería ya preguntan si lo nuestro se pega.",
+        "cleanerReady": "La {bed} la acabo de dejar como nueva. Compruébalo, si quieres.",
+        "cleanerLearned": "Apuntado: {point}. A partir de ahora, lo primero.",
+        "nurse": {
+          "0": "Esta semana me han desaparecido tres bolígrafos. Sospecho de medicina.",
+          "1": "Si vienes a mirar, ponte donde no estorbes. Con cariño.",
+          "2": "Guantes no me faltan. Manos, sí."
+        },
+        "doctor": {
+          "0": "A mi bolígrafo no le hagas un cultivo. Prefiero no saberlo.",
+          "1": "Prometo firmar eso en cuanto encuentre un ordenador libre.",
+          "2": "Dejé la corbata por vosotros. De nada."
+        },
+        "aux": {
+          "0": "Sé quién ha desayunado y quién lo ha escondido en el cajón.",
+          "1": "Los guantes no son una segunda piel. Ya lo sé. Ya lo sé.",
+          "2": "Si falta algo, no he sido yo. Si aparece, tampoco."
+        },
+        "cleaner": {
+          "0": "Por donde yo paso no crece nada. Bueno, casi nada.",
+          "1": "Lo del suelo mojado no es decoración.",
+          "2": "Del interruptor de la luz no se acuerda nadie. Ni yo."
+        }
+      },
+      "tired": "se le nota el cansancio",
+      "coachCost": "Acompañar · {cost}",
+      "lampCost": "Linterna UV · {cost}",
+      "swabCost": "Hisopo del desagüe · {cost}",
+      "seen": {
+        "one": "Le acompañas: {count} contacto visto",
+        "other": "Le acompañas: {count} contactos vistos"
+      },
+      "busy": "Ahora acompañas a {name}",
+      "done": "En su último acompañamiento: {done} de {of}",
+      "lampHint": "Pista: {point}",
+      "lampCount": "{found} de {of}",
+      "lampWait": "Encendiendo…"
     },
     "bed": {
       "title": "Cama {id}",
@@ -238,7 +297,8 @@
         "perPatientDay": " por paciente-día",
         "perIsolate": " por aislado",
         "perCase": " por intervención"
-      }
+      },
+      "minutes": "{value} min"
     },
     "actions": {
       "pending": {
@@ -339,6 +399,14 @@
         "lineCare": {
           "label": "Revisión sistemática de las vías",
           "hint": "Escala de flebitis en cada turno, apósito y retirada de las vías que ya no se usan. Menos flebitis, y se ven antes."
+        },
+        "lamp": {
+          "label": "Linterna UV tras la limpieza terminal",
+          "hint": "Enseña los puntos que nadie ha limpiado. Verlos con sus propios ojos es lo que hace mejorar al equipo de limpieza; si se deja de mirar, la mejora se pierde."
+        },
+        "coach": {
+          "label": "Acompañar a alguien del turno",
+          "hint": "Unos minutos mirando a una sola persona y comentándoselo al momento. Mejora a esa persona durante unas semanas; un pleno, además, sube la moral."
         }
       },
       "bundle": {
@@ -367,7 +435,8 @@
         "type": "Tipar",
         "management": "Informar",
         "publicHealth": "Notificar",
-        "vaccinate": "Vacunar"
+        "vaccinate": "Vacunar",
+        "lamp": "Mirar {bed}"
       },
       "auditResult": "Observado: {pct} % ({n} oportunidades, semana {week})",
       "notification": {
@@ -388,7 +457,13 @@
         }
       },
       "vaccinated": "{count} de {staff} personas vacunadas",
-      "done": "Hecha"
+      "done": "Hecha",
+      "lampNone": "Ninguna limpieza terminal por mirar",
+      "lampReady": {
+        "one": "{count} cama por mirar",
+        "other": "{count} camas por mirar"
+      },
+      "lampLast": "Últimas comprobaciones: {percent} % de puntos limpios"
     },
     "patient": {
       "severity": {
@@ -636,7 +711,30 @@
       "imaging": {
         "positive": "Cama {bed}: la prueba de imagen encuentra una complicación.",
         "negative": "Cama {bed}: la prueba de imagen no encuentra nada."
-      }
+      },
+      "cleaningChecked": {
+        "one": "Cama {bed}: la linterna encuentra {count} punto sin limpiar",
+        "other": "Cama {bed}: la linterna encuentra {count} puntos sin limpiar"
+      },
+      "cleaningPerfect": "Cama {bed}: limpieza terminal perfecta, ni una marca",
+      "lineInspected": {
+        "0": "Cama {bed}: la vía está bien",
+        "1": "Cama {bed}: la vía está enrojecida (grado 1)",
+        "2": "Cama {bed}: flebitis de grado 2, con dolor e hinchazón",
+        "3": "Cama {bed}: flebitis de grado 3, con cordón venoso"
+      },
+      "swab": {
+        "bed": {
+          "positive": "Crece {pathogen} en las superficies de la cama {bed}",
+          "negative": "Superficies de la cama {bed}: no crece nada"
+        },
+        "sink": {
+          "positive": "Crece {pathogen} en el desagüe junto a la cama {bed}",
+          "negative": "Desagüe junto a la cama {bed}: no crece nada"
+        }
+      },
+      "handsWatched": "Acompañaste a {name}: se limpió las manos {done} de {of} veces",
+      "handsNone": "Acompañaste a {name}, pero no llegó a atender a nadie"
     },
     "actionNames": {
       "setAdmissionsOpen": "ingresos",
@@ -672,7 +770,11 @@
       "setLineCare": "revisión de vías",
       "bloodCultures": "hemocultivos",
       "startTherapy": "tratamiento antibiótico",
-      "orderImaging": "prueba de imagen"
+      "orderImaging": "prueba de imagen",
+      "checkCleaning": "linterna UV",
+      "coachStaff": "acompañamiento en el turno",
+      "inspectLine": "mirar la vía",
+      "swab": "hisopo del entorno"
     },
     "levers": {
       "audit": "auditoría",
@@ -714,7 +816,13 @@
       "noLine": "el paciente no lleva esa vía",
       "alreadyOrdered": "ya está pedido",
       "noLines": "este escenario no modela las vías",
-      "unknownAction": "acción desconocida"
+      "unknownAction": "acción desconocida",
+      "nothingToCheck": "no hay una limpieza terminal reciente que mirar",
+      "alreadyWatching": "ya estás acompañando a alguien",
+      "notOnDuty": "ahora no está de turno",
+      "notClinical": "no atiende a pacientes",
+      "alreadyChecked": "se acaba de mirar",
+      "notBedside": "acción desconocida"
     },
     "dialog": {
       "paused": "El juego está en pausa hasta que decidas.",
@@ -1187,7 +1295,10 @@
       "unique": {
         "one": "{count} clon visto en un solo paciente",
         "other": "{count} clones vistos en un solo paciente cada uno"
-      }
+      },
+      "places": "El clon {label} también está en {list}",
+      "placeBed": "la cama {bed}",
+      "placeSink": "el desagüe junto a {bed}"
     },
     "viewSettings": {
       "title": "Sonido, vista e idioma",
@@ -1668,6 +1779,17 @@
       "benchmark": {
         "title": "Comparar con otros hospitales",
         "hint": "El SIR compara tus casos con los esperados según la tasa de referencia. Útil para informar a Dirección; para actuar, mira los casos."
+      },
+      "bedside": {
+        "title": "Lo que has comprobado en persona",
+        "cleaning": "Puntos limpios en cada comprobación con la linterna",
+        "point": "Cama {bed}, día {day}: {percent} %",
+        "forgotten": "Lo que más se olvida",
+        "forgottenLine": "{point}: {missed} de {of} veces",
+        "hands": "Higiene de manos de quien acompañaste",
+        "swabs": "Cultivos del entorno",
+        "empty": "Todavía nada. La linterna UV, el acompañamiento y los hisopos están en Acciones y en la ficha de cada cama.",
+        "caveat": "Es lo que se ve cuando se mira: quien se sabe observado se limpia más las manos, y las camas que compruebas no son una muestra al azar."
       }
     },
     "info": {
@@ -1855,6 +1977,104 @@
       "beds": {
         "title": "Camas de {unit}",
         "day": "Día {day}"
+      }
+    },
+    "bedside": {
+      "points": {
+        "rail": "barandillas",
+        "table": "mesa de comer",
+        "locker": "mesilla",
+        "call": "timbre",
+        "phone": "teléfono",
+        "switch": "interruptor",
+        "door": "tirador de la puerta",
+        "tap": "grifo",
+        "pole": "palo de gotero",
+        "chair": "sillón"
+      },
+      "lamp": {
+        "title": "Limpieza terminal",
+        "ready": {
+          "one": "Limpia desde hace {count} hora. ¿Llegó a todo?",
+          "other": "Limpia desde hace {count} horas. ¿Llegó a todo?"
+        },
+        "readyNow": "Recién limpia. ¿Llegó a todo?",
+        "use": "Pasar la linterna UV",
+        "hint": "El gel que se marcó antes brilla donde nadie ha pasado el paño.",
+        "score": "{clean} de {of} puntos limpios",
+        "missed": "Sin limpiar: {list}.",
+        "fixed": "Lo que brillaba se ha repasado, y el equipo de limpieza ya sabe qué se le olvida.",
+        "perfect": "Ni una marca. Díselo al equipo de limpieza: se lo ha ganado.",
+        "checked": "Comprobada el día {day}",
+        "none": "Las marcas se pueden mirar durante un día tras la limpieza terminal, que se hace al quedar libre la cama.",
+        "search": "Barre la cama con la linterna",
+        "allFound": "Todas encontradas y repasadas",
+        "off": "Guardar la linterna"
+      },
+      "coach": {
+        "use": "Acompañar a {name}",
+        "hint": "Miras sus próximos contactos y se lo comentas al momento, sin reproches.",
+        "who": "A quién",
+        "choose": "Elige a alguien del turno",
+        "person": "{name} ({role})",
+        "tired": "{name} ({role}, se le nota el cansancio)",
+        "start": "Acompañar",
+        "watching": "Acompañas a {name}: {seen} de {total} contactos vistos",
+        "score": "{name}: se limpió las manos {done} de {of} veces",
+        "nobody": "{name} no llegó a atender a nadie mientras mirabas",
+        "before": "Antes",
+        "after": "Después",
+        "yes": "sí",
+        "no": "no",
+        "contact": "Cama {bed}",
+        "last": "Última: {name}, {done} de {of}",
+        "perfect": "Pleno. Se lo dices delante del equipo, y se nota.",
+        "good": "Va por buen camino: ahora sabe en qué momento se le escapa.",
+        "poor": "Cuesta más de lo que parece. Le has enseñado cuándo toca, sin reproches.",
+        "close": "Cerrar",
+        "title": "Acompañamiento en el turno"
+      },
+      "line": {
+        "use": "Mirar la vía de cerca",
+        "hint": "Levantas la vista de la gráfica y miras el brazo. Así una flebitis se ve antes de que haya fiebre.",
+        "when": {
+          "one": "Mirada hace {count} hora",
+          "other": "Mirada hace {count} horas"
+        },
+        "now": "Mirada ahora mismo",
+        "grade": {
+          "0": "Grado 0: piel sana",
+          "1": "Grado 1: enrojecimiento",
+          "2": "Grado 2: dolor e hinchazón",
+          "3": "Grado 3: cordón venoso palpable"
+        },
+        "advice": {
+          "0": "Puede quedarse, si todavía hace falta.",
+          "1": "Vigílala en cada turno, y pregúntate si todavía hace falta.",
+          "2": "Hay que retirarla y, si hace falta otra, cambiar de brazo.",
+          "3": "Retírala ya. Con fiebre, saca antes hemocultivos."
+        }
+      },
+      "swab": {
+        "title": "Cultivos del entorno",
+        "bed": "Hisopo de las superficies",
+        "sink": "Hisopo del desagüe",
+        "hint": "Busca el microorganismo en el entorno. Si crece, se puede tipar con los de los pacientes.",
+        "place": {
+          "bed": "Superficies de la cama {bed}",
+          "sink": "Desagüe junto a la cama {bed}"
+        },
+        "pending": "en el laboratorio",
+        "negative": "no crece nada",
+        "positive": "crece {pathogen}",
+        "line": "{place}: {result}",
+        "caveat": "Un hisopo negativo no descarta el reservorio: pudo no recoger lo suficiente."
+      },
+      "pathogen": {
+        "kpc": "KPC",
+        "mrsa": "SARM",
+        "cdiff": "C. difficile",
+        "staph": "S. aureus"
       }
     }
   },

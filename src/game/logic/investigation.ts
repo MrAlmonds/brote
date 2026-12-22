@@ -3,7 +3,7 @@
 //
 // Un contacto compartido no demuestra transmisión: es una pista, igual que en un brote real.
 
-import type { BedId, PathogenId, PatientId, SimView, StaffId } from '../../engine';
+import type { BedId, PathogenId, PatientId, SimView, StaffId, SwabSite } from '../../engine';
 
 /** Horas hacia atrás que cubren los contactos compartidos que se dibujan. */
 export const CONTACT_WINDOW = 72;
@@ -35,6 +35,8 @@ export interface Cluster {
   /** Camas donde siguen ingresados pacientes de este clon. */
   beds: BedId[];
   patients: number;
+  /** Sitios del entorno donde ha crecido este clon (hisopos). */
+  places: { bedId: BedId; site: SwabSite }[];
 }
 
 export interface Findings {
@@ -124,20 +126,29 @@ export class InvestigationLog {
     }
     const all = [...counts.values()].sort((p, q) => q.count - p.count || p.a.localeCompare(q.a));
 
-    const patientOf = new Map(v.lab.isolates.map((i) => [i.id, i.patientId]));
-    const byLabel = new Map<string, Set<PatientId>>();
+    const isolates = new Map(v.lab.isolates.map((i) => [i.id, i]));
+    const byLabel = new Map<
+      string,
+      { patients: Set<PatientId>; places: Map<string, Cluster['places'][0]> }
+    >();
     for (const r of v.lab.typingResults)
       for (const [iso, label] of Object.entries(r.clusters)) {
-        const p = patientOf.get(iso);
-        if (!p) continue;
-        if (!byLabel.has(label)) byLabel.set(label, new Set());
-        byLabel.get(label)!.add(p);
+        const i = isolates.get(iso);
+        if (!i) continue;
+        let c = byLabel.get(label);
+        if (!c) byLabel.set(label, (c = { patients: new Set(), places: new Map() }));
+        // El mismo sitio puede haber dado positivo más de una vez: cuenta como uno.
+        if (!i.place) c.patients.add(i.patientId);
+        else if (i.place.site === 'sink')
+          c.places.set(i.place.roomId, { bedId: i.place.bedId, site: 'sink' });
+        else c.places.set(i.place.bedId, { bedId: i.place.bedId, site: 'bed' });
       }
     const clusters = [...byLabel]
-      .map(([label, ps]) => ({
+      .map(([label, c]) => ({
         label,
-        patients: ps.size,
-        beds: [...ps].flatMap((p) => bedOf.get(p) ?? []).sort(),
+        patients: c.patients.size,
+        beds: [...c.patients].flatMap((p) => bedOf.get(p) ?? []).sort(),
+        places: [...c.places.values()],
       }))
       .sort((p, q) => p.label.localeCompare(q.label));
 

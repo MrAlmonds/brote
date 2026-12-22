@@ -12,11 +12,15 @@ import {
   isPending,
   onMissionFloor,
   pendingActions,
+  selectedBed,
   viewedScenario,
+  walkMode,
 } from '../../app/store';
+import { checkableBeds, recentCleaning, useTool } from '../../app/tools';
+import { toggleLamp } from '../../app/walk';
 import { floorName } from '../FloorPanel';
 import { formatCost, type CostUnit } from '../format';
-import { orName } from '../feedLine';
+import { handsDone, orName } from '../feedLine';
 import { Icon } from '../Icon';
 
 const TURNOVER_MODES = ['standard', 'thorough'] as const;
@@ -30,14 +34,16 @@ interface RowProps {
   status?: string;
   /** La medida está activa: la fila se resalta. */
   on?: boolean;
+  /** Va debajo, a todo el ancho: para lo que no cabe junto al texto. */
+  below?: ComponentChildren;
   children: ComponentChildren;
 }
 
-export function Row({ label, hint, cost, unit, status, on = false, children }: RowProps) {
+export function Row({ label, hint, cost, unit, status, on = false, below, children }: RowProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <li class={`action-row${on ? ' action-on' : ''}`}>
+    <li class={`action-row${on ? ' action-on' : ''}${below ? ' action-tall' : ''}`}>
       <div class="action-text">
         <span class="action-head">
           <span class="action-label">{label}</span>
@@ -60,6 +66,7 @@ export function Row({ label, hint, cost, unit, status, on = false, children }: R
         </span>
       </div>
       <div class="action-controls">{children}</div>
+      {below}
     </li>
   );
 }
@@ -143,10 +150,12 @@ const ITEM_IDS = [
   'followUp',
   'campaign',
   'audit',
+  'coach',
   'soapWater',
   'cohort',
   'admissions',
   'reinforcedCleaning',
+  'lamp',
   'stewardship',
   'bundles',
   'lineCare',
@@ -314,6 +323,7 @@ export function ActionsTab({ view: v }: { view: SimView }) {
             action={(enabled) => ({ type: 'setAudit', enabled })}
           />
         </Row>
+        <CoachRow {...I.coach} view={v} />
         {sporeFormer && (
           <Row {...I.soapWater} on={L.soapWater} cost={c.soapWaterPerWeek} unit="perWeek">
             <Toggle
@@ -358,6 +368,7 @@ export function ActionsTab({ view: v }: { view: SimView }) {
             action={(enabled) => ({ type: 'setReinforcedCleaning', enabled })}
           />
         </Row>
+        <LampRow {...I.lamp} view={v} />
       </Section>
 
       <Section id="antibiotics">
@@ -458,6 +469,89 @@ export function ActionsTab({ view: v }: { view: SimView }) {
       </Section>
       {hv && <HospitalActions vaccinated={hv.flu.vaccinated} staff={hv.flu.staff} />}
     </div>
+  );
+}
+
+/** Linterna UV: la limpieza terminal más reciente que aún se puede mirar. El resultado se ve en la ficha de la cama. */
+function LampRow({ view: v, label, hint }: { view: SimView; label: string; hint: string }) {
+  const beds = checkableBeds(v);
+  const recent = recentCleaning(v);
+  const next = beds[0];
+  const status = [
+    next ? t('ui.actions.lampReady', { count: beds.length }) : t('ui.actions.lampNone'),
+    ...(recent ? [t('ui.actions.lampLast', { percent: Math.round(recent.share * 100) })] : []),
+  ].join(' · ');
+  return (
+    <Row label={label} hint={hint} cost={viewedScenario().bedside.costs.checkCleaning} status={status}>
+      {next && (
+        <button
+          type="button"
+          class="btn btn-sm"
+          onClick={() => {
+            if (walkMode.value) return toggleLamp(next.id);
+            selectedBed.value = next.id;
+            useTool({ type: 'checkCleaning', bedId: next.id });
+          }}
+        >
+          {t('ui.actions.verb.lamp', { bed: next.id })}
+        </button>
+      )}
+    </Row>
+  );
+}
+
+/** Acompañar a alguien del turno: a quién se elige y, después, lo que se vio la última vez. */
+function CoachRow({ view: v, label, hint }: { view: SimView; label: string; hint: string }) {
+  const [who, setWho] = useState('');
+  const def = viewedScenario().bedside;
+  const w = v.bedside.watching;
+  const last = v.bedside.sessions.at(-1);
+  const people = v.staff.filter((s) => s.role !== 'cleaner');
+  const chosen = people.some((s) => s.id === who) ? who : '';
+  const status = w
+    ? t('ui.bedside.coach.watching', { name: w.name, seen: w.seen, total: def.coaching.contacts })
+    : last && last.contacts.length > 0
+      ? t('ui.bedside.coach.last', { name: last.name, done: handsDone(last), of: last.contacts.length * 2 })
+      : undefined;
+  return (
+    <Row
+      label={label}
+      hint={hint}
+      cost={def.costs.coachStaff}
+      status={status}
+      on={w !== null}
+      below={
+        !w && (
+          <div class="coach-pick">
+            <select
+              aria-label={t('ui.bedside.coach.who')}
+              value={chosen}
+              onChange={(e) => setWho((e.currentTarget as HTMLSelectElement).value)}
+            >
+              <option value="">{t('ui.bedside.coach.choose')}</option>
+              {people.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {t(s.tired ? 'ui.bedside.coach.tired' : 'ui.bedside.coach.person', {
+                    name: s.name,
+                    role: t(`ui.roles.${s.role}`),
+                  })}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              class="btn btn-sm"
+              disabled={!chosen}
+              onClick={() => useTool({ type: 'coachStaff', staffId: chosen })}
+            >
+              {t('ui.bedside.coach.start')}
+            </button>
+          </div>
+        )
+      }
+    >
+      {null}
+    </Row>
   );
 }
 

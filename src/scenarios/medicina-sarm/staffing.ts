@@ -30,6 +30,9 @@ export const medicinaStaffing: StaffingDef = {
   workloadPenalty: 0.06, // REF_TODO: valor orientativo, verificar
   fatiguePenalty: 0.35, // REF_TODO: valor orientativo, verificar
   routineCleaningHour: 10, // diseño de juego
-  terminalCleaningCompliance: 0.75, // REF_TODO: valor orientativo, verificar
+  terminalCleaning: {
+    baseline: 0.6, // Mitchell 2019, PMID 30858014 (ensayo REACH: 55 % en baños y 64 % en habitaciones)
+    withFeedback: 0.81, // Mitchell 2019, PMID 30858014 (REACH: 76 % en baños y 86 % en habitaciones)
+  },
   people: staffPeople,
 };

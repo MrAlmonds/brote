@@ -1,8 +1,8 @@
 // Texto, tono e icono de cada evento del registro de la planta. Lo usan la pestaña y los avisos breves.
 
-import type { ObservableEvent, ObservedCause, SimView } from '../engine';
-import { t } from '../app/i18n';
-import { leverLabel } from './format';
+import type { HandsSession, ObservableEvent, ObservedCause, SimView } from '../engine';
+import { locale, t } from '../app/i18n';
+import { leverLabel, listOf } from './format';
 import type { IconName } from './Icon';
 
 export function feedLine(e: ObservableEvent, v: SimView): string | null {
@@ -80,10 +80,34 @@ export function feedLine(e: ObservableEvent, v: SimView): string | null {
       return t('ui.ward.notificationOverdue');
     case 'supply':
       return t(`ui.ward.supply.${e.state}`);
+    case 'cleaningChecked':
+      return e.missed.length === 0
+        ? t('ui.ward.cleaningPerfect', { bed: e.bedId })
+        : t('ui.ward.cleaningChecked', { bed: e.bedId, count: e.missed.length });
+    case 'lineInspected':
+      return t(`ui.ward.lineInspected.${e.grade}`, { bed: e.bedId });
+    case 'handsWatched':
+      return e.contacts.length === 0
+        ? t('ui.ward.handsNone', { name: e.name })
+        : t('ui.ward.handsWatched', { name: e.name, done: handsDone(e), of: e.contacts.length * 2 });
+    case 'swabResult':
+      return e.pathogens.length === 0
+        ? t(`ui.ward.swab.${e.site}.negative`, { bed: e.bedId })
+        : t(`ui.ward.swab.${e.site}.positive`, {
+            bed: e.bedId,
+            pathogen: listOf(
+              locale.value,
+              e.pathogens.map((p) => t(`ui.bedside.pathogen.${p}`)),
+            ),
+          });
     default:
       return null;
   }
 }
+
+/** Veces que se limpió las manos la persona acompañada, de las dos que tocaban en cada contacto. */
+export const handsDone = (s: Pick<HandsSession, 'contacts'>): number =>
+  s.contacts.reduce((n, c) => n + Number(c.before) + Number(c.after), 0);
 
 /** Causa de muerte tal como consta en planta («infección (bacteriemia)», «fallo multiorgánico»...). */
 export function deathCause(c: ObservedCause): string {
@@ -124,10 +148,33 @@ const STYLE: Partial<Record<ObservableEvent['type'], { tone: FeedTone; icon: Ico
   gameOver: { tone: 'bad', icon: 'warning' },
   notificationRequired: { tone: 'warn', icon: 'alerts' },
   notificationOverdue: { tone: 'bad', icon: 'warning' },
+  transferIn: { tone: 'neutral', icon: 'transfer' },
+  transferOut: { tone: 'neutral', icon: 'transfer' },
+  staffAbsent: { tone: 'warn', icon: 'organisation' },
+  supply: { tone: 'warn', icon: 'hygiene' },
+  cleaningChecked: { tone: 'info', icon: 'uv' },
+  lineInspected: { tone: 'info', icon: 'device' },
+  handsWatched: { tone: 'info', icon: 'hygiene' },
+  swabResult: { tone: 'info', icon: 'environment' },
 };
 
+/** Tono e icono de una línea. Una buena noticia no va en el tono de la mala: un negativo no alarma. */
 export function feedStyle(e: ObservableEvent): { tone: FeedTone; icon: IconName } {
-  return STYLE[e.type] ?? { tone: 'neutral', icon: 'info' };
+  const style = STYLE[e.type] ?? { tone: 'neutral', icon: 'info' };
+  switch (e.type) {
+    case 'bloodCultureResult':
+      return { ...style, tone: e.result === 'negative' ? 'info' : 'bad' };
+    case 'imagingResult':
+      return { ...style, tone: e.positive ? 'bad' : 'info' };
+    case 'lineInspected':
+      return { ...style, tone: e.grade >= 2 ? 'warn' : 'info' };
+    case 'swabResult':
+      return { ...style, tone: e.pathogens.length > 0 ? 'bad' : 'info' };
+    case 'supply':
+      return { ...style, tone: e.state === 'runout' ? 'warn' : 'info' };
+    default:
+      return style;
+  }
 }
 
 /** Cama a la que se refiere un evento, para abrir su ficha. */

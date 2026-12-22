@@ -74,6 +74,32 @@
   --sh-card: 0 4px 0 var(--edge), 0 10px 24px rgba(32, 29, 52, 0.28);
   --sh-modal: 0 6px 0 var(--edge), 0 24px 60px rgba(24, 21, 42, 0.5);
 
+  /* Linterna UV: la habitación a oscuras, el haz y el gel que brilla */
+  --uv-near: #3a2f86;
+  --uv-far: #16122f;
+  --uv-hot: #8f7bff;
+  --uv-line: #7d74c4;
+  --uv-gel: #b6ff5c;
+  --uv-ok: #6f67b3;
+
+  /* Piel del dibujo del antebrazo: cuatro tonos [luz, sombra, trazo, inflamación (más morada cuanto más oscura)] */
+  --skin-a1: #f6d3b8;
+  --skin-a2: #e6b592;
+  --skin-a3: #b5805e;
+  --skin-a4: #dc4632;
+  --skin-b1: #e2b48c;
+  --skin-b2: #c99467;
+  --skin-b3: #94653f;
+  --skin-b4: #cd3c2e;
+  --skin-c1: #b98259;
+  --skin-c2: #9a6641;
+  --skin-c3: #6b4226;
+  --skin-c4: #b03038;
+  --skin-d1: #85573a;
+  --skin-d2: #683f27;
+  --skin-d3: #3f2314;
+  --skin-d4: #93304a;
+
   --focus: #1f4fe0;
   --ease: cubic-bezier(0.2, 0.9, 0.3, 1.2);
 
@@ -1131,6 +1157,20 @@ button.toast {
   box-shadow: 0 2px 0 var(--line);
 }
 
+.action-tall {
+  flex-wrap: wrap;
+}
+.coach-pick {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s2);
+  width: 100%;
+  padding-bottom: var(--s1);
+}
+.coach-pick select {
+  min-width: 0;
+}
+
 .action-on {
   background: #eafaf1;
   box-shadow:
@@ -1324,6 +1364,340 @@ button.toast {
   text-align: center;
 }
 
+/* ── A pie de cama: linterna UV, vía de cerca, manos e hisopos ───────────── */
+
+.tool-offer,
+.uv-result,
+.hands-card,
+.line-check {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3);
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+  font-size: var(--fs-sm);
+}
+.tool-offer > p {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-weight: 700;
+}
+.tool-offer .icon {
+  color: var(--blu-2);
+}
+.uv-result strong,
+.hands-card strong,
+.line-check strong {
+  font-size: var(--fs-md);
+}
+
+.uv-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.uv-near {
+  stop-color: var(--uv-near);
+}
+.uv-far {
+  stop-color: var(--uv-far);
+}
+.uv-hot {
+  stop-color: var(--uv-hot);
+}
+.uv-floor {
+  fill: var(--uv-far);
+  opacity: 0.45;
+}
+.uv-things {
+  fill: var(--uv-far);
+  fill-opacity: 0.35;
+  stroke: var(--uv-line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.uv-things .uv-wheel {
+  stroke-width: 8;
+}
+.uv-done {
+  fill: none;
+  stroke: var(--uv-ok);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+path.uv-gel {
+  fill: var(--uv-gel);
+}
+stop.uv-gel {
+  stop-color: var(--uv-gel);
+}
+.uv-beam {
+  animation: uv-sweep 1.4s ease-in-out both;
+}
+.uv-mark {
+  animation: uv-glow 0.35s ease-out both;
+}
+@keyframes uv-sweep {
+  from {
+    transform: translateX(-190px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes uv-glow {
+  from {
+    opacity: 0;
+  }
+}
+
+.line-check {
+  margin: 0;
+  overflow: hidden;
+}
+.line-check figcaption {
+  display: grid;
+  gap: 2px;
+}
+.line-art {
+  display: block;
+  width: calc(100% + 2 * var(--s3));
+  height: auto;
+  margin: calc(-1 * var(--s3)) calc(-1 * var(--s3)) 0;
+  background: linear-gradient(var(--info-bg), var(--paper-3));
+}
+.skin-0 {
+  --sk1: var(--skin-a1);
+  --sk2: var(--skin-a2);
+  --sk3: var(--skin-a3);
+  --sk-red: var(--skin-a4);
+}
+.skin-1 {
+  --sk1: var(--skin-b1);
+  --sk2: var(--skin-b2);
+  --sk3: var(--skin-b3);
+  --sk-red: var(--skin-b4);
+}
+.skin-2 {
+  --sk1: var(--skin-c1);
+  --sk2: var(--skin-c2);
+  --sk3: var(--skin-c3);
+  --sk-red: var(--skin-c4);
+}
+.skin-3 {
+  --sk1: var(--skin-d1);
+  --sk2: var(--skin-d2);
+  --sk3: var(--skin-d3);
+  --sk-red: var(--skin-d4);
+}
+.arm-light {
+  stop-color: var(--sk1);
+}
+.arm-shade {
+  stop-color: var(--sk2);
+}
+.arm-red {
+  stop-color: var(--sk-red);
+}
+.arm-shine {
+  stop-color: var(--white);
+}
+.arm-dark {
+  fill: var(--sk3);
+  opacity: 0.22;
+}
+.arm-edge,
+.arm-vein,
+.arm-fold,
+.arm-halo,
+.arm-cord,
+.arm-gleam,
+.arm-tube,
+.arm-needle,
+.arm-gloss,
+.arm-ink {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.arm-edge {
+  stroke: var(--sk3);
+  stroke-width: 2.4;
+}
+.arm-vein {
+  stroke: var(--sk3);
+  stroke-width: 3.4;
+  opacity: 0.3;
+}
+.arm-fold {
+  stroke: var(--sk3);
+  stroke-width: 1.6;
+  opacity: 0.32;
+}
+.arm-swell {
+  stroke-width: 2.2;
+  opacity: 0.6;
+}
+.arm-halo {
+  stroke: var(--sk-red);
+  stroke-width: 19;
+  opacity: 0.3;
+}
+.arm-cord {
+  stroke: var(--sk-red);
+  stroke-width: 7;
+  opacity: 0.85;
+}
+.arm-gleam {
+  stroke: var(--white);
+  stroke-width: 1.6;
+  opacity: 0.45;
+}
+.arm-tube {
+  stroke: var(--edge);
+  stroke-width: 7;
+}
+.arm-lumen {
+  stroke: var(--white);
+  stroke-width: 4;
+}
+.arm-clamp {
+  fill: var(--ora-2);
+}
+.arm-needle {
+  stroke: var(--white);
+  stroke-width: 3;
+}
+.arm-hub {
+  fill: var(--blu-1);
+  stroke: var(--blu-3);
+  stroke-width: 1.2;
+}
+.arm-dressing {
+  fill: var(--white);
+  fill-opacity: 0.3;
+  stroke: var(--white);
+  stroke-width: 1.6;
+}
+.arm-gloss {
+  stroke: var(--white);
+  stroke-width: 2.4;
+  opacity: 0.8;
+}
+.arm-label {
+  fill: var(--white);
+}
+.arm-ink {
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+}
+
+.hands-contacts {
+  display: grid;
+  gap: var(--s1);
+}
+.hands-contacts li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--s2);
+}
+.hands-bed {
+  font-weight: 700;
+}
+.hands-yes,
+.hands-no {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 5px;
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.hands-yes {
+  background: var(--good-bg);
+  color: var(--good);
+}
+.hands-no {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.swab-list {
+  display: grid;
+  gap: var(--s1);
+  font-size: var(--fs-sm);
+}
+.swab-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.swab-list .icon {
+  flex: none;
+  color: var(--ink-2);
+}
+.swab-found,
+.swab-found .icon {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.check-mean {
+  fill: none;
+  stroke: var(--blu-2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.check-dot {
+  fill: var(--blu-1);
+  stroke: var(--white);
+  stroke-width: 2;
+}
+.forgotten,
+.hands-log {
+  display: grid;
+  gap: var(--s2);
+  font-size: var(--fs-sm);
+}
+.forgotten-bar {
+  display: block;
+  height: 8px;
+  margin-top: 3px;
+  border-radius: 4px;
+  background: var(--paper-3);
+}
+.forgotten-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blu-1);
+}
+.hands-log li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px var(--s2);
+}
+.pips {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+/* El antes y el después de cada contacto van juntos. */
+.pips > :nth-child(2n) {
+  margin-right: 6px;
+}
+.pips .hands-yes,
+.pips .hands-no {
+  padding: 3px;
+}
+
 /* Alertas y registro */
 .alert-list {
   display: grid;
@@ -1400,7 +1774,7 @@ button.toast {
 }
 
 /* En pantallas anchas la leyenda ya está sobre la planta. */
-@media (min-width: 1240px) {
+@media (min-width: 1280px) {
   .ward-tab .legend {
     display: none;
   }
@@ -2655,7 +3029,7 @@ ol.db-list {
   }
 }
 
-@media (max-width: 1239px) {
+@media (max-width: 1279px) {
   :root {
     --panel-w: 352px;
   }
@@ -2687,7 +3061,7 @@ ol.db-list {
   }
 }
 
-@media (max-width: 1099px) and (min-width: 768px) {
+@media (max-width: 1179px) and (min-width: 768px) {
   .meter {
     grid-template-columns: auto 38px;
     grid-template-areas: 'icon value' 'icon bar';
@@ -2701,7 +3075,7 @@ ol.db-list {
   }
 }
 
-@media (max-width: 959px) and (min-width: 768px) {
+@media (max-width: 1023px) and (min-width: 768px) {
   .topbar {
     flex-wrap: wrap;
   }
@@ -2931,6 +3305,10 @@ ol.db-list {
   .sidepanel.open .panel-body {
     display: block;
     animation: rise 0.22s ease-out;
+  }
+  /* Sin planta 3D se juega con la hoja: el aviso no puede quedarse encima de ella. */
+  .main:has(.sidepanel.open) .no-webgl {
+    display: none;
   }
   .panel-head {
     display: flex;
@@ -3722,6 +4100,18 @@ button.lift-floor:hover:not(:disabled) {
 }
 .audit-report p {
   color: var(--ink-2);
+}
+.hands-report .hands-card {
+  flex: 1;
+  padding: 5px 0 2px 8px;
+  background: none;
+  box-shadow: none;
+}
+/* Con un informe abierto, en el móvil solo cabe el último aviso (los demás están en el registro). */
+@media (max-width: 767px) {
+  .toasts:has(.audit-report) .toast:not(:last-child) {
+    display: none;
+  }
 }
 
 /* ECOS */
@@ -4837,8 +5227,21 @@ button.elines:hover,
   }
 }
 
-/* Móvil: recursos y medidores comparten fila, sin cortar ningún valor. */
+/* Móvil: recursos y medidores comparten fila, sin cortar ningún valor. Las unidades las dice el icono. */
+.res-short {
+  display: none;
+}
 @media (max-width: 767px) {
+  .res-short {
+    display: inline;
+  }
+  .res-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .topbar {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: 'clock clock menu' 'res meters meters';
@@ -4846,7 +5249,7 @@ button.elines:hover,
   .resources {
     border-radius: 14px 0 0 14px;
     padding: 3px 6px;
-    gap: 9px;
+    gap: 7px;
     justify-content: space-between;
   }
   .meters {
@@ -4866,14 +5269,18 @@ button.elines:hover,
     white-space: nowrap;
   }
   .meter {
-    grid-template-columns: auto auto;
+    grid-template-areas: 'icon value' 'bar bar';
+    grid-template-columns: auto 1fr;
     grid-template-rows: auto 4px;
     row-gap: 1px;
-    flex: 1;
+    flex: 1 0 auto;
+  }
+  /* Cada cifra, pegada a su icono y no al siguiente. */
+  .meter-value {
+    min-width: 1.3em;
+    text-align: left;
   }
   .meter-bar {
-    grid-column: 1 / -1;
-    grid-row: 2;
     height: 4px;
   }
   .stat-icon {
@@ -4884,6 +5291,19 @@ button.elines:hover,
   .stat-icon .icon {
     width: 14px;
     height: 14px;
+  }
+}
+@media (max-width: 400px) {
+  .resources .stat-icon,
+  .meters .stat-icon {
+    width: 17px;
+    height: 17px;
+    border-radius: 6px;
+  }
+  .resources .stat-icon .icon,
+  .meters .stat-icon .icon {
+    width: 12px;
+    height: 12px;
   }
 }
 @media (max-width: 380px) {
@@ -4908,6 +5328,26 @@ button.elines:hover,
   }
   .meters {
     gap: 5px;
+  }
+}
+@media (max-width: 344px) {
+  .clock {
+    gap: 5px;
+  }
+  .clock-hour {
+    font-size: 0.64rem;
+  }
+  .resources {
+    padding-inline: 4px;
+    gap: 4px;
+  }
+  .meters {
+    padding-inline: 3px 5px;
+    gap: 3px;
+  }
+  .res strong,
+  .meter-value {
+    font-size: 0.72rem;
   }
 }
 
@@ -4957,10 +5397,11 @@ button.elines:hover,
   opacity: 1;
   transform: scale(1.8);
 }
+/* Encima de los botones de las plantas y de salir, que ocupan las dos esquinas. */
 .walk-card {
   position: absolute;
   left: 50%;
-  bottom: 20px;
+  bottom: 84px;
   z-index: 3;
   display: flex;
   align-items: center;
@@ -5009,6 +5450,66 @@ button.elines:hover,
 .walk-what .walk-good {
   color: var(--good);
 }
+.walk-what small {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+}
+/* Lo que dice alguien del turno. */
+.walk-what q {
+  max-width: 17rem;
+  margin: 2px 0;
+  color: var(--ink);
+  font-style: italic;
+  line-height: 1.3;
+}
+/* Linterna UV: las marcas por encontrar y la última que ha aparecido. */
+.lamp-card {
+  border: 2px solid var(--uv-ok);
+}
+.lamp-card > .icon {
+  color: var(--uv-ok);
+}
+.lamp-card .walk-what {
+  max-width: 19rem;
+}
+.lamp-card strong {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+}
+.lamp-card strong small {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+.walk-what > .lamp-pips {
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 3px 0;
+}
+.lamp-pips i {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--uv-ok);
+  border-radius: 50%;
+}
+.lamp-pips .on {
+  border-color: var(--good);
+  background: var(--uv-gel);
+}
+.walk-what > .lamp-last {
+  color: var(--ink);
+  font-weight: 700;
+  animation: lamp-last-in 0.24s ease-out;
+}
+@keyframes lamp-last-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
 .walk-card kbd {
   margin-left: var(--s2);
   padding: 0 6px;
@@ -5016,6 +5517,10 @@ button.elines:hover,
   background: rgba(255, 255, 255, 0.35);
   font: inherit;
   font-size: var(--fs-xs);
+}
+/* Con el informe de manos delante, la ficha de esa persona sobra: así se le ve la cara mientras se le cuenta. */
+.map-layer:has(.hands-report) .walk-crew {
+  display: none;
 }
 .walk-tip {
   max-width: min(30rem, calc(100% - 24px));
@@ -5106,8 +5611,49 @@ button.elines:hover,
     }
   }
 }
-@media (prefers-reduced-motion: reduce) {
+/* Móvil apaisado: lo mismo, con el mando en su esquina y la ficha en el hueco que deja a su derecha. */
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  .walk-pad {
+    left: 12px;
+    bottom: 72px;
+    width: 116px;
+    height: 116px;
+  }
   .walk-card {
+    right: 8px;
+    bottom: 72px;
+    left: auto;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--s2);
+    max-width: calc(100% - 148px);
+    transform: none;
+    animation: none;
+  }
+  .walk-card .btn {
+    grid-column: 3;
+    max-width: 10.5rem;
+  }
+  .walk-card:has(.btn + .btn) > :not(.btn) {
+    grid-row: 1 / span 2;
+  }
+  /* Los avisos y el informe de manos, también a la derecha del mando. El informe va por delante de la ficha. */
+  .map-layer:has(.walk-pad) .toasts {
+    left: 140px;
+    right: 8px;
+    width: auto;
+    transform: none;
+  }
+  .map-layer:has(.walk-pad) .toasts:has(.audit-report) {
+    z-index: 4;
+  }
+  .map-layer:has(.walk-pad) .toast:not(:last-child) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walk-card,
+  .walk-what > .lamp-last {
     animation: none;
   }
   .walk-dot,

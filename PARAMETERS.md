@@ -9,7 +9,7 @@ realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anota
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO); **calibrado** = valor
 tomado de una fuente comprobada en PubMed o ajustado para reproducir una cifra publicada (la nota
 explica la conversión; ver REFERENCES.md y reports/calibration.md). Pendiente de revisión del autor.
-Resumen: 606 parámetros, 14 calibrados con fuente, 354 pendientes de referencia (REF_TODO).
+Resumen: 637 parámetros, 14 calibrados con fuente, 360 pendientes de referencia (REF_TODO).
 
 
 ## Todos los escenarios: deterioro clínico y causas de muerte
@@ -29,6 +29,40 @@ Fichero: `src/scenarios/shared/deterioration.ts`
 | `defaultDeterioration.rescueBaseline` | `0.08` | REF_TODO |  |
 | `defaultDeterioration.bodyRemovalHours` | `4` | diseño | diseño de juego |
 | `defaultDeterioration.rescuedExtraDays` | `4` | diseño | diseño de juego |
+
+## Todos los escenarios: herramientas a pie de cama
+
+Fichero: `src/scenarios/shared/bedside.ts`
+
+| Parámetro | Valor | Tipo | Nota |
+|---|---|---|---|
+| `bedside.cleaning.points.tap` | `0.8` | fuente | Carling 2008, PMID 18171180 (lavabos, > 75 %) |
+| `bedside.cleaning.points.table` | `0.8` | fuente | Carling 2008, PMID 18171180 (mesas auxiliares, > 75 %) |
+| `bedside.cleaning.points.rail` | `0.5` | fuente | Carling 2008, PMID 18171180 (barandillas, irregular) |
+| `bedside.cleaning.points.call` | `0.5` | fuente | Carling 2008, PMID 18171180 (timbre, irregular) |
+| `bedside.cleaning.points.phone` | `0.5` | fuente | Carling 2008, PMID 18171180 (teléfono, irregular) |
+| `bedside.cleaning.points.locker` | `0.5` | REF_TODO | mesilla |
+| `bedside.cleaning.points.chair` | `0.45` | REF_TODO | sillón |
+| `bedside.cleaning.points.pole` | `0.4` | REF_TODO | palo de gotero |
+| `bedside.cleaning.points.switch` | `0.25` | fuente | Carling 2008, PMID 18171180 (interruptores, < 30 %) |
+| `bedside.cleaning.points.door` | `0.25` | fuente | Carling 2008, PMID 18171180 (tiradores, < 30 %) |
+| `bedside.cleaning.checkWindowHours` | `24` | diseño | diseño de juego |
+| `bedside.cleaning.gainPerCheck` | `0.3` | REF_TODO | Carling 2010 llegó al 82 % tras varios ciclos |
+| `bedside.cleaning.halfLifeDays` | `28` | REF_TODO | sin comprobaciones, la mejora se pierde |
+| `bedside.coaching.boost` | `0.15` | fuente | Fuller 2012, PMID 23110040 (13–18 puntos en UCI y 10–13 en geriatría, por protocolo) |
+| `bedside.coaching.gainPerSession` | `0.5` | REF_TODO |  |
+| `bedside.coaching.halfLifeDays` | `28` | REF_TODO | el ensayo repetía el ciclo cada 4 semanas |
+| `bedside.coaching.contacts` | `3` | diseño | diseño de juego |
+| `bedside.coaching.maxHours` | `3` | diseño | diseño de juego |
+| `bedside.coaching.maxContacts` | `5` | diseño | diseño de juego (los 20 minutos del ensayo no dan para más) |
+| `bedside.coaching.praiseMorale` | `1` | diseño | diseño de juego (en el ensayo, el pleno se felicitaba con un certificado) |
+| `bedside.swab.turnaround` | `{ min: 48, max: 72 }` | REF_TODO | cultivo del entorno |
+| `bedside.swab.sensitivity` | `0.8` | REF_TODO |  |
+| `bedside.swab.fullAt` | `0.3` | REF_TODO | nivel desde el que ya no se escapa por poca carga |
+| `bedside.costs.checkCleaning` | `{ euros: 10, hours: 0.5 }` | diseño | diseño de juego (gel, linterna y repasar lo que falte) |
+| `bedside.costs.coachStaff` | `{ euros: 0, hours: 0.5 }` | diseño | diseño de juego (20 minutos mirando y otro rato hablando) |
+| `bedside.costs.inspectLine` | `{ euros: 0, hours: 0.25 }` | diseño | diseño de juego |
+| `bedside.costs.swab` | `{ euros: 40, hours: 0.25 }` | diseño | diseño de juego |
 
 ## UCI–KPC: escenario y pacientes
 
@@ -136,7 +170,8 @@ Fichero: `src/scenarios/uci-kpc/staffing.ts`
 | `uciStaffing.workloadPenalty` | `0.1` | REF_TODO |  |
 | `uciStaffing.fatiguePenalty` | `0.35` | REF_TODO |  |
 | `uciStaffing.routineCleaningHour` | `10` | diseño | diseño de juego |
-| `uciStaffing.terminalCleaningCompliance` | `0.8` | REF_TODO |  |
+| `uciStaffing.terminalCleaning.baseline` | `0.495` | fuente | Carling 2010, PMID 20081531 (27 UCI: 49,5 % de los puntos marcados) |
+| `uciStaffing.terminalCleaning.withFeedback` | `0.82` | fuente | Carling 2010, PMID 20081531 (82 % tras varios ciclos de enseñar los resultados) |
 
 ## UCI–KPC: vigilancia y referencia
 
@@ -296,7 +331,7 @@ Fichero: `src/scenarios/medicina-sarm/pathogen-mrsa.ts`
 | `mrsa.cleaningEfficacy.reinforced` | `0.8` | REF_TODO |  |
 | `mrsa.cleaningEfficacy.terminal` | `0.9` | REF_TODO |  |
 | `mrsa.cleaningEfficacy.uv` | `0.98` | REF_TODO |  |
-| `mrsa.progression.infectionPerDay` | `0.005` | calibrado | ajuste a diana: el 3,7 % de los colonizados se infecta durante el ingreso. Fuera de UCI, el 5,5–7 % se infecta antes del alta o en 180 días y ≈ 61–64 % de esas infecciones son tras el alta (PMID 30107401) → ≈ 2–3 % durante el ingreso. |
+| `mrsa.progression.infectionPerDay` | `0.0015` | calibrado | ajuste a diana: el 4,1 % de los colonizados se infecta durante el ingreso. Fuera de UCI, el 5,5–7 % se infecta antes del alta o en 180 días y ≈ 61–64 % de esas infecciones son tras el alta (PMID 30107401) → ≈ 2–3 % durante el ingreso. Aquí van solo las infecciones que no entran por una vía: las bacteriemias de catéter se suman aparte (lines.ts) y son algo más de la mitad del total. |
 | `mrsa.progression.relativeRisk.cvc` | `3` | REF_TODO |  |
 | `mrsa.progression.relativeRisk.mv` | `1` | fuente | diseño del escenario (en planta no hay ventilación mecánica) |
 | `mrsa.progression.relativeRisk.urinary` | `1.5` | REF_TODO |  |
@@ -402,7 +437,8 @@ Fichero: `src/scenarios/medicina-sarm/staffing.ts`
 | `medicinaStaffing.workloadPenalty` | `0.06` | REF_TODO |  |
 | `medicinaStaffing.fatiguePenalty` | `0.35` | REF_TODO |  |
 | `medicinaStaffing.routineCleaningHour` | `10` | diseño | diseño de juego |
-| `medicinaStaffing.terminalCleaningCompliance` | `0.75` | REF_TODO |  |
+| `medicinaStaffing.terminalCleaning.baseline` | `0.6` | fuente | Mitchell 2019, PMID 30858014 (ensayo REACH: 55 % en baños y 64 % en habitaciones) |
+| `medicinaStaffing.terminalCleaning.withFeedback` | `0.81` | fuente | Mitchell 2019, PMID 30858014 (REACH: 76 % en baños y 86 % en habitaciones) |
 
 ## Medicina–SARM: vigilancia y referencia
 
@@ -542,7 +578,8 @@ Fichero: `src/scenarios/geriatria-cdiff/staffing.ts`
 | `geriatriaStaffing.workloadPenalty` | `0.05` | REF_TODO |  |
 | `geriatriaStaffing.fatiguePenalty` | `0.35` | REF_TODO |  |
 | `geriatriaStaffing.routineCleaningHour` | `10` | diseño | diseño de juego |
-| `geriatriaStaffing.terminalCleaningCompliance` | `0.7` | REF_TODO |  |
+| `geriatriaStaffing.terminalCleaning.baseline` | `0.6` | fuente | Mitchell 2019, PMID 30858014 (ensayo REACH: 55 % en baños y 64 % en habitaciones) |
+| `geriatriaStaffing.terminalCleaning.withFeedback` | `0.81` | fuente | Mitchell 2019, PMID 30858014 (REACH: 76 % en baños y 86 % en habitaciones) |
 
 ## Geriatría–C. difficile: vigilancia y referencia
 
@@ -698,7 +735,8 @@ Fichero: `src/scenarios/cirugia-isq/staffing.ts`
 | `cirugiaStaffing.workloadPenalty` | `0.06` | REF_TODO |  |
 | `cirugiaStaffing.fatiguePenalty` | `0.35` | REF_TODO |  |
 | `cirugiaStaffing.routineCleaningHour` | `10` | diseño | diseño de juego |
-| `cirugiaStaffing.terminalCleaningCompliance` | `0.75` | REF_TODO |  |
+| `cirugiaStaffing.terminalCleaning.baseline` | `0.6` | fuente | Mitchell 2019, PMID 30858014 (ensayo REACH: 55 % en baños y 64 % en habitaciones) |
+| `cirugiaStaffing.terminalCleaning.withFeedback` | `0.81` | fuente | Mitchell 2019, PMID 30858014 (REACH: 76 % en baños y 86 % en habitaciones) |
 
 ## Cirugía–ISQ: vigilancia y referencia
 

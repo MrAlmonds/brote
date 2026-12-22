@@ -2,9 +2,11 @@
 // simulación: quien recorre la planta es el equipo de control de infecciones, no el personal del turno.
 
 import { signal } from '@preact/signals';
+import type { SimView, StaffView } from '../engine';
 import { bedVisual } from '../game/logic/bedState';
 import { scenarios } from '../scenarios';
 import { activeTab, floorView, selectedBed, sheetOpen, view, viewedUnit, walkAim } from './store';
+import { findMark, lamp, lightLamp, useTool } from './tools';
 import { walkCue } from './walkSound';
 
 /**
@@ -59,13 +61,58 @@ export function cleanHands(at: 'gel' | 'sink'): void {
   say('done');
 }
 
+/** Horas que dura el recuerdo de un acompañamiento: hasta entonces, a esa persona no hace falta volver a mirarla. */
+export const COACH_REST = 24;
+/** ¿Se puede acompañar ahora a esta persona? A una sola a la vez, y no dos veces en el mismo día. */
+export function canCoach(v: SimView, who: StaffView): boolean {
+  return (
+    who.role !== 'cleaner' &&
+    !v.bedside.watching &&
+    !v.bedside.sessions.some((s) => s.staffId === who.id && v.tick - s.tick < COACH_REST)
+  );
+}
+
+/** Enciende la linterna sobre la cama que se tiene delante (L) o la guarda. */
+export function toggleLamp(bed = walkAim.peek().replace(/^bed:/, '')): void {
+  if (lamp.peek()) {
+    walkCue('lamp');
+    lamp.value = null;
+    return;
+  }
+  const v = floorView.peek() ?? view.peek();
+  if (!v?.beds.find((b) => b.id === bed)?.terminal?.checkable) return;
+  walkCue('lamp');
+  selectedBed.value = null;
+  sheetOpen.value = false;
+  lightLamp(bed);
+}
+
+/** La linterna ha dado con una marca: suena (más agudo cuantas menos quedan) y vibra. */
+export function foundMark(point: string): void {
+  const share = findMark(point);
+  if (share === null) return;
+  walkCue('found', { pan: 0, force: share });
+  buzz(share === 1 ? 40 : 18);
+}
+
 /** Usa lo que se tiene delante (botón de la ficha, F o Intro). */
 export function useAim(): void {
+  if (lamp.peek()) {
+    toggleLamp();
+    return;
+  }
   const aim = walkAim.peek();
   if (aim.startsWith('bed:')) {
     walkCue('tap');
     visitBed(aim.slice(4));
-  } else if (aim === 'gel' || aim === 'sink') cleanHands(aim);
+  } else if (aim.startsWith('staff:')) {
+    const v = floorView.peek() ?? view.peek();
+    const who = v?.staff.find((s) => s.id === aim.slice(6));
+    if (!v || !who || !canCoach(v, who)) return;
+    walkCue('tap');
+    useTool({ type: 'coachStaff', staffId: who.id });
+  } else if (aim === 'gel') cleanHands('gel');
+  else if (aim.startsWith('sink')) cleanHands('sink');
   else if (aim === 'board') {
     walkCue('tap');
     activeTab.value = 'ward';

@@ -13,6 +13,7 @@ import {
 } from './rules';
 import { medicinaStaffing } from './staffing';
 import { medicinaSurveillance } from './surveillance';
+import { bedside } from '../shared/bedside';
 import { defaultDeterioration } from '../shared/deterioration';
 
 // Escenario 2: planta de medicina – SARM.
@@ -68,5 +69,6 @@ export const medicinaSarm: ScenarioDef = {
   },
   labOps, // laboratorio y fin de semana (src/scenarios/organization.ts)
   notification, // notificación obligatoria de brotes
+  bedside, // herramientas a pie de cama (src/scenarios/shared/bedside.ts)
   lines: medicinaLines, // vías, flebitis y bacteriemia por S. aureus
 };

@@ -2,6 +2,7 @@
 // No aparece el estado real de colonización/infección, ni las cepas, ni las manos:
 // solo lo que el laboratorio ha informado (estado conocido) y lo que se ve en planta.
 
+import { checkable } from './bedside';
 import type { ParsedMap } from './map';
 import { plannedCourseDays } from './lines';
 import { buildSurveillanceView, type SurveillanceView } from './surveillance';
@@ -11,10 +12,13 @@ import type {
   Alert,
   BaselineDeathCause,
   BedId,
+  CleaningCheck,
+  CleaningPoint,
   DailyRecord,
   Dialog,
   EventId,
   GameOutcome,
+  HandsSession,
   ImagingTest,
   InfectionSite,
   KnownLines,
@@ -27,6 +31,7 @@ import type {
   LabResult,
   PathogenId,
   PatientId,
+  PhlebitisGrade,
   RoomId,
   RoomKind,
   SampleKind,
@@ -35,6 +40,8 @@ import type {
   SimState,
   StaffId,
   StaffRole,
+  SwabPlace,
+  SwabSite,
   TherapyRegimen,
   TypingResult,
 } from './types';
@@ -94,6 +101,8 @@ export interface LinesView {
   pvcDays: number;
   /** Enfermería ha visto signos locales (enrojecimiento, dolor, cordón) en la vía actual. */
   localSigns: boolean;
+  /** Lo que se vio la última vez que alguien miró de cerca esta vía (null = nadie la ha mirado). */
+  inspected: { tick: number; grade: 0 | PhlebitisGrade } | null;
   /** Fiebre visible. No dice de dónde viene. */
   febrile: boolean;
   /** Hemocultivos: sin pedir, en proceso, positivos, o negativos tras uno positivo. */
@@ -117,6 +126,24 @@ export interface BedView {
   patient: PatientView | null;
   /** El cuerpo de quien ha fallecido sigue en la cama hasta que lo retira el personal. */
   deceased: boolean;
+  /** Última limpieza terminal: si aún se puede mirar con la linterna y, si ya se miró, lo que brillaba. */
+  terminal: { tick: number; checkable: boolean; missed: CleaningPoint[] | null } | null;
+}
+
+/** Hisopo del entorno: `pathogens` es null mientras el laboratorio no responde y vacío si no crece nada. */
+export interface SwabView extends SwabPlace {
+  id: string;
+  takenTick: number;
+  pathogens: PathogenId[] | null;
+}
+
+/** Lo que el equipo ha comprobado a pie de cama. */
+export interface BedsideView {
+  checks: CleaningCheck[];
+  /** A quién se está acompañando ahora y cuántos contactos se le han visto. */
+  watching: { staffId: StaffId; name: string; role: StaffRole; sinceTick: number; seen: number } | null;
+  sessions: HandsSession[];
+  swabs: SwabView[];
 }
 
 export type ObservableEvent =
@@ -137,6 +164,17 @@ export type ObservableEvent =
   | { type: 'surgeryEnd'; tick: number; patientId: PatientId; roomId: RoomId; bedId: BedId }
   | { type: 'orCleaned'; tick: number; roomId: RoomId; kind: 'deep' }
   | { type: 'phlebitisSeen'; tick: number; patientId: PatientId; bedId: BedId }
+  | { type: 'lineInspected'; tick: number; patientId: PatientId; bedId: BedId; grade: 0 | PhlebitisGrade }
+  | { type: 'cleaningChecked'; tick: number; bedId: BedId; missed: CleaningPoint[]; of: number }
+  | ({ type: 'handsWatched' } & HandsSession)
+  | {
+      type: 'swabResult';
+      tick: number;
+      bedId: BedId;
+      roomId: RoomId;
+      site: SwabSite;
+      pathogens: PathogenId[];
+    }
   | {
       type: 'bloodCultureResult';
       tick: number;
@@ -215,7 +253,9 @@ export interface AuditWeekView {
 export interface IsolateView {
   id: string;
   pathogen: PathogenId;
+  /** Vacío si es una muestra del entorno: entonces lleva `place`. */
   patientId: PatientId;
+  place?: SwabPlace;
   takenTick: number;
 }
 
@@ -261,6 +301,7 @@ export interface SimView {
   levers: LeverState;
   /** Revisión sistemática de las vías (null si el escenario no modela vías). */
   lineCare: { active: boolean } | null;
+  bedside: BedsideView;
   dialogs: { open: Dialog[]; resolved: ResolvedDialog[] };
   /** Efectos temporales en curso que el jugador conoce (rotura de stock, gripe...). */
   activeEffects: { source: EventId; kind: string; untilTick: number }[];
@@ -304,10 +345,13 @@ function linesViewOf(state: SimState, scenario: ScenarioDef, p: Patient): LinesV
   const k = L.known[p.id];
   const bc = p.lines.bacteremia;
   const th = p.lines.therapy;
+  // Lo que se vio en una vía que ya no está no dice nada de la siguiente.
+  const seen = k?.inspected && p.lines.pvc && k.inspected.tick >= p.lines.pvc.insertedTick;
   return {
     pvc: p.lines.pvc !== null,
     pvcDays: p.lines.pvc ? Math.floor((state.tick - p.lines.pvc.insertedTick) / TICKS_PER_DAY) : 0,
     localSigns: !!p.lines.pvc?.phlebitis?.seen,
+    inspected: seen ? { ...k.inspected! } : null,
     febrile: !!bc && bc.resolved === null && bc.clearedTick === null && bc.febrile,
     bloodstream: k?.bloodstream ?? 'none',
     organism: k?.organism ?? 'unknown',
@@ -321,6 +365,34 @@ function linesViewOf(state: SimState, scenario: ScenarioDef, p: Patient): LinesV
   };
 }
 
+function bedsideViewOf(state: SimState): BedsideView {
+  const { checks, watch, sessions, swabs } = state.bedside;
+  const who = watch && state.staff.find((s) => s.id === watch.staffId);
+  return {
+    // Los historiales solo crecen y sus entradas no cambian: basta con copiar la lista.
+    checks: checks.slice(),
+    watching: who
+      ? {
+          staffId: who.id,
+          name: who.name,
+          role: who.role,
+          sinceTick: watch.sinceTick,
+          seen: watch.contacts.length,
+        }
+      : null,
+    sessions: sessions.slice(),
+    swabs: swabs.map(({ id, bedId, roomId, site, takenTick, resultTick, found }) => ({
+      id,
+      bedId,
+      roomId,
+      site,
+      takenTick,
+      // `resultTick` se entrega en su hora: la vista ya va en la siguiente.
+      pathogens: resultTick < state.tick ? found.map((f) => f.pathogen) : null,
+    })),
+  };
+}
+
 export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMap): SimView {
   const pendingByPatient = new Map<PatientId, number>();
   for (const s of state.lab.samples)
@@ -329,6 +401,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
   const beds: BedView[] = state.beds.map((b) => {
     const p = b.patientId ? state.patients[b.patientId] : undefined;
     const known = p ? state.lab.known[p.id] : undefined;
+    const last = state.bedside.terminal[b.id];
     return {
       id: b.id,
       roomId: b.roomId,
@@ -359,6 +432,13 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
           }
         : null,
       deceased: b.hold !== null,
+      terminal: last
+        ? {
+            tick: last.tick,
+            checkable: checkable(state, scenario, b.id, state.tick),
+            missed: last.checkedTick === null ? null : [...last.missed],
+          }
+        : null,
     };
   });
 
@@ -406,10 +486,11 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     // Los historiales solo crecen y sus entradas no cambian: basta con copiar la lista.
     results: state.lab.results.slice(),
     // Sin la cepa: solo el tipado revela si dos aislados son del mismo clon.
-    isolates: Object.values(state.lab.isolates).map(({ id, pathogen, patientId, takenTick }) => ({
+    isolates: Object.values(state.lab.isolates).map(({ id, pathogen, patientId, place, takenTick }) => ({
       id,
       pathogen,
       patientId,
+      ...(place ? { place: { ...place } } : {}),
       takenTick,
     })),
     typingResults: state.lab.typingResults.slice(),
@@ -451,6 +532,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     meters: { ...state.meters },
     levers: structuredClone(state.levers),
     lineCare: state.lines ? { active: state.lines.lineCare.active } : null,
+    bedside: bedsideViewOf(state),
     dialogs: { open: structuredClone(state.dialogs.open), resolved: state.dialogs.resolved.slice() },
     activeEffects: state.dialogs.effects
       .filter((e) => e.untilTick > state.tick)

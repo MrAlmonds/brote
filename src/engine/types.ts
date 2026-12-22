@@ -187,8 +187,13 @@ export interface StaffingDef {
   /** Caída relativa máxima del cumplimiento con fatiga 100. */
   fatiguePenalty: number;
   routineCleaningHour: number;
-  /** Probabilidad de que la limpieza terminal tras el alta se haga correctamente. */
-  terminalCleaningCompliance: number;
+  /** Limpieza terminal (tras el alta): qué parte de lo que se toca alrededor de la cama se limpia de verdad. */
+  terminalCleaning: {
+    /** Sin que nadie lo compruebe. */
+    baseline: number;
+    /** Con comprobaciones repetidas cuyo resultado ve el equipo de limpieza. */
+    withFeedback: number;
+  };
   /** Rasgos de las personas de la plantilla, fatiga individual y efecto Hawthorne. */
   people: PeopleDef;
 }
@@ -217,6 +222,50 @@ export interface PeopleDef {
     /** Suma al cumplimiento cuando la persona sabe que la observan. */
     boost: number;
   };
+}
+
+/** Lo que se toca a menudo alrededor de una cama y hay que limpiar al alta. */
+export type CleaningPoint =
+  'rail' | 'table' | 'locker' | 'call' | 'phone' | 'switch' | 'door' | 'tap' | 'pole' | 'chair';
+
+export type SwabSite = 'bed' | 'sink';
+
+/** Herramientas a pie de cama del equipo de PCI (comunes a todas las plantas). */
+export interface BedsideDef {
+  cleaning: {
+    /** Fracción de las veces que se limpia cada punto, sin comprobación. Fija el patrón, no la media. */
+    points: Record<CleaningPoint, number>;
+    /** Horas tras la limpieza terminal en las que las marcas aún se pueden mirar con la linterna. */
+    checkWindowHours: number;
+    /** Parte de la mejora posible que deja cada comprobación enseñada al equipo de limpieza. */
+    gainPerCheck: number;
+    /** Días en que se pierde la mitad de lo ganado si nadie vuelve a mirar. */
+    halfLifeDays: number;
+  };
+  /** Acompañar a una persona del turno y comentarle en el momento lo que se ha visto. */
+  coaching: {
+    /** Suma máxima al cumplimiento de esa persona, con sesiones repetidas. */
+    boost: number;
+    /** Parte de esa mejora que deja cada sesión. */
+    gainPerSession: number;
+    halfLifeDays: number;
+    /** La sesión acaba con estos contactos vistos, o al cabo de estas horas. */
+    contacts: number;
+    maxHours: number;
+    /** En una hora de mucho movimiento, los que da tiempo a mirar: después se le deja trabajar. */
+    maxContacts: number;
+    /** Moral que suma felicitar a quien lo ha hecho todo bien. */
+    praiseMorale: number;
+  };
+  /** Hisopo de superficies o del desagüe: cultivo del entorno. */
+  swab: {
+    turnaround: HoursRange;
+    /** Probabilidad de detectarlo con el entorno muy contaminado. */
+    sensitivity: number;
+    /** Nivel de contaminación (0–1) a partir del cual la sensibilidad es la máxima. */
+    fullAt: number;
+  };
+  costs: { checkCleaning: Cost; coachStaff: Cost; inspectLine: Cost; swab: Cost };
 }
 
 /** Indicador sobre el que se calculan SIR, funnel plot y alertas. */
@@ -495,6 +544,8 @@ export interface ScenarioDef {
   notification: NotificationDef;
   /** Vías y complicaciones: flebitis, bacteriemia por S. aureus y sus complicaciones. Opcional. */
   lines?: LinesDef;
+  /** Herramientas a pie de cama del equipo de control de infecciones. */
+  bedside: BedsideDef;
 }
 
 export type ScreeningMethod = 'culture' | 'pcr';
@@ -713,12 +764,18 @@ export interface Staff {
   assignedBeds: BedId[];
   /** Personal dedicado a la cohorte (solo atiende a pacientes de la cohorte). */
   cohort: boolean;
+  /** De qué paciente viene lo que llevan las manos (verdad: solo para reconstruir los contagios en el informe). */
+  handsFrom: Record<PathogenId, PatientId | null>;
+  /** Lo que conserva de las veces que se le ha acompañado (0–1) y cuándo fue la última. */
+  coached: { level: number; tick: number } | null;
 }
 
 export interface Contamination {
   /** Nivel de contaminación entre 0 y 1. */
   level: number;
   strainId: string | null;
+  /** Último paciente que la dejó aquí (verdad: solo para el informe). */
+  from?: PatientId | null;
 }
 
 export interface EnvironmentState {
@@ -926,10 +983,19 @@ export interface LabResult {
   delay: 'capacity' | 'weekend' | 'outage' | null;
 }
 
+/** De dónde salió una muestra del entorno: la superficie de una cama o el desagüe de su habitación. */
+export interface SwabPlace {
+  bedId: BedId;
+  roomId: RoomId;
+  site: SwabSite;
+}
+
 export interface Isolate {
   id: string;
   pathogen: PathogenId;
+  /** Paciente del que viene (vacío si es una muestra del entorno: entonces lleva `place`). */
   patientId: PatientId;
+  place?: SwabPlace;
   takenTick: number;
   /** Verdad: cepa real (null si es un falso positivo). Nunca va a la vista. */
   strainId: string | null;
@@ -1028,6 +1094,15 @@ export type Action =
   | { type: 'startTherapy'; patientId: PatientId; regimen: TherapyRegimen }
   /** Buscar complicaciones: ecocardiograma transtorácico o transesofágico, o imagen de focos a distancia. */
   | { type: 'orderImaging'; patientId: PatientId; test: ImagingTest }
+  // A pie de cama (lo que el equipo comprueba con sus propios ojos):
+  /** Mirar con la linterna UV si la última limpieza terminal llegó a todos los puntos marcados. */
+  | { type: 'checkCleaning'; bedId: BedId }
+  /** Acompañar a una persona del turno y comentarle en el momento cómo se limpia las manos. */
+  | { type: 'coachStaff'; staffId: StaffId }
+  /** Mirar de cerca una vía periférica: grado de flebitis. */
+  | { type: 'inspectLine'; patientId: PatientId }
+  /** Pasar un hisopo por la cama o por el desagüe de la habitación (cultivo del entorno). */
+  | { type: 'swab'; bedId: BedId; site: SwabSite }
   | { type: 'resolveEvent'; dialogId: string; option: string };
 
 // ─── Vigilancia ───────────────────────────────────────────────────────────────
@@ -1107,6 +1182,19 @@ export type SimEvent =
   | { type: 'action'; tick: number; action: Action }
   /** Solo lo ve el jugador si la enfermería lo nota: signos locales en la vía. */
   | { type: 'phlebitisSeen'; tick: number; patientId: PatientId; bedId: BedId }
+  // A pie de cama:
+  | { type: 'cleaningChecked'; tick: number; bedId: BedId; missed: CleaningPoint[]; of: number }
+  | { type: 'lineInspected'; tick: number; patientId: PatientId; bedId: BedId; grade: 0 | PhlebitisGrade }
+  | ({ type: 'handsWatched' } & HandsSession)
+  | {
+      type: 'swabResult';
+      tick: number;
+      bedId: BedId;
+      roomId: RoomId;
+      site: SwabSite;
+      /** Lo que ha crecido (vacío = negativo). */
+      pathogens: PathogenId[];
+    }
   | { type: 'shiftChange'; tick: number; shift: number }
   | { type: 'contact'; tick: number; staffId: StaffId; bedId: BedId; order: number }
   | { type: 'handHygiene'; tick: number; staffId: StaffId; bedId: BedId; moment: 'before' | 'after' }
@@ -1265,6 +1353,80 @@ export interface SimState {
   hygieneWeeks: HygieneWeek[];
   /** Vías, hemocultivos y pruebas de imagen (solo en los escenarios con `lines`). */
   lines?: LinesState;
+  /** Lo que se ha comprobado a pie de cama. */
+  bedside: BedsideState;
+  /** Verdad para el informe final: quién estuvo en cada cama y cómo pasó el microorganismo de uno a otro. */
+  trace: { stays: Stay[]; transmissions: Transmission[] };
+}
+
+// ─── A pie de cama ────────────────────────────────────────────────────────────
+
+/** Resultado de mirar una cama con la linterna UV. */
+export interface CleaningCheck {
+  tick: number;
+  bedId: BedId;
+  /** Puntos marcados que seguían brillando: nadie los había limpiado. */
+  missed: CleaningPoint[];
+  of: number;
+}
+
+/** Un contacto visto al acompañar a alguien: ¿se limpió las manos antes y después? */
+export interface WatchedContact {
+  tick: number;
+  bedId: BedId;
+  before: boolean;
+  after: boolean;
+}
+
+export interface HandsSession {
+  tick: number;
+  staffId: StaffId;
+  name: string;
+  role: StaffRole;
+  contacts: WatchedContact[];
+}
+
+export interface Swab extends SwabPlace {
+  id: string;
+  takenTick: number;
+  resultTick: number;
+  /** Decidido al tomarla (verdad hasta que llega el resultado). */
+  found: { pathogen: PathogenId; strainId: string }[];
+}
+
+export interface BedsideState {
+  /** Última limpieza terminal de cada cama: los puntos sin limpiar solo se conocen al mirarlos. */
+  terminal: Record<BedId, { tick: number; missed: CleaningPoint[]; checkedTick: number | null }>;
+  /** Parte de la mejora posible que conserva el equipo de limpieza (0–1) y cuándo se actualizó. */
+  cleaners: { level: number; tick: number };
+  checks: CleaningCheck[];
+  /** A quién se está acompañando ahora. */
+  watch: { staffId: StaffId; sinceTick: number; contacts: WatchedContact[] } | null;
+  sessions: HandsSession[];
+  swabs: Swab[];
+  nextSwabId: number;
+  /** Limpiezas terminales de cada semana: puntos limpiados y puntos que había (verdad, para el informe). */
+  weeks: { week: number; cleaned: number; of: number }[];
+}
+
+export interface Stay {
+  patientId: PatientId;
+  bedId: BedId;
+  from: number;
+  to: number | null;
+}
+
+export interface Transmission {
+  tick: number;
+  patientId: PatientId;
+  bedId: BedId;
+  pathogen: PathogenId;
+  route: AcquisitionRoute;
+  strainId: string;
+  /** Paciente del que venía (null si no se puede saber: material, traslado de fuera). */
+  from: PatientId | null;
+  /** Persona cuyas manos lo llevaron (solo por las manos). */
+  staffId: StaffId | null;
 }
 
 export interface HygieneWeek {
@@ -1471,6 +1633,8 @@ export interface ImagingOrder {
 
 /** Lo que el equipo sabe de las vías y la bacteriemia de un paciente. */
 export interface KnownLines {
+  /** Última vez que el equipo miró la vía de cerca y qué vio (0 = sin flebitis). */
+  inspected: { tick: number; grade: 0 | PhlebitisGrade } | null;
   /** Última vez que se vieron signos locales en la vía (null = nunca). */
   phlebitisSeenTick: number | null;
   /** Qué dice el antibiograma (null mientras no haya resultado). */

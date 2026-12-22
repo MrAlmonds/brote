@@ -43,10 +43,11 @@ export const mrsa: PathogenDef = {
   },
 
   progression: {
-    // CALIBRADO (ajuste a diana): el 3,7 % de los colonizados se infecta durante el ingreso. Fuera de UCI, el
+    // CALIBRADO (ajuste a diana): el 4,1 % de los colonizados se infecta durante el ingreso. Fuera de UCI, el
     // 5,5–7 % se infecta antes del alta o en 180 días y ≈ 61–64 % de esas infecciones son tras el alta
-    // (PMID 30107401) → ≈ 2–3 % durante el ingreso.
-    infectionPerDay: 0.005,
+    // (PMID 30107401) → ≈ 2–3 % durante el ingreso. Aquí van solo las infecciones que no entran por una vía:
+    // las bacteriemias de catéter se suman aparte (lines.ts) y son algo más de la mitad del total.
+    infectionPerDay: 0.0015,
     relativeRisk: {
       cvc: 3, // REF_TODO: valor orientativo, verificar
       mv: 1, // diseño del escenario (en planta no hay ventilación mecánica)

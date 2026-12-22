@@ -9,8 +9,9 @@
 //   6. Higiene de manos DESPUÉS (momentos OMS 3–5).
 // La presión de colonización no se impone: emerge de cuántos colonizados hay y de cómo se mueven las manos.
 
+import { coachBoost } from './coaching';
 import { clamp, perDayToPerTick } from './math';
-import type { Rng, RngStreams } from './rng';
+import type { RngStreams } from './rng';
 import { TICKS_PER_DAY, TICKS_PER_WEEK } from './time';
 import type {
   AcquisitionRoute,
@@ -23,6 +24,7 @@ import type {
   SimState,
   HygieneWeek,
   Staff,
+  Transmission,
 } from './types';
 import type { Contact } from './agents/staff';
 
@@ -91,6 +93,8 @@ export function colonize(
   route: AcquisitionRoute,
   tick: number,
   events: SimEvent[],
+  /** De qué paciente venía y en qué manos (verdad: solo para el informe final). */
+  source: Partial<Pick<Transmission, 'from' | 'staffId'>> = {},
 ): void {
   const ps = patient.carriage[pathogen];
   if (!ps) return;
@@ -104,6 +108,16 @@ export function colonize(
     state.stats.transmittedStrains[strainId] = (state.stats.transmittedStrains[strainId] ?? 0) + 1;
     state.stats.outbreakStartTick ??= tick;
   }
+  state.trace.transmissions.push({
+    tick,
+    patientId: patient.id,
+    bedId: patient.bedId,
+    pathogen,
+    route,
+    strainId,
+    from: source.from ?? null,
+    staffId: source.staffId ?? null,
+  });
   events.push({ type: 'acquisition', tick, patientId: patient.id, pathogen, route, strainId });
 }
 
@@ -116,7 +130,10 @@ function cleanHands(
 ): void {
   pathogens.forEach((p, k) => {
     const eff = rub ? p.handHygieneEfficacy.alcoholRub : p.handHygieneEfficacy.soapAndWater;
-    if (staff.hands[p.id] && u[k]! < eff) staff.hands[p.id] = null;
+    if (staff.hands[p.id] && u[k]! < eff) {
+      staff.hands[p.id] = null;
+      staff.handsFrom[p.id] = null;
+    }
   });
 }
 
@@ -148,6 +165,8 @@ export function processContacts(
     }
     return c;
   };
+  // A quien se está acompañando se le ve cada contacto, y cumple más porque lo sabe.
+  const accompanied = state.bedside.watch;
   const perBed = new Map<string, number>();
   const np = scenario.pathogens.length;
   const uBeforeEff = new Float64Array(np);
@@ -183,7 +202,11 @@ export function processContacts(
     // Efecto Hawthorne: con la auditoría en marcha, algunos contactos los ve el auditor y se cumple más.
     const hw = scenario.staffing.people.hawthorne;
     const observed = state.levers.audit.active && uObserved < hw.observedShare;
-    const watch = observed ? hw.boost : 0;
+    const beside =
+      accompanied?.staffId === staff.id &&
+      accompanied.contacts.length < scenario.bedside.coaching.maxContacts;
+    // Lo que se suma por saberse observado y lo que queda de las veces que se le ha acompañado.
+    const extra = (observed || beside ? hw.boost : 0) + coachBoost(staff, scenario, tick);
     const week = hygieneWeek(state, tick);
     const record = (done: boolean) => {
       week.real.opportunities++;
@@ -197,7 +220,7 @@ export function processContacts(
     // 1. Antes del contacto.
     state.stats.hygieneOpportunities++;
     const before =
-      uBefore < clamp(personalCompliance(comp(role, 'before'), staff, scenario) + iso + watch, 0, 0.98);
+      uBefore < clamp(personalCompliance(comp(role, 'before'), staff, scenario) + iso + extra, 0, 0.98);
     record(before);
     if (before) {
       state.stats.hygieneActions++;
@@ -224,49 +247,59 @@ export function processContacts(
         isSusceptible(patient, p.id) &&
         uHP < tr.handsToPatient * inbound * susceptibility(patient, p)
       ) {
-        colonize(state, patient, p.id, carried, 'hands', tick, events);
+        colonize(state, patient, p.id, carried, 'hands', tick, events, {
+          from: staff.handsFrom[p.id],
+          staffId: staff.id,
+        });
       }
       // 4. Paciente → manos.
       if (isCarrier(patient, p.id)) {
         const mult = patient.carriage[p.id]!.status === 'I' ? tr.infectedMultiplier : 1;
         if (uPH < clamp(tr.patientToHands * mult * barrier, 0, 1)) {
           staff.hands[p.id] = patient.carriage[p.id]!.strainId;
+          staff.handsFrom[p.id] = patient.id;
         }
       }
       // 5. Entorno → manos.
       const surface = state.environment.surfaces[bed.id]?.[p.id];
       if (surface && surface.strainId && surface.level > 0) {
-        if (uEH < tr.environmentToHands * surface.level * barrier) staff.hands[p.id] = surface.strainId;
+        if (uEH < tr.environmentToHands * surface.level * barrier) {
+          staff.hands[p.id] = surface.strainId;
+          staff.handsFrom[p.id] = surface.from ?? null;
+        }
       }
     });
 
     // 6. Después del contacto.
     state.stats.hygieneOpportunities++;
     const after =
-      uAfter < clamp(personalCompliance(comp(role, 'after'), staff, scenario) + iso + watch, 0, 0.98);
+      uAfter < clamp(personalCompliance(comp(role, 'after'), staff, scenario) + iso + extra, 0, 0.98);
     record(after);
     if (after) {
       state.stats.hygieneActions++;
       cleanHands(staff, scenario.pathogens, rub, uAfterEff);
       events.push({ type: 'handHygiene', tick, staffId: staff.id, bedId: bed.id, moment: 'after' });
     }
+    if (beside) accompanied.contacts.push({ tick, bedId: bed.id, before, after });
   });
+}
+
+/** Por debajo de un mínimo, ahí ya no queda nada. */
+function settle(c: Contamination): void {
+  if (c.level >= EPS) return;
+  c.level = 0;
+  c.strainId = null;
+  c.from = null;
 }
 
 export function decay(c: Contamination, halfLifeDays: number): void {
   c.level *= Math.pow(0.5, 1 / (halfLifeDays * TICKS_PER_DAY));
-  if (c.level < EPS) {
-    c.level = 0;
-    c.strainId = null;
-  }
+  settle(c);
 }
 
 export function reduceContamination(c: Contamination, efficacy: number): void {
   c.level *= 1 - efficacy;
-  if (c.level < EPS) {
-    c.level = 0;
-    c.strainId = null;
-  }
+  settle(c);
 }
 
 /** Una hora de dinámica ambiental: excreción, persistencia, desagües y adquisición desde el entorno. */
@@ -297,11 +330,13 @@ export function environmentHour(
         const mult = ps.status === 'I' ? tr.infectedMultiplier : 1;
         surface.level = Math.min(1, surface.level + (tr.sheddingPerDay * mult) / TICKS_PER_DAY);
         surface.strainId = ps.strainId;
+        surface.from = patient.id;
         // Siembra del desagüe del lavabo de la habitación.
         const sink = env.sinks[bed.roomId]?.[p.id];
         if (sink && uSeed < perDayToPerTick(tr.sinkSeedingPerDay, TICKS_PER_DAY)) {
           sink.level = Math.min(1, sink.level + 0.25);
           sink.strainId ??= ps.strainId;
+          sink.from ??= patient.id;
         }
       } else if (isSusceptible(patient, p.id)) {
         // Entorno de la cama → paciente.
@@ -310,7 +345,10 @@ export function environmentHour(
             Math.min(0.99, tr.environmentToPatientPerDay * surface.level * susceptibility(patient, p)),
             TICKS_PER_DAY,
           );
-          if (uEnv < pr) colonize(state, patient, p.id, surface.strainId, 'environment', tick, events);
+          if (uEnv < pr)
+            colonize(state, patient, p.id, surface.strainId, 'environment', tick, events, {
+              from: surface.from,
+            });
         }
         // Desagüe → paciente (salpicaduras al usar el lavabo).
         const sink = env.sinks[bed.roomId]?.[p.id];
@@ -319,7 +357,8 @@ export function environmentHour(
             Math.min(0.99, tr.sinkToPatientPerDay * sink.level * susceptibility(patient, p)),
             TICKS_PER_DAY,
           );
-          if (uSink < pr) colonize(state, patient, p.id, sink.strainId, 'sink', tick, events);
+          if (uSink < pr)
+            colonize(state, patient, p.id, sink.strainId, 'sink', tick, events, { from: sink.from });
         }
       }
     }
@@ -339,22 +378,4 @@ export function environmentHour(
       events.push({ type: 'cleaning', tick, bedId: bed.id, kind: 'routine' });
     }
   }
-}
-
-/** Limpieza terminal tras el alta (con cumplimiento < 1: a veces se queda en limpieza rutinaria). */
-export function terminalCleaning(
-  state: SimState,
-  scenario: ScenarioDef,
-  bedId: string,
-  rng: Rng,
-  tick: number,
-  events: SimEvent[],
-): void {
-  const done = rng.bernoulli(scenario.staffing.terminalCleaningCompliance);
-  for (const p of scenario.pathogens) {
-    const surface = state.environment.surfaces[bedId]?.[p.id];
-    if (surface)
-      reduceContamination(surface, done ? p.cleaningEfficacy.terminal : p.cleaningEfficacy.routine);
-  }
-  events.push({ type: 'cleaning', tick, bedId, kind: 'terminal' });
 }

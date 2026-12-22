@@ -44,6 +44,8 @@ var hands=[]
 var arrival=Vector3.ZERO
 # Lo que se puede tocar, además de las camas: [qué es, dónde y desde qué distancia].
 var touch=[]
+# El interruptor de cada sala, junto a su puerta.
+var switches={}
 
 func setup(planta):
 	plan=planta
@@ -72,6 +74,7 @@ func build(data):
 	room_at.clear()
 	marks.clear()
 	touch.clear()
+	switches.clear()
 	art=0
 	hands.clear()
 	sign_node=null
@@ -89,7 +92,7 @@ func build(data):
 	dress_rooms()
 	for j in rows:
 		for i in cols:
-			if tile(i,j) in ["rub","sink"]:touch.append(["gel" if tile(i,j)=="rub" else "sink",Vector3((i+.5)*T,1,(j+.5)*T),2.6])
+			if tile(i,j) in ["rub","sink"]:touch.append(["gel" if tile(i,j)=="rub" else "sink:%d,%d"%[i,j],Vector3((i+.5)*T,1,(j+.5)*T),2.6])
 	lobby()
 	flush()
 	hang_signs()
@@ -538,7 +541,12 @@ func dress_rooms():
 		painting(k,left,1.95,(q.y+(1.3 if north_side else 1.7))*T,PI/2)
 		if q.w>3:painting(k+1,right,1.95,(q.y+1.5)*T,-PI/2)
 		if door>0:
-			dispenser(door+(1.42 if door-left<right-door else -1.42),1.42,z,turn)
+			var beside=door+(1.42 if door-left<right-door else -1.42)
+			dispenser(beside,1.42,z,turn)
+			var out=1.0 if turn==0.0 else -1.0
+			box("f7f6fd",beside,.93,z+out*.015,.17,.21,.03)
+			box("dfe8ea",beside,.93,z+out*.035,.09,.13,.02)
+			switches[room_at[Vector2i(q.x,q.y)]]=Vector3(beside,.95,z+out*.06)
 			if right-left>5:
 				var x=door+(2.35 if door-left<right-door else -2.35)
 				if x>left+.7 and x<right-.7 and north_side:poster("hands" if k%2 else "line",x,1.85,z,turn)
