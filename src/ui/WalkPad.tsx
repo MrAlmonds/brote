@@ -1,3 +1,5 @@
+import { useState } from 'preact/hooks';
+import { stickToWalk } from '../game/logic/walkStick';
 import { walkStick } from '../app/store';
 import { t } from '../app/i18n';
 
@@ -5,6 +7,8 @@ const RADIUS = 46;
 
 /** Mando en pantalla del recorrido: arrastra el círculo para avanzar, retroceder o desplazarte. */
 export function WalkPad() {
+  // El círculo sigue al dedo; la velocidad la decide la curva.
+  const [knob, setKnob] = useState({ x: 0, y: 0 });
   const set = (e: PointerEvent) => {
     const pad = (e.currentTarget as HTMLElement).getBoundingClientRect();
     let x = (e.clientX - (pad.left + pad.width / 2)) / RADIUS;
@@ -14,11 +18,13 @@ export function WalkPad() {
       x /= len;
       y /= len;
     }
-    // Zona muerta: un roce no mueve.
-    walkStick.value = len < 0.15 ? { x: 0, y: 0 } : { x, y };
+    setKnob({ x, y });
+    walkStick.value = stickToWalk(x, y);
   };
-  const release = () => (walkStick.value = { x: 0, y: 0 });
-  const { x, y } = walkStick.value;
+  const release = () => {
+    setKnob({ x: 0, y: 0 });
+    walkStick.value = { x: 0, y: 0 };
+  };
   return (
     <div
       class="walk-pad"
@@ -36,7 +42,7 @@ export function WalkPad() {
     >
       <span
         class="walk-knob"
-        style={{ transform: `translate(${x * RADIUS * 0.7}px, ${y * RADIUS * 0.7}px)` }}
+        style={{ transform: `translate(${knob.x * RADIUS * 0.7}px, ${knob.y * RADIUS * 0.7}px)` }}
       />
     </div>
   );

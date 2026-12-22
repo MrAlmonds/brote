@@ -99,6 +99,8 @@ var grid
 var bed_tiles={}
 const EYE=1.85
 const WALK_SPEED=3.4
+# Cuánto se gira (radianes) al pasar el dedo por todo el lado corto de la pantalla.
+const LOOK_SWIPE=1.9
 # Velocidad y giro con algo de inercia, camino andado (pasos y balanceo) y lo que se tiene delante.
 var wvel=Vector3.ZERO
 var wturn=0.0
@@ -766,11 +768,17 @@ func _unhandled_input(e):
 					elif chosen:focus(chosen)
 	if e is InputEventMouseMotion and mouse_down:
 		if not e.button_mask:mouse_down=false;return
-		if e.position.distance_to(origin)>5:dragged=true
+		# Con el dedo, todo se mide contra la pantalla: las unidades de Godot encogen en un móvil y, si no, un roce
+		# de un píxel ya era un arrastre y cruzar la pantalla daba la vuelta entera.
+		var finger=e.device==InputEvent.DEVICE_ID_EMULATION
+		var view=get_viewport().get_visible_rect().size
+		var short=minf(view.x,view.y)
+		if e.position.distance_to(origin)>(short*.018 if finger else 5.0):dragged=true
 		if not dragged:return
 		if walking:
-			wyaw-=e.relative.x*.004
-			wpitch=clampf(wpitch-e.relative.y*.003,-.85,.85)
+			var k=LOOK_SWIPE/short if finger else .004
+			wyaw-=e.relative.x*k
+			wpitch=clampf(wpitch-e.relative.y*k*.75,-.85,.85)
 			walk_cam()
 			return
 		follow_id=""
