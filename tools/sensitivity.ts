@@ -58,6 +58,11 @@ export interface Factor {
   integer: boolean;
 }
 
+/** Parámetros que solo tienen sentido juntos: el cansancio que se gana en el turno y el que se pierde fuera. */
+const TIED: readonly (readonly [string, string])[] = [
+  ['staffing.people.fatigue.perHourOnDuty', 'staffing.people.fatigue.recoveryPerHourOff'],
+];
+
 const TIME_KEY = /(hours|days|delay|window|min|max)$/i;
 
 export function factorsOf(scenario: ScenarioDef): Factor[] {
@@ -65,6 +70,7 @@ export function factorsOf(scenario: ScenarioDef): Factor[] {
   const add = (path: string, leaves: [string, number][]) => {
     // El 0 no se puede escalar y el 1 exacto es el nivel de referencia de los riesgos relativos.
     if (leaves.every(([, v]) => v === 0 || v === 1)) return;
+    if (TIED.some((g) => g.slice(1).includes(path))) return;
     out.push({
       path,
       leaves: leaves.map(([p]) => p),
@@ -72,11 +78,19 @@ export function factorsOf(scenario: ScenarioDef): Factor[] {
       integer: leaves.every(([p, v]) => Number.isInteger(v) && v >= 2 && TIME_KEY.test(p)),
     });
   };
+  const leafAt = (path: string): number =>
+    path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], scenario) as number;
   const walk = (o: object, path: string) => {
     for (const [k, v] of Object.entries(o) as [string, unknown][]) {
       const q = `${path}.${k}`;
       if (EXCLUDED.some((r) => r.test(q))) continue;
-      if (typeof v === 'number') add(q, [[q, v]]);
+      const tied = TIED.find((g) => g[0] === q);
+      if (tied)
+        add(
+          q,
+          tied.map((p) => [p, leafAt(p)]),
+        );
+      else if (typeof v === 'number') add(q, [[q, v]]);
       else if (v && typeof v === 'object') {
         const range = v as { min?: unknown; max?: unknown };
         if (typeof range.min === 'number' && typeof range.max === 'number')
@@ -386,7 +400,7 @@ async function main(): Promise<void> {
   const md: string[] = [
     '# Análisis de sensibilidad',
     '',
-    `Generado con \`npm run sensitivity\`: ${n} partidas por escenario. En cada una, todos los parámetros epidemiológicos se multiplican a la vez por un factor al azar entre ${num(1 / spread)} y ${num(spread)} (log-uniforme e independiente; las probabilidades mayores de 0,5 se mueven por su complementaria) y se juega dos veces con la misma semilla: sin intervenir y con la estrategia «razonable».`,
+    `Generado con \`npm run sensitivity\`: ${n} partidas por escenario. En cada una, todos los parámetros epidemiológicos se multiplican a la vez por un factor al azar entre ${num(1 / spread)} y ${num(spread)} (log-uniforme e independiente; las probabilidades mayores de 0,5 se mueven por su complementaria) y se juega dos veces con la misma semilla: sin intervenir y con la estrategia «razonable». Una de cada tres semillas se juega además con los valores del juego, como referencia.`,
     '',
     'La elasticidad sale de una regresión de Poisson con errores estándar robustos sobre todos los parámetros a la vez. Solo aparecen los que pasan |z| > 3,5 (un 5 % repartido entre todos). Quedan fuera los parámetros de diseño de juego (economía, medidores, puntuación, horarios y plantilla) y las herramientas a pie de cama, que la estrategia automática no usa.',
     '',

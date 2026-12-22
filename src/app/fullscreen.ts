@@ -11,6 +11,8 @@ export function canFullscreen(): boolean {
 }
 
 export async function toggleFullscreen(): Promise<void> {
+  // Se da por hecho y luego se corrige: si el navegador se niega, el interruptor vuelve a su sitio.
+  fullscreen.value = !fullscreen.value;
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });

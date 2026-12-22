@@ -72,11 +72,34 @@ export const uciInterventions: InterventionsDef = {
     delayDays: 3, // REF_TODO: valor orientativo, verificar
     deescalationPerDay: 0.25, // REF_TODO: valor orientativo, verificar (desescalada de amplio espectro con PROA)
   },
+  // La reducción se aplica al exceso de riesgo que da el dispositivo y baja con la fatiga (levers.ts). Casi todos los
+  // estudios son de antes y después, que tienden a exagerar el efecto.
   bundles: {
-    cvc: { delayDays: 5, riskReduction: 0.5, removalMultiplier: 1.5 }, // REF_TODO: valor orientativo, verificar
-    urinary: { delayDays: 5, riskReduction: 0.4, removalMultiplier: 1.5 }, // REF_TODO: valor orientativo, verificar
-    mv: { delayDays: 5, riskReduction: 0.4, removalMultiplier: 1.3 }, // REF_TODO: valor orientativo, verificar
-    ssi: { delayDays: 7, riskReduction: 0.4, removalMultiplier: 1 }, // REF_TODO: valor orientativo, verificar
+    cvc: {
+      // CALIBRADO: IRR 0,44 (IC 95 % 0,39–0,50) de bacteriemia por catéter central con bundles (PMID 26907734).
+      riskReduction: 0.56,
+      delayDays: 5, // REF_TODO: valor orientativo, verificar
+      removalMultiplier: 1.5, // REF_TODO: valor orientativo, verificar
+    },
+    urinary: {
+      // CALIBRADO: razón de tasas 0,47 (IC 95 % 0,30–0,64) con recordatorios u órdenes de retirada (PMID 24077850).
+      riskReduction: 0.53,
+      delayDays: 5, // REF_TODO: valor orientativo, verificar
+      removalMultiplier: 1.5, // REF_TODO: valor orientativo, verificar
+    },
+    mv: {
+      // CALIBRADO: de 9,83 a 4,34 neumonías por 1.000 días de ventilación en 181 UCI españolas (PMID 29023261):
+      // 1 − 4,34/9,83.
+      riskReduction: 0.56,
+      delayDays: 5, // REF_TODO: valor orientativo, verificar
+      removalMultiplier: 1.3, // REF_TODO: valor orientativo, verificar
+    },
+    ssi: {
+      // CALIBRADO: riesgo relativo 0,55 (IC 95 % 0,39–0,77) en cirugía colorrectal (PMID 25920911).
+      riskReduction: 0.45,
+      delayDays: 7, // REF_TODO: valor orientativo, verificar
+      removalMultiplier: 1, // no se retira nada
+    },
   },
   drainDisinfectionEfficacy: 0.5, // REF_TODO: valor orientativo, verificar (la biopelícula del desagüe se regenera)
   stockoutCompliancePenalty: 0.25, // REF_TODO: valor orientativo, verificar

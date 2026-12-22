@@ -9,7 +9,7 @@ realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anota
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO); **calibrado** = valor
 tomado de una fuente comprobada en PubMed o ajustado para reproducir una cifra publicada (la nota
 explica la conversión; ver REFERENCES.md y reports/calibration.md). Pendiente de revisión del autor.
-Resumen: 646 parámetros, 34 calibrados con fuente, 337 pendientes de referencia (REF_TODO).
+Resumen: 654 parámetros, 38 calibrados con fuente, 340 pendientes de referencia (REF_TODO).
 
 
 ## Todos los escenarios: deterioro clínico y causas de muerte
@@ -238,10 +238,18 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciInterventions.investigationBoost` | `0.03` | REF_TODO |  |
 | `uciInterventions.stewardship.delayDays` | `3` | REF_TODO |  |
 | `uciInterventions.stewardship.deescalationPerDay` | `0.25` | REF_TODO | desescalada de amplio espectro con PROA |
-| `uciInterventions.bundles.cvc` | `{ delayDays: 5, riskReduction: 0.5, removalMultiplier: 1.5 }` | REF_TODO |  |
-| `uciInterventions.bundles.urinary` | `{ delayDays: 5, riskReduction: 0.4, removalMultiplier: 1.5 }` | REF_TODO |  |
-| `uciInterventions.bundles.mv` | `{ delayDays: 5, riskReduction: 0.4, removalMultiplier: 1.3 }` | REF_TODO |  |
-| `uciInterventions.bundles.ssi` | `{ delayDays: 7, riskReduction: 0.4, removalMultiplier: 1 }` | REF_TODO |  |
+| `uciInterventions.bundles.cvc.riskReduction` | `0.56` | calibrado | IRR 0,44 (IC 95 % 0,39–0,50) de bacteriemia por catéter central con bundles (PMID 26907734). |
+| `uciInterventions.bundles.cvc.delayDays` | `5` | REF_TODO |  |
+| `uciInterventions.bundles.cvc.removalMultiplier` | `1.5` | REF_TODO |  |
+| `uciInterventions.bundles.urinary.riskReduction` | `0.53` | calibrado | razón de tasas 0,47 (IC 95 % 0,30–0,64) con recordatorios u órdenes de retirada (PMID 24077850). |
+| `uciInterventions.bundles.urinary.delayDays` | `5` | REF_TODO |  |
+| `uciInterventions.bundles.urinary.removalMultiplier` | `1.5` | REF_TODO |  |
+| `uciInterventions.bundles.mv.riskReduction` | `0.56` | calibrado | de 9,83 a 4,34 neumonías por 1.000 días de ventilación en 181 UCI españolas (PMID 29023261): 1 − 4,34/9,83. |
+| `uciInterventions.bundles.mv.delayDays` | `5` | REF_TODO |  |
+| `uciInterventions.bundles.mv.removalMultiplier` | `1.3` | REF_TODO |  |
+| `uciInterventions.bundles.ssi.riskReduction` | `0.45` | calibrado | riesgo relativo 0,55 (IC 95 % 0,39–0,77) en cirugía colorrectal (PMID 25920911). |
+| `uciInterventions.bundles.ssi.delayDays` | `7` | REF_TODO |  |
+| `uciInterventions.bundles.ssi.removalMultiplier` | `1` | fuente | no se retira nada |
 | `uciInterventions.drainDisinfectionEfficacy` | `0.5` | REF_TODO | la biopelícula del desagüe se regenera |
 | `uciInterventions.stockoutCompliancePenalty` | `0.25` | REF_TODO |  |
 | `uciMeters.initial` | `{ trust: 60, morale: 70, reputation: 70 }` | diseño |  |
