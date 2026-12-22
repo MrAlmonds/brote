@@ -28,6 +28,8 @@ export const geriatriaCdiff: ScenarioDef = {
       id: 'geriatrics',
       // Con estancia media ≈ 11,5 días (mediana 9, sigma 0,7), 1,8 llegadas/día dan ≈ 20 camas ocupadas de 24.
       admissionsPerDay: 1.8, // REF_TODO: valor orientativo, verificar
+      // Contrastado y NO aplicado: una unidad geriátrica de agudos (PMID 22401736) da 12,8 días de estancia media y
+      // 12,9 % de mortalidad. Con esos valores, el cese con la estrategia razonable sube al 12 % (máximo 10 %).
       los: { medianDays: 9, sigma: 0.7 }, // REF_TODO: valor orientativo, verificar
       baselineMortality: 0.08, // REF_TODO: valor orientativo, verificar
       severityWeights: [0.35, 0.45, 0.2], // REF_TODO: valor orientativo, verificar
