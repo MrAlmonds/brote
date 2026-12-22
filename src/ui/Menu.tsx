@@ -2,11 +2,12 @@ import { Daily } from './Echo';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { campaignStars, isUnlocked, requiredScenario } from '../app/campaign';
 import { t } from '../app/i18n';
+import { install, installMode } from '../app/install';
 import { continueGame, newGame, startRookie, tutorialSeen } from '../app/launch';
 import { clearSave, savedGame } from '../app/store';
 import { setShareStats, shareStats, statsUrl } from '../app/telemetry';
-import { warmGodot } from '../game/godot/preload';
-import { MenuScene } from '../game/view3d/MenuScene';
+import { CoverView, localHour } from '../game/godot/CoverView';
+import { hasWebGL2, sceneShown } from '../game/godot/engine';
 import { CHARACTER_IDS } from '../scenarios/uci-kpc/characters';
 import { CAMPAIGN_ORDER } from '../scenarios';
 import { Icon, Logo, Stars } from './Icon';
@@ -25,27 +26,48 @@ function seedFromUrl(): string {
   }
 }
 
-/** Fachada del hospital al fondo del menú. Si no hay WebGL, queda el degradado del cielo y el menú funciona igual. */
-function Backdrop() {
+/** Con ahorro de datos, el hospital no se descarga hasta que se empieza una partida. */
+function savesData(): boolean {
+  return (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+}
+
+/** Hueco para el edificio: en pantalla ancha, a la izquierda de la tarjeta; en vertical, entre el título y ella. */
+function freeSpot(): DOMRect | null {
+  return document.querySelector('.menu-diorama')?.getBoundingClientRect() ?? null;
+}
+
+/**
+ * El hospital al fondo del menú. Primero, una imagen (la misma escena, de día o de noche); en cuanto arranca Godot,
+ * la escena viva encima. Sin WebGL se queda la imagen y el menú funciona igual.
+ */
+function Backdrop({ floor }: { floor: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const cover = useRef<CoverView | null>(null);
   useEffect(() => {
-    if (!ref.current) return;
-    let scene: MenuScene | null = null;
-    try {
-      scene = new MenuScene(ref.current);
-    } catch {
-      scene = null;
-    }
-    return () => scene?.destroy();
+    if (savesData() || !hasWebGL2()) return;
+    // El menú se pinta antes: descargar y arrancar el motor no puede retrasarlo.
+    const id = window.setTimeout(() => {
+      if (ref.current) cover.current = new CoverView(ref.current, freeSpot, floor);
+    }, 400);
+    return () => {
+      window.clearTimeout(id);
+      cover.current?.destroy();
+      cover.current = null;
+    };
   }, []);
-  return <div class="menu-backdrop" ref={ref} aria-hidden="true" />;
+  useEffect(() => cover.current?.setFloor(floor), [floor]);
+  const hour = localHour();
+  const night = hour < 7 || hour >= 20;
+  return (
+    <div
+      class={`menu-backdrop${night ? ' is-night' : ''}${sceneShown.value ? ' is-live' : ''}`}
+      ref={ref}
+      aria-hidden="true"
+    />
+  );
 }
 
 export function Menu() {
-  useEffect(() => {
-    const id = window.setTimeout(warmGodot, 1500);
-    return () => window.clearTimeout(id);
-  }, []);
   const [seed, setSeed] = useState(seedFromUrl);
   const [withTutorial, setWithTutorial] = useState(() => !tutorialSeen());
   const [scenarioId, setScenarioId] = useState('uci-kpc');
@@ -61,7 +83,7 @@ export function Menu() {
   };
   return (
     <main class="menu">
-      <Backdrop />
+      <Backdrop floor={scenarioId} />
       <div class="menu-inner">
         <header class="menu-hero">
           <h1 class="menu-title">
@@ -203,6 +225,12 @@ export function Menu() {
               }}
             />
           </form>
+          {installMode() === 'button' && (
+            <button type="button" class="btn btn-sm menu-install" onClick={() => void install()}>
+              <Icon name="install" size={18} />
+              {t('ui.menu.install')}
+            </button>
+          )}
           {statsUrl && (
             <label class="menu-note small">
               <input
@@ -216,6 +244,7 @@ export function Menu() {
           <More label={t('ui.info.game')}>
             <p>{t('ui.menu.synthetic')}</p>
             <p>{t('ui.menu.continueHint')}</p>
+            {installMode() === 'manual' && <p>{t('ui.menu.installHint')}</p>}
             <p>{t('ui.menu.copyright')}</p>
           </More>
         </div>

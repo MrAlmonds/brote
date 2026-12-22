@@ -5,21 +5,34 @@ envía a Godot el estado conocido y recibe los clics.
 
 ## Publicar un cambio
 
-1. Instala Godot 4.8 estándar y sus plantillas de exportación web.
+1. Instala Godot 4.8 estándar (no hacen falta las plantillas de exportación).
 2. Ejecuta desde la raíz del repositorio, con `GODOT` apuntando al ejecutable de consola:
    `node godot/exportar.cjs`
 3. Prueba con `npm run dev` y guarda también `public/godot/`: es lo que se despliega.
 
+Eso solo cambia los datos del juego (`index.pck`). El motor (`index.wasm`, `index.js`) es una compilación propia con lo
+justo para NOSO, 13,7 MB en vez de 32 (4 comprimida). Si el juego usa una clase o un módulo que no lleva, hay que
+recompilarla con `plantilla/compilar.sh`, que explica cómo.
+
+La web arranca el motor desde la portada y usa el mismo lienzo para todo (`src/game/godot/engine.ts`): resolución,
+progreso, fallos y reposo cuando no se ve. `npm run build` guarda además una copia comprimida y el trabajador de
+servicio que permite jugar sin conexión (`tools/pwa.ts`, `tools/sw.js`).
+
+## Probar sin navegador
+
+`banco/banco.gd` dibuja la planta o la portada con los mismos mensajes que manda la web, guarda capturas y dice cuántas
+llamadas de dibujo y triángulos cuesta cada toma. `tools/portada.py` lo usa para las imágenes fijas de la portada.
+
 ## Archivos
 
-- `hospital.gd`: cámara, luz y comunicación con la web (`hosted`). `planta.gd`: montaje de la planta y animaciones.
+- `hospital.gd`: cámara, luz, portada, primera persona y comunicación con la web (`hosted`). `planta.gd`: montaje de la planta y animaciones.
 - `exterior/`: el edificio y la calle, uno solo para todo el juego. `cut(nivel)` lo coloca alrededor de la planta que
   se visita, a su altura real y sin los pisos de encima; sin nivel, se ve entero. Si cambia el ancho de las plantas
   (43 casillas), hay que ajustar `X0`, `X1`, `ZF` y `ZB`. `exterior.gd` monta la escena, la luz por horas y lo que aparece según la
   partida; `vida.gd` mueve gente, coches y ambulancias. Lo que puede aparecer lo decide
   `src/game/logic/exterior.ts`, solo con lo conocido.
 - `fuentes/Brote.blend` y `fuentes/taller.py`: modelos originales, que se exportan a `assets/Clinica.glb`.
-  La portada y los retratos usan ese mismo fichero.
+  Los retratos de la interfaz salen de ese mismo fichero (`tools/retratos.cjs`).
 - `sim/` y `web/`: modo autónomo anterior, con el motor dentro de Godot. La web publicada no lo usa.
 
 Todo el contenido es original. Godot Engine se usa bajo licencia MIT (`public/godot/LICENSE-GODOT.txt`).

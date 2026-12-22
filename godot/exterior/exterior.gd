@@ -248,7 +248,7 @@ func set_words(w):
 func slab(c,x0,z0,x1,z1,top,thick=.3):b(c,(x0+x1)/2.0,top-thick/2,(z0+z1)/2.0,x1-x0,thick,z1-z0)
 
 func ground():
-	slab(GRASS2,-120,ZB,120,60,-.04)
+	slab(GRASS2,-120,ZB,120,190,-.04)
 	slab(GRASS,-44,ZB,42,14,0,.2)
 	slab(CURB,-120,13.9,120,17.1,.05)
 	slab(STONE,-120,14,120,16.9,.07)
@@ -410,6 +410,23 @@ func bike(x,z,c):
 
 # ── Edificio: la torre tiene las cinco plantas reales del hospital ───────────
 func floor_y(f):return 0.0 if f==0 else H0+(f-1)*H
+
+# La planta de la misión elegida en el menú, iluminada en la fachada.
+var beacon
+func mark(level):
+	if level==null or level<1:
+		if beacon:beacon.visible=false
+		return
+	if not beacon:
+		beacon=MeshInstance3D.new()
+		beacon.mesh=BoxMesh.new()
+		beacon.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beacon.material_override=shader("planta")
+		root.add_child(beacon)
+	var east=TERRACE if level==TERRACE_FLOOR else X1
+	beacon.visible=true
+	beacon.mesh.size=Vector3(east-X0+.5,H-.06,ZF-ZB+1.7)
+	beacon.position=Vector3((X0+east)/2,floor_y(level)+H/2-.02,(ZF+ZB)/2+.1)
 
 func has_window(f,x):
 	if f>1:return f!=TERRACE_FLOOR or x<TERRACE
@@ -1104,7 +1121,6 @@ func daylight(hour,sun,env):
 		env.ambient_light_energy=lerpf(p[6],q[6],f)
 		env.fog_enabled=true
 		env.fog_light_color=horizon
-		env.fog_density=.0026
 		# El sol cruza por delante de la fachada para modelarla; de noche la luna queda quieta.
 		sun.rotation=Vector3(-deg_to_rad(44.0 if moon else 16+34*arc),deg_to_rad(-34.0 if moon else lerpf(58,-58,day)),0)
 	env.background_color=horizon
@@ -1117,6 +1133,7 @@ func daylight(hour,sun,env):
 	glass.set_shader_parameter("ocupadas",busy)
 	glass.set_shader_parameter("cielo",mix.call(1).lerp(Color("5b8296"),.6))
 	for m in [solid,leafy,glass,glow_floor,glow_air,water,sky_mat]:m.set_shader_parameter("noche",night)
+	if beacon:beacon.material_override.set_shader_parameter("noche",night)
 	for m in [solid,leafy]:m.set_shader_parameter("bruma",horizon)
 	for l in lamps:
 		l.light_energy=1.5*smoothstep(.25,.9,night)
@@ -1128,6 +1145,7 @@ func daylight(hour,sun,env):
 func animate(dt,quiet):
 	if not quiet:clock+=dt
 	for m in [solid,leafy,sky_mat,water,wings]:m.set_shader_parameter("reloj",clock)
+	if beacon and beacon.visible:beacon.material_override.set_shader_parameter("reloj",clock)
 	leafy.set_shader_parameter("viento",0.0 if quiet else 1.0)
 	flock.visible=night<.5 and not inner
 	if inner:

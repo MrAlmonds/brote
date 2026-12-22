@@ -57,6 +57,8 @@ var wants_focus=false
 var web=OS.has_feature("web")
 # Dentro de la interfaz web: Godot solo dibuja el hospital; el motor y los paneles son los de la web.
 var host=false
+# Banco de pruebas (`banco/banco.gd`): se dibuja como dentro de la web, pero sin navegador.
+var bench=false
 var inset=Vector2.ZERO
 var moving=false
 # Exterior: cámara en perspectiva propia; `goal` es adonde va y `lens` dónde está.
@@ -75,6 +77,13 @@ const SPOTS={"press":[Vector3(-7.6,1.4,14),24.0],"health":[Vector3(4.6,1.4,10),2
 var goal=FRONT.duplicate()
 var lens=FRONT.duplicate()
 var touches={}
+# Portada: la calle vista desde el menú, sin partida. `shot` es el encuadre y `drift` lo mece despacio.
+var cover=false
+var shot={}
+var drift=0.0
+var hole=Vector2.ONE
+# Fotogramas que faltan para avisar a la web de que lo pedido ya se ve.
+var announce=0
 # Recorrido en primera persona: opcional, con la cámara a la altura de los ojos del personal.
 var walking=false
 var wpos=Vector3.ZERO
@@ -91,6 +100,10 @@ const WALK_SPEED=3.4
 
 func t(k):
 	return str(lex[lang].get(k,k))
+
+# Llamada al navegador; fuera de la web no hace nada.
+func js(code):
+	return JavaScriptBridge.eval(code,true) if web else null
 
 func _ready():
 	lex=JSON.parse_string(FileAccess.get_file_as_string("res://datos/catalog.json"))
@@ -130,9 +143,9 @@ func _ready():
 	layer=CanvasLayer.new()
 	add_child(layer)
 	get_viewport().size_changed.connect(resized)
-	host=web and str(JavaScriptBridge.eval("window.higieaHost?1:0",true)).begins_with("1")
+	host=bench or str(js("window.higieaHost?1:0")).begins_with("1")
 	if host:
-		JavaScriptBridge.eval("higieaHost.ready=true",true)
+		js("higieaHost.ready=true")
 		return
 	var folder="user://sesion_"+str(OS.get_process_id())+"_"+str(Time.get_ticks_usec())
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
@@ -252,7 +265,7 @@ func update_camera():
 	if host:point=target-right*(inset.x*view.x*zoom/view.y)+Vector3.UP.slide(dir3).normalized()*(inset.y*zoom)
 	cam.position=point+dir3*dist
 	cam.look_at(point)
-	if host:pixel_ratio=view.y/maxf(1.0,float(JavaScriptBridge.eval("window.innerHeight",true)))
+	if web:pixel_ratio=view.y/maxf(1.0,float(js("window.innerHeight")))
 	# El plano cercano se adelanta con la cámara: así las sombras gastan su resolución en la planta.
 	cam.near=maxf(.5,dist-70)
 	sun.directional_shadow_max_distance=dist+46
@@ -306,6 +319,7 @@ func enter_street(new_words,small=false):
 func leave_street():
 	if not on_front:return
 	on_front=false
+	street.mark(null)
 	ward.visible=true
 	cam.fov=LONG
 	cam.h_offset=0
@@ -343,6 +357,12 @@ func aim():
 	var dir3=Vector3(sin(lens.yaw)*cos(lens.pitch),sin(lens.pitch),cos(lens.yaw)*cos(lens.pitch))
 	cam.position=lens.target+dir3*lens.dist
 	cam.look_at(lens.target)
+	# La bruma es la misma sobre lo que se mira desde cerca o desde lejos, y crece por detrás.
+	env.fog_mode=Environment.FOG_MODE_DEPTH
+	env.fog_density=.55
+	env.fog_depth_begin=lens.dist-80.0
+	env.fog_depth_end=lens.dist+260.0
+	env.fog_depth_curve=.8
 	place_sky()
 func street_process(dt):
 	var k=1.0 if reduced else 1-exp(-dt*(5.5 if mouse_down else 3.4))
@@ -403,8 +423,16 @@ func focus(id):
 
 func hosted(msg):
 	match msg.type:
+		"sleep":
+			# Con el lienzo fuera de la página no se dibuja nada.
+			RenderingServer.render_loop_enabled=not msg.on
+			Engine.max_fps=6 if msg.on else 0
+		"cover":
+			set_cover(msg)
 		"scene":
-			var first=data.is_empty() or data.unit!=msg.unit
+			var first=cover or data.is_empty() or data.unit!=msg.unit
+			cover=false
+			if first:announce=2
 			data=msg
 			if msg.get("fresh",false):settled=false
 			if msg.has("words"):words=msg.words
@@ -447,6 +475,7 @@ func hosted(msg):
 		"street":
 			reduced=msg.still
 			if msg.has("hour"):street_hour=msg.hour
+			if msg.on!=on_front:announce=2
 			if msg.on and not on_front:
 				ward.crew_view(false)
 				enter_street(msg.words,msg.lite)
@@ -463,7 +492,7 @@ func hosted(msg):
 		"inset":
 			var same=inset==Vector2.ZERO
 			inset=Vector2(msg.x,msg.y)
-			if on_front and same:goal=home()
+			if on_front and same and not cover:goal=home()
 			if not data.is_empty():update_camera()
 		"camera":
 			if data.is_empty():return
@@ -504,11 +533,55 @@ func tilt(k):
 	pitch=clampf(pitch+k,.133,1.54)
 	update_camera()
 
+# ── Portada ──────────────────────────────────────────────────────────────────
+# El menú enseña la calle con el edificio en el hueco que dejan el título y la tarjeta, a la hora real de quien juega.
+func set_cover(msg):
+	reduced=msg.still
+	street_hour=msg.hour
+	hole=Vector2(msg.box[2],msg.box[3])
+	inset=Vector2(msg.box[0],msg.box[1])
+	if walking:walk_off()
+	if not cover or not on_front:
+		cover=true
+		ward.crew_view(false)
+		enter_street(msg.words,msg.lite)
+		street.set_state({},true)
+		announce=2
+	elif street.words!=msg.words:
+		words=msg.words
+		street.set_words(words)
+	shot=cover_shot()
+	goal=shot.duplicate()
+	if announce:lens=shot.duplicate()
+	street.mark(LEVELS.get(msg.floor))
+	aim()
+func cover_shot():
+	var view=get_viewport().get_visible_rect().size
+	var tall=clampf((1.15-view.x/view.y)/.5,0,1)
+	var wide=lerpf(33.0,27.0,tall)
+	# En vertical el hueco es apaisado: manda lo que cabe a lo ancho, pero sin dejar el tejado fuera.
+	var high=clampf(wide/(hole.x*view.x/view.y),lerpf(13.0,14.5,tall)/hole.y,64.0)
+	return {"target":Vector3(lerpf(2.6,1.6,tall),lerpf(5.7,4.6,tall),3),"yaw":lerpf(.2,.14,tall),"pitch":lerpf(.13,.16,tall),"dist":high/(2.0*tan(deg_to_rad(FOV/2)))}
+func cover_process(dt):
+	if not reduced:
+		drift+=dt
+		goal.yaw=shot.yaw+.1*sin(drift*.13)
+		goal.pitch=shot.pitch+.014*sin(drift*.19)
+	street_process(dt)
+	# La luna, entera y junto al título.
+	if street.night>.7:street.sky_mat.set_shader_parameter("hacia",Vector3(-.4,.19,-1))
+
 func _process(dt):
 	if host:
-		var queued=str(JavaScriptBridge.eval("higieaHost.queue.length?JSON.stringify(higieaHost.queue.splice(0)):''",true))
+		var queued=str(js("higieaHost.queue.length?JSON.stringify(higieaHost.queue.splice(0)):''"))
 		if queued.begins_with("["):
 			for msg in JSON.parse_string(queued):hosted(msg)
+		if announce:
+			announce-=1
+			if not announce:js("higieaHost.shown()")
+		if cover:
+			cover_process(dt)
+			return
 		if data.is_empty():return
 		if on_front:
 			street_process(dt)
@@ -553,7 +626,7 @@ func _process(dt):
 	if auto and not busy:test_sequence(dt)
 
 func _unhandled_input(e):
-	if data.is_empty():return
+	if data.is_empty() or cover:return
 	if host and e is InputEventKey:return
 	if pinch(e):return
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -588,7 +661,7 @@ func _unhandled_input(e):
 						var r=p-pair[0]
 						var dist=Vector2(r.x/1.26,r.z/1.94).length()
 						if dist<best:best=dist;chosen=pair[1]
-					if host:JavaScriptBridge.eval("higieaHost.pick("+JSON.stringify(chosen)+")",true)
+					if host:js("higieaHost.pick("+JSON.stringify(chosen)+")")
 					elif chosen:focus(chosen)
 	if e is InputEventMouseMotion and mouse_down:
 		if not e.button_mask:mouse_down=false;return
@@ -831,7 +904,7 @@ func ui():
 	var bar=row(top,18)
 	var logo=col(bar,0)
 	var mark=TextureRect.new()
-	mark.texture=preload("res://assets/logo.svg")
+	mark.texture=load("res://assets/logo.svg")
 	mark.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	mark.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mark.custom_minimum_size=Vector2(112,30)
@@ -1139,7 +1212,7 @@ func walk_click(at):
 		var dist=Vector2(r.x/1.26,r.z/1.94).length()
 		if dist<best:best=dist;chosen=pair[1]
 	if chosen!="":
-		JavaScriptBridge.eval("higieaHost.pick("+JSON.stringify(chosen)+")",true)
+		js("higieaHost.pick("+JSON.stringify(chosen)+")")
 		walk_to_bed(chosen)
 	else:
 		var f=q+v*(-q.y/v.y)

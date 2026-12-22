@@ -130,7 +130,19 @@
       "walk": "Walk the ward",
       "walkExit": "Leave the walkthrough",
       "loading": "Preparing the ward…",
-      "walkPad": "Movement pad"
+      "walkPad": "Movement pad",
+      "downloading": "Downloading the hospital: {percent}%",
+      "failed": {
+        "title": "The ward could not be loaded",
+        "body": "It is usually the connection. Check that you are online and reload."
+      },
+      "lost": {
+        "title": "The browser closed the 3D view",
+        "body": "This happens when the device is short of memory. Reload to open it again."
+      },
+      "savedNote": "Your game is saved: after reloading it carries on where you left it.",
+      "reload": "Reload",
+      "panelsOnly": "Carry on with the panels only"
     },
     "bed": {
       "title": "Bed {id}",
@@ -741,7 +753,9 @@
       "rookie": "First day? Guided tour",
       "rookieHint": "Walk around the chosen ward at your own pace before you start working. Your saved game is left untouched.",
       "copyright": "© 2026 Alexander Almendral González. All rights reserved.",
-      "stats": "Share anonymous results to improve teaching: ward, decisions and outcome. No name, email or cookies."
+      "stats": "Share anonymous results to improve teaching: ward, decisions and outcome. No name, email or cookies.",
+      "install": "Install on this device",
+      "installHint": "On iPhone and iPad: tap Share and “Add to Home Screen” to play full screen and offline."
     },
     "debrief": {
       "title": "Final report",

@@ -4,6 +4,7 @@ import { saveGame } from './store';
 // Cada partida nueva crea su propia vista: así la escena no arrastra estado de la anterior.
 
 import { areaLevel } from '../game/logic/floors';
+import { hasWebGL2 } from '../game/godot/engine';
 import { startGame } from '../game/startGame';
 import { loadJSON, saveJSON } from './storage';
 import {
@@ -29,37 +30,25 @@ import { travel } from './travel';
 let container: HTMLElement | null = null;
 let game: { destroy(): void } | null = null;
 
-/** Sin WebGL la partida sigue: la planta se sustituye por un aviso y se juega con la tabla de camas. */
+/** Sin WebGL 2 la partida sigue: la planta se sustituye por un aviso y se juega con la tabla de camas. */
 function tryStartGame(el: HTMLElement): { destroy(): void } | null {
-  noWebGL.value = false;
-  try {
-    return startGame(el);
-  } catch (err) {
-    // Un fallo al montar la escena no siempre es falta de WebGL: se deja constancia en la consola.
-    if (hasWebGL()) console.error('NOSO: no se pudo montar la vista 3D', err);
-    // El constructor puede haber dejado un canvas (y su contexto) a medias.
-    for (const c of Array.from(el.querySelectorAll('canvas'))) {
-      c.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
-      c.remove();
-    }
-    noWebGL.value = true;
-    return null;
-  }
-}
-
-function hasWebGL(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2') ?? c.getContext('webgl');
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return gl !== null;
-  } catch {
-    return false;
-  }
+  noWebGL.value = !hasWebGL2();
+  return noWebGL.value ? null : startGame(el);
 }
 
 export function initLaunch(gameEl: HTMLElement): void {
   container = gameEl;
+  // Tras recargar por un fallo de la vista 3D se vuelve directamente a la partida.
+  if (!loadJSON<boolean>('resume', false)) return;
+  saveJSON('resume', false);
+  continueGame();
+}
+
+/** Recarga la página para volver a arrancar Godot; la partida en curso se guarda y se retoma sola. */
+export function reloadGame(): void {
+  saveGame();
+  saveJSON('resume', rookie.value === null);
+  window.location.reload();
 }
 
 export interface NewGameOptions {

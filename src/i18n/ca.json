@@ -130,7 +130,19 @@
       "walk": "Recórrer la planta",
       "walkExit": "Sortir del recorregut",
       "loading": "Preparant la planta…",
-      "walkPad": "Comandament de moviment"
+      "walkPad": "Comandament de moviment",
+      "downloading": "Descarregant l’hospital: {percent} %",
+      "failed": {
+        "title": "No s’ha pogut carregar la planta",
+        "body": "Sol ser la connexió. Comprova que tens xarxa i torna a carregar."
+      },
+      "lost": {
+        "title": "El navegador ha tancat la vista 3D",
+        "body": "Passa quan l’aparell va just de memòria. Torna a carregar per obrir-la de nou."
+      },
+      "savedNote": "La partida està desada: en tornar a carregar continua on l’has deixada.",
+      "reload": "Torna a carregar",
+      "panelsOnly": "Continuar només amb els panells"
     },
     "bed": {
       "title": "Llit {id}",
@@ -741,7 +753,9 @@
       "rookie": "Primer dia? Visita guiada",
       "rookieHint": "Recorre la planta triada sense presses abans de posar-te a treballar. No toca la partida desada.",
       "copyright": "© 2026 Alexander Almendral González. Tots els drets reservats.",
-      "stats": "Comparteix resultats anònims per millorar la docència: planta, decisions i resultat. Sense nom, correu ni galetes."
+      "stats": "Comparteix resultats anònims per millorar la docència: planta, decisions i resultat. Sense nom, correu ni galetes.",
+      "install": "Instal·lar en aquest aparell",
+      "installHint": "A l’iPhone i l’iPad: toca Compartir i «Afegeix a la pantalla d’inici» per jugar a pantalla completa i sense connexió."
     },
     "debrief": {
       "title": "Informe final",

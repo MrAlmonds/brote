@@ -3,8 +3,7 @@
 
 import { effect } from '@preact/signals';
 import { SPEEDS } from '../../app/clock';
-import { t } from '../../app/i18n';
-import { autoLevel, dayNight, graphics } from '../../app/settings';
+import { dayNight } from '../../app/settings';
 import {
   cameraCommand,
   clockState,
@@ -38,23 +37,9 @@ import { buildLayout, type Layout } from '../logic/layout';
 import { PathCache } from '../logic/pathfinding';
 import { DETECTIVE_COLORS } from '../logic/statusGlyphs';
 import { occupancy, transfers } from '../logic/transfers';
-import { drawIcon, type IconKind } from '../view3d/models';
-
-interface Host {
-  queue: unknown[];
-  ready: boolean;
-  pick: (bed: string) => void;
-}
-
-declare global {
-  interface Window {
-    higieaHost?: Host;
-    Engine?: new (config: object) => { startGame: (override: object) => Promise<void> };
-  }
-}
-
-/** Rótulos de la calle: los escribe la web para que sigan el idioma de la partida. */
-const SIGNS = ['hospital', 'er', 'hygiene', 'vaccination', 'press', 'health', 'flu', 'closed', 'thanks'];
+import { drawIcon, type IconKind } from '../statusIcons';
+import { isLite, signWords } from './common';
+import { attach, detach, sampleFrame, sceneShown, skipFrames, type Host } from './engine';
 
 /** Las chapas de estado se dibujan aquí, con los mismos símbolos que la leyenda, y Godot las usa tal cual. */
 const ICONS: IconKind[] = ['unknown', 'negative', 'colonized', 'infected', 'pending', 'missed', 'closed'];
@@ -67,44 +52,8 @@ function iconImages(): Record<string, string> {
 /** La animación va algo más rápida a ×2 y ×4, pero no al mismo ritmo que la simulación. */
 const VISUAL_SPEED: Record<number, number> = { 1: 1, 2: 1.5, 4: 2.5 };
 
-// Godot se arranca una sola vez; al cambiar de partida o de planta se reutiliza el mismo lienzo.
-let canvas: HTMLCanvasElement | null = null;
-let host: Host | null = null;
-
-function boot(): { canvas: HTMLCanvasElement; host: Host } {
-  if (canvas && host) return { canvas, host };
-  const el = document.createElement('canvas');
-  el.id = 'godot-canvas';
-  const h: Host = {
-    queue: [],
-    ready: false,
-    pick: (bed) => (selectedBed.value = bed || null),
-  };
-  window.higieaHost = h;
-  const base = new URL(`${import.meta.env.BASE_URL}godot/`, document.baseURI).href;
-  const script = document.createElement('script');
-  script.src = `${base}index.js`;
-  script.onload = () => {
-    const engine = new window.Engine!({});
-    engine
-      .startGame({
-        canvas: el,
-        executable: `${base}index`,
-        canvasResizePolicy: 2,
-        focusCanvas: false,
-        args: [],
-      })
-      .catch((err: unknown) => console.error('NOSO: Godot no ha arrancado', err));
-  };
-  document.head.append(script);
-  canvas = el;
-  host = h;
-  return { canvas: el, host: h };
-}
-
 export class GodotView {
   private readonly host: Host;
-  private readonly canvas: HTMLCanvasElement;
   private readonly unit: string;
   private readonly layout: Layout;
   private readonly tiles: unknown;
@@ -116,7 +65,6 @@ export class GodotView {
   private lastTick = -1;
   private lastCommand = cameraCommand.value.n;
   private wasReady = false;
-  private loading: HTMLElement | null = null;
   private sinceStaff = 0;
   private lastFrame = 0;
   private lastInset = '';
@@ -128,18 +76,7 @@ export class GodotView {
   private readonly held = new Set<string>();
 
   constructor(parent: HTMLElement) {
-    const godot = boot();
-    this.host = godot.host;
-    this.canvas = godot.canvas;
-    parent.append(this.canvas);
-    // Hasta que Godot arranca y dibuja la planta, un aviso en vez de una pantalla vacía.
-    this.loading = document.createElement('div');
-    this.loading.className = 'map-loading';
-    this.loading.setAttribute('role', 'status');
-    this.loading.textContent = t('ui.map.loading');
-    parent.append(this.loading);
-    // La cola puede traer mensajes de la planta anterior.
-    this.host.queue.length = 0;
+    this.host = attach(this, parent, (bed) => (selectedBed.value = bed || null));
 
     const session = getSession();
     const level = commonFloor.value;
@@ -182,6 +119,9 @@ export class GodotView {
       }),
     );
     this.setupKeys();
+    // Con el motor ya en marcha, los efectos de arriba acaban de mandarlo todo.
+    this.wasReady = this.host.ready;
+    skipFrames(4);
     this.raf = requestAnimationFrame(this.frame);
   }
 
@@ -190,8 +130,7 @@ export class GodotView {
     walkMode.value = false;
     walkStick.value = { x: 0, y: 0 };
     for (const d of this.disposers) d();
-    this.canvas.remove();
-    this.loading?.remove();
+    detach(this);
   }
 
   private send(message: object): void {
@@ -239,8 +178,8 @@ export class GodotView {
       unit: this.unit,
       level: commonFloor.value ?? (hospitalView.value ? levelOf(hospitalView.value, this.unit) : 0),
       fresh: first,
-      words: this.words(),
-      lite: this.lite(),
+      words: signWords(),
+      lite: isLite(),
       hour: v.hour,
       day: v.day + 1,
       tiles: this.tiles,
@@ -260,13 +199,13 @@ export class GodotView {
     const v = view.value;
     const on = outside.value;
     const still = this.still();
-    const words = this.words();
+    const words = signWords();
     if (!v || !this.host.ready) return;
     const state: Record<string, unknown> = {};
     for (const id of streetItems(v, hospitalView.value)) state[id] = true;
     if (v.tick !== this.momentsTick) Object.assign(state, streetMoments(v));
     this.momentsTick = v.tick;
-    this.send({ type: 'street', on, words, lite: this.lite(), still, hour: this.streetHour(v), state });
+    this.send({ type: 'street', on, words, lite: isLite(), still, hour: this.streetHour(v), state });
   }
 
   /** Recorrido en primera persona: se entra desde el botón del plano y se sale con Esc, al subir o al ir a la calle. */
@@ -308,17 +247,8 @@ export class GodotView {
     });
   }
 
-  private words(): Record<string, string> {
-    return Object.fromEntries(SIGNS.map((k) => [k, t(`ui.exterior.sign.${k}`)]));
-  }
-
-  private lite(): boolean {
-    const small = window.innerWidth < 768 || matchMedia('(pointer: coarse)').matches;
-    return graphics.value === 'low' || (graphics.value === 'auto' && small);
-  }
-
   private still(): boolean {
-    return prefersReducedMotion() || autoLevel.value === 0;
+    return prefersReducedMotion();
   }
 
   private night(): boolean {
@@ -356,14 +286,15 @@ export class GodotView {
 
   private readonly frame = (now: number): void => {
     this.raf = requestAnimationFrame(this.frame);
-    const dt = Math.min(0.1, (now - (this.lastFrame || now)) / 1000);
+    const elapsed = now - (this.lastFrame || now);
+    const dt = Math.min(0.1, elapsed / 1000);
     this.lastFrame = now;
+    if (sceneShown.value) sampleFrame(elapsed);
     const v = this.current();
     if (!v || !this.host.ready) return;
     if (!this.wasReady) {
       this.wasReady = true;
-      window.setTimeout(() => this.loading?.remove(), 900);
-      this.lastTick = -1;
+      skipFrames(4);
       this.sendScene(v);
       this.sendStreet();
       this.sendHeat();

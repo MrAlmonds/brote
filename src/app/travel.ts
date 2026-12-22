@@ -1,6 +1,7 @@
 // Viaje en ascensor: las puertas se cierran, cambia lo que se mira y se abren. Lo usan el cambio de planta
 // y la salida a la entrada, cuya primera vez tarda en construirse: las puertas tapan esa espera.
 
+import { nextShown } from '../game/godot/engine';
 import { prefersReducedMotion } from '../game/keyboard';
 import { lift, outside, setOutside } from './store';
 
@@ -12,11 +13,8 @@ export const STREET = 'street';
 const DRAW_LIMIT_MS = 4000;
 
 /** Espera a que Godot haya atendido el cambio y dibujado con él. */
-function drawn(): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, DRAW_LIMIT_MS);
-    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  });
+function drawn(): Promise<unknown> {
+  return Promise.race([nextShown(), new Promise((resolve) => setTimeout(resolve, DRAW_LIMIT_MS))]);
 }
 
 export function travel(to: string, swap: () => void): void {

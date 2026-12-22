@@ -1,5 +1,5 @@
-// Los personajes del juego (los mismos que dibuja Godot) para la portada y los retratos: se cargan sus
-// piezas y se montan igual que en `actor()` de planta.gd.
+// Los personajes del juego (los mismos que dibuja Godot) para generar los retratos (tools/retratos.cjs): se cargan
+// sus piezas y se montan igual que en `actor()` de planta.gd. Solo en desarrollo: el modelo no va en la web.
 
 import { signal } from '@preact/signals';
 import * as THREE from 'three';
@@ -17,7 +17,7 @@ export function loadCast(): void {
   if (loading) return;
   loading = true;
   new GLTFLoader().load(
-    new URL(`${import.meta.env.BASE_URL}godot/Clinica.glb`, document.baseURI).href,
+    new URL(`${import.meta.env.BASE_URL}godot/assets/Clinica.glb`, document.baseURI).href,
     (gltf) => {
       const found = new Map<string, THREE.Object3D>();
       for (const o of gltf.scene.children) found.set(o.name, o);

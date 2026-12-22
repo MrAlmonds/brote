@@ -130,7 +130,19 @@
       "walk": "Recorrer la planta",
       "walkExit": "Salir del recorrido",
       "loading": "Preparando la planta…",
-      "walkPad": "Mando de movimiento"
+      "walkPad": "Mando de movimiento",
+      "downloading": "Descargando el hospital: {percent} %",
+      "failed": {
+        "title": "No se ha podido cargar la planta",
+        "body": "Suele ser la conexión. Comprueba que tienes red y recarga."
+      },
+      "lost": {
+        "title": "El navegador ha cerrado la vista 3D",
+        "body": "Pasa cuando el aparato anda justo de memoria. Recarga para volver a abrirla."
+      },
+      "savedNote": "La partida está guardada: al recargar sigue donde la dejaste.",
+      "reload": "Recargar",
+      "panelsOnly": "Seguir solo con los paneles"
     },
     "bed": {
       "title": "Cama {id}",
@@ -741,7 +753,9 @@
       "rookie": "¿Primer día? Visita guiada",
       "rookieHint": "Recorre la planta elegida sin prisas antes de ponerte a trabajar. No toca tu partida guardada.",
       "copyright": "© 2026 Alexander Almendral González. Todos los derechos reservados.",
-      "stats": "Compartir resultados anónimos para mejorar la docencia: planta, decisiones y resultado. Sin nombre, correo ni cookies."
+      "stats": "Compartir resultados anónimos para mejorar la docencia: planta, decisiones y resultado. Sin nombre, correo ni cookies.",
+      "install": "Instalar en este aparato",
+      "installHint": "En iPhone y iPad: toca Compartir y «Añadir a pantalla de inicio» para jugar a pantalla completa y sin conexión."
     },
     "debrief": {
       "title": "Informe final",

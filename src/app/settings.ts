@@ -20,6 +20,8 @@ interface ViewSettings {
   music: boolean;
   /** Calidad a la que bajó la vista automática en este aparato (se recuerda para la próxima partida). */
   autoLevel?: 0 | 1 | 2;
+  /** Escalón de resolución al que bajó la planta de Godot en este aparato (`godot/engine.ts`). */
+  pixelStep?: number;
 }
 
 const KEY = 'view';
@@ -35,6 +37,9 @@ export const music = signal(typeof saved.music === 'boolean' ? saved.music : tru
 export const autoLevel = signal<0 | 1 | 2 | null>(
   saved.autoLevel === 0 || saved.autoLevel === 1 || saved.autoLevel === 2 ? saved.autoLevel : null,
 );
+export const pixelStep = signal<number | null>(
+  [0, 1, 2, 3].includes(saved.pixelStep as number) ? (saved.pixelStep as number) : null,
+);
 export const graphics = signal<Graphics>(
   GRAPHICS.includes(saved.graphics as Graphics) ? (saved.graphics as Graphics) : 'auto',
 );
@@ -48,5 +53,6 @@ effect(() => {
     sound: sound.value,
     music: music.value,
     ...(autoLevel.value === null ? {} : { autoLevel: autoLevel.value }),
+    ...(pixelStep.value === null ? {} : { pixelStep: pixelStep.value }),
   } satisfies ViewSettings);
 });

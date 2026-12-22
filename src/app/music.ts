@@ -1,11 +1,12 @@
 // Música de fondo: un tema en bucle (public/audio/theme.mp3, generado con la IA de Google; el archivo conserva
 // su credencial de procedencia). Es solo decorado: no transmite información, así que silenciarla no quita nada.
 //
-// En el móvil, entrar en la partida descarga y arranca el hospital entero. Para que la música no se corte: el
-// tema se descarga completo desde la portada, suena en un <audio> normal (sin depender del AudioContext) y, si
-// el sistema lo pausa, se reanuda.
+// En el móvil, entrar en la partida descarga y arranca el hospital entero. Para que la música no se corte ni le
+// quite conexión a la planta: el tema se descarga completo cuando el hospital ya ha llegado (o al primer toque),
+// solo una vez, suena en un <audio> normal (sin depender del AudioContext) y, si el sistema lo pausa, se reanuda.
 
 import { effect } from '@preact/signals';
+import { engineState } from '../game/godot/engine';
 import { music } from './settings';
 import { audioContext } from './sound';
 
@@ -20,7 +21,7 @@ let player: HTMLAudioElement | null = null;
 /** Solo donde no se puede cambiar el volumen del elemento (iOS): pasa por Web Audio. */
 let master: GainNode | null = null;
 let fade: ReturnType<typeof setInterval> | null = null;
-/** La descarga completa del tema, como URL local. */
+/** La descarga completa del tema, como URL local; si falla, la dirección del fichero. */
 let local: string | null = null;
 let downloading = false;
 /** La música solo puede empezar tras un gesto del jugador (política de autoplay del navegador). */
@@ -32,20 +33,16 @@ const source = (): string => `${import.meta.env.BASE_URL}audio/theme.mp3`;
 const wanted = (): boolean => unlocked && music.value && !document.hidden;
 
 function download(): void {
-  if (downloading) return;
+  if (downloading || local) return;
   downloading = true;
-  fetch(source())
+  fetch(source(), { priority: 'low' })
     .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
-    .then((blob) => {
-      local = URL.createObjectURL(blob);
-      // Si ya sonaba desde la red, sigue por el mismo punto desde la copia local.
-      if (!player) return;
-      const at = player.currentTime;
-      player.src = local;
-      player.currentTime = at;
-      if (wanted()) play();
-    })
-    .catch(() => (downloading = false));
+    .then((blob) => URL.createObjectURL(blob))
+    .catch(source)
+    .then((url) => {
+      local = url;
+      if (wanted()) start();
+    });
 }
 
 function setVolume(v: number): void {
@@ -68,8 +65,8 @@ function rampTo(to: number, seconds: number, done?: () => void): void {
   }, FADE_STEP_MS);
 }
 
-function create(): HTMLAudioElement {
-  const el = new Audio(local ?? source());
+function create(url: string): HTMLAudioElement {
+  const el = new Audio(url);
   el.loop = true;
   el.preload = 'auto';
   el.volume = 0;
@@ -101,8 +98,11 @@ function play(): void {
 }
 
 function start(): void {
-  download();
-  player ??= create();
+  if (!local) {
+    download();
+    return;
+  }
+  player ??= create(local);
   const silent = player.paused;
   play();
   if (silent || fade !== null) rampTo(VOLUME, FADE_IN_S);
@@ -121,7 +121,10 @@ export function initMusic(): void {
     else if (unlocked) start();
   });
   if (typeof window === 'undefined') return;
-  if (music.value) download();
+  // Antes de que haga falta, pero sin competir con la planta: es lo primero que se espera.
+  effect(() => {
+    if (music.value && engineState.value !== 'idle' && engineState.value !== 'loading') download();
+  });
   // En captura: ningún elemento puede tragarse el gesto antes de que llegue aquí. Con el dedo, el permiso
   // para sonar llega al levantarlo (pointerup), no al apoyarlo.
   const onGesture = (): void => {

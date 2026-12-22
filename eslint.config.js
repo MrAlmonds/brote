@@ -15,6 +15,14 @@ export default tseslint.config(
     },
   },
 
+  // Scripts sueltos: el trabajador de servicio corre en el navegador y los .cjs, en Node.
+  { files: ['tools/sw.js'], languageOptions: { globals: globals.serviceworker } },
+  {
+    files: ['tools/*.cjs'],
+    languageOptions: { globals: globals.node },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+
   // Regla de arquitectura: el motor es TS puro, sin Three.js, sin Preact y sin DOM.
   {
     files: ['src/engine/**/*.ts', 'src/scenarios/**/*.ts'],

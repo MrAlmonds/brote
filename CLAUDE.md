@@ -21,12 +21,12 @@ Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github
 - `src/engine/`: simulación **TypeScript puro**. **Prohibido** importar Three.js, Preact, `src/game`, `src/ui` o `src/app`, y usar `window`, `document`, `navigator`, `localStorage`, `Math.random` o `Date.now`. Lo vigilan ESLint (`no-restricted-*`) y `tests/engine-purity.test.ts`. Tiene que poder ejecutarse headless en Node.
   - Hospital multiplanta (`hospital.ts`): cada planta con camas es una `Sim`; la de la misión (`focus`) tiene los medidores y los diálogos, y las demás siguen vivas de fondo. Presupuesto, horas de PCI y medidores son del hospital. Lo que conecta las plantas (traslados, reingresos, material compartido, gripe del personal) se resuelve después de avanzar todas, en orden fijo. `hospitalView()` solo da lo conocido; los cruces reales de un microorganismo entre plantas (`hstate.crossings`) solo salen en el informe final.
 - `src/scenarios/<id>/`: datos de cada escenario (mapa, parámetros, eventos, objetivos). Las mismas reglas de pureza que el motor.
-- **Vista de la partida: Godot** (`src/game/godot/GodotView.ts` le pasa el snapshot conocido; el build exportado está en `public/godot/` y se genera desde el proyecto Godot, que está en `godot/` (ver `godot/LEEME.md`)). La vista Three.js de `view3d/` ya no se usa en la partida, solo en la portada y los retratos.
+- **Vista de la partida y portada: Godot** (`src/game/godot/GodotView.ts` le pasa el snapshot conocido, `CoverView.ts` dibuja la portada y `engine.ts` arranca el motor, uno solo para toda la web; el build exportado está en `public/godot/` y se genera desde el proyecto Godot, que está en `godot/` (ver `godot/LEEME.md`)). La vista Three.js de `view3d/` ya no se usa en la web: solo sirve para generar los retratos (`tools/retratos.cjs`).
 - `src/game/`: vista del hospital. `view3d/` es el diorama 3D en Three.js (cámara libre en perspectiva con planos de cine, luz según la hora, modelos generados por código); `logic/` es la parte pura (plano, rutas A*, agentes animados, estado visible de la cama, cámara en órbita, luz del día, traslados en camilla, cuaderno del investigador, plantas del edificio y bundles visibles en la cama). Solo **leen** el snapshot del motor y envían acciones.
 - `src/ui/`: paneles Preact + `@preact/signals`. Solo **leen** y **envían acciones**.
 - `src/app/`: unión entre capas (reloj de juego, store, i18n reactivo, `storage.ts`).
 - `src/i18n/`: `ca.json`, `es.json`, `en.json` y `t.ts` (puro).
-- `tools/`: scripts Node (`balance.ts`, Monte Carlo headless).
+- `tools/`: scripts (`balance.ts`, Monte Carlo headless; `pwa.ts` y `sw.js`, instalación y juego sin conexión; `retratos.cjs` y `portada.py`, imágenes generadas desde los modelos).
 - `tests/`: Vitest.
 
 ### Determinismo

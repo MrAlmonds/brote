@@ -1,5 +1,7 @@
 // Exporta el hospital de Godot y lo deja en public/godot, que es lo que carga la web.
 // Uso: GODOT=<ruta al ejecutable de consola de Godot 4.8> node godot/exportar.cjs
+// Solo se exportan los datos del juego (index.pck): el motor (index.wasm e index.js) ya está en public/godot y no
+// cambia. Para cambiarlo, PLANTILLA=<zip compilado con plantilla/compilar.sh>.
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -15,9 +17,14 @@ fs.writeFileSync(path.join(build, '.gdignore'), '');
 
 const run = (...args) => execFileSync(godot, ['--headless', '--path', here, ...args], { stdio: 'inherit' });
 run('--import');
-run('--export-release', 'Web', path.join(build, 'index.html'));
+run('--export-pack', 'Web', path.join(build, 'index.pck'));
+fs.copyFileSync(path.join(build, 'index.pck'), path.join(out, 'index.pck'));
 
-for (const file of fs.readdirSync(build))
-  if (/\.(wasm|pck|worklet\.js)$/.test(file) || file === 'index.js')
-    fs.copyFileSync(path.join(build, file), path.join(out, file));
-fs.copyFileSync(path.join(here, 'assets', 'Clinica.glb'), path.join(out, 'Clinica.glb'));
+if (process.env.PLANTILLA) {
+  const dir = path.join(build, 'plantilla');
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir);
+  execFileSync('unzip', ['-q', path.resolve(process.env.PLANTILLA), '-d', dir]);
+  for (const file of ['wasm', 'js', 'audio.worklet.js', 'audio.position.worklet.js'])
+    fs.copyFileSync(path.join(dir, `godot.${file}`), path.join(out, `index.${file}`));
+}

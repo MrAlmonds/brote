@@ -44,7 +44,7 @@ func _ready():
 	print("Blender ",parts.size()," / ",parts.keys())
 	kit.free()
 	monitor_lines()
-	var img=Image.create(64,64,false,Image.FORMAT_RGBA8)
+	var img=Image.create_empty(64,64,false,Image.FORMAT_RGBA8)
 	for i in 64:
 		for j in 64:
 			var r=Vector2(i-31.5,j-31.5).length()/32
@@ -1260,7 +1260,7 @@ func heat_material(color,hatched):
 	var m=flat_material(Color(Color(color),.8 if hatched else .6),false)
 	if hatched:
 		if not hatch:
-			var img=Image.create(64,64,true,Image.FORMAT_RGBA8)
+			var img=Image.create_empty(64,64,true,Image.FORMAT_RGBA8)
 			for i in 64:
 				for j in 64:img.set_pixel(i,j,Color(1,1,1,1.0 if (i+j)%16<6 else .35))
 			img.generate_mipmaps()
@@ -1342,7 +1342,7 @@ func tube(p,mid,q,radius,color,dashed):
 	var m=flat_material(color)
 	m.cull_mode=BaseMaterial3D.CULL_BACK
 	if dashed:
-		var img=Image.create(64,4,false,Image.FORMAT_RGBA8)
+		var img=Image.create_empty(64,4,false,Image.FORMAT_RGBA8)
 		for i in 64:
 			for j in 4:img.set_pixel(i,j,Color(1,1,1,1.0 if i>=6 and i<42 else .16))
 		m.albedo_texture=ImageTexture.create_from_image(img)

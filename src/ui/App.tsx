@@ -20,6 +20,7 @@ import { EndScreen } from './EndScreen';
 import { EventDialog } from './EventDialog';
 import { Legend } from './Legend';
 import { MapControls } from './MapControls';
+import { MapLoading } from './MapLoading';
 import { StreetCard } from './Exterior';
 import { Icon } from './Icon';
 import { Briefing } from './Briefing';
@@ -46,6 +47,7 @@ export function App() {
       <TopBar />
       <main class="main" aria-label={t('ui.game.canvasLabel')}>
         <div class="map-layer">
+          {!noWebGL.value && <MapLoading />}
           <DetectivePanel view={v} />
           <Toasts view={v}>
             <AuditReport key={viewedUnit()} view={v} />

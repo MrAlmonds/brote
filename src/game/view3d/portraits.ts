@@ -1,6 +1,8 @@
 // Retratos 3D de los personajes del escenario: bustos con el mismo kit y la misma cabeza que el
-// personal de la planta. Se dibujan una vez fuera de pantalla y la interfaz los usa como imagen.
+// personal de la planta. No va en la web publicada: `tools/retratos.cjs` los dibuja con esto y guarda las
+// imágenes que usa la interfaz (src/assets/retratos).
 
+import { effect } from '@preact/signals';
 import * as THREE from 'three';
 import { buildActor, loadCast, parts, type Uniform } from './cast';
 import type { CharacterLook } from './characters';
@@ -103,15 +105,19 @@ const CAST_OF: Record<string, [Uniform, number]> = {
   mentor: ['nurse', 1],
 };
 
-const SIZE = 256;
-let cache: Map<string, string> | null = null;
+const SIZE = 320;
 
 /** Dibuja todos los retratos de una vez (un solo contexto WebGL, que se libera al acabar). */
-function renderAll(kit: Map<string, THREE.Object3D>): Map<string, string> {
-  const out = new Map<string, string>();
+function renderAll(kit: Map<string, THREE.Object3D>): Record<string, string> {
+  const out: Record<string, string> = {};
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
-  renderer.setSize(SIZE, SIZE, false);
+  renderer.setSize(SIZE * 2, SIZE * 2, false);
+  // Se dibuja al doble y se reduce: bordes limpios también en las gafas y el pelo.
+  const small = document.createElement('canvas');
+  small.width = small.height = SIZE;
+  const g = small.getContext('2d')!;
+  g.imageSmoothingQuality = 'high';
   const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
   cam.position.set(0.45, 1.12, 2.35);
   cam.lookAt(0, 0.88, 0);
@@ -125,26 +131,23 @@ function renderAll(kit: Map<string, THREE.Object3D>): Map<string, string> {
     const [role, face] = CAST_OF[id] ?? ['nurse', 0];
     scene.add(buildActor(kit, role, face).root);
     renderer.render(scene, cam);
-    out.set(id, renderer.domElement.toDataURL('image/png'));
+    g.drawImage(renderer.domElement, 0, 0, SIZE, SIZE);
+    out[id] = small.toDataURL('image/webp', 0.9);
   }
   renderer.dispose();
   renderer.forceContextLoss();
   return out;
 }
 
-/** Imagen (data URL) del retrato de un personaje; null mientras cargan los modelos o sin WebGL. */
-export function portraitUrl(id: string): string | null {
-  const kit = parts.value;
-  if (!kit) {
+/** Imágenes (data URL en WebP) de todos los personajes. */
+export function drawPortraits(): Promise<Record<string, string>> {
+  return new Promise((resolve) => {
     loadCast();
-    return null;
-  }
-  if (!cache) {
-    try {
-      cache = renderAll(kit);
-    } catch {
-      cache = new Map();
-    }
-  }
-  return cache.get(id) ?? null;
+    const stop = effect(() => {
+      const kit = parts.value;
+      if (!kit) return;
+      queueMicrotask(() => stop());
+      resolve(renderAll(kit));
+    });
+  });
 }
