@@ -100,6 +100,52 @@ func model(parent,key,pos=Vector3.ZERO,sc=1.0,turn=0.0):
 	m.rotation.y=turn
 	return m
 
+# El respirador con sus dos tubuladuras hasta la boca (`mouth`) y el brazo que las sostiene.
+func breathing_circuit(at,turn,side,mouth,dir):
+	var root=group(map_root)
+	model(root,"Ventilador",at,1.42,turn)
+	var base=Transform3D(Basis(Vector3.UP,turn).scaled(Vector3.ONE*1.42),at)
+	var apex=Vector3(lerpf(mouth.x,at.x,.42),2.2,lerpf(mouth.z,at.z,.45))
+	var lips=mouth+Vector3(0,.2,.13*dir)
+	for k in 2:
+		var port=base*Vector3(-.13+k*.16,.67,.3)
+		var off=Vector3(0,.0,(k-.5)*.11)
+		hose(root,[port,port+Vector3(-side*.1,-.12,.2*dir),Vector3(lerpf(at.x,mouth.x,.36),1.55,at.z+.42*dir)+off,apex+off,lips.lerp(apex,.35)+Vector3(0,.12,0)+off*.6,lips],[Color("4fb3e8"),Color("f4f8f8")][k],.048,true)
+	var post=base*Vector3(0,.8,-.17)
+	hose(root,[post,post+Vector3(0,.95,0),apex+Vector3(0,.12,0),apex+Vector3(0,.0,0)],Color("8fa0a8"),.022,false)
+	return root
+# Tubo que pasa por una lista de puntos; `rings` lo hace corrugado.
+func hose(parent,points,color,radius,rings):
+	var curve=Curve3D.new()
+	for i in points.size():
+		var way=(points[mini(i+1,points.size()-1)]-points[maxi(i-1,0)])*.18
+		curve.add_point(points[i],-way,way)
+	curve.bake_interval=.05
+	var path=curve.get_baked_points()
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SIDES=7
+	for i in path.size():
+		var way=(path[mini(i+1,path.size()-1)]-path[maxi(i-1,0)]).normalized()
+		var u=way.cross(Vector3.RIGHT if absf(way.x)<.7 else Vector3.UP).normalized()
+		var v=way.cross(u)
+		var crest=rings and i%2==1
+		for k in SIDES:
+			var n=u*cos(TAU*k/SIDES)+v*sin(TAU*k/SIDES)
+			st.set_normal(n)
+			st.set_color(color.darkened(.2) if crest else color)
+			st.add_vertex(path[i]+n*radius*(.8 if crest else 1.0))
+		if i:
+			for k in SIDES:
+				var a=(i-1)*SIDES+k
+				var b=(i-1)*SIDES+(k+1)%SIDES
+				for q in [a,a+SIDES,b,b,a+SIDES,b+SIDES]:st.add_index(q)
+	var m=MeshInstance3D.new()
+	m.mesh=st.commit()
+	m.material_override=gem.material
+	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(m)
+
 func static_model(key,x,y,z,s=1.0,angle=0.0):
 	if not instanced.has(key):instanced[key]=[]
 	instanced[key].append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*s),Vector3(x,y,z)))
@@ -314,7 +360,10 @@ func interior(s):
 		var eyes=model(head,"Ojos0",Vector3(0,-.016,0))
 		eyes.visible=false
 		var lids=model(head,"Parpados")
-		var equip=model(map_root,"Ventilador",Vector3(x+1.33*orientation,.035,face+1.75*dir),1.31,rot)
+		var tube=model(head,"Tubo",Vector3(0,-.142,.254))
+		var equip=breathing_circuit(Vector3(x+1.42*orientation,.035,face+1.8*dir),rot,orientation,pos+Vector3(0,1.72,-.5*dir),dir)
+		# La bolsa de la sonda, a los pies; si los pies no se ven desde la planta, en el lateral.
+		var bag=model(station,"Sonda",Vector3(-orientation*.2,.42,.85) if dir==1 else Vector3(-orientation*.45,.42,.42),1.2,0.0 if dir==1 else -orientation*PI/2)
 		# El carro de aislamiento espera junto a la puerta, por fuera.
 		var cart_at=pos+Vector3(1.3*orientation,0,.9*dir)
 		var cart_turn=0.0
@@ -333,7 +382,7 @@ func interior(s):
 		map_root.add_child(plate)
 		var id_label=sign3(b.id,pos+Vector3(0,.012,1.9*dir),.66,"ffffff",true)
 		id_label.outline_size=14
-		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"cart":cart,"badge":badge,"corner":corner,"plate":plate,"heat":false,"head":head,"eyes":eyes,"lids":lids,"points":points}
+		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"tube":tube,"bag":bag,"cart":cart,"badge":badge,"corner":corner,"plate":plate,"heat":false,"head":head,"eyes":eyes,"lids":lids,"points":points}
 		pickables.append([pos,b.id])
 	for room in s.rooms:
 		var r=room.rect
@@ -1164,6 +1213,8 @@ func sync(s):
 		rec.body.visible=occupied
 		rec.cloth.visible=occupied or info.deceased
 		rec.vent.visible=occupied and p.devices.mv
+		rec.tube.visible=rec.vent.visible
+		rec.bag.visible=occupied and p.devices.urinary
 		rec.cart.visible=occupied and p.precautions.contact
 		# Un positivo nuevo en alguien que ya estaba ingresado: una onda señala la cama.
 		var who=str(p.id) if p!=null else ""
@@ -1491,6 +1542,8 @@ func patients(delta,still):
 			b.eyes.scale.y=1.0 if still or delta==0 else smoothstep(0,.1,blink)*.94+.06
 		elif worse and not still:want=.3*sin(sync_time*1.3+seed_)
 		elif not still:want=.42*sin(floorf(sync_time/23.0+seed_*.19)*1.9+seed_)
+		# Con el tubo puesto, la cabeza no se mueve.
+		if p.devices.mv:want=0.0
 		b.gaze=lerpf(b.get("gaze",0.0),want,1.0 if still else 1-exp(-delta*(2.6 if awake else 1.1)))
 		b.head.basis=(Basis(Vector3.RIGHT,-1.17)*Basis(Vector3.UP,b.gaze)).scaled(Vector3.ONE*.835)
 		b.body.rotation.z=b.gaze*-.07

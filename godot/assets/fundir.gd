@@ -46,7 +46,8 @@ func weld(mesh,key):
 		norms.append_array(arr[Mesh.ARRAY_NORMAL])
 		for v in own:
 			# De los colores de los trazados solo se mueve lo que está dentro de la pantalla.
-			if trace and v.z>.05 and v.z<.0885 and v.x>-.23 and v.x<.26 and v.y>.8:c.a=.2+.25*clampf((v.x+.277)/.554,0,1)
+			if trace and key=="Ventilador" and v.z>.05 and v.z<.0885 and v.x<.16 and v.y>.95:c.a=.2+.25*clampf((v.x+.3)/.46,0,1)
+			elif trace and key=="Monitor" and v.z>.05 and v.z<.0885 and v.x>-.23 and v.x<.26 and v.y>.8:c.a=.2+.25*clampf((v.x+.277)/.554,0,1)
 			elif trace:c.a=0.0 if hex in LIGHT else 1.0
 			flat.append(c)
 	if key.begins_with("Cabeza") or key.begins_with("Paciente"):blush(verts,flat,bands[0],.72 if key.begins_with("Cabeza") else .35)

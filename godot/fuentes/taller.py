@@ -145,14 +145,41 @@ for j in range(2):
 pipe(sky,.005,(.06,.72,0),(.098,.562,.015),(.18,.528,.024),(.236,.644,.081))
 end()
 start('Ventilador')
-wheels(.17,.142)
-B(ice,0,.14,0,.413,.055,.359,.025)
-B(steel,0,.412,0,.132,.516,.144,.023)
-B(white,0,.678,0,.53,.285,.394,.033)
-B(teal,0,.68,.197,.47,.168,.026)
-for i in range(3):C(ice,-.144+i*.14,.686,.23,.043,.063,12,R(pi/2))
-monitor(1.023)
-for i in range(2):pipe([sky,ice][i],.021,(-.144+i*.14,.68,.25),(-.17+i*.14,.46,.34),(-.29,.43+i*.08,.37),(-.41,.655+i*.046,.24),(-.417,.8,.147))
+# Respirador: torre blanca y petróleo con pantalla grande de curvas de presión, flujo y volumen. Las tubuladuras y el
+# brazo que las sostiene los tiende planta.gd, porque llegan hasta la boca del paciente.
+wheels(.2,.16)
+B(ice,0,.14,0,.48,.06,.4,.028)
+B(steel,0,.36,-.03,.15,.42,.15,.023)
+B(white,0,.68,0,.56,.34,.42,.045)
+B(teal,0,.70,.208,.5,.22,.026,.012)
+B(gold,.2,.79,.224,.06,.03,.012,.004)
+for i,c in enumerate([sky,white]):C(c,-.13+i*.16,.67,.245,.052,.075,12,R(pi/2))
+B(white,0,.885,-.04,.2,.1,.12,.02)
+B(teal,0,1.17,0,.72,.54,.09,.045)
+B(black,0,1.18,.046,.64,.42,.014,.008)
+def waves():
+ press=[0,0,5,6,6,6,0,0,0,0];flow=[0,0,5,3,1,0,-4,-2,-1,0];vol=[0,0,1,3,5,6,4,2,1,0]
+ for k,(c,w,y) in enumerate([(gold,press,1.275),(ecg,flow,1.17),(sky,vol,1.03)]):
+  pipe(c,.0065,*[(-.29+j*.0205,y+w[j%10]*.0125,.056) for j in range(21)])
+  B(c,.23,y+.035,.056,.11,.05,.008)
+waves()
+end()
+# Tubo endotraqueal con su fijación. El origen está en los labios.
+start('Tubo')
+B(sky,0,0,.012,.15,.062,.03,.012)
+for s in [-1,1]:B(white,s*.115,.008,-.006,.12,.036,.014,.004,R(s*.42,'Z'))
+C('d8f0f4',0,-.004,.07,.023,.11,10,R(pi/2))
+C(blue,0,-.004,.128,.032,.04,10,R(pi/2))
+end()
+# Bolsa de la sonda urinaria, colgada del bastidor de la cama y sin tocar el suelo. El origen está en el gancho.
+start('Sonda')
+for s in [-1,1]:pipe(steel,.009,(s*.075,.0,-.03),(s*.075,.02,.0),(s*.075,-.035,.012))
+B(white,0,-.045,.015,.225,.035,.045,.012)
+B('e4f1f2',0,-.17,.015,.215,.24,.05,.024)
+B('f0b93a',0,-.215,.016,.196,.13,.056,.022)
+for k in range(5):B(blue,-.068,-.10-k*.036,.045,.05 if k%2 else .032,.007,.004)
+C(teal,.05,-.3,.015,.014,.04,8)
+pipe('f3cf6b',.0095,(.04,-.03,.02),(.04,.03,.045),(.1,.045,.03),(.135,.0,.0),(.14,-.05,-.12),(.12,.0,-.3),(.1,.12,-.42))
 end()
 # ── Personajes ───────────────────────────────────────────────────────────────
 # Muñecos macizos: media altura es cabeza, el pelo son mechones esculpidos, los ojos dos óvalos oscuros y la ropa una

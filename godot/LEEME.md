@@ -49,6 +49,12 @@ repasar la tablilla, mirar la hora, estirarse o bostezar. El cansancio (`tired`)
 mensaje `frame` y son los mismos que enseña la interfaz. `patients` despierta y duerme a los pacientes solo con lo que
 se ve en la planta: la hora, el ventilador y si empeoran. Con movimiento reducido nadie se mueve.
 
+## Dispositivos
+
+Lo que lleva cada paciente se ve en su cama, siempre desde los dispositivos conocidos (`devices`): con `mv`, el
+respirador, las tubuladuras (`breathing_circuit` en `planta.gd`) y el tubo con su fijación (`Tubo`); con `urinary`, la
+bolsa colgada del bastidor (`Sonda`).
+
 ## Caras y paredes de cerca
 
 Los ojos (`Ojos0`–`Ojos5`), los párpados cerrados (`Parpados`) y la boca que habla (`Boca`) son modelos aparte de la
