@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useId, useState } from 'preact/hooks';
 import { More } from '../Disclosure';
 import { openBriefing } from '../Briefing';
-import type { Action, BundleId, Cost, SimView } from '../../engine';
+import type { Action, BundleId, Cost, HospitalView, SimView } from '../../engine';
 import { locale, t } from '../../app/i18n';
 import {
   dispatch,
@@ -17,10 +17,13 @@ import {
   walkMode,
 } from '../../app/store';
 import { checkableBeds, recentCleaning, useTool } from '../../app/tools';
+import { caseRows, situation } from '../surveillance/derive';
+import { Suggestions } from '../surveillance/Suggestions';
 import { toggleLamp } from '../../app/walk';
 import { floorName } from '../FloorPanel';
 import { formatCost, type CostUnit } from '../format';
 import { handsDone, orName } from '../feedLine';
+import { Run } from './Run';
 import { Icon } from '../Icon';
 import { prefersReducedMotion } from '../../game/keyboard';
 
@@ -104,33 +107,6 @@ function Toggle(props: Parameters<typeof Switch>[0]) {
   );
 }
 
-export function Run({
-  action,
-  label,
-  name,
-  disabled = false,
-}: {
-  action: Action;
-  label: string;
-  /** Qué se hace, para lectores de pantalla (la etiqueta visible es solo el verbo). */
-  name: string;
-  disabled?: boolean;
-}) {
-  const pending = isPending((a) => JSON.stringify(a) === JSON.stringify(action));
-  return (
-    <button
-      type="button"
-      class="btn btn-sm"
-      disabled={disabled || pending}
-      aria-busy={pending}
-      aria-label={`${label}: ${name}`}
-      onClick={() => dispatch(action)}
-    >
-      {pending ? t('ui.actions.queued') : label}
-    </button>
-  );
-}
-
 const SECTION_ICON = {
   screening: 'screening',
   hygiene: 'hygiene',
@@ -156,15 +132,82 @@ function Section({ id, children }: { id: keyof typeof SECTION_ICON; children: Co
   );
 }
 
+type SectionId = keyof typeof SECTION_ICON;
+
+/** Cuántas medidas hay en marcha en cada apartado: se ve sin recorrer la lista. */
+function activeCount(v: SimView, hv: HospitalView | null): Partial<Record<SectionId, number>> {
+  const L = v.levers;
+  const count = (...on: (boolean | undefined)[]) => on.filter(Boolean).length;
+  return {
+    screening: count(
+      v.lab.screening.onAdmission,
+      v.lab.screening.weekly,
+      v.lab.screening.method === 'pcr',
+      L.followUp,
+    ),
+    hygiene: count(L.audit.active, L.soapWater, v.bedside.watching !== null),
+    organisation: count(L.cohort, !v.admissionsOpen),
+    environment: count(L.reinforcedCleaning),
+    antibiotics: count(
+      L.stewardship.active,
+      v.lineCare?.active,
+      ...BUNDLE_IDS.map((b) => L.bundles[b].active),
+    ),
+    surgery: count(v.operatingRooms.length > 0 && v.orTurnover === 'thorough'),
+    outbreak: count(L.investigationTick !== null),
+    hospital: count(hv?.equipmentReinforced),
+  };
+}
+
+/**
+ * Lo primero de la lista: qué conviene hacer ahora, con lo que se sabe. Sale de la misma lectura que «Vigilancia», y sin
+ * nada que proponer lo dice sin prometer que todo va bien.
+ */
+function Now({
+  view: v,
+  mission,
+  notice,
+}: {
+  view: SimView;
+  mission: boolean;
+  notice: { text: string; overdue: boolean } | null;
+}) {
+  const sit = situation(v, caseRows(v));
+  // Abrir la investigación solo se puede en la planta de la misión.
+  const list = sit.suggestions.filter((x) => mission || x.id !== 'investigate');
+  return (
+    <section class={`now now-${notice?.overdue ? 'signal' : sit.level}`} aria-labelledby="now-title">
+      <h3 id="now-title">{t('ui.actions.now.title')}</h3>
+      {notice && (
+        <div class="now-notice" role="status">
+          <Icon name="warning" size={18} />
+          <span>{notice.text}</span>
+          <Run
+            action={{ type: 'communicate', to: 'publicHealth' }}
+            label={t('ui.actions.verb.publicHealth')}
+            name={t('ui.actions.items.publicHealth.label')}
+          />
+        </div>
+      )}
+      {list.length > 0 && <Suggestions view={v} list={list} />}
+      {!notice && list.length === 0 && <p class="muted">{t('ui.actions.now.none')}</p>}
+    </section>
+  );
+}
+
 /** Índice de apartados: con más de veinte medidas, se va directo a la que se busca. */
-function Jump({ ids }: { ids: (keyof typeof SECTION_ICON)[] }) {
+function Jump({ ids, active }: { ids: SectionId[]; active: Partial<Record<SectionId, number>> }) {
   return (
     <nav class="action-jump" aria-label={t('ui.actions.jump')}>
       {ids.map((id) => (
         <button
           key={id}
           type="button"
-          aria-label={t(`ui.actions.sections.${id}`)}
+          aria-label={
+            active[id]
+              ? `${t(`ui.actions.sections.${id}`)}: ${t('ui.actions.now.active', { count: active[id] })}`
+              : t(`ui.actions.sections.${id}`)
+          }
           title={t(`ui.actions.sections.${id}`)}
           onClick={() => {
             const title = document.getElementById(`sec-${id}`);
@@ -173,6 +216,7 @@ function Jump({ ids }: { ids: (keyof typeof SECTION_ICON)[] }) {
         >
           <span class={`section-icon section-${id}`}>
             <Icon name={SECTION_ICON[id]} size={20} />
+            {!!active[id] && <i class="jump-count">{active[id]}</i>}
           </span>
           <span class="jump-label">{t(`ui.actions.short.${id}`)}</span>
         </button>
@@ -291,13 +335,9 @@ export function ActionsTab({ view: v }: { view: SimView }) {
           {t('ui.floors.ordersHere', { floor: floorName(here) })}
         </p>
       )}
-      {notice && (
-        <p class={`note ${notice.overdue ? 'note-red' : 'note-yellow'}`} role="status">
-          <Icon name="warning" size={18} />
-          {notice.text}
-        </p>
-      )}
+      <Now view={v} mission={mission} notice={notice} />
       <Jump
+        active={activeCount(v, hv)}
         ids={(Object.keys(SECTION_ICON) as (keyof typeof SECTION_ICON)[]).filter(
           (id) => (id !== 'surgery' || v.operatingRooms.length > 0) && (id !== 'hospital' || !!hv),
         )}

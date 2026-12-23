@@ -77,7 +77,10 @@ El motor guarda el estado real (`truth`) y lo conocido (`known`). La UI y la vis
   por código en `tools/fuente.py` (`pip install fonttools brotli shapely`; avisa si falta algún signo de los textos): solo títulos, cifras y
   botones. Es un rótulo técnico de cortes rectos: nada que recuerde a Comic Sans ni a letra a mano; el texto corrido va con la del sistema. Cada planta tiene número y color (`WardPlate`, `data-ward`, tokens `--sign-*`), iguales en
   el inicio, el ascensor, el encargo y el informe. Las líneas guía (`--guide`) coronan la tarjeta de inicio, el encargo, el final y el informe.
-  La espera es la placa de cultivo (`Dish`).
+  La espera es la placa de cultivo (`Dish`). En el hospital 3D, lo mismo: puertas, barandilla y rótulos en el color de la planta, el número
+  pintado en el suelo, las líneas guía hasta los ascensores y un directorio junto a ellos (`signage.ts`, `SIGNS` y `GUIDE` en `planta.gd`).
+  Los colores para lienzos están en `game/logic/wardSigns.ts`; `tests/identity.test.ts` comprueba que son los mismos en los tres sitios.
+  La imagen para compartir (`ui/shareCard.ts`) lleva una colonia por adquisición. «Ahora», en Acciones, usa la misma lectura que Vigilancia.
 - Tono: motor riguroso, personajes con humor; la mortalidad se trata con sobriedad.
 
 ## Estilo

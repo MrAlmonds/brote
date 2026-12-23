@@ -51,7 +51,7 @@ import { occupancy, transfers } from '../logic/transfers';
 import { drawIcon, type IconKind } from '../statusIcons';
 import { isLite, signWords } from './common';
 import { attach, detach, nextShown, sampleFrame, sceneShown, skipFrames, type Host } from './engine';
-import { bedBoard, signSheet } from './signage';
+import { bedBoard, signFontReady, signSheet } from './signage';
 
 /** Las chapas de estado se dibujan aquí, con los mismos símbolos que la leyenda, y Godot las usa tal cual. */
 const ICONS: IconKind[] = [
@@ -108,6 +108,8 @@ export class GodotView {
   private arriving: string;
   private staged: string | null = null;
   private signs = '';
+  /** Los rótulos esperan a su letra: sobre un lienzo no se cambia sola al llegar. */
+  private lettered = false;
   private board = '';
   private readonly held = new Set<string>();
   private readonly finger = new LookFinger();
@@ -150,7 +152,15 @@ export class GodotView {
     this.ctx = { layout: this.layout, paths: new PathCache(this.layout.walkable) };
 
     this.send({ type: 'icons', images: iconImages() });
+    let gone = false;
+    void signFontReady().then(() => {
+      if (gone) return;
+      this.lettered = true;
+      const v = view.peek();
+      if (this.host.ready && v) this.sendSigns(floorView.peek() ?? v);
+    });
     this.disposers.push(
+      () => (gone = true),
       effect(() => {
         const v = floorView.value ?? view.value;
         if (v && this.host.ready && v.tick !== this.lastTick) this.sendScene(v);
@@ -346,6 +356,7 @@ export class GodotView {
 
   /** Rótulos y pizarra, los mismos desde arriba y a pie: se rehacen si cambia el idioma o lo que se sabe de las camas. */
   private sendSigns(v: SimView): void {
+    if (!this.lettered) return;
     const common = commonFloor.peek();
     if (common !== null) {
       // En las zonas comunes no hay pizarra de camas: solo los rótulos, con el nombre del sitio.

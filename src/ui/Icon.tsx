@@ -137,6 +137,7 @@ const GLYPHS = {
     line: 'M13 8V5a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-3M10 12h10M17 8.5l3.5 3.5-3.5 3.5',
   },
   download: { soft: 'M5 15h14v5H5z', line: 'M12 4v10M8 10.5l4 4 4-4M5 16v4h14v-4' },
+  share: { line: 'M12 15V4M8 7.5L12 3.5l4 4M7.5 11H5.500v9h13v-9h-2' },
   repeat: { line: 'M19 8.5A8 8 0 1 0 20 13M19.5 4v5h-5' },
   wait: {
     soft: 'M7 20c0-6 10-6 10 0z',
@@ -223,7 +224,7 @@ export function StatusBadge({ kind, size = 24 }: { kind: StatusKind; size?: numb
   );
 }
 
-const STAR = 'M16 3.5l3.9 8 8.8 1.2-6.4 6.1 1.6 8.7-7.9-4.2-7.9 4.2 1.6-8.7-6.4-6.1 8.8-1.2z';
+export const STAR = 'M16 3.5l3.9 8 8.8 1.2-6.4 6.1 1.6 8.7-7.9-4.2-7.9 4.2 1.6-8.7-6.4-6.1 8.8-1.2z';
 
 /** Estrellas del resultado: con relieve si se han ganado, hundidas si no. */
 export function Stars({ count, label, size = 48 }: { count: number; label: string; size?: number }) {
@@ -246,12 +247,12 @@ export function Stars({ count, label, size = 48 }: { count: number; label: strin
   );
 }
 
-const LETTERS = [
+export const LETTERS = [
   'M4 5h11l12 18V5h10v33H26L14 20v18H4z',
   'M58 5c10 0 17.5 7 17.5 16.5S68 38 58 38s-17.5-7-17.5-16.5S48 5 58 5zm0 8.5c-4.5 0-7.5 3.3-7.5 8s3 8 7.5 8s7.5-3.3 7.5-8s-3-8-7.5-8z',
   'M103 7.500C99.5 5.8 95.8 5 91.5 5C83.800 5 79 9 79 15c0 6.500 4.500 8.500 10.500 10c4 1 5 1.700 5 3.200s-1.600 2.300-4.200 2.300c-3.700 0-7.300-1.200-10.300-3.300v9c3 1.200 7 1.800 11.5 1.800c8 0 12.800-4 12.800-10.300c0-6-3.600-8.500-10.600-10.200c-4-1-5-1.600-5-3c0-1.5 1.5-2.300 3.800-2.300c3.200 0 6.800 1 10.500 3z',
 ] as const;
-const DISH =
+export const DISH =
   'M126 5c10 0 17.5 7 17.5 16.5S136 38 126 38s-17.5-7-17.5-16.5S116 5 126 5zm0 8.5c-4.5 0-7.5 3.3-7.5 8s3 8 7.5 8s7.5-3.3 7.5-8s-3-8-7.5-8z';
 
 /** Logotipo: letras en bloque con canto; la última O es una placa de cultivo con sus colonias. */

@@ -7,6 +7,9 @@ var strollers
 var lite=false
 const T=2.3
 const COLORS={"uci-kpc":"63899d","medicina-sarm":"7db5af","geriatria-cdiff":"c59e75","cirugia-isq":"549da1","cafe":"ddae77","lab":"82a8b7"}
+# Color del rótulo de cada planta y líneas guía del suelo: los mismos que la interfaz (`src/game/logic/wardSigns.ts`).
+const SIGNS={"uci-kpc":"3c639c","medicina-sarm":"2f7358","geriatria-cdiff":"99591f","cirugia-isq":"14717a"}
+const GUIDE=["3c639c","2f7358","ff7f48","14717a"]
 const MILK="f4f3e8"
 const NAVY="284052"
 const INK="132c3b"
@@ -277,9 +280,7 @@ func interior(s):
 			theatre(cx,cz,r)
 	for x in range(1,int(w/T)):
 		box("c6c7bf",x*T,.002,d/2,.014,.006,3*T)
-	for j in [5,8]:
-		box(JADE,w*.6,.016,j*T,w*.73,.015,.11)
-		box("d99746",w*.6,.016,j*T+.17,w*.73,.015,.037)
+	guide_lines(w)
 	for j in s.tiles.size():
 		var row=s.tiles[j]
 		for i in row.size():
@@ -657,6 +658,14 @@ func lobby(w,d):
 	static_model("Gel",x0+.75,.01,z0+.6,1.4)
 	shade(cx,z0+.5,5.2,1.4)
 	if open_air:terrace(x0,x1,z0,z1,d)
+
+# Líneas guía por el suelo del pasillo hasta los ascensores, una por planta. Junto a la otra pared, solo la de esta.
+func guide_lines(w):
+	var x0=w*.235
+	var x1=w-T*.5
+	for k in GUIDE.size():
+		box(GUIDE[k],(x0+x1)/2,.016,5*T+.02+k*.17,x1-x0,.015,.12)
+	box(SIGNS.get(last,JADE),(x0+x1)/2,.016,8*T,x1-x0,.015,.16)
 
 func lifts(cx,z0):
 	# Dos ascensores en la pared del fondo.

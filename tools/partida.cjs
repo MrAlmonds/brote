@@ -143,6 +143,14 @@ async function play(browser, g) {
   await page.waitForTimeout(300);
   await check('informe-abierto');
   const logros = await page.locator('.achievement.is-earned').count();
+  // La imagen del resultado: aquí no hay menú de compartir, así que se descarga.
+  const [image] = await Promise.all([
+    page.waitForEvent('download', { timeout: 10000 }).catch(() => null),
+    page.locator('.db-share .btn').click(),
+  ]);
+  const png = image && fs.readFileSync(await image.path());
+  if (!png || png.length < 20000) problems.push('compartir: no sale la imagen');
+  else if (shots) fs.writeFileSync(path.join(shots, `${g.scenario}-compartir.png`), png);
   // Repetir desde el informe es repetir la misma planta.
   await page.locator('footer.db-actions .btn-primary').click();
   const again = await page.locator('.modal.briefing q').textContent();

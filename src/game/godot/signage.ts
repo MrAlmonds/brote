@@ -4,7 +4,10 @@
 import { t } from '../../app/i18n';
 import type { ParsedMap, SimView } from '../../engine';
 import { bedVisual } from '../logic/bedState';
+import { floorKey } from '../logic/floors';
 import { STATUS_GLYPHS } from '../logic/statusGlyphs';
+import { WARD_SIGN } from '../logic/wardSigns';
+import { hospital } from '../../scenarios/hospital';
 
 type Pen = CanvasRenderingContext2D;
 
@@ -29,14 +32,11 @@ const JADE = '#117983';
 const PEA = '#94d4ca';
 const MILK = '#f7f5ee';
 const ORANGE = '#ff7f48';
-const UNIT_TONE: Record<string, string> = {
-  'uci-kpc': '#4d7690',
-  'medicina-sarm': '#3f8a83',
-  'geriatria-cdiff': '#a8703f',
-  'cirugia-isq': '#2f7f86',
-};
+const UNIT_TONE = WARD_SIGN;
 
-const FONT = "ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, Roboto, sans-serif";
+/** La letra de los rótulos de la interfaz (tools/fuente.py). Hay que cargarla antes de dibujar: `signFontReady`. */
+const FONT = "Noso, 'Segoe UI', system-ui, Roboto, sans-serif";
+export const signFontReady = (): Promise<unknown> => document.fonts.load('800 40px Noso').catch(() => null);
 const font = (size: number, weight = 800) => `${weight} ${size}px ${FONT}`;
 
 /** Escribe encogiendo la letra hasta que quepa. */
@@ -811,6 +811,58 @@ function floorSign(unit: string, level: string, area?: string): Sign {
   };
 }
 
+/** Lo que va pintado en el suelo del pasillo, para leerlo desde arriba: el número de la planta y su nombre. */
+function floorPaint(unit: string, level: string, area?: string): Sign {
+  const tone = UNIT_TONE[unit] ?? JADE;
+  return {
+    key: 'ground',
+    w: 460,
+    h: 150,
+    metres: 7.2,
+    back: '',
+    draw: (g, w, h) => {
+      round(g, 0, 0, h, h, 26, tone);
+      write(g, level, h / 2, h / 2 + 5, h - 30, 128, '#ffffff', 'center', 900);
+      // En una línea si es una palabra; si son más, una debajo de otra.
+      const words = (area ?? t(`ui.floors.names.${unit}`)).split(' ');
+      const size = words.length > 1 ? 62 : 78;
+      const step = Math.min(size * 1.05, h / words.length);
+      words.forEach((word, i) => {
+        const y = h / 2 + 4 + (i - (words.length - 1) / 2) * step;
+        write(g, word, h + 22, y, w - h - 26, size, tone, 'left', 900);
+      });
+    },
+  };
+}
+
+/** Directorio junto a los ascensores: todas las plantas, con su número y su color, y en cuál se está. */
+function directory(level: string): Sign {
+  const floors = [...hospital.floors].sort((a, b) => b.level - a.level);
+  const row = 46;
+  return {
+    key: 'directory',
+    w: 330,
+    h: 16 + floors.length * row,
+    metres: 1.7,
+    back: '#ffffff',
+    draw: (g, w) => {
+      floors.forEach((f, i) => {
+        const y = 8 + i * row;
+        const key = floorKey(f.level);
+        const tone = (f.unitId && UNIT_TONE[f.unitId]) || '#5a7381';
+        const here = key === level;
+        if (here) round(g, 0, y, w, row, 0, tone);
+        round(g, 10, y + 5, 36, 36, 7, here ? '#ffffff' : tone);
+        write(g, key, 28, y + 24, 30, 30, here ? tone : '#ffffff', 'center', 900);
+        const name = f.unitId
+          ? t(`ui.floors.names.${f.unitId}`)
+          : t(`ui.floors.areas.${f.level < 0 ? 'lab' : 'lobby'}`);
+        write(g, name, 58, y + 24, w - 68, 26, here ? '#ffffff' : INK);
+      });
+    },
+  };
+}
+
 /** Letreros colgados del techo: lo que hay siguiendo recto por cada lado. */
 function overhead(unit: string, count: number): Sign[] {
   const hang = (key: string, main: string, second: string): Sign => ({
@@ -901,6 +953,8 @@ export function signSheet(
     ...plates.signs,
     ...overhead(unit, plates.ward.length),
     floorSign(unit, level, area),
+    floorPaint(unit, level, area),
+    directory(level),
     ...posters(unit, pathogen),
     ...paintings(),
     noticeBoard(),

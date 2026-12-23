@@ -503,6 +503,14 @@
         "outbreak": "Outbreak",
         "surgery": "Theatre",
         "hospital": "Hospital"
+      },
+      "now": {
+        "title": "Now",
+        "none": "From what you know, nothing calls for a decision today. What isn't looked for isn't seen: check surveillance now and then.",
+        "active": {
+          "one": "{count} measure running",
+          "other": "{count} measures running"
+        }
       }
     },
     "patient": {
@@ -1386,6 +1394,13 @@
           },
           "shortCourse": "The course was too short for what was there and the bacteraemia relapsed."
         }
+      },
+      "share": {
+        "button": "Share result",
+        "saved": "Image saved to your downloads",
+        "failed": "The image could not be created",
+        "dishes": "One colony for each acquisition on the ward",
+        "note": "An infection prevention and control game. Synthetic data."
       }
     },
     "tutorial": {

@@ -5311,7 +5311,8 @@ button.elines:hover,
     line-height: 1.1;
   }
 }
-@media (max-width: 389px) {
+/* La barra del ascensor no llega a los botones de la cámara, se llame como se llame la planta. */
+@media (max-width: 479px) {
   .exterior-btn {
     padding-inline: 11px;
   }
@@ -7110,7 +7111,7 @@ h3,
   fill: var(--ora-2);
 }
 .dish-agar {
-  fill: var(--ora-1);
+  fill: var(--ink);
 }
 .dish-rim {
   fill: none;
@@ -7119,7 +7120,7 @@ h3,
   stroke-linecap: round;
 }
 .dish-colony {
-  fill: var(--grn-2);
+  fill: #45c08c;
   transform: scale(0);
   transform-box: fill-box;
   transform-origin: center;
@@ -7167,5 +7168,123 @@ h3,
 @media (max-width: 359px) {
   .jump-label {
     font-size: 0.6875rem;
+  }
+}
+
+/* ── Acciones: «Ahora», lo primero ───────────────────────────────────────── */
+.now {
+  display: grid;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+  padding: var(--s3);
+  border-radius: var(--r-md);
+  background: var(--paper-3);
+}
+.now-watch {
+  background: var(--warn-bg);
+}
+.now-signal {
+  background: var(--bad-bg);
+}
+.now h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.now p {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.suggestions {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.now .suggestions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-top: var(--s2);
+  border-top: 1px solid rgba(18, 47, 64, 0.14);
+  font-size: var(--fs-sm);
+}
+.now .suggestions li > div {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.now .btn {
+  flex: none;
+}
+.now-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.now-notice span {
+  flex: 1;
+}
+.action-jump .section-icon {
+  position: relative;
+}
+.jump-count {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  border: 2px solid var(--paper);
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--white);
+  font: 700 0.6875rem/1 var(--font-sign);
+}
+.share-status {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.db-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  width: 100%;
+}
+.share-status:empty {
+  display: none;
+}
+/* En ancho, la cabecera sigue en dos bloques: estrellas y puntos arriba, y el botón debajo. */
+@media (min-width: 768px) {
+  .db-score {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .db-share {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 359px) {
+  .lift-arrow {
+    min-width: 36px;
+  }
+  .lift-here {
+    max-width: 60px;
+  }
+  .exterior-btn {
+    padding-inline: 7px;
+  }
+}
+/* La placa de carga, por encima de la columna de botones. */
+@media (max-width: 389px) and (min-height: 521px) {
+  .map-loading-box {
+    transform: translateY(-126px);
   }
 }

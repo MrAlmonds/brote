@@ -503,6 +503,14 @@
         "outbreak": "Brot",
         "surgery": "Quiròfan",
         "hospital": "Hospital"
+      },
+      "now": {
+        "title": "Ara",
+        "none": "Amb el que saps, res no demana una decisió avui. El que no es mira no es veu: revisa la vigilància de tant en tant.",
+        "active": {
+          "one": "{count} mesura en marxa",
+          "other": "{count} mesures en marxa"
+        }
       }
     },
     "patient": {
@@ -1386,6 +1394,13 @@
           },
           "shortCourse": "El curs va ser curt per al que hi havia i la bacterièmia va recaure."
         }
+      },
+      "share": {
+        "button": "Comparteix el resultat",
+        "saved": "Imatge desada a les teves baixades",
+        "failed": "No s'ha pogut crear la imatge",
+        "dishes": "Una colònia per cada adquisició a la planta",
+        "note": "Joc de prevenció i control d'infeccions. Dades sintètiques."
       }
     },
     "tutorial": {

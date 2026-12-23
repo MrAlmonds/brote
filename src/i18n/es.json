@@ -503,6 +503,14 @@
         "outbreak": "Brote",
         "surgery": "Quirófano",
         "hospital": "Hospital"
+      },
+      "now": {
+        "title": "Ahora",
+        "none": "Con lo que sabes, nada pide una decisión hoy. Lo que no se mira no se ve: revisa la vigilancia de vez en cuando.",
+        "active": {
+          "one": "{count} medida en marcha",
+          "other": "{count} medidas en marcha"
+        }
       }
     },
     "patient": {
@@ -1386,6 +1394,13 @@
           },
           "shortCourse": "El curso fue corto para lo que había y la bacteriemia recayó."
         }
+      },
+      "share": {
+        "button": "Compartir resultado",
+        "saved": "Imagen guardada en tus descargas",
+        "failed": "No se ha podido crear la imagen",
+        "dishes": "Una colonia por cada adquisición en la planta",
+        "note": "Juego de prevención y control de infecciones. Datos sintéticos."
       }
     },
     "tutorial": {

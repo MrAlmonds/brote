@@ -6,7 +6,7 @@ import type { Translate } from '../i18n/t';
 import { formatNumber } from './format';
 import { ICON } from './glyphs';
 
-function download(blob: Blob, filename: string): void {
+export function download(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -22,9 +22,26 @@ export function downloadJson(data: unknown, filename: string): void {
 }
 
 /** Mismos colores que los tokens de styles.css. */
-const COLORS = { bg: '#f7f5fd', text: '#2e2b45', muted: '#57536f', grid: '#d5d1e8', accent: '#d9541e' };
+const COLORS = { bg: '#f4f8f8', text: '#132c3b', muted: '#4a6270', grid: '#cfdcdf', accent: '#d9541e' };
 /** Series de los gráficos: distinguibles con daltonismo sobre fondo claro (ΔE ≥ 8, contraste ≥ 3:1). */
 export const SERIES_COLORS = { you: '#3b6fd1', none: '#e0601f', expert: '#12866a' };
+
+/** Comparte la imagen con el menú del dispositivo; donde no lo hay, la descarga. Dice qué ha pasado. */
+export async function shareImage(blob: Blob, filename: string): Promise<'shared' | 'saved'> {
+  const file = new File([blob], filename, { type: blob.type });
+  // En el ordenador el menú de compartir suele estar vacío: ahí es más útil tener el fichero.
+  if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return 'shared';
+    } catch (e) {
+      // Cerrar el menú sin elegir nada no es un fallo.
+      if (e instanceof DOMException && e.name === 'AbortError') return 'shared';
+    }
+  }
+  download(blob, filename);
+  return 'saved';
+}
 
 /** Tarjeta PNG (1000×600) con el resultado y la curva de adquisiciones reales acumuladas. */
 export function downloadPng(d: Debrief, t: Translate, locale: string, seed: number, filename: string): void {
