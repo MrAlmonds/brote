@@ -17,9 +17,11 @@ export interface Host {
   sense: (aim: string, beepPan: number, beep: number, ventPan: number, vent: number) => void;
   /** Con la linterna UV encendida: una marca ha entrado en el haz. */
   found: (point: string) => void;
+  /** A pie se ha cruzado una puerta: `in` es de la calle al vestíbulo y `out`, al revés. */
+  door: (way: string, which: string) => void;
 }
 
-export type Listeners = Partial<Pick<Host, 'pick' | 'cue' | 'sense' | 'found'>>;
+export type Listeners = Partial<Pick<Host, 'pick' | 'cue' | 'sense' | 'found' | 'door'>>;
 const nothing = (): void => undefined;
 
 interface GodotEngine {
@@ -83,6 +85,7 @@ export function attach(view: object, parent: HTMLElement, on: Listeners = {}): H
   h.cue = on.cue ?? nothing;
   h.sense = on.sense ?? nothing;
   h.found = on.found ?? nothing;
+  h.door = on.door ?? nothing;
   h.queue.length = 0;
   h.queue.push({ type: 'sleep', on: false });
   sceneShown.value = false;
@@ -113,6 +116,7 @@ function create(): Host {
     cue: nothing,
     sense: nothing,
     found: nothing,
+    door: nothing,
     shown: () => {
       sceneShown.value = true;
       const done = waiting;

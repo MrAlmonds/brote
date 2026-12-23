@@ -1,7 +1,7 @@
 // Vista del hospital dibujada por Godot. Hace el mismo papel que HospitalView (Three.js): solo LEE el
 // snapshot conocido del store y escribe en `selectedBed`. Godot recibe mensajes por una cola en `window`.
 
-import { effect } from '@preact/signals';
+import { batch, effect } from '@preact/signals';
 import { SPEEDS } from '../../app/clock';
 import { locale, t } from '../../app/i18n';
 import { cinematic, dayNight, sound } from '../../app/settings';
@@ -23,6 +23,7 @@ import {
   walkMode,
   walkStick,
   walkVeil,
+  sheetOpen,
   outside,
   rookie,
   selectedBed,
@@ -103,16 +104,16 @@ export class GodotView {
   /** Lo último que se ha mandado de la linterna. */
   private lit = '';
   private gone = false;
-  /** Se ha entrado por el ascensor: el recorrido empieza en el vestíbulo. */
-  private arriving: boolean;
+  /** Por dónde se llega a pie (ascensor o puerta): de eso depende dónde empieza el recorrido. */
+  private arriving: string;
   private staged: string | null = null;
   private signs = '';
   private board = '';
   private readonly held = new Set<string>();
   private readonly finger = new LookFinger();
 
-  constructor(parent: HTMLElement, onFoot = false) {
-    this.arriving = onFoot;
+  constructor(parent: HTMLElement, from: string, enter: (door: string) => void) {
+    this.arriving = from;
     this.host = attach(this, parent, {
       pick: (bed) => {
         if (lamp.peek()) return;
@@ -126,8 +127,12 @@ export class GodotView {
         hear({ pan: beepPan, force: beep }, { pan: ventPan, force: vent });
       },
       found: foundMark,
+      door: (way, which) => {
+        if (way === 'in') enter(which);
+        else this.stepOut(which);
+      },
     });
-    if (onFoot) walkMode.value = true;
+    if (from) walkMode.value = true;
 
     const session = getSession();
     const level = commonFloor.value;
@@ -288,6 +293,17 @@ export class GodotView {
     this.send({ type: 'street', on, words, lite: isLite(), still, hour: this.streetHour(v), state });
   }
 
+  /** Del vestíbulo a la calle: se sigue a pie, sin ascensor ni botones. */
+  private stepOut(door: string): void {
+    if (!walkMode.peek() || outside.peek()) return;
+    this.arriving = door;
+    batch(() => {
+      selectedBed.value = null;
+      sheetOpen.value = false;
+      outside.value = true;
+    });
+  }
+
   /** Recorrido en primera persona: se entra desde el botón del plano y se sale con Esc, al subir o al cambiar de sitio. */
   private sendWalk(): void {
     const on = !walkMode.value ? '' : outside.value ? 'street' : 'floor';
@@ -296,16 +312,16 @@ export class GodotView {
     const go = (): void => {
       // Un doble toque rápido puede haberlo deshecho mientras bajaba el velo, o ya se ha cambiado de planta.
       if (this.gone || this.walking !== on) return;
-      this.send({ type: 'walk', on: on !== '', street: on === 'street', from: this.arriving ? 'lift' : '' });
-      this.arriving = false;
+      this.send({ type: 'walk', on: on !== '', street: on === 'street', from: this.arriving });
+      this.arriving = '';
       if (!on) {
         this.send({ type: 'walkkeys', turn: 0, fwd: 0, strafe: 0 });
         walkAim.value = '';
       }
     };
     // Las puertas del ascensor ya tapan el cambio.
-    if (this.arriving || this.still()) {
-      if (this.arriving) walkCue('lift');
+    if (this.arriving === 'lift' || this.still()) {
+      if (this.arriving === 'lift') walkCue('lift');
       go();
       return;
     }

@@ -32,9 +32,17 @@ let container: HTMLElement | null = null;
 let game: { destroy(): void } | null = null;
 
 /** Sin WebGL 2 la partida sigue: la planta se sustituye por un aviso y se juega con la tabla de camas. */
-function tryStartGame(el: HTMLElement, onFoot = false): { destroy(): void } | null {
+function tryStartGame(el: HTMLElement, from = ''): { destroy(): void } | null {
   noWebGL.value = !hasWebGL2();
-  return noWebGL.value ? null : startGame(el, onFoot);
+  return noWebGL.value ? null : startGame(el, from, enterByDoor);
+}
+
+/** De la calle al vestíbulo sin ascensor: se ha cruzado andando la puerta principal o la de Urgencias. */
+function enterByDoor(door: string): void {
+  if (!container || !hasSession() || lift.value) return;
+  goToArea(0);
+  game?.destroy();
+  game = tryStartGame(container, door);
 }
 
 export function initLaunch(gameEl: HTMLElement): void {
@@ -116,7 +124,7 @@ export function changeFloor(id: string): void {
     if (level === null) goToFloor(id);
     else goToArea(level);
     game?.destroy();
-    game = tryStartGame(container!, onFoot);
+    game = tryStartGame(container!, onFoot ? 'lift' : '');
   };
   travel(id, swap);
 }
