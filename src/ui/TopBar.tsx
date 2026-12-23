@@ -175,7 +175,14 @@ export function TopBar() {
           </strong>
           <span class="clock-hour">
             {paused && !ended && <b class="clock-paused">{t('ui.clock.paused')}</b>}
-            {t('ui.clock.hour', { hour: String(v.hour).padStart(2, '0'), week: Math.floor(v.day / 7) + 1 })}
+            <span class={paused && !ended ? 'clock-week' : undefined}>
+              {t('ui.clock.hour', { hour: String(v.hour).padStart(2, '0'), week: Math.floor(v.day / 7) + 1 })}
+            </span>
+            {paused && !ended && (
+              <span class="clock-short">
+                {t('ui.clock.hourOnly', { hour: String(v.hour).padStart(2, '0') })}
+              </span>
+            )}
           </span>
           <span class="clock-progress" aria-hidden="true">
             <span style={{ width: `${progress}%` }} />

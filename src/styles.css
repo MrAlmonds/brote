@@ -6687,3 +6687,38 @@ button.meter[aria-expanded='true'] {
   position: relative;
   z-index: 30;
 }
+
+/* La novedad de fuera, con palabra y no solo un punto */
+.exterior-btn .exterior-dot {
+  width: auto;
+  height: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1.6;
+  color: var(--ink);
+}
+/* En pantallas estrechas la pausa ocupa el sitio de la semana, sin cortar texto */
+@media (max-width: 559px) {
+  .clock-paused {
+    margin-right: 4px;
+  }
+  .clock-week {
+    display: none;
+  }
+}
+@media (min-width: 560px) {
+  .clock-short {
+    display: none;
+  }
+}
+
+/* El marcador se ve también cuando la planta no carga (ese aviso ocupa toda la pantalla) */
+.topbar {
+  position: relative;
+  z-index: 2;
+}
+.sidepanel {
+  z-index: 2;
+}

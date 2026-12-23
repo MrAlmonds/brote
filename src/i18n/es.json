@@ -106,7 +106,8 @@
       "dayOnly": "Día {day} de {total}",
       "hour": "{hour}:00 · semana {week}",
       "speeds": "Velocidad del juego",
-      "paused": "En pausa"
+      "paused": "En pausa",
+      "hourOnly": "{hour}:00"
     },
     "map": {
       "heat": "Mapa de calor",
@@ -872,7 +873,7 @@
       "later": "Decidir luego",
       "deferredLabel": "Avisos por decidir",
       "pending": "{title} · se decide solo en {hours} h",
-      "byDefault": "Si no decides en {hours} h, esta",
+      "byDefault": "Se elige sola si no decides en {hours} h",
       "follows": "Viene de lo que se decidió el día {day}: «{option}»"
     },
     "end": {
@@ -2056,7 +2057,8 @@
         "flu": "TRIAJE",
         "closed": "Ingresos cerrados",
         "thanks": "Gracias"
-      }
+      },
+      "new": "Nuevo"
     },
     "lines": {
       "title": "Vías y bacteriemia",

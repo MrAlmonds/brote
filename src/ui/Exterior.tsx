@@ -48,7 +48,8 @@ export function ExteriorButton() {
       <Icon name={on ? 'lift' : 'exterior'} size={20} />
       <span class="exterior-label">{t(on ? 'ui.exterior.back' : 'ui.exterior.open')}</span>
       {news && (
-        <span class="exterior-dot">
+        <span class="exterior-dot" title={t('ui.exterior.news')}>
+          <span aria-hidden="true">{t('ui.exterior.new')}</span>
           <span class="sr-only">{t('ui.exterior.news')}</span>
         </span>
       )}

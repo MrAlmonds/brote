@@ -106,7 +106,8 @@
       "dayOnly": "Day {day} of {total}",
       "hour": "{hour}:00 · week {week}",
       "speeds": "Game speed",
-      "paused": "Paused"
+      "paused": "Paused",
+      "hourOnly": "{hour}:00"
     },
     "map": {
       "heat": "Heat map",
@@ -872,7 +873,7 @@
       "later": "Decide later",
       "deferredLabel": "Notices to decide",
       "pending": "{title} · decides itself in {hours} h",
-      "byDefault": "If you don't decide in {hours} h, this one",
+      "byDefault": "Chosen for you if you don’t decide within {hours} h",
       "follows": "Follows from the decision on day {day}: “{option}”"
     },
     "end": {
@@ -2056,7 +2057,8 @@
         "flu": "TRIAGE",
         "closed": "Admissions closed",
         "thanks": "Thank you"
-      }
+      },
+      "new": "New"
     },
     "lines": {
       "title": "Lines and bacteraemia",

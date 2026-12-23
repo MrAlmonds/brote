@@ -106,7 +106,8 @@
       "dayOnly": "Dia {day} de {total}",
       "hour": "{hour}:00 · setmana {week}",
       "speeds": "Velocitat del joc",
-      "paused": "En pausa"
+      "paused": "En pausa",
+      "hourOnly": "{hour}:00"
     },
     "map": {
       "heat": "Mapa de calor",
@@ -872,7 +873,7 @@
       "later": "Decidir més tard",
       "deferredLabel": "Avisos per decidir",
       "pending": "{title} · es decideix sol en {hours} h",
-      "byDefault": "Si no decideixes en {hours} h, aquesta",
+      "byDefault": "S'escull sola si no decideixes en {hours} h",
       "follows": "Ve del que es va decidir el dia {day}: «{option}»"
     },
     "end": {
@@ -2056,7 +2057,8 @@
         "flu": "TRIATGE",
         "closed": "Ingressos tancats",
         "thanks": "Gràcies"
-      }
+      },
+      "new": "Nou"
     },
     "lines": {
       "title": "Vies i bacterièmia",
