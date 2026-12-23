@@ -17,6 +17,7 @@ import { Portrait } from './Portrait';
 import { Fold, More } from './Disclosure';
 import { parseSeed } from './seed';
 import { TeacherMenu } from './Teacher';
+import { WardPlate } from './WardPlate';
 
 /** Semilla de la URL (?seed=123), para que un docente reparta el mismo enlace a toda la clase. */
 function seedFromUrl(): string {
@@ -93,9 +94,13 @@ function ScenarioCard({ id, selected, onSelect }: { id: string; selected: boolea
           disabled={!open}
           onChange={onSelect}
         />
-        <span class="scenario-mark" aria-hidden="true">
-          {!open ? <Icon name="lock" size={16} /> : selected && <Icon name="check" size={16} />}
-        </span>
+        <WardPlate id={id}>
+          {(!open || selected) && (
+            <i class="ward-mark">
+              <Icon name={open ? 'check' : 'lock'} size={14} />
+            </i>
+          )}
+        </WardPlate>
         <span class="scenario-name">
           <strong>{ward}</strong>
           {topic && <span class="small">{topic}</span>}

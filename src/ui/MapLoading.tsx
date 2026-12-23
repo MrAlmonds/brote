@@ -2,6 +2,7 @@ import { t } from '../app/i18n';
 import { reloadGame } from '../app/launch';
 import { activeTab, noWebGL, rookie, sheetOpen } from '../app/store';
 import { engineProgress, engineState, sceneShown } from '../game/godot/engine';
+import { Dish } from './Dish';
 import { Icon } from './Icon';
 
 /** Mientras llega la planta: cuánto falta por descargar. Si algo falla, cómo seguir jugando. */
@@ -46,12 +47,10 @@ export function MapLoading() {
   return (
     <div class="map-loading" role="status">
       <div class="map-loading-box">
+        <Dish share={downloading ? Math.max(0.03, share) : 1} busy={!downloading} />
         <p>
           {downloading ? t('ui.map.downloading', { percent: Math.round(share * 100) }) : t('ui.map.loading')}
         </p>
-        <div class={`map-loading-bar${downloading ? '' : ' is-busy'}`} aria-hidden="true">
-          <i style={{ transform: `scaleX(${downloading ? Math.max(0.03, share) : 1})` }} />
-        </div>
       </div>
     </div>
   );

@@ -22,6 +22,7 @@ import { ICON } from './glyphs';
 import { Fold, More } from './Disclosure';
 import { Icon, Logo, Stars, StatusBadge, type IconName } from './Icon';
 import { Portrait } from './Portrait';
+import { WardPlate } from './WardPlate';
 import { Film } from './film/Film';
 import { TeacherDebrief } from './Teacher';
 
@@ -692,13 +693,17 @@ export function Debrief() {
           </button>
         </div>
         <header class="db-header">
-          <div>
-            <h1>{t('ui.debrief.title')}</h1>
-            <p class="muted">
-              {t(`ui.debrief.outcome.${r.outcome.reason}`, { day: Math.floor(r.outcome.tick / 24) })}
-              {' · '}
-              {t('ui.debrief.seed', { seed })}
-            </p>
+          <div class="ward-heading">
+            <WardPlate id={sim.scenario.id} large />
+            <div>
+              <span class="ward-heading-name">{t(`ui.floors.names.${sim.scenario.id}`)}</span>
+              <h1>{t('ui.debrief.title')}</h1>
+              <p class="muted">
+                {t(`ui.debrief.outcome.${r.outcome.reason}`, { day: Math.floor(r.outcome.tick / 24) })}
+                {' · '}
+                {t('ui.debrief.seed', { seed })}
+              </p>
+            </div>
           </div>
           <div class="db-score">
             <Stars count={r.stars} label={t('ui.end.stars', { count: r.stars })} size={56} />

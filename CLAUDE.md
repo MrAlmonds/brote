@@ -73,6 +73,11 @@ El motor guarda el estado real (`truth`) y lo conocido (`known`). La UI y la vis
 - Sprites, personajes y nombres 100% originales. Nada de assets con copyright de terceros (ni siquiera CC0: se imita el estilo, no se copian modelos).
 - Vista 3D: estilo diorama low-poly. Los símbolos de estado van en la capa 1 (nunca se desenfocan) y con movimiento reducido no hay vuelos de cámara ni día y noche. El ambiente y la vista de investigación dependen solo de lo conocido. Todo se genera por código: primitivas biseladas (`view3d/kit.ts`), anatomía de perfiles (`anatomy.ts`), texturas procedurales (`finishes.ts`) y equipamiento por zonas (`wardFitout.ts`, `amenities.ts`). Los colores de la planta salen de `view3d/palette.ts` (tokens `--ward-*`). Personajes de muñeco macizo: media altura es cabeza, pelo en mechones esculpidos, ojos ovalados oscuros y ropa en campana (`godot/fuentes/taller.py`). Los retratos de la UI son bustos 3D con las mismas cabezas (`view3d/portraits.ts`).
 - Interfaz: mismo lenguaje que el diorama (petróleo y marfil, cantos inferiores, degradados mates). Todo color, radio, espacio y sombra sale de los tokens de `src/styles.css`; los iconos son propios (`src/ui/Icon.tsx`) y los símbolos de estado se comparten con la planta (`game/logic/statusGlyphs.ts`).
+- Identidad: señalética de hospital y placa de cultivo. Letra de rótulo propia (`--font-sign`, `src/assets/fuente/noso.woff2`), dibujada
+  por código en `tools/fuente.py` (`pip install fonttools brotli shapely`; avisa si falta algún signo de los textos): solo títulos, cifras y
+  botones. Es un rótulo técnico de cortes rectos: nada que recuerde a Comic Sans ni a letra a mano; el texto corrido va con la del sistema. Cada planta tiene número y color (`WardPlate`, `data-ward`, tokens `--sign-*`), iguales en
+  el inicio, el ascensor, el encargo y el informe. Las líneas guía (`--guide`) coronan la tarjeta de inicio, el encargo, el final y el informe.
+  La espera es la placa de cultivo (`Dish`).
 - Tono: motor riguroso, personajes con humor; la mortalidad se trata con sobriedad.
 
 ## Estilo
