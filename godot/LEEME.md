@@ -53,7 +53,7 @@ se ve en la planta: la hora, el ventilador y si empeoran. Con movimiento reducid
 
 Lo que lleva cada paciente se ve en su cama, siempre desde los dispositivos conocidos (`devices`): con `mv`, el
 respirador, las tubuladuras (`breathing_circuit` en `planta.gd`) y el tubo con su fijación (`Tubo`); con `urinary`, la
-bolsa colgada del bastidor (`Sonda`).
+bolsa colgada del bastidor (`Sonda`); con `cvc`, el apósito y las luces del catéter (`Via`) y sus líneas hasta la bomba.
 
 ## Caras y paredes de cerca
 

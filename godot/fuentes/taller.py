@@ -181,6 +181,17 @@ for k in range(5):B(blue,-.068,-.10-k*.036,.045,.05 if k%2 else .032,.007,.004)
 C(teal,.05,-.3,.015,.014,.04,8)
 pipe('f3cf6b',.0095,(.04,-.03,.02),(.04,.03,.045),(.1,.045,.03),(.135,.0,.0),(.14,-.05,-.12),(.12,.0,-.3),(.1,.12,-.42))
 end()
+# Catéter venoso central: apósito transparente con borde, el catéter y tres luces con su tapón de color.
+start('Via')
+B(white,0,.005,0,.135,.016,.115,.007)
+B('a9dcea',0,.013,0,.1,.012,.08,.005)
+pipe(blue,.007,(0,.02,-.03),(0,.024,.02),(0,.026,.05))
+B(blue,0,.026,.058,.034,.02,.026,.006)
+for i,c in enumerate([red,white,'8a5a3c']):
+ a=(i-1)*.036
+ pipe('e6f3f6',.0065,(0,.026,.066),(a,.03,.09),(a*1.25,.034,.115))
+ B(c,a*1.25,.036,.123,.024,.022,.03,.006)
+end()
 # ── Personajes ───────────────────────────────────────────────────────────────
 # Muñecos macizos: media altura es cabeza, el pelo son mechones esculpidos, los ojos dos óvalos oscuros y la ropa una
 # campana de pliegues grandes. Pocas caras, con las aristas vivas solo donde dobla la forma.

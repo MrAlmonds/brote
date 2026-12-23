@@ -362,6 +362,14 @@ func interior(s):
 		var lids=model(head,"Parpados")
 		var tube=model(head,"Tubo",Vector3(0,-.142,.254))
 		var equip=breathing_circuit(Vector3(x+1.42*orientation,.035,face+1.8*dir),rot,orientation,pos+Vector3(0,1.72,-.5*dir),dir)
+		# Catéter venoso central: apósito bajo la clavícula, del lado de la bomba, y las líneas que suben hasta ella.
+		var near_pump=orientation*dir
+		var via=model(body,"Via",Vector3(near_pump*.1,.765,-.225))
+		var line=group(map_root)
+		for k in 2:
+			var cap=station.transform*Vector3(near_pump*.1+(k*2-1)*.04,.802,-.1)
+			var inlet=Vector3(x+orientation*((1.12 if tall else 1.0)-.19),1.3+k*.28,face+dir*1.02)
+			hose(line,[cap,cap+Vector3(orientation*.14,.07,.05*dir),Vector3(lerpf(cap.x,inlet.x,.55),1.4+k*.09,lerpf(cap.z,inlet.z,.5)),inlet],[Color("5fb4e6"),Color("f4f8f8")][k],.017,false)
 		# La bolsa de la sonda, a los pies; si los pies no se ven desde la planta, en el lateral.
 		var bag=model(station,"Sonda",Vector3(-orientation*.2,.42,.85) if dir==1 else Vector3(-orientation*.45,.42,.42),1.2,0.0 if dir==1 else -orientation*PI/2)
 		# El carro de aislamiento espera junto a la puerta, por fuera.
@@ -382,7 +390,7 @@ func interior(s):
 		map_root.add_child(plate)
 		var id_label=sign3(b.id,pos+Vector3(0,.012,1.9*dir),.66,"ffffff",true)
 		id_label.outline_size=14
-		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"tube":tube,"bag":bag,"cart":cart,"badge":badge,"corner":corner,"plate":plate,"heat":false,"head":head,"eyes":eyes,"lids":lids,"points":points}
+		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"tube":tube,"bag":bag,"via":via,"line":line,"cart":cart,"badge":badge,"corner":corner,"plate":plate,"heat":false,"head":head,"eyes":eyes,"lids":lids,"points":points}
 		pickables.append([pos,b.id])
 	for room in s.rooms:
 		var r=room.rect
@@ -1214,6 +1222,8 @@ func sync(s):
 		rec.cloth.visible=occupied or info.deceased
 		rec.vent.visible=occupied and p.devices.mv
 		rec.tube.visible=rec.vent.visible
+		rec.via.visible=occupied and p.devices.cvc
+		rec.line.visible=rec.via.visible
 		rec.bag.visible=occupied and p.devices.urinary
 		rec.cart.visible=occupied and p.precautions.contact
 		# Un positivo nuevo en alguien que ya estaba ingresado: una onda señala la cama.
