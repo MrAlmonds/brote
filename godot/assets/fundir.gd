@@ -2,10 +2,15 @@
 extends EditorScenePostImport
 # Al importar `Clinica.glb`, cada modelo queda en una sola superficie: una llamada de dibujo en vez de hasta dieciséis.
 # El color va en los vértices, con la sombra de los rincones ya calculada, y el alfa dice cómo es el acabado:
-#   1 mate · .6 metal · de .2 a .45 trazado de monitor (cuánto a lo ancho) · 0 luz propia
+#   de .56 a 1 el material (ver materias.gd) · de .2 a .45 trazado de monitor (cuánto a lo ancho) · 0 luz propia
 # Los niveles de detalle se calculan sobre el modelo ya fundido, sin fronteras entre colores que los frenen.
 # «tramos» guarda qué vértices eran de cada color, para que la calle vista a la gente con otra ropa.
+const Materias=preload("res://materias.gd")
 const RAYS=48
+# Los colores de la piel y del pelo de `fuentes/taller.py`.
+const PIEL=["f0b793","c98256","8a4c36","f6c6a4","ad6a48","dba277","d98f70","a9633f","6b3527","e09a7c","8b4c33","bb7f58","e6a583","b9744b","7a412e","ecb594","9b5d3f","cc946a","a85a4a","85432f","4f231c","b5604c","673224","96553c","e9b092"]
+const PELO=["4a2f3f","5a3a2a","2c2430","b9562c","2b2632","b3a9a2"]
+const MADERAS=["d9a06c","966342","d09e74","b58056","c9956c","c18d5e","b78054","865435"]
 const STANDING=["Cama","Ventilador","Lavamanos","Lavabo","Monitor","Bomba","Carro","Mesilla","Estacion","Residuos","Sillon","Planta","Puesto"]
 const TRACES=["Monitor","Ventilador"]
 const LIGHT=["ffeebe","4cfac3"]
@@ -38,7 +43,7 @@ func weld(mesh,key):
 		var c=mat.albedo_color
 		var hex=c.to_html(false)
 		var trace=key in TRACES and hex in ["4cfac3","6ac7cd","f6af43"]
-		c.a=0.0 if hex in LIGHT else (.6 if mat.metallic>.3 else 1.0)
+		c.a=0.0 if hex in LIGHT else Materias.alfa(material(key,hex,mat.metallic>.3))
 		var own=arr[Mesh.ARRAY_VERTEX]
 		bands.append([hex,verts.size(),own.size()])
 		for i in arr[Mesh.ARRAY_INDEX]:index.append(verts.size()+i)
@@ -48,8 +53,11 @@ func weld(mesh,key):
 			# De los colores de los trazados solo se mueve lo que está dentro de la pantalla.
 			if trace and key=="Ventilador" and v.z>.05 and v.z<.0885 and v.x<.16 and v.y>.95:c.a=.2+.25*clampf((v.x+.3)/.46,0,1)
 			elif trace and key=="Monitor" and v.z>.05 and v.z<.0885 and v.x>-.23 and v.x<.26 and v.y>.8:c.a=.2+.25*clampf((v.x+.277)/.554,0,1)
-			elif trace:c.a=0.0 if hex in LIGHT else 1.0
-			flat.append(c)
+			elif trace:c.a=0.0 if hex in LIGHT else Materias.alfa(Materias.ESMALTE)
+			var painted=c
+			# La almohada es blanca como la estructura de la cama: se distingue por dónde está.
+			if key=="Cama" and hex=="f6f7ed" and v.y>.54 and v.z<-.3 and absf(v.x)<.36:painted.a=Materias.alfa(Materias.TELA)
+			flat.append(painted)
 	if key.begins_with("Cabeza") or key.begins_with("Paciente"):blush(verts,flat,bands[0],.72 if key.begins_with("Cabeza") else .35)
 	var arrays=[]
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -83,6 +91,21 @@ func weld(mesh,key):
 	made.set_meta("tramos",bands)
 	made.resource_name=key
 	return made
+
+# De qué es cada color de cada modelo.
+func material(key,hex,metallic):
+	if metallic:return Materias.METAL
+	if key.begins_with("Cabeza") or key.begins_with("Paciente") or key.begins_with("Mano") or key=="Boca" or key=="Parpados":
+		if hex in PELO:return Materias.PELO
+		if hex in PIEL:return Materias.PIEL
+		return Materias.ESMALTE if key=="Boca" else Materias.TELA
+	if key.begins_with("Ojos"):return Materias.ESMALTE
+	if key.begins_with("Torso") or key.begins_with("Brazo") or key.begins_with("Pijama") or key in ["Manta","Pierna","Mascarilla"]:return Materias.TELA
+	if hex in MADERAS:return Materias.MADERA
+	if key=="Planta":return Materias.HOJAS if hex in ["137a81","508756","8fac5c"] else Materias.PIEDRA
+	if key=="Cama" and hex=="dce8ed":return Materias.TELA
+	if key=="Sillon" and hex in ["137a81","386187","6ac6cc","88cabb"]:return Materias.TELA
+	return Materias.ESMALTE
 
 # Rubor en mejillas y punta de las orejas, difuminado sobre la piel (el primer tramo de cada cabeza).
 func blush(verts,flat,skin,force):

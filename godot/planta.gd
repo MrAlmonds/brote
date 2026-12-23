@@ -1,4 +1,5 @@
 extends Node3D
+const Materias=preload("res://materias.gd")
 const T=2.3
 const COLORS={"uci-kpc":"63899d","medicina-sarm":"7db5af","geriatria-cdiff":"c59e75","cirugia-isq":"549da1","cafe":"ddae77","lab":"82a8b7"}
 const MILK="f4f3e8"
@@ -185,6 +186,7 @@ func finish(parent=map_root,shadows=true):
 	var zones={}
 	for k in buckets:
 		var c=Color(k)
+		if c.a>=.5:c.a=Materias.alfa(Materias.de(k))
 		for tr in buckets[k]:
 			var z=zone_of(tr)
 			if not zones.has(z):zones[z]=[[],[]]

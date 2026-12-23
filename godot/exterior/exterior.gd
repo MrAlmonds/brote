@@ -4,6 +4,7 @@ extends Node3D
 # su altura real sobre las de debajo (`cut`). Todo se genera aquí con cajas, cilindros y esferas, y la gente sale de
 # las mismas piezas que el personal de la planta. Solo refleja lo que la web dice que se sabe.
 const Vida=preload("res://exterior/vida.gd")
+const Materias=preload("res://materias.gd")
 const STONE="dedbe0"
 const PALE="ebe7e2"
 const CURB="c2c0c8"
@@ -216,7 +217,7 @@ func put(shape,c,x,y,z,w,h,d,basis=Basis.IDENTITY,shine=0.0):
 	var col=Color(c)
 	col.a=1.0-shine
 	var tr=Transform3D(basis*Basis.from_scale(Vector3(w,h,d)),Vector3(x,y,z))
-	buckets[shape].append([tr,col])
+	buckets[shape].append([tr,col,Materias.de(c)])
 	if collect:
 		var box=tr*AABB(Vector3.ONE*-.5,Vector3.ONE)
 		if box.position.y<.75 and box.end.y>.42:block(box.position.x,box.position.z,box.end.x,box.end.z)
@@ -256,11 +257,13 @@ func flush(parent):
 			var mm=MultiMesh.new()
 			mm.transform_format=MultiMesh.TRANSFORM_3D
 			mm.use_colors=true
+			mm.use_custom_data=true
 			mm.mesh=shapes[shape]
 			mm.instance_count=list.size()
 			for i in list.size():
 				mm.set_instance_transform(i,list[i][0])
 				mm.set_instance_color(i,list[i][1])
+				mm.set_instance_custom_data(i,Color(list[i][2],0,0,0))
 			var mi=MultiMeshInstance3D.new()
 			mi.multimesh=mm
 			mi.material_override=leafy if shape=="leaf" else solid
@@ -948,6 +951,7 @@ func bake(list):
 	var norms=PackedVector3Array()
 	var cols=PackedColorArray()
 	var index=PackedInt32Array()
+	var kinds=PackedVector2Array()
 	for p in list:
 		var mesh=p[0]
 		if mesh is String:mesh=shapes[mesh] if shapes.has(mesh) else kit[mesh]
@@ -961,7 +965,16 @@ func bake(list):
 			verts.append_array(xf*arr[Mesh.ARRAY_VERTEX])
 			for n in arr[Mesh.ARRAY_NORMAL]:norms.append((turn*n).normalized())
 			# Los modelos llegan en una sola superficie, con los vértices de cada color seguidos: así se cambia la ropa.
+			# El material: el de los modelos viene en el alfa de sus vértices; el de una pieza suelta, de su color.
 			for band in mesh.get_meta("tramos") if p[2] is Dictionary else [["",0,size]]:
+				var kind=Materias.de(str(p[2]))
+				if p[2] is Dictionary:
+					var own=arr[Mesh.ARRAY_COLOR][band[1]].a
+					kind=clampi(int((1.0-own)*25.0+.5),0,11) if own>=.5 else 0
+				var ks=PackedVector2Array()
+				ks.resize(band[2])
+				ks.fill(Vector2(kind,1))
+				kinds.append_array(ks)
 				var c=Color(p[2].get(band[0],band[0])) if p[2] is Dictionary else Color(p[2])
 				c.a=light
 				var cc=PackedColorArray()
@@ -975,6 +988,7 @@ func bake(list):
 	out[Mesh.ARRAY_NORMAL]=norms
 	out[Mesh.ARRAY_COLOR]=cols
 	out[Mesh.ARRAY_INDEX]=index
+	out[Mesh.ARRAY_TEX_UV2]=kinds
 	var made=ArrayMesh.new()
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,out)
 	return made

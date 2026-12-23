@@ -7,6 +7,7 @@ uniform vec3 friso:source_color=vec3(.6,.7,.75);
 uniform vec3 zocalo:source_color=vec3(.36,.5,.54);
 uniform vec3 listel:source_color=vec3(.07,.47,.51);
 uniform vec3 mural:source_color=vec3(.75,.85,.85);
+#include "res://materia.gdshaderinc"
 varying vec3 world_p;
 varying vec3 world_n;
 void vertex(){
@@ -44,12 +45,25 @@ void fragment(){
 		float junta=smoothstep(.008+f,0.,abs(fract(a/1.15)-.5)*1.15)*clamp(.01/f,0.,1.);
 		c*=1.-.16*junta*step(.15,y)*step(y,1.07);
 	}
+	vec3 mira=normalize(CAMERA_POSITION_WORLD-world_p);
+	float rough=.8;
+	float metal=0.;
+	vec3 reflejo=vec3(0.);
+	// Fachada de revoque; dentro, el friso es un revestimiento satinado y arriba, pintura.
+	materia(fuera?7:(y<1.12&&abs(n.y)<.5?4:0),c,rough,metal,reflejo,world_p,n,mira,1.-.65*nocturno*(1.-andar));
+	// Roces de camas y carros a media altura y suciedad junto al suelo.
+	if(!fuera&&abs(n.y)<.5){
+		float a=abs(n.x)>.5?world_p.z:world_p.x;
+		float roce=smoothstep(.62,.85,ruido(vec3(a*1.7,y*16.,0.)))*smoothstep(.34,.5,y)*smoothstep(.78,.62,y);
+		float polvo=smoothstep(.42,.12,y)*(.5+ruido(vec3(a*5.,y*9.,1.)));
+		c*=1.-(.16*roce+.13*polvo)*detalle;
+	}
 	ALBEDO=c;
-	ROUGHNESS=.8;
-	if(andar>.5)EMISSION=interior(c,world_p,n,normalize(CAMERA_POSITION_WORLD-world_p));
+	ROUGHNESS=rough;
+	if(andar>.5)EMISSION=interior(c,world_p,n,mira)+reflejo;
 	else{
 		vec3 luce=luz_maqueta(c,world_p,n);
 		ALBEDO=c;
-		EMISSION=luce;
+		EMISSION=luce+reflejo;
 	}
 }

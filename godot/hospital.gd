@@ -142,6 +142,7 @@ func _ready():
 	env.tonemap_mode=Environment.TONE_MAPPER_LINEAR
 	env.tonemap_exposure=.92
 	env.tonemap_white=4.0
+	grade(false)
 	var world=WorldEnvironment.new()
 	world.environment=env
 	add_child(world)
@@ -354,6 +355,8 @@ func need_street():
 	street.own_layer(street)
 	# En el móvil, la mitad de resolución y de precisión: a su tamaño no se nota.
 	RenderingServer.directional_shadow_atlas_set_size(2048 if lite else 4096,lite)
+	RenderingServer.global_shader_parameter_set("detalle",.55 if lite else 1.0)
+	grade(lite)
 	street.set_words(words)
 func surround():
 	need_street()
@@ -503,6 +506,8 @@ func hosted(msg):
 			if msg.get("fresh",false):settled=false
 			if msg.has("words"):words=msg.words
 			if msg.has("lite"):lite=msg.lite
+			RenderingServer.global_shader_parameter_set("detalle",.55 if lite else 1.0)
+			grade(lite)
 			ward.sync(data)
 			if first:
 				selection=""
@@ -1250,6 +1255,18 @@ const BODY=.3
 const STREET_EYE=1.22
 const STREET_SPEED=2.6
 var wgoal=null
+# El acabado de la imagen: algo más de contraste y color, y un halo suave en lo que luce. El halo pide una pasada
+# entera de más, así que en el móvil no se pone.
+func grade(small):
+	env.adjustment_enabled=true
+	env.adjustment_contrast=1.07
+	env.adjustment_saturation=1.09
+	env.glow_enabled=not small
+	env.glow_blend_mode=Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.glow_intensity=.55
+	env.glow_bloom=0.0
+	env.glow_hdr_threshold=.96
+	env.glow_strength=.9
 func street_walk_on():
 	if data.is_empty() and not cover:return
 	if not on_front:return
