@@ -81,7 +81,7 @@ export function App() {
           {!noWebGL.value && <WalkCard view={fv} />}
           {!noWebGL.value && <MapControls />}
           {!noWebGL.value && <BedMap view={fv} />}
-          {outside.value ? <StreetCard view={v} /> : !walkMode.value && <Legend compact />}
+          {!walkMode.value && (outside.value ? <StreetCard view={v} /> : <Legend compact />)}
           <WalkVeil />
           <LiftDoors />
         </div>

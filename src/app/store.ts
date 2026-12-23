@@ -101,6 +101,8 @@ export function setOutside(on: boolean): void {
     detective.value = false;
     sheetOpen.value = false;
   }
+  // Al entrar o salir se deja de ir a pie: a la calle se baja mirando y allí se vuelve a echar a andar.
+  if (on !== outside.value) walkMode.value = false;
   outside.value = on;
 }
 /** Orden de cámara de los botones de la interfaz; `n` cambia en cada pulsación. */

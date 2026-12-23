@@ -19,7 +19,7 @@ export function MapControls() {
   const inWard = commonFloor.value === null && !outside.value;
   const walking = walkMode.value;
   // A pie sobran los mandos de la cámara: solo queda por dónde salir.
-  if (walking && inWard)
+  if (walking)
     return (
       <>
         <WalkPad />
@@ -65,9 +65,7 @@ export function MapControls() {
         {inWard && (
           <IconButton icon="staffCam" label={t('echo.follow')} onClick={() => moveCamera('staff')} />
         )}
-        {inWard && (
-          <IconButton icon="walk" label={t('ui.map.walk')} onClick={() => (walkMode.value = true)} />
-        )}
+        <IconButton icon="walk" label={t('ui.map.walk')} onClick={() => (walkMode.value = true)} />
         {inWard && (
           <IconButton
             icon="heat"

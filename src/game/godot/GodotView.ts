@@ -98,7 +98,8 @@ export class GodotView {
   private momentsTick = view.value?.tick ?? -1;
   private raf = 0;
   private picked: string | null = null;
-  private walking = false;
+  /** A pie: por una planta, por la calle o nada. */
+  private walking: '' | 'floor' | 'street' = '';
   /** Lo último que se ha mandado de la linterna. */
   private lit = '';
   private gone = false;
@@ -186,7 +187,7 @@ export class GodotView {
       }),
       // El ambiente suena mientras se va a pie (y el sonido esté activado).
       effect(() => {
-        if (walkMode.value && sound.value) startWalkSound(() => clockState.peek().paused);
+        if (walkMode.value && !outside.value && sound.value) startWalkSound(() => clockState.peek().paused);
         else stopWalkSound();
       }),
     );
@@ -287,16 +288,15 @@ export class GodotView {
     this.send({ type: 'street', on, words, lite: isLite(), still, hour: this.streetHour(v), state });
   }
 
-  /** Recorrido en primera persona: se entra desde el botón del plano y se sale con Esc, al subir o al ir a la calle. */
+  /** Recorrido en primera persona: se entra desde el botón del plano y se sale con Esc, al subir o al cambiar de sitio. */
   private sendWalk(): void {
-    const on = walkMode.value && !outside.value && commonFloor.value === null;
-    if (walkMode.value && !on) walkMode.value = false;
+    const on = !walkMode.value ? '' : outside.value ? 'street' : 'floor';
     if (!this.host.ready || on === this.walking) return;
     this.walking = on;
     const go = (): void => {
       // Un doble toque rápido puede haberlo deshecho mientras bajaba el velo, o ya se ha cambiado de planta.
       if (this.gone || this.walking !== on) return;
-      this.send({ type: 'walk', on, from: this.arriving ? 'lift' : '' });
+      this.send({ type: 'walk', on: on !== '', street: on === 'street', from: this.arriving ? 'lift' : '' });
       this.arriving = false;
       if (!on) {
         this.send({ type: 'walkkeys', turn: 0, fwd: 0, strafe: 0 });
@@ -330,7 +330,16 @@ export class GodotView {
 
   /** Rótulos y pizarra, los mismos desde arriba y a pie: se rehacen si cambia el idioma o lo que se sabe de las camas. */
   private sendSigns(v: SimView): void {
-    if (commonFloor.peek() !== null) return;
+    const common = commonFloor.peek();
+    if (common !== null) {
+      // En las zonas comunes no hay pizarra de camas: solo los rótulos, con el nombre del sitio.
+      if (this.signs === locale.value) return;
+      this.signs = locale.value;
+      const area = t(`ui.floors.areas.${common < 0 ? 'lab' : 'lobby'}`);
+      const sheet = signSheet(this.unit, this.rooms, '', floorKey(common), area);
+      this.send({ type: 'signs', ...sheet });
+      return;
+    }
     if (this.signs !== locale.value) {
       this.signs = locale.value;
       const level = hospitalView.peek() ? floorKey(levelOf(hospitalView.peek()!, this.unit)) : '';

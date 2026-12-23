@@ -789,7 +789,7 @@ function roomPlates(unit: string, rooms: ParsedMap['rooms']): { signs: Sign[]; w
 }
 
 /** Rótulo grande del vestíbulo: en qué planta se está. */
-function floorSign(unit: string, level: string): Sign {
+function floorSign(unit: string, level: string, area?: string): Sign {
   return {
     key: 'level',
     w: 460,
@@ -800,12 +800,13 @@ function floorSign(unit: string, level: string): Sign {
       round(g, 0, h - 14, w, 14, 0, PEA);
       write(g, level, 88, h / 2 - 2, 130, 170, '#ffffff', 'center', 900);
       round(g, 172, 38, 4, h - 90, 2, PEA);
-      const name = t(`ui.floors.names.${unit}`);
+      // Las zonas comunes dicen qué son; las plantas, además, que ahí está el control.
+      const name = area ?? t(`ui.floors.names.${unit}`);
       // Primero se mide fuera de la lámina, para centrar el bloque tenga las líneas que tenga.
       const tall = wrap(g, name, -9999, 0, w - 210, 44, '#ffffff', 'left', 800);
       const top = (h - 14 - tall - 24) / 2 + 26;
       const end = wrap(g, name, 194, top, w - 210, 44, '#ffffff', 'left', 800);
-      write(g, t('ui.signs.desk'), 194, end - 10, w - 210, 22, '#e6f5f2', 'left', 700);
+      if (!area) write(g, t('ui.signs.desk'), 194, end - 10, w - 210, 22, '#e6f5f2', 'left', 700);
     },
   };
 }
@@ -893,12 +894,13 @@ export function signSheet(
   rooms: ParsedMap['rooms'],
   pathogen: string,
   level: string,
+  area?: string,
 ): SignSheet {
   const plates = roomPlates(unit, rooms);
   return pack([
     ...plates.signs,
     ...overhead(unit, plates.ward.length),
-    floorSign(unit, level),
+    floorSign(unit, level, area),
     ...posters(unit, pathogen),
     ...paintings(),
     noticeBoard(),

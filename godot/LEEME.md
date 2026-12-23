@@ -27,7 +27,10 @@ llamadas de dibujo y triángulos cuesta cada toma. `tools/portada.py` lo usa par
 
 - `hospital.gd`: cámara, luz, portada, primera persona y comunicación con la web (`hosted`). A pie: mando en
   pantalla y arrastre para mirar en el móvil, WASD y ratón en el ordenador, techo y paredes cerradas solo en ese
-  modo, y la linterna de luz ultravioleta. `planta.gd`: montaje de la planta y animaciones.
+  modo, y la linterna de luz ultravioleta. También se anda por el vestíbulo y el laboratorio (con el recorrido de las
+  plantas, sin camas) y por la calle (`street_walk_on`): allí no hay rejilla de rutas, sino la huella de lo que
+  sobresale del suelo, que `exterior.gd` apunta al construir (`blocks`). Lo que se ponga fuera después no estorba
+  solo. `planta.gd`: montaje de la planta y animaciones.
 - `maqueta.gdshaderinc`: la luz de la planta vista desde arriba (rincones, sol por las ventanas del sur y lámparas de
   noche). Sale de una sola imagen que `paint_light` (en `planta.gd`) pinta al montar la planta, sin luces añadidas.
 - `exterior/`: el edificio y la calle, uno solo para todo el juego. `cut(nivel)` lo coloca alrededor de la planta que

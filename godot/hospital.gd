@@ -393,6 +393,7 @@ func enter_street(new_words,small=false):
 	aim()
 func leave_street():
 	if not on_front:return
+	if walking:walk_off()
 	on_front=false
 	street.mark(null)
 	ward.visible=true
@@ -537,7 +538,7 @@ func hosted(msg):
 				mode=wanted
 				data.hour=msg.hour
 				light_scene()
-			elif walking and absf(street_hour-lit_hour)>.08:indoor_light()
+			elif walking and not on_front and absf(street_hour-lit_hour)>.08:indoor_light()
 			if not on_front:ward.follow_staff(data.staff)
 		"street":
 			reduced=msg.still
@@ -594,7 +595,9 @@ func hosted(msg):
 				glide_to(before)
 				before={}
 		"walk":
-			if msg.on:walk_on(msg.get("from",""))
+			if msg.on:
+				if msg.get("street",false):street_walk_on()
+				else:walk_on(msg.get("from",""))
 			elif walking:walk_off()
 			announce=2
 		"walklook":
@@ -699,7 +702,8 @@ func _process(dt):
 			return
 		if data.is_empty():return
 		if on_front:
-			street_process(dt)
+			if walking:street_walk_process(dt)
+			else:street_process(dt)
 			return
 		if inset!=inset_goal:
 			inset=inset.lerp(inset_goal,1-exp(-dt*9.0))
@@ -770,7 +774,8 @@ func _unhandled_input(e):
 			elif mouse_down:
 				mouse_down=false
 				if not dragged and walking and e.button_index==MOUSE_BUTTON_LEFT:
-					walk_click(e.position)
+					if on_front:street_walk_click(e.position)
+					else:walk_click(e.position)
 				elif not dragged and not on_front and e.button_index==MOUSE_BUTTON_LEFT:
 					var v=cam.project_ray_normal(e.position)
 					var q=cam.project_ray_origin(e.position)
@@ -1241,6 +1246,100 @@ func initial(value):
 # Solo se mueve la cámara: la simulación no se entera. Para ir a un sitio se usa la cuadrícula del personal (más el
 # vestíbulo, dos casillas al este); para no chocar, la planta real de cada pared y cada mueble (`clear_of`).
 const BODY=.3
+# Por la calle las medidas son las del exterior, algo menores que las de dentro.
+const STREET_EYE=1.22
+const STREET_SPEED=2.6
+var wgoal=null
+func street_walk_on():
+	if data.is_empty() and not cover:return
+	if not on_front:return
+	walking=true
+	announce=2
+	wvel=Vector3.ZERO
+	wturn=0.0
+	wbob=0.0
+	waim=""
+	wkeys=Vector3.ZERO
+	wgoal=null
+	wyaw=0.0
+	wpitch=.04
+	# En la plaza, entre la fuente y la puerta principal, de cara a ella.
+	wpos=Vector3(0,0,5.6)
+	cam.near=.1
+	cam.fov=walk_fov()
+	sun.directional_shadow_max_distance=38
+	sun.directional_shadow_fade_start=.7
+	sun.shadow_bias=.04
+	sun.shadow_normal_bias=1.2
+	env.fog_depth_begin=30.0
+	env.fog_depth_end=260.0
+	street_walk_cam()
+func street_walk_cam():
+	cam.h_offset=0
+	cam.v_offset=0
+	cam.fov=walk_fov()
+	var y=street.ground_y(wpos)+STREET_EYE-absf(cos(wgone*PI/.62))*.018*wbob
+	cam.position=Vector3(wpos.x,y,wpos.z)
+	var view=get_viewport().get_visible_rect().size
+	var half=tan(deg_to_rad(cam.fov/2))
+	cam.rotation=Vector3(clampf(wpitch+atan(2*inset.y*half),-1.3,1.3),wyaw+atan(2*inset.x*half*view.x/view.y),0)
+	target=wpos
+	place_sky()
+# Se avanza si hay sitio; si no, se resbala a lo largo del obstáculo.
+func street_step(from,by):
+	for k in [by,Vector3(by.x,0,0),Vector3(0,0,by.z)]:
+		if street.free_at(from+k):return from+k
+	return from
+func street_walk_process(delta):
+	var dt=minf(delta,.05)
+	var manual=wkeys.y!=0.0 or wkeys.z!=0.0
+	wturn=lerpf(wturn,wkeys.x,1-exp(-dt*14.0))
+	wyaw-=wturn*dt*2.1
+	var wish=Vector3.ZERO
+	if manual:
+		wgoal=null
+		var fwd=Vector3(-sin(wyaw),0,-cos(wyaw))
+		var rgt=Vector3(cos(wyaw),0,-sin(wyaw))
+		wish=(fwd*wkeys.y+rgt*wkeys.z).limit_length(1.0)*STREET_SPEED
+	elif wgoal!=null:
+		var d=wgoal-wpos
+		d.y=0
+		if d.length()<.12:wgoal=null
+		else:
+			wish=d.normalized()*minf(STREET_SPEED,.25+d.length()*3.6)
+			if not wfree:wyaw=lerp_angle(wyaw,atan2(-d.x,-d.z),1-exp(-dt*5.0))
+	wvel=wvel.lerp(wish,1-exp(-dt*(11.0 if manual else 16.0)))
+	if wvel.length()<.02:wvel=Vector3.ZERO
+	var from=wpos
+	var step=wvel*dt
+	# La gente y los coches no se atraviesan: apartan un poco.
+	for a in street.life.walkers+street.life.crew:
+		if a.root.visible:step+=shove(a.root.position,.55,dt)
+	for v in street.life.cars:
+		if v.node.visible:step+=shove(v.node.position,1.3,dt)
+	wpos=street_step(wpos,step)
+	var gone=from.distance_to(wpos)
+	if wgoal!=null and gone<STREET_SPEED*dt*.15 and wvel.length()>.5:wgoal=null
+	if floorf((wgone+gone)/.62)>floorf(wgone/.62) and wvel.length()>.5:cue("step",0,.5+.1*randf())
+	wgone+=gone
+	wbob=lerpf(wbob,0.0 if reduced else clampf(gone/maxf(dt,.001)/STREET_SPEED,0,1),1-exp(-dt*8.0))
+	street.walker=Vector2(wpos.x,wpos.z)
+	street.daylight(street_hour,sun,env)
+	street.animate(dt,reduced)
+	street_walk_cam()
+func shove(at,r,dt):
+	var d=wpos-at
+	d.y=0
+	var far=d.length()
+	return d/far*(r-far)*dt*9.0 if far<r and far>.01 else Vector3.ZERO
+func street_walk_click(at):
+	var v=cam.project_ray_normal(at)
+	var q=cam.project_ray_origin(at)
+	if v.y>-.01:return
+	var p=q+v*((street.ground_y(wpos)-q.y)/v.y)
+	if (p-wpos).length()>18:p=wpos+(p-wpos).limit_length(18)
+	wfree=false
+	wgoal=Vector3(p.x,0,p.z)
 func build_grid():
 	var tiles=data.tiles
 	var cols=tiles[0].size()
@@ -1272,7 +1371,7 @@ func tile_centre(c):
 func tile_of(p):
 	return Vector2i(int(floor(p.x/Plant.T)),int(floor(p.z/Plant.T)))
 func walk_on(from=""):
-	if data.is_empty() or not data.has("tiles") or data.layout.is_empty():return
+	if data.is_empty() or not data.has("tiles"):return
 	leave_street()
 	follow_id=""
 	ward.focus_mark.visible=false
@@ -1283,7 +1382,9 @@ func walk_on(from=""):
 	wturn=0.0
 	wbob=0.0
 	waim=""
-	var bed=selection if ward.beds.has(selection) else str(data.layout[0].id)
+	# En las zonas comunes no hay camas: se entra siempre desde el ascensor.
+	if data.layout.is_empty():from="lift"
+	var bed="" if data.layout.is_empty() else (selection if ward.beds.has(selection) else str(data.layout[0].id))
 	wpath.clear()
 	wkeys=Vector3.ZERO
 	wpitch=-.06
@@ -1308,6 +1409,16 @@ func walk_on(from=""):
 func walk_off():
 	walking=false
 	announce=2
+	if on_front:
+		street.walker=null
+		wgoal=null
+		cam.near=.5
+		cam.fov=FOV
+		sun.directional_shadow_max_distance=105
+		sun.directional_shadow_fade_start=.8
+		sun.shadow_bias=.09
+		sun.shadow_normal_bias=2.2
+		return
 	if lamp:lamp.off(true)
 	ward.dark=false
 	ward.crew_aim=""
@@ -1327,7 +1438,8 @@ func walk_look(turn,tilt):
 	wfree=true
 	wyaw-=turn
 	wpitch=clampf(wpitch-tilt,-.85,.85)
-	walk_cam()
+	if on_front:street_walk_cam()
+	else:walk_cam()
 func face(p):
 	var d=p-wpos
 	wyaw=atan2(-d.x,-d.z)

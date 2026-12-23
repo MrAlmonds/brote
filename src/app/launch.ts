@@ -111,7 +111,7 @@ export function changeFloor(id: string): void {
   const here = commonFloor.value;
   if (level === null ? here === null && floor.value === id : here === level) return;
   if (level === null && !getSession().sim.units[id]) return;
-  const onFoot = walkMode.value && level === null;
+  const onFoot = walkMode.value;
   const swap = () => {
     if (level === null) goToFloor(id);
     else goToArea(level);

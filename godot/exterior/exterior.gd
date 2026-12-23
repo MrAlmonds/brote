@@ -51,6 +51,8 @@ var signs={}
 var props={}
 var life
 var root
+# Dónde está quien pasea a pie (nulo si nadie).
+var walker=null
 # Partes que se enseñan o se quitan según desde dónde se mire.
 var behind
 var storeys=[]
@@ -69,6 +71,13 @@ var lite=false
 var lamps=[]
 var doors=[]
 var part_cache={}
+# Lo que no se puede atravesar al pasear: la huella de todo lo que sobresale del suelo, en una rejilla fina.
+const CELL=.25
+const AREA=Rect2(-46,-46,92,74)
+const WIDTH=368
+const DEPTH=296
+var blocks=PackedByteArray()
+var collect=false
 
 func shader(path):
 	var m=ShaderMaterial.new()
@@ -104,6 +113,8 @@ func build(parts,small):
 	leaf.radial_segments=9
 	leaf.rings=5
 	shapes.leaf=leaf
+	blocks.resize(WIDTH*DEPTH)
+	collect=true
 	ground()
 	park()
 	entrance()
@@ -121,6 +132,13 @@ func build(parts,small):
 	earth()
 	flush(soil)
 	soil.visible=false
+	collect=false
+	# Los vehículos aparcados.
+	for p in [[5.0,-31.0],[7.4,-31.0],[12.2,-31.0],[17.0,-31.0],[9.8,-38.4],[14.6,-38.4],[19.4,-38.4]]:block(p[0]-.75,p[1]-1.3,p[0]+.75,p[1]+1.3)
+	for p in [[25.5,5.65],[25.5,8.35],[25.4,11.05]]:block(p[0]-1.5,p[1]-.8,p[0]+1.5,p[1]+.8)
+	block(-17.9,15.4,-14.9,17.0)
+	# La fuente, redonda.
+	for i in 25:block(-2.6*cos(i*PI/24),9-2.6*sin(i*PI/24),2.6*cos(i*PI/24),9+2.6*sin(i*PI/24),0.0)
 	lights()
 	sky_dome()
 	fountain_water()
@@ -197,7 +215,27 @@ func put(shape,c,x,y,z,w,h,d,basis=Basis.IDENTITY,shine=0.0):
 	if not buckets.has(shape):buckets[shape]=[]
 	var col=Color(c)
 	col.a=1.0-shine
-	buckets[shape].append([Transform3D(basis*Basis.from_scale(Vector3(w,h,d)),Vector3(x,y,z)),col])
+	var tr=Transform3D(basis*Basis.from_scale(Vector3(w,h,d)),Vector3(x,y,z))
+	buckets[shape].append([tr,col])
+	if collect:
+		var box=tr*AABB(Vector3.ONE*-.5,Vector3.ONE)
+		if box.position.y<.75 and box.end.y>.42:block(box.position.x,box.position.z,box.end.x,box.end.z)
+func block(x0,z0,x1,z1,by=.2):
+	var i0=maxi(0,int((x0-by-AREA.position.x)/CELL))
+	var i1=mini(WIDTH-1,int((x1+by-AREA.position.x)/CELL))
+	var j0=maxi(0,int((z0-by-AREA.position.y)/CELL))
+	var j1=mini(DEPTH-1,int((z1+by-AREA.position.y)/CELL))
+	for j in range(j0,j1+1):
+		for i in range(i0,i1+1):blocks[j*WIDTH+i]=1
+func free_at(p):
+	if not AREA.grow(-1.0).has_point(Vector2(p.x,p.z)):return false
+	return blocks[int((p.z-AREA.position.y)/CELL)*WIDTH+int((p.x-AREA.position.x)/CELL)]==0
+# Altura del suelo que se pisa.
+func ground_y(p):
+	if p.x>8.8 and p.x<23.4 and p.z>-.8 and p.z<8.1:return DECK+.06
+	if p.x>11.5 and p.x<20.6 and p.z>8.1 and p.z<14.1:return .34
+	if p.z>17.1 and p.z<23.6:return .03
+	return .07
 func b(c,x,y,z,w,h,d,turn=0.0,shine=0.0):
 	put("box",c,x,y,z,w,h,d,Basis(Vector3.UP,turn) if turn else Basis.IDENTITY,shine)
 func cyl(c,x,y,z,r,h,shine=0.0):put("cyl",c,x,y,z,r*2,h,r*2,Basis.IDENTITY,shine)
@@ -274,7 +312,8 @@ func ground():
 	slab(STONE,-120,23.8,120,26.2,.07)
 	for i in 60:
 		if absf(-118+i*4.0)>3.4:b("f2d27a",-118+i*4.0,.026,20.35,1.7,.012,.11)
-	for i in 8:b(WHITE,-2.03+i*.58,.03,20.35,.34,.014,6.1)
+	# Las bandas van en el sentido de los coches; quien cruza las pisa una tras otra.
+	for i in 8:b(WHITE,0,.03,17.48+i*.82,4.4,.014,.42)
 	for i in 70:b("cbc8d0",-70+i*2.0,.072,15.45,.03,.006,2.9)
 	# Bahías de parada junto a la acera.
 	slab("5a6170",-18.2,15.3,-4.2,17.12,.078,.1)
@@ -673,7 +712,7 @@ func emergency():
 	for s in [-1,1]:put("box",WHITE,15.01,1.05+s*.12,11.8,.42,.15,.03,Basis(Vector3.BACK,-s*.75),.9)
 	pools.append([14.2,12.6,3.6,.5])
 	# Marcas en el suelo.
-	for i in 5:b(WHITE,16.1+i*.36,DECK+.006,5.8,.2,.012,3.6)
+	for i in 5:b(WHITE,16.8,DECK+.006,4.3+i*.75,1.9,.012,.34)
 	for x in [10.15,22.0]:
 		for i in 3:b(WHITE,x,.084,14.0+i*.95,.1,.01,.5)
 	for r in [[12.4,15.6],[18.3,20.4]]:

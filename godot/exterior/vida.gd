@@ -291,6 +291,7 @@ func walk(a,dt):
 		a.chair.rotation.y=a.root.rotation.y
 
 func someone_near(at,r):
+	if ext.walker!=null and ext.walker.distance_to(at)<r:return true
 	for a in walkers+crew:
 		if a.root.visible and Vector2(a.root.position.x,a.root.position.z).distance_to(at)<r:return true
 	return false
@@ -490,6 +491,7 @@ func blocked(v):
 		# Si se cortan el paso, cede uno solo.
 		if o.fwd.dot(v.fwd)<.3 and v.go>o.go:continue
 		return true
+	if ext.walker!=null and ahead(v,ext.walker,v.len/2+1.9,1.35):return true
 	for w in walkers:
 		if w.root.visible and ahead(v,Vector2(w.root.position.x,w.root.position.z),v.len/2+1.9,1.35):return true
 	return false

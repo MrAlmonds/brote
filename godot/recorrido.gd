@@ -502,7 +502,7 @@ func dress_corridor():
 			var length=b-a
 			if length<1.0:continue
 			# La pizarra de camas, frente al control.
-			if face==0 and station>=edges[k] and station<edges[k+1] and length>3.0:
+			if face==0 and not s.layout.is_empty() and station>=edges[k] and station<edges[k+1] and length>3.0:
 				hung(3.0,(a+b)/2,z,board.bind((a+b)/2,z,turn),2.8)
 				if length>6.5:
 					frame("notices",b-.9,1.82,z,turn,1.9,1.127)
@@ -511,6 +511,10 @@ func dress_corridor():
 			var count=maxi(1,int(floor(length/2.7)))
 			for m in count:
 				var x=a+(m+.5)*length/count
+				# En las zonas comunes no hay tabique de pasillo en todas partes: sin pared, no se cuelga nada.
+				if tile(int(x/T),j)!="wall":
+					turnover+=1
+					continue
 				hang(lists[face][turnover%lists[face].size()],x,z,turn,length/count)
 				turnover+=1
 	# Letreros del techo, cada uno con dos caras.
