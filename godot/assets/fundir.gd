@@ -56,7 +56,7 @@ func weld(mesh,key):
 			elif trace:c.a=0.0 if hex in LIGHT else Materias.alfa(Materias.ESMALTE)
 			var painted=c
 			# La almohada es blanca como la estructura de la cama: se distingue por dónde está.
-			if key=="Cama" and hex=="f6f7ed" and v.y>.54 and v.z<-.3 and absf(v.x)<.36:painted.a=Materias.alfa(Materias.TELA)
+			if key=="Cama" and casi(hex,["f6f7ed"]) and v.y>.54 and v.z<-.3 and absf(v.x)<.36:painted.a=Materias.alfa(Materias.TELA)
 			flat.append(painted)
 	if key.begins_with("Cabeza") or key.begins_with("Paciente"):blush(verts,flat,bands[0],.72 if key.begins_with("Cabeza") else .35)
 	var arrays=[]
@@ -92,19 +92,27 @@ func weld(mesh,key):
 	made.resource_name=key
 	return made
 
+# Los colores del modelo llegan con un punto arriba o abajo respecto a los de `taller.py`.
+func casi(hex,list):
+	var c=Color(hex)
+	for other in list:
+		var o=Color(other)
+		if maxf(maxf(absf(c.r-o.r),absf(c.g-o.g)),absf(c.b-o.b))<.012:return true
+	return false
+
 # De qué es cada color de cada modelo.
 func material(key,hex,metallic):
 	if metallic:return Materias.METAL
 	if key.begins_with("Cabeza") or key.begins_with("Paciente") or key.begins_with("Mano") or key=="Boca" or key=="Parpados":
-		if hex in PELO:return Materias.PELO
-		if hex in PIEL:return Materias.PIEL
+		if casi(hex,PELO):return Materias.PELO
+		if casi(hex,PIEL):return Materias.PIEL
 		return Materias.ESMALTE if key=="Boca" else Materias.TELA
 	if key.begins_with("Ojos"):return Materias.ESMALTE
 	if key.begins_with("Torso") or key.begins_with("Brazo") or key.begins_with("Pijama") or key in ["Manta","Pierna","Mascarilla"]:return Materias.TELA
-	if hex in MADERAS:return Materias.MADERA
-	if key=="Planta":return Materias.HOJAS if hex in ["137a81","508756","8fac5c"] else Materias.PIEDRA
-	if key=="Cama" and hex=="dce8ed":return Materias.TELA
-	if key=="Sillon" and hex in ["137a81","386187","6ac6cc","88cabb"]:return Materias.TELA
+	if casi(hex,MADERAS):return Materias.MADERA
+	if key=="Planta":return Materias.HOJAS if casi(hex,["137a81","508756","8fac5c"]) else Materias.PIEDRA
+	if key=="Cama" and casi(hex,["dce8ed"]):return Materias.TELA
+	if key=="Sillon" and casi(hex,["137a81","386187","6ac6cc","88cabb"]):return Materias.TELA
 	return Materias.ESMALTE
 
 # Rubor en mejillas y punta de las orejas, difuminado sobre la piel (el primer tramo de cada cabeza).

@@ -155,6 +155,18 @@ func shade(x,z,w,d):
 	if not instanced.has("AO"):instanced.AO=[]
 	instanced.AO.append(Transform3D(Basis.from_scale(Vector3(w,1,d)),Vector3(x,.033,z)))
 
+# Un cable que pasa por tres puntos, a base de tramos rectos.
+func cable(points,c,thick=.018):
+	var was=points[0]
+	for i in range(1,11):
+		var t=i/10.0
+		var p=points[0].lerp(points[1],t).lerp(points[1].lerp(points[2],t),t)
+		var way=p-was
+		var side=way.cross(Vector3.UP if absf(way.normalized().y)<.95 else Vector3.RIGHT).normalized()
+		var basis=Basis(side*thick,way.cross(side).normalized()*thick,-way*1.08)
+		if not buckets.has(c):buckets[c]=[]
+		buckets[c].append(Transform3D(basis,(was+p)/2))
+		was=p
 func box(c,x,y,z,w,h,d,angle=0.0):
 	var tr=Transform3D(Basis(Vector3.UP,angle)*Basis.from_scale(Vector3(w,h,d)),Vector3(x,y,z))
 	if not buckets.has(c):buckets[c]=[]
@@ -339,6 +351,13 @@ func interior(s):
 		box(MILK,bell.x,bell.y,bell.z,.08,.13,.06,orientation*.3)
 		box("d9534a",bell.x,bell.y+.025,bell.z+dir*.03,.045,.045,.02,orientation*.3)
 		box("8fa0a8",bell.x,bell.y-.05,(bell.z+rail)/2,.014,.014,absf(bell.z-rail)-.1)
+		# Los cables del monitor y de la bomba hasta las tomas de la pared, con su caída.
+		var monitor=Vector3(x-orientation*1.13,1.12,face+dir*.7)
+		var pump=Vector3(x+orientation*(1.12 if tall else 1.0),1.05,face+dir*.86)
+		var high=1.62 if tall else 1.2
+		cable([monitor,Vector3(monitor.x+orientation*.16,.52,face+dir*.4),Vector3(monitor.x+orientation*.45,high,face+dir*.07)],"30343f")
+		cable([monitor+Vector3(.05,0,0),Vector3(monitor.x-orientation*.12,.3,face+dir*.45),Vector3(monitor.x+orientation*.2,.45,face+dir*.07)],"6f7a86")
+		cable([pump,Vector3(pump.x-orientation*.2,.4,face+dir*.5),Vector3(pump.x-orientation*.4,high-.12,face+dir*.07)],"30343f")
 		var points={"rail":Vector3(x+orientation*.69,1.13,z+dir*.92),"table":Vector3(x+orientation*.57,1.35,z+dir*.74),
 			"call":bell+Vector3(0,.04,dir*.05),"pole":Vector3(x+orientation*(1.12 if tall else 1.0),1.74,face+dir*.99)}
 		var roomy=false

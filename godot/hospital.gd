@@ -1259,13 +1259,13 @@ var wgoal=null
 # entera de más, así que en el móvil no se pone.
 func grade(small):
 	env.adjustment_enabled=true
-	env.adjustment_contrast=1.07
+	env.adjustment_contrast=1.045
 	env.adjustment_saturation=1.09
 	env.glow_enabled=not small
 	env.glow_blend_mode=Environment.GLOW_BLEND_MODE_ADDITIVE
-	env.glow_intensity=.55
+	env.glow_intensity=.3
 	env.glow_bloom=0.0
-	env.glow_hdr_threshold=.96
+	env.glow_hdr_threshold=1.0
 	env.glow_strength=.9
 func street_walk_on():
 	if data.is_empty() and not cover:return

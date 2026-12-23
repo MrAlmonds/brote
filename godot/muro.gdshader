@@ -56,7 +56,7 @@ void fragment(){
 		float a=abs(n.x)>.5?world_p.z:world_p.x;
 		float roce=smoothstep(.62,.85,ruido(vec3(a*1.7,y*16.,0.)))*smoothstep(.34,.5,y)*smoothstep(.78,.62,y);
 		float polvo=smoothstep(.42,.12,y)*(.5+ruido(vec3(a*5.,y*9.,1.)));
-		c*=1.-(.16*roce+.13*polvo)*detalle;
+		c*=1.-(.07*roce+.09*polvo)*detalle;
 	}
 	ALBEDO=c;
 	ROUGHNESS=rough;

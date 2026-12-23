@@ -31,6 +31,11 @@ llamadas de dibujo y triángulos cuesta cada toma. `tools/portada.py` lo usa par
   plantas, sin camas) y por la calle (`street_walk_on`): allí no hay rejilla de rutas, sino la huella de lo que
   sobresale del suelo, que `exterior.gd` apunta al construir (`blocks`). Lo que se ponga fuera después no estorba
   solo. `planta.gd`: montaje de la planta y animaciones.
+- `materia.gdshaderinc` y `materias.gd`: de qué está hecha cada cosa (madera, tela, metal, piel, pelo, piedra,
+  césped, asfalto, hojas…). No hay texturas: el dibujo se calcula en el sombreado. El material viaja en el alfa del
+  color (1 − número × 0,04); el de los modelos lo decide `assets/fundir.gd` y el de las cajas, su color
+  (`materias.gd`), así que un color nuevo sin apuntar allí sale pintado. En móvil (`lite`) el dibujo se atenúa y no
+  hay halo ni matas de hierba.
 - `maqueta.gdshaderinc`: la luz de la planta vista desde arriba (rincones, sol por las ventanas del sur y lámparas de
   noche). Sale de una sola imagen que `paint_light` (en `planta.gd`) pinta al montar la planta, sin luces añadidas.
 - `exterior/`: el edificio y la calle, uno solo para todo el juego. `cut(nivel)` lo coloca alrededor de la planta que

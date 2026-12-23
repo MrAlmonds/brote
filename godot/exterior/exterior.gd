@@ -79,6 +79,9 @@ const WIDTH=368
 const DEPTH=296
 var blocks=PackedByteArray()
 var collect=false
+# Dónde hay algo encima del césped (caminos, asfalto, bancos), para no sembrar hierba ahí.
+var paved=PackedByteArray()
+var grassing
 
 func shader(path):
 	var m=ShaderMaterial.new()
@@ -105,6 +108,7 @@ func build(parts,small):
 	water=shader("agua")
 	wings=shader("ave")
 	shapes.box=BoxMesh.new()
+	shapes.tuft=blades()
 	shapes.cyl=cylinder(.5,.5,14)
 	shapes.cone=cylinder(0.0,.5,12)
 	shapes.roof=Vida.frustum(.001,.001,0.0)
@@ -115,6 +119,7 @@ func build(parts,small):
 	leaf.rings=5
 	shapes.leaf=leaf
 	blocks.resize(WIDTH*DEPTH)
+	paved.resize(WIDTH*DEPTH)
 	collect=true
 	ground()
 	park()
@@ -140,6 +145,7 @@ func build(parts,small):
 	block(-17.9,15.4,-14.9,17.0)
 	# La fuente, redonda.
 	for i in 25:block(-2.6*cos(i*PI/24),9-2.6*sin(i*PI/24),2.6*cos(i*PI/24),9+2.6*sin(i*PI/24),0.0)
+	if not lite:meadow()
 	lights()
 	sky_dome()
 	fountain_water()
@@ -172,6 +178,7 @@ func cut(level,origin=Vector3.ZERO):
 	life.visible=not under
 	soil.visible=under
 	roofing.visible=not inner
+	if grassing:grassing.visible=not inner
 	for f in storeys.size():storeys[f].visible=not inner or f<level
 	# El rótulo, las marquesinas y la copa de los árboles de la puerta no pueden tapar la planta que se mira.
 	canopy.visible=not inner or level>0
@@ -221,13 +228,16 @@ func put(shape,c,x,y,z,w,h,d,basis=Basis.IDENTITY,shine=0.0):
 	if collect:
 		var box=tr*AABB(Vector3.ONE*-.5,Vector3.ONE)
 		if box.position.y<.75 and box.end.y>.42:block(box.position.x,box.position.z,box.end.x,box.end.z)
+		if box.end.y>.005 and box.position.y<.4 and buckets[shape].back()[2]!=Materias.CESPED:mark_grid(paved,box.position.x,box.position.z,box.end.x,box.end.z,.12)
 func block(x0,z0,x1,z1,by=.2):
+	mark_grid(blocks,x0,z0,x1,z1,by)
+func mark_grid(grid,x0,z0,x1,z1,by):
 	var i0=maxi(0,int((x0-by-AREA.position.x)/CELL))
 	var i1=mini(WIDTH-1,int((x1+by-AREA.position.x)/CELL))
 	var j0=maxi(0,int((z0-by-AREA.position.y)/CELL))
 	var j1=mini(DEPTH-1,int((z1+by-AREA.position.y)/CELL))
 	for j in range(j0,j1+1):
-		for i in range(i0,i1+1):blocks[j*WIDTH+i]=1
+		for i in range(i0,i1+1):grid[j*WIDTH+i]=1
 func free_at(p):
 	if not AREA.grow(-1.0).has_point(Vector2(p.x,p.z)):return false
 	return blocks[int((p.z-AREA.position.y)/CELL)*WIDTH+int((p.x-AREA.position.x)/CELL)]==0
@@ -305,6 +315,34 @@ func set_words(w):
 # ── Terreno ──────────────────────────────────────────────────────────────────
 func slab(c,x0,z0,x1,z1,top,thick=.3):b(c,(x0+x1)/2.0,top-thick/2,(z0+z1)/2.0,x1-x0,thick,z1-z0)
 
+# Matas de hierba sueltas por el césped, sin pisar caminos ni bancos. Solo se ven en la calle.
+func meadow():
+	grassing=piece()
+	var r=RandomNumberGenerator.new()
+	r.seed=5
+	for i in 30000:
+		var p=Vector3(r.randf_range(-44,42),0,r.randf_range(-44,14))
+		var at=int((p.z-AREA.position.y)/CELL)*WIDTH+int((p.x-AREA.position.x)/CELL)
+		if paved[at] or blocks[at]:continue
+		var s=r.randf_range(1.0,1.8)
+		put("tuft",["83b98e","8abf7c","a5cf86","bcdc8e","74ad84"][r.randi()%5],p.x,0,p.z,s,s*r.randf_range(.8,1.3),s,Basis(Vector3.UP,r.randf()*TAU))
+	flush(grassing)
+	for mi in grassing.get_children():mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+# Cinco briznas, cada una un triángulo por las dos caras.
+func blades():
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 5:
+		var a=k*TAU/5+.3
+		var out=Vector3(cos(a),0,sin(a))
+		var side=Vector3(-out.z,0,out.x)*.014
+		var base=out*.035
+		var tip=out*(.075+.02*(k%2))+Vector3.UP*(.11+.025*(k%3))
+		for tri in [[base-side,base+side,tip],[base+side,base-side,tip]]:
+			for v in tri:
+				st.set_normal(Vector3.UP)
+				st.add_vertex(v)
+	return st.commit()
 func ground():
 	slab(GRASS2,-120,ZB,120,190,-.04)
 	slab(GRASS,-44,ZB,42,14,0,.2)
@@ -344,6 +382,10 @@ func tree(x,z,s,kind):
 		var a=i*2.4+x
 		var r=.62 if i<3 else .22
 		ball(tones[i%3],x+cos(a)*r*s,(1.9+i*.28)*s,z+sin(a)*r*s,(1.75-i*.12)*s,(1.45-i*.06)*s,(1.7-i*.12)*s)
+	for k in 16:
+		var a=k*2.39996+x
+		var far=(.25+.045*k)*s
+		b(tones[k%3],x+cos(a)*far,.013+.001*(k%3),z+sin(a)*far*.9,.09,.006,.055,a*1.7)
 
 func bush(x,z,s,c="4f9377"):
 	ball(c,x,.26*s,z,.95*s,.8*s,.85*s)
