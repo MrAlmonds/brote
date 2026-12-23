@@ -36,6 +36,13 @@ func box(c,x,y,z,w,h,d,turn=0.0):p.box(c,x,y,z,w,h,d,turn)
 func shade(x,z,w,d):p.shade(x,z,w,d)
 func put(key,x,y,z,s=1.0,turn=0.0):p.static_model(key,x,y,z,s,turn)
 func person(x,z,kind,index,turn=0.0,y=.02):p.extra(x,y,z,kind,index,turn,1.6)
+# Acompañantes y pacientes, sentados o de pie; `seat` es la altura del asiento.
+func visitor(x,z,n,held="",turn=0.0,seat=-1.0):p.strollers.stay(x/T,z/T,false,n,held,turn,seat)
+func patient(x,z,n,held="",turn=0.0,seat=-1.0):p.strollers.stay(x/T,z/T,true,n,held,turn,seat)
+# Un paseo de ida y vuelta por puntos en casillas; en el móvil, la mitad de la gente.
+func walk(way,ill,n,held="",start=0.0):
+	if p.lite and n%2==0:return
+	p.strollers.stroll(way,ill,n,held,start)
 # Un disco, o casi: dos cajas cruzadas dan ocho lados.
 func disc(c,x,y,z,r,h):
 	box(c,x,y,z,r*1.848,h,r*.765)
@@ -56,7 +63,8 @@ func island(x,z,who):
 		box(NAVY,x+cos(a)*1.2,.22,z+sin(a)*1.2,.2,.42,.24,-a)
 		var fa=a+TAU/16
 		flowers_low(x+cos(fa)*.55,z+sin(fa)*.55,k)
-	if who>=0:person(x,z+1.2,"aux" if who%2 else "nurse",who,0.0,.0)
+	if who>=0:visitor(x,z+1.2,who+2,"bag",0.0,.52)
+	if who==2:patient(x-1.2,z,who+1,"",-PI/2,.52)
 	shade(x,z,3.6,3.6)
 func flowers_low(x,z,k):
 	box("4f9377",x,.52,z,.04,.16,.04)
@@ -211,7 +219,10 @@ func cafeteria(a):
 		box(DARKSTEEL,x,.36,3.35*T,.08,.68,.08)
 		disc(DARKSTEEL,x,.03,3.35*T,.2,.04)
 	queue([Vector2(12.0*T,3.55*T),Vector2(12.0*T,4.4*T),Vector2(10.6*T,4.4*T),Vector2(9.2*T,4.4*T)])
-	for k in 3:person((9.3+k*.95)*T,3.55*T,["doctor","nurse","aux"][k],k+2,PI)
+	person(9.3*T,3.55*T,"nurse",2,PI)
+	visitor(10.25*T,3.55*T*1.0,1,"bag",PI)
+	patient(11.2*T,3.55*T,3,"drip",PI)
+	for k in [1,4,7,10]:visitor(2.6*T+k*1.22,3.35*T,k+5,"coffee",PI,.76)
 	# Neveras de bebidas en la pared del oeste.
 	for k in 3:
 		var fz=4.4+k*1.25
@@ -237,7 +248,8 @@ func cafeteria(a):
 	island(10.0*T,6.5*T,3)
 	tree(2.0*T,11.35*T,.55)
 	tree(13.2*T,1.85*T,.55)
-	for q in [[3.3,9.95,"doctor",1,.6],[5.4,8.4,"aux",4,3.0]]:person(q[0]*T,q[1]*T,q[2],q[3],q[4])
+	visitor(3.3*T,9.95*T,6,"coffee",.6)
+	walk([[2.2,5.45],[9.6,5.45]],false,3,"coffee",.3)
 
 func hall(a,b):
 	var mid=roundi((a+b)/2.0)*T
@@ -281,8 +293,9 @@ func hall(a,b):
 		box(INK,x,1.26,3.55*T,.62,.4,.07)
 		box("7fd8c900",x,1.26,3.55*T-.04,.54,.32,.01)
 	queue([Vector2(mid-2.6,11.9),Vector2(mid-2.6,13.0),Vector2(mid-.6,13.0),Vector2(mid+1.4,13.0),Vector2(mid+1.4,11.9)])
-	person(mid-.6,11.4,"aux",2,PI)
-	person(mid+.3,12.2,"doctor",5,PI+.4)
+	visitor(mid-.6,11.4,2,"bag",PI)
+	patient(mid+.3,12.2,5,"",PI+.4)
+	visitor(mid+1.2,12.4,9,"flowers",PI+.3)
 	florist(16.6*T,2.35*T)
 	aquarium(27.0*T,1.72,b)
 	garden(17.6*T,9.9*T)
@@ -300,7 +313,15 @@ func hall(a,b):
 		box(PASTELS[k],25.1*T+.09*(k%3),.55,11.5*T+.08*(k/3),.05,.95,.05,k*.4)
 		box(INK,25.1*T+.09*(k%3),1.06,11.5*T+.08*(k/3),.1,.06,.05)
 	box(DARKSTEEL,25.1*T+.09,.2,11.5*T+.04,.45,.4,.3)
-	for q in [[19.3,6.2,"nurse",0,1.57],[24.8,5.4,"doctor",3,-1.57],[21.6,9.3,"aux",1,.3]]:person(q[0]*T,q[1]*T,q[2],q[3],q[4])
+	person(24.8*T,5.4*T,"doctor",3,-1.57)
+	# El ir y venir: entre la puerta, el mostrador, la cafetería y los ascensores.
+	walk([[3.0,7.45],[40.2,7.45]],false,1,"bag",.08)
+	walk([[3.0,7.65],[40.2,7.65]],true,2,"drip",.42)
+	walk([[23.5,11.8],[23.5,7.5],[21.4,6.1],[21.4,5.8]],false,5,"flowers",.2)
+	walk([[23.5,11.8],[23.5,7.5],[13.0,7.35],[12.0,5.6],[12.0,5.0]],false,7,"",.55)
+	walk([[23.2,11.8],[23.2,7.7],[30.2,7.6],[38.0,7.6]],false,10,"balloon",.3)
+	walk([[14.6,6.6],[14.6,9.0],[21.0,9.0],[22.6,11.6]],true,9,"chair",.6)
+	walk([[31.0,7.35],[16.0,7.35]],false,11,"",.75)
 	# El pie de las columnas (el resto, a pie).
 	for q in PILLARS:
 		var x=q[0]*T
@@ -366,7 +387,8 @@ func aquarium(x,z,b):
 	for e in [-1,0,1]:box(STEEL,x+e*w/2,1.45,z+.41,.06,1.22,.04)
 	rug(x,z+2.0,4.2,2.0)
 	for e in [-1,1]:put("Sillon",x+e*1.1,.02,z+2.3,1.6,PI)
-	person(x,z+1.3,"nurse",4,PI)
+	visitor(x-.3,z+1.0,3,"balloon",PI)
+	patient(x+1.1,z+2.3,4,"",PI,.45)
 	shade(x,z,w+1.0,1.8)
 
 func garden(x,z):
@@ -397,7 +419,9 @@ func garden(x,z):
 		box(OAK,side[0],.46,side[1],side[2],.1,side[3])
 		for e in [-1,1]:
 			box(NAVY,side[0]+(e*(side[2]/2-.3) if side[4]==0.0 else 0.0),.22,side[1]+(0.0 if side[4]==0.0 else e*(side[3]/2-.3)),.3,.42,.3)
-	person(x-1.6,z+2.45,"nurse",1,0.0)
+	patient(x-1.6,z+2.45,1,"drip",0.0,.5)
+	visitor(x-.6,z+2.45,8,"flowers",0.0,.5)
+	patient(x+3.65,z+.4,6,"",PI/2,.5)
 	shade(x,z,8.6,5.8)
 
 func lounge(x,z):
@@ -415,7 +439,9 @@ func lounge(x,z):
 		disc("fff1d600",q.x,1.72,q.y,.26,.3)
 	put("Planta",x+2.9,.02,z+1.9,1.7)
 	put("Planta",x-2.9,.02,z+1.9,1.7)
-	person(x-.8,z+1.9,"doctor",2,PI)
+	visitor(x-.8,z-1.6,2,"coffee",0.0,.54)
+	patient(x+.2,z-1.6,7,"",0.0,.54)
+	visitor(x-2.5,z+.4,4,"bag",PI/2,.54)
 
 func emergency(b,w):
 	var door=36.0*T
@@ -442,7 +468,7 @@ func emergency(b,w):
 	box(WHITE,x,1.72,z-.04,.14,.5,.01)
 	put("Puesto",x-.5,.1,z+.55,1.4,PI)
 	person(x+.5,z+.85,"nurse",3,PI)
-	person(x+.2,z-.95,"aux",0,0.0)
+	patient(x+.2,z-.95,8,"",0.0)
 	shade(x,z,4.2,2.0)
 	# Sala de espera: filas de asientos mirando a la pantalla.
 	for row in 3:
@@ -453,6 +479,10 @@ func emergency(b,w):
 			box([RED,JADE,TEAL][row],sx,.76,sz+.27,1.1,.44,.08)
 			for e in [-1,1]:box(DARKSTEEL,sx+e*.45,.22,sz,.07,.42,.4)
 			shade(sx,sz,1.5,.9)
+			if (row*3+k*2)%5<2:
+				var who=row*5+k
+				if who%3:visitor(sx,sz,who,"coffee" if who%4==0 else "bag",PI,.5)
+				else:patient(sx,sz,who,"",PI,.5)
 	screen(39.3*T,1.55,8.15*T,2.0,1.1,2)
 	box(DARKSTEEL,39.3*T,.5,8.15*T,.1,1.0,.1)
 	disc(DARKSTEEL,39.3*T,.02,8.15*T,.4,.04)
@@ -469,7 +499,9 @@ func emergency(b,w):
 	box(INK,40.6*T,1.24,3.6*T,.4,.22,.3)
 	shade(40.6*T,3.6*T,1.6,1.2)
 	for k in 3:wheelchair(34.0*T+k*.82,11.45*T,PI)
-	for q in [[33.2,6.4,"doctor",1,1.57],[39.0,6.7,"aux",2,-1.2],[35.0,10.6,"nurse",5,.2]]:person(q[0]*T,q[1]*T,q[2],q[3],q[4])
+	for q in [[33.2,6.4,"doctor",1,1.57],[39.0,6.7,"aux",2,-1.2]]:person(q[0]*T,q[1]*T,q[2],q[3],q[4])
+	walk([[36.0,11.8],[36.0,8.0],[33.0,7.6],[31.6,8.8]],false,13,"bag",.4)
+	visitor(35.0*T,10.6*T,5,"",.2)
 
 # ── Sótano ───────────────────────────────────────────────────────────────────
 func basement(s):
@@ -797,7 +829,10 @@ func pharmacy(half,w):
 	var vx=(half+5.0)*T+.5*T
 	screen(vx+4.2,1.9,1.45,1.6,1.0,4)
 	for q in [[.9,.3],[.3,.9]]:box("5fe08a00",vx-4.6,1.95,1.45,q[0],q[1],.05)
-	for k in 3:person((half+3.6+k*1.6)*T,4.55*T,["aux","nurse","doctor"][k],k+1,PI)
+	visitor((half+3.6)*T,4.55*T,1,"bag",PI)
+	patient((half+5.2)*T,4.55*T,2,"drip",PI)
+	visitor((half+6.8)*T,4.55*T,6,"",PI)
+	walk([[half+1.5,7.4],[w-3.0,7.4]],false,3,"bag",.35)
 	queue([Vector2((half+2.8)*T,4.15*T),Vector2((half+2.8)*T,4.95*T),Vector2((half+8.2)*T,4.95*T)])
 	# Estanterías del almacén, neveras de medicamentos y palés recién llegados.
 	for k in 3:p.rack((half+4.2+k*6.0)*T,9.35*T,10.2,k)

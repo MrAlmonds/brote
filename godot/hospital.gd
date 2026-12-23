@@ -506,6 +506,7 @@ func hosted(msg):
 			if msg.get("fresh",false):settled=false
 			if msg.has("words"):words=msg.words
 			if msg.has("lite"):lite=msg.lite
+			ward.lite=lite
 			RenderingServer.global_shader_parameter_set("detalle",.55 if lite else 1.0)
 			grade(lite)
 			ward.sync(data)

@@ -1,6 +1,10 @@
 extends Node3D
 const Materias=preload("res://materias.gd")
 const Comunes=preload("res://comunes.gd")
+const Paseantes=preload("res://paseantes.gd")
+# Pacientes y acompañantes que pasean o esperan; `lite` los reduce en el móvil.
+var strollers
+var lite=false
 const T=2.3
 const COLORS={"uci-kpc":"63899d","medicina-sarm":"7db5af","geriatria-cdiff":"c59e75","cirugia-isq":"549da1","cafe":"ddae77","lab":"82a8b7"}
 const MILK="f4f3e8"
@@ -239,6 +243,9 @@ func interior(s):
 	low=group(map_root)
 	solids.clear()
 	people=group(self)
+	strollers=Paseantes.new()
+	people.add_child(strollers)
+	strollers.setup(self)
 	beds.clear()
 	extra_people.clear()
 	pickables.clear()
@@ -448,6 +455,7 @@ func interior(s):
 			furnish(s,r)
 	lobby(w,d)
 	if common:amenities(s)
+	else:strollers.ward(s,lite)
 	finish()
 	buckets=cutaway[0]
 	instanced=cutaway[1]
@@ -868,8 +876,10 @@ var creaks=[]
 # Empujón de quien está demasiado cerca. Si se va derecho hacia alguien, se le rodea por el lado más corto.
 func crowd(at,going=Vector3.ZERO):
 	var push=Vector3.ZERO
-	for id in actors:
-		var d=at-actors[id].root.position
+	var there=actors.values().map(func(a):return a.root.position)
+	if strollers:there.append_array(strollers.places())
+	for spot in there:
+		var d=at-spot
 		d.y=0
 		var far=d.length()
 		if far>=1.1 or far<.01:continue
@@ -1037,7 +1047,9 @@ func amenities(s):
 				for k in [-1,1]:
 					static_model("Sillon",x+k*1.38,0,z,1.547,-k*PI/2)
 					static_model("Bandeja",x+.49*k,.803,z,1.16,-k*PI/2)
-					if (i==2 or i==6) and z<23 or i==4 and z>23:
+					if (i==4 and z<23) or (i==2 and z>23) or (i==8 and z<23):
+						strollers.stay((x+k*1.3)/T,z/T,(i+k)%3==0,i*3+k,"coffee" if k==1 else "",-k*PI/2,.5)
+					elif (i==2 or i==6) and z<23 or i==4 and z>23:
 						extra(x+k*1.38,.118,z,"aux" if k==1 else "nurse",(i+k+1)%6,-k*PI/2,1.36)
 						var guest=extra_people.back()
 						for leg in guest.legs:
@@ -1313,6 +1325,8 @@ func animate(delta,still):
 	if hosted:sync_time+=delta
 	else:sync_time=8.0 if still else minf(8,sync_time+delta)
 	var step=sync_time*8
+	strollers.walker=walker
+	strollers.animate(delta,still,hour)
 	for j in extra_people.size():
 		var a=extra_people[j]
 		a.head.rotation.y=0 if still else .28*sin(sync_time*1.57+j)

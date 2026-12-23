@@ -89,6 +89,8 @@ func weld(mesh,key):
 		made.shadow_mesh=silhouette(verts,lods[near[0]],rest)
 	elif not key.begins_with("Ojos"):made.shadow_mesh=silhouette(verts,index,lods)
 	made.set_meta("tramos",bands)
+	# Los niveles de detalle, a mano: `paseantes.gd` los necesita al rehacer mallas y la web no puede calcularlos.
+	made.set_meta("lods",lods)
 	made.resource_name=key
 	return made
 

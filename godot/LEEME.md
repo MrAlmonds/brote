@@ -36,6 +36,8 @@ llamadas de dibujo y triángulos cuesta cada toma. `tools/portada.py` lo usa par
   hasta el techo, lámparas, el móvil de la entrada). A pie, las puertas de la calle (`DOORS` en `hospital.gd`) unen
   la acera con el vestíbulo sin ascensor ni botones. Para verlas sin navegador, `banco.gd` admite `look`
   (`[x, z, zoom, pitch]`) en cada toma.
+- `paseantes.gd`: pacientes (pijama, gotero o silla de ruedas) y acompañantes que pasean, esperan o se sientan. Es
+  ambiente: no sale de la partida. En la UCI solo pasean acompañantes; de noche queda uno de cada cuatro.
 - `materia.gdshaderinc` y `materias.gd`: de qué está hecha cada cosa (madera, tela, metal, piel, pelo, piedra,
   césped, asfalto, hojas…). No hay texturas: el dibujo se calcula en el sombreado. El material viaja en el alfa del
   color (1 − número × 0,04); el de los modelos lo decide `assets/fundir.gd` y el de las cajas, su color
