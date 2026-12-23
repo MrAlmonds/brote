@@ -686,6 +686,10 @@ export function Debrief() {
       <div class="db-inner">
         <div class="db-brand">
           <Logo />
+          <button type="button" class="btn btn-sm" onClick={toMenu}>
+            <Icon name="exit" size={18} />
+            {t('ui.debrief.menu')}
+          </button>
         </div>
         <header class="db-header">
           <div>
@@ -850,7 +854,7 @@ export function Debrief() {
           <button
             type="button"
             class="btn btn-primary btn-lg"
-            onClick={() => newGame({ seed, tutorial: false })}
+            onClick={() => newGame({ scenarioId: sim.scenario.id, seed, tutorial: false })}
           >
             <Icon name="repeat" />
             {t('ui.debrief.again')}

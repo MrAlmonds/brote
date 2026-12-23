@@ -151,8 +151,8 @@
       "short": {
         "zoomIn": "Acercar",
         "zoomOut": "Alejar",
-        "left": "Girar",
-        "right": "Girar",
+        "left": "Izquierda",
+        "right": "Derecha",
         "center": "Centrar",
         "follow": "Seguir",
         "walk": "A pie",
@@ -969,7 +969,7 @@
     },
     "menu": {
       "subtitle": "Un juego de prevención y control de infecciones",
-      "seed": "Semilla (opcional)",
+      "seed": "Semilla de la partida",
       "seedHint": "Con la misma semilla, toda la clase juega la misma partida.",
       "tutorial": "Con tutorial guiado (días 1 a 3)",
       "play": "Empezar",
@@ -980,20 +980,22 @@
       "continueHint": "Se guarda sola en este navegador. Si empiezas otra, se sustituye.",
       "restoreFailed": "No se ha podido recuperar la partida guardada: es de otra versión del juego.",
       "newGame": "Empezar otra partida",
-      "scenarios": "Escenarios",
+      "scenarios": "Elige una planta",
       "locked": "Bloqueado: saca al menos una estrella en «{name}».",
       "stars": {
         "one": "{count} estrella de 3",
         "other": "{count} estrellas de 3"
       },
       "noStars": "Sin jugar",
-      "selected": "Seleccionado",
-      "rookie": "¿Primer día? Visita guiada",
-      "rookieHint": "Recorre la planta elegida sin prisas antes de ponerte a trabajar. No toca tu partida guardada.",
+      "rookie": "Visita guiada",
+      "rookieHint": "Tu primer día: recorre la planta sin prisas. No toca tu partida guardada.",
       "copyright": "© 2026 Alexander Almendral González. Todos los derechos reservados.",
       "stats": "Compartir resultados anónimos para mejorar la docencia: planta, decisiones y resultado. Sin nombre, correo ni cookies.",
       "install": "Instalar en este aparato",
-      "installHint": "En iPhone y iPad: toca Compartir y «Añadir a pantalla de inicio» para jugar a pantalla completa y sin conexión."
+      "installHint": "En iPhone y iPad: toca Compartir y «Añadir a pantalla de inicio» para jugar a pantalla completa y sin conexión.",
+      "pickOther": "O empieza en otra planta",
+      "otherWays": "Otras formas de jugar",
+      "replace": "Se sustituirá la partida guardada (día {day}). ¿Empezar otra?"
     },
     "debrief": {
       "title": "Informe final",
@@ -1437,7 +1439,8 @@
         "rotate": "Girar e inclinar",
         "heat": "Mapa de calor",
         "detective": "Investigar",
-        "outside": "Salir fuera"
+        "outside": "Salir fuera",
+        "menu": "Pausa y ajustes"
       },
       "gesture": {
         "move": "Arrastra",
@@ -1448,7 +1451,8 @@
         "speed": "×1, ×2 y ×4",
         "rotate": "Botón derecho o dos dedos",
         "detective": "Botón de la lupa",
-        "outside": "Botón «Exterior»"
+        "outside": "Botón «Exterior»",
+        "menu": "Botón del menú, arriba a la derecha"
       },
       "walkTitle": "Recorrido a pie",
       "walkIntro": "Con el botón de andar bajas a la planta y la ves desde dentro. A pie puedes mirar una vía de cerca, comprobar la limpieza con la linterna y acompañar a quien está de turno.",
@@ -1855,7 +1859,8 @@
           "rising": "Tres semanas seguidas por encima de la tasa de referencia: una tendencia, aunque ninguna semana sea «significativa».",
           "lowCoverage": "Solo {percent} % de los pacientes tiene resultado. Sin cribar, la ausencia de casos no tranquiliza: es que no se está mirando.",
           "labDelay": "El laboratorio tarda de media {days} días: lo que ves ya es historia y la curva reciente está incompleta.",
-          "calm": "Ningún criterio de señal. Los criterios dependen de lo que se cribe: mira la cobertura."
+          "calm": "Ningún criterio de señal. Los criterios dependen de lo que se cribe: mira la cobertura.",
+          "noCoverage": "Ningún paciente tiene resultado todavía. Sin cribar, la ausencia de casos no tranquiliza: es que no se está mirando."
         },
         "next": "Qué puedes hacer ahora",
         "do": "Hacer",

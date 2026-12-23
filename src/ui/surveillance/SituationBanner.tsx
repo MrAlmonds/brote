@@ -17,7 +17,9 @@ function reasonText(r: Reason): string {
     case 'clusterSuspected':
       return t('ui.surv.situation.reason.clusterSuspected', { count: r.count, days: r.days });
     case 'lowCoverage':
-      return t('ui.surv.situation.reason.lowCoverage', { percent: r.percent });
+      return r.percent === 0
+        ? t('ui.surv.situation.reason.noCoverage')
+        : t('ui.surv.situation.reason.lowCoverage', { percent: r.percent });
     case 'labDelay':
       return t('ui.surv.situation.reason.labDelay', { days: r.days });
     default:

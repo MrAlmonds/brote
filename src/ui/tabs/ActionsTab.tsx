@@ -95,12 +95,12 @@ function Switch({ on, action, label }: { on: boolean; action: (enabled: boolean)
 /** El interruptor, con su estado en palabras debajo. */
 function Toggle(props: Parameters<typeof Switch>[0]) {
   return (
-    <>
+    <span class="switch-stack">
       <Switch {...props} />
       <span class={`switch-state${props.on ? ' is-on' : ''}`} aria-hidden="true">
         {props.on ? t('ui.actions.on') : t('ui.actions.off')}
       </span>
-    </>
+    </span>
   );
 }
 
@@ -276,7 +276,7 @@ export function ActionsTab({ view: v }: { view: SimView }) {
     <div class="actions-tab">
       {/* En el móvil este botón va en la cabecera de la hoja, junto al de cerrar. */}
       <button type="button" class="btn btn-sm btn-ghost objectives-link" onClick={openBriefing}>
-        <Icon name="check" size={18} />
+        <Icon name="goal" size={18} />
         {t('ui.briefing.open')}
       </button>
       {pending > 0 && (

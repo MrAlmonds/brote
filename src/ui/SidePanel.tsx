@@ -77,7 +77,7 @@ export function SidePanel({ view: v, missionView }: { view: SimView; missionView
             <h2>{t(`ui.tabs.${tab}`)}</h2>
             {tab === 'actions' && (
               <button type="button" class="btn btn-sm btn-ghost" onClick={openBriefing}>
-                <Icon name="check" size={18} />
+                <Icon name="goal" size={18} />
                 {t('ui.briefing.open')}
               </button>
             )}

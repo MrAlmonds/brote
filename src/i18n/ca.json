@@ -151,8 +151,8 @@
       "short": {
         "zoomIn": "Apropa",
         "zoomOut": "Allunya",
-        "left": "Gira",
-        "right": "Gira",
+        "left": "Esquerra",
+        "right": "Dreta",
         "center": "Centra",
         "follow": "Segueix",
         "walk": "A peu",
@@ -969,7 +969,7 @@
     },
     "menu": {
       "subtitle": "Un joc de prevenció i control d'infeccions",
-      "seed": "Llavor (opcional)",
+      "seed": "Llavor de la partida",
       "seedHint": "Amb la mateixa llavor, tota la classe juga la mateixa partida.",
       "tutorial": "Amb tutorial guiat (dies 1 a 3)",
       "play": "Començar",
@@ -980,20 +980,22 @@
       "continueHint": "Es desa sola en aquest navegador. Si en comences una altra, se substitueix.",
       "restoreFailed": "No s’ha pogut recuperar la partida desada: és d’una altra versió del joc.",
       "newGame": "Començar una altra partida",
-      "scenarios": "Escenaris",
+      "scenarios": "Tria una planta",
       "locked": "Bloquejat: aconsegueix almenys una estrella a «{name}».",
       "stars": {
         "one": "{count} estrella de 3",
         "other": "{count} estrelles de 3"
       },
       "noStars": "Sense jugar",
-      "selected": "Seleccionat",
-      "rookie": "Primer dia? Visita guiada",
-      "rookieHint": "Recorre la planta triada sense presses abans de posar-te a treballar. No toca la partida desada.",
+      "rookie": "Visita guiada",
+      "rookieHint": "El teu primer dia: recorre la planta sense presses. No toca la partida desada.",
       "copyright": "© 2026 Alexander Almendral González. Tots els drets reservats.",
       "stats": "Comparteix resultats anònims per millorar la docència: planta, decisions i resultat. Sense nom, correu ni galetes.",
       "install": "Instal·lar en aquest aparell",
-      "installHint": "A l’iPhone i l’iPad: toca Compartir i «Afegeix a la pantalla d’inici» per jugar a pantalla completa i sense connexió."
+      "installHint": "A l’iPhone i l’iPad: toca Compartir i «Afegeix a la pantalla d’inici» per jugar a pantalla completa i sense connexió.",
+      "pickOther": "O comença en una altra planta",
+      "otherWays": "Altres maneres de jugar",
+      "replace": "Se substituirà la partida desada (dia {day}). Vols començar-ne una altra?"
     },
     "debrief": {
       "title": "Informe final",
@@ -1437,7 +1439,8 @@
         "rotate": "Gira i inclina",
         "heat": "Mapa de calor",
         "detective": "Investiga",
-        "outside": "Sortir a fora"
+        "outside": "Sortir a fora",
+        "menu": "Pausa i ajustos"
       },
       "gesture": {
         "move": "Arrossega",
@@ -1448,7 +1451,8 @@
         "speed": "×1, ×2 i ×4",
         "rotate": "Botó dret o dos dits",
         "detective": "Botó de la lupa",
-        "outside": "Botó «Exterior»"
+        "outside": "Botó «Exterior»",
+        "menu": "Botó del menú, a dalt a la dreta"
       },
       "walkTitle": "Recorregut a peu",
       "walkIntro": "Amb el botó de caminar baixes a la planta i la veus des de dins. A peu pots mirar una via de prop, comprovar la neteja amb la llanterna i acompanyar qui està de torn.",
@@ -1855,7 +1859,8 @@
           "rising": "Tres setmanes seguides per sobre de la taxa de referència: una tendència, encara que cap setmana sigui «significativa».",
           "lowCoverage": "Només el {percent} % dels pacients té resultat. Sense cribrar, l'absència de casos no tranquil·litza: és que no s'està mirant.",
           "labDelay": "El laboratori triga de mitjana {days} dies: el que veus ja és història i la corba recent és incompleta.",
-          "calm": "Cap criteri de senyal. Els criteris depenen del que es cribra: mira la cobertura."
+          "calm": "Cap criteri de senyal. Els criteris depenen del que es cribra: mira la cobertura.",
+          "noCoverage": "Cap pacient té resultat encara. Sense cribrar, l'absència de casos no tranquil·litza: és que no s'està mirant."
         },
         "next": "Què pots fer ara",
         "do": "Fer",

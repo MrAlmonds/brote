@@ -44,7 +44,7 @@ export function Briefing() {
         <ul class="objectives">
           {objectives.map((o) => (
             <li key={o.id}>
-              <Icon name="check" />
+              <Icon name="goal" />
               <More label={t(`ui.briefing.short.${o.id}`)}>
                 {t(`ui.briefing.goal.${o.id}`, {
                   days: 'withinDays' in o ? o.withinDays : 0,

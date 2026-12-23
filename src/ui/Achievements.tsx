@@ -39,7 +39,7 @@ const progress = (list: readonly AchievementDef[]) =>
 export function AchievementsFold() {
   const list = ACHIEVEMENTS;
   return (
-    <Fold icon="reputation" label={t('ui.achievements.title')} note={progress(list)}>
+    <Fold icon="star" label={t('ui.achievements.title')} note={progress(list)}>
       {Object.keys(achievements.value).length === 0 && <p class="small muted">{t('ui.achievements.none')}</p>}
       <ul class="achievements">
         {list.map((a) => (
@@ -56,7 +56,7 @@ export function AchievementsSection({ scenarioId }: { scenarioId: string }) {
   const list = achievementsOf(scenarioId);
   const rest = list.filter((a) => !fresh.includes(a.id));
   return (
-    <Fold icon="reputation" label={t('ui.achievements.title')} note={progress(list)}>
+    <Fold icon="star" label={t('ui.achievements.title')} note={progress(list)}>
       {fresh.length > 0 && (
         <>
           <h4>{t('ui.achievements.newTitle')}</h4>

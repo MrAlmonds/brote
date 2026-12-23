@@ -120,6 +120,7 @@ async function play(browser, g) {
   if ((await tutorial.count()) && (await tutorial.isChecked())) await tutorial.uncheck({ force: true });
   await page.locator(`input[type=radio][value="${g.scenario}"]`).check({ force: true });
   await page.locator('form.menu-form button[type=submit]').click();
+  const mission = await page.locator('.modal.briefing q').textContent();
   await page.locator('.modal [data-autofocus]').first().click();
   await page.locator('.speeds .seg').last().click();
 
@@ -142,6 +143,10 @@ async function play(browser, g) {
   await page.waitForTimeout(300);
   await check('informe-abierto');
   const logros = await page.locator('.achievement.is-earned').count();
+  // Repetir desde el informe es repetir la misma planta.
+  await page.locator('footer.db-actions .btn-primary').click();
+  const again = await page.locator('.modal.briefing q').textContent();
+  if (again !== mission) problems.push('repetir: el informe lleva a otra planta');
   await context.close();
   return { ...g, day: last.day, seen: seen.size, chained: [...chained], logros, problems };
 }

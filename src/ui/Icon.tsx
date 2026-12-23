@@ -145,6 +145,13 @@ const GLYPHS = {
   info: { soft: DISC, line: `${DISC}M12 11.5V16M12 8v.01` },
   warning: { soft: 'M12 4.5l8.5 15h-17z', line: 'M12 4.5l8.5 15h-17zM12 10v4M12 16.8v.01' },
   up: { line: 'M7 14.5l5-5 5 5' },
+  next: { line: 'M9.5 7l5 5-5 5' },
+  lock: { soft: 'M6 11h12v9H6z', line: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 14.5v2' },
+  star: {
+    soft: 'M12 4l2.5 5 5.500.8-4 3.900 1 5.500L12 16.600 7 19.200l1-5.500-4-3.900L9.500 9z',
+    line: 'M12 4l2.5 5 5.500.8-4 3.900 1 5.500L12 16.600 7 19.200l1-5.500-4-3.900L9.500 9z',
+  },
+  goal: { soft: 'M6 5h11l-2.500 4L17 13H6z', line: 'M6 21V4M6 5h11l-2.500 4L17 13H6' },
   down: { line: 'M7 9.5l5 5 5-5' },
   exterior: {
     soft: 'M11 5h9v15h-9z',
@@ -200,7 +207,7 @@ export function StatusBadge({ kind, size = 24 }: { kind: StatusKind; size?: numb
       aria-hidden="true"
       focusable="false"
     >
-      <circle cx="17" cy="18.5" r="15" fill="#b3aed0" />
+      <circle cx="17" cy="18.5" r="15" fill="#98afb5" />
       <circle cx="17" cy="16" r="15" fill="#ffffff" />
       <circle cx="17" cy="16" r="12.6" fill={g.color} />
       <path

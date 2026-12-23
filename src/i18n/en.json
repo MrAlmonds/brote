@@ -151,8 +151,8 @@
       "short": {
         "zoomIn": "Zoom in",
         "zoomOut": "Zoom out",
-        "left": "Turn",
-        "right": "Turn",
+        "left": "Left",
+        "right": "Right",
         "center": "Centre",
         "follow": "Follow",
         "walk": "Walk",
@@ -969,7 +969,7 @@
     },
     "menu": {
       "subtitle": "A game about infection prevention and control",
-      "seed": "Seed (optional)",
+      "seed": "Game seed",
       "seedHint": "With the same seed, the whole class plays the same game.",
       "tutorial": "Guided tutorial (days 1 to 3)",
       "play": "Start",
@@ -980,20 +980,22 @@
       "continueHint": "It saves itself in this browser. Starting another one replaces it.",
       "restoreFailed": "The saved game could not be restored: it is from another version of the game.",
       "newGame": "Start another game",
-      "scenarios": "Scenarios",
+      "scenarios": "Choose a ward",
       "locked": "Locked: earn at least one star in “{name}”.",
       "stars": {
         "one": "{count} star out of 3",
         "other": "{count} stars out of 3"
       },
       "noStars": "Not played",
-      "selected": "Selected",
-      "rookie": "First day? Guided tour",
-      "rookieHint": "Walk around the chosen ward at your own pace before you start working. Your saved game is left untouched.",
+      "rookie": "Guided tour",
+      "rookieHint": "Your first day: walk round the ward at your own pace. Your saved game is not touched.",
       "copyright": "© 2026 Alexander Almendral González. All rights reserved.",
       "stats": "Share anonymous results to improve teaching: ward, decisions and outcome. No name, email or cookies.",
       "install": "Install on this device",
-      "installHint": "On iPhone and iPad: tap Share and “Add to Home Screen” to play full screen and offline."
+      "installHint": "On iPhone and iPad: tap Share and “Add to Home Screen” to play full screen and offline.",
+      "pickOther": "Or start on another ward",
+      "otherWays": "Other ways to play",
+      "replace": "This will replace your saved game (day {day}). Start another?"
     },
     "debrief": {
       "title": "Final report",
@@ -1437,7 +1439,8 @@
         "rotate": "Rotate and tilt",
         "heat": "Heat map",
         "detective": "Investigate",
-        "outside": "Go outside"
+        "outside": "Go outside",
+        "menu": "Pause and settings"
       },
       "gesture": {
         "move": "Drag",
@@ -1448,7 +1451,8 @@
         "speed": "×1, ×2 and ×4",
         "rotate": "Right button or two fingers",
         "detective": "Magnifier button",
-        "outside": "“Outside” button"
+        "outside": "“Outside” button",
+        "menu": "Menu button, top right"
       },
       "walkTitle": "Walking the ward",
       "walkIntro": "The walk button takes you down to the ward and shows it from inside. On foot you can look closely at a line, check the cleaning with the torch and shadow whoever is on shift.",
@@ -1855,7 +1859,8 @@
           "rising": "Three weeks in a row above the reference rate: a trend, even if no single week is «significant».",
           "lowCoverage": "Only {percent} % of patients have a result. Without screening, no cases is not reassuring: nobody is looking.",
           "labDelay": "The laboratory takes {days} days on average: what you see is already history and the recent curve is incomplete.",
-          "calm": "No signal criterion met. The criteria depend on what is screened: check coverage."
+          "calm": "No signal criterion met. The criteria depend on what is screened: check coverage.",
+          "noCoverage": "No patient has a result yet. Without screening, seeing no cases is not reassuring: nobody is looking."
         },
         "next": "What you can do now",
         "do": "Do it",
