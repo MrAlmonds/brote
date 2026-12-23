@@ -1,5 +1,6 @@
 extends Node3D
 const Materias=preload("res://materias.gd")
+const Comunes=preload("res://comunes.gd")
 const T=2.3
 const COLORS={"uci-kpc":"63899d","medicina-sarm":"7db5af","geriatria-cdiff":"c59e75","cirugia-isq":"549da1","cafe":"ddae77","lab":"82a8b7"}
 const MILK="f4f3e8"
@@ -1024,11 +1025,12 @@ func coffee_station(x,z,i):
 			box("f7c275",x-.66+a*.43,1.119,z,.352,.224,.343)
 
 func amenities(s):
-	var cafe=s.unit=="cafe"
-	var end=int(s.tiles[0].size()/3.0 if cafe else s.tiles[0].size()/2.0)
-	for i in range(2,end-1,2 if cafe else 3):
-		var x=(i+.6)*T
-		if cafe:
+	var common=Comunes.new(self)
+	if s.unit=="cafe":
+		common.ground(s)
+		# Comedor: mesas con sus sillas y gente comiendo.
+		for i in range(2,int(s.tiles[0].size()/3.0)-1,2):
+			var x=(i+.6)*T
 			for z in [9.18*T,10.99*T]:
 				box(OAK,x,.75,z,1.822,.095,1.62)
 				box(INK,x,.39,z,.158,.78,.143)
@@ -1047,140 +1049,38 @@ func amenities(s):
 							guest.rig.set_bone_pose_rotation(a*2+1,Quaternion(Vector3.RIGHT,-.84))
 				static_model("Planta",x,.796,z,.537)
 				shade(x,z,4.7,3.966)
-		else:
-			for z in [2.41*T,10.415*T]:
-				box(MILK,x,.459,z,5.627,.92,1.552)
-				box(NAVY,x,.965,z,5.833,.097,1.697)
-				for m in 4:
-					var ax=x-2.084+1.39*m
-					box("abc5c7",ax,.439,z+.792,1.34,.836,.038)
-					for h in 2:
-						box(MILK,ax,.266+.399*h,z+.827,1.282,.365,.039)
-						box(NAVY,ax,.354+.399*h,z+.852,.387,.032,.044)
-				static_model("Microscopio",x-1.68,1.014,z,1.52)
-				if i%2:static_model("Puesto",x+1.57,.114,z,1.647)
-				else:static_model("Analizador",x+1.57,1.014,z,1.66)
-				box("c1d9e0",x,1.125,z,.977,.21,.476)
-				for k in 6:
-					box(PEA,x-.387+.155*k,1.304,z,.102,.41,.13)
-					box("e9ab37" if k%2 else "e16c58",x-.387+.155*k,1.528,z,.13,.117,.13)
-				static_model("Sillon",x+1.467,0,z+1.727,1.579,PI)
-	if cafe:foyer(s)
-	else:cellar(s)
-	if cafe:
-		for n in range(4):
-			var gx=(1.61+n*2)*T
-			box("ab6945",gx,.318,18.947,3.87,.635,.773)
-			for k in 5:static_model("Planta",gx-1.42+.71*k,.577,18.947,1.419)
-		for n in 3:
-			extra((3.5+2*n)*T,.02,(1.31 if n%2==0 else 3.65)*T,"cleaner",n+1,0 if n%2==0 else PI,1.56)
-		for j in 3:
-			box("805e44",T*(2.45+j*2.88),1.264,1.745,5.981,2.511,.821)
-			for k in 3:
-				var sy=.635+k*.618
-				box(OAK,T*(2.45+j*2.88),sy,2.37,5.98,.094,.72)
-				for m in 8:
-					box([MILK,"ce7354",JADE,"eab560"][(k+m)%4],T*(2.45+j*2.88)+m*.66-2.37,sy+.245,2.38,.486,.396,.424)
-		for n in 2:
-			for i in 5:static_model("Sillon",(end+2+i*.7)*T,.014,(8.9+n*1.3)*T,1.6,PI if n else 0.0)
-	else:
-		for n in 4:
-			extra((1.91+n*3)*T,.02,3.126*T,"doctor",n+1,PI-.51,1.62)
-			var tech=extra_people.back()
-			for fore in tech.elbows:
-				fore.get_child(0).hide()
-				fore.get_child(1).show()
-			var lx=(1.61+n*3)*T
-			box("2e4759",lx,1.32,1.89,6.51,2.49,.761)
-			for m in 6:
-				var rx=lx+(m-2.5)*1.046
-				box("b6dadd",rx,1.383,2.302,.97,2.164,.102)
-				for k in 4:box("def1eb",rx,.677+.476*k,2.361,.938,.075,.037)
-				box(NAVY,rx+.331,1.27,2.406,.06,.36,.069)
-		# Farmacia: pasillos de estanterías y el almacén detrás del mostrador.
-		for k in 3:
-			rack((end+4.2+k*6.0)*T,9.35*T,10.2,k)
-			rack((end+11.4+k*4.0)*T,2.9*T,7.0,k+4)
-		for k in 2:static_model("Carro",(end+3.2+k*.7)*T,.01,1.35*T,1.35)
-		for k in 2:extra((end+4.4+k*2.2)*T,.02,2.45*T,["nurse","aux"][k],k+3,0.0,1.6)
-
-# Vestíbulo y Urgencias de la planta baja.
-func foyer(s):
-	var w=s.tiles[0].size()
-	var a=roundi(w/3.0)
-	var b=roundi(w*2/3.0)
-	var mid=roundi((a+b)/2.0)*T
-	# Detrás del mostrador, el panel de madera con la cruz del rótulo de la calle.
-	for k in 12:box(OAK,mid-3.2+k*.58,1.3,1.5,.5,2.5,.1)
-	box(JADE,mid,1.5,1.58,2.6,1.2,.06)
-	box(MILK,mid,1.5,1.63,.9,.26,.05)
-	box(MILK,mid,1.5,1.63,.26,.9,.05)
-	# Emblema en el suelo, camino de la puerta.
-	var door=23.5*T
-	for k in 4:box(PEA,door,.015+k*.0012,10.2*T,3.0,.008,3.0,k*PI/8)
-	for k in 4:box(JADE,door,.022+k*.0012,10.2*T,2.2,.008,2.2,k*PI/8)
-	box(MILK,door,.034,10.2*T,1.3,.008,.4)
-	box(MILK,door,.034,10.2*T,.4,.008,1.3)
-	# Rincones de espera: alfombra, mesa baja y butacas.
-	for p in [[b-2.4,9.9],[a+3.0,2.4],[b-2.6,2.4]]:
-		var x=p[0]*T
-		var z=p[1]*T
-		box("9ccfcd",x,.016,z,4.6,.012,4.0)
-		box("bfe2de",x,.022,z,4.2,.008,3.6)
-		box(OAK,x,.4,z,1.3,.08,1.0)
-		box(INK,x,.2,z,.5,.36,.4)
-		static_model("Planta",x,.45,z,.7)
-		for k in [-1,1]:
-			static_model("Sillon",x+k*1.6,.02,z,1.6,-k*PI/2)
-			static_model("Sillon",x+k*.55,.02,z+1.5,1.6,PI)
-		shade(x,z,5.2,4.4)
-	for p in [[a+1.1,11.3],[b-.1,11.3],[a+1.1,.95+.2],[b-.1,1.15]]:
-		box("7f8f96",p[0]*T,.35,p[1]*T,1.0,.7,1.0)
-		static_model("Planta",p[0]*T,.6,p[1]*T,2.2)
-		shade(p[0]*T,p[1]*T,1.8,1.8)
-	# Máquinas de bebidas y punto de información.
-	for k in 2:
-		var z=(8.9+k*.62)*T
-		box([JADE,"c9604a"][k],(b+.5)*T-.62,.95,z,.78,1.9,1.2)
-		box("cfe8ee",(b+.5)*T-1.03,1.15,z-.12,.03,1.2,.76)
-		for m in 9:box(["e9ab37","e16c58","8fb8e8"][m%3],(b+.5)*T-1.06,.75+.38*int(m/3.0),z-.36+.24*(m%3),.03,.2,.13)
-	box(NAVY,(mid+door)/2+3.4,.95,8.6*T,.7,1.9,.2)
-	box("7fe0c8",(mid+door)/2+3.4,1.2,8.6*T+.11,.54,1.1,.02)
-	# Urgencias: boxes con su biombo, control de enfermería y sala de espera.
-	var first=b+2
-	for i in 3:
-		for side in [1,-1]:
-			var x=(first+i*3.9)*T
-			var face=wall_face(1) if side==1 else (11.5*T-.12)
-			var z=face+side*1.95
-			var turn=0.0 if side==1 else PI
-			if side==-1 and i==1:continue
-			static_model("Cama",x,.031,z,1.6,turn)
-			static_model("Monitor",x-side*1.13,.0,face+side*.75,1.24,turn)
-			static_model("Bomba",x+side*1.12,.0,face+side*.8,1.5,turn)
-			shade(x,z,3.0,3.9)
-			if side==1:
+		# Urgencias: boxes con su biombo y control de enfermería.
+		var w=s.tiles[0].size()
+		var b=roundi(w*2/3.0)
+		var first=b+2
+		for i in 3:
+			for side in [1,-1]:
+				var x=(first+i*3.9)*T
+				var face=wall_face(1) if side==1 else (11.5*T-.12)
+				var z=face+side*1.95
+				var turn=0.0 if side==1 else PI
+				if side==-1:continue
+				static_model("Cama",x,.031,z,1.6,turn)
+				static_model("Monitor",x-side*1.13,.0,face+side*.75,1.24,turn)
+				static_model("Bomba",x+side*1.12,.0,face+side*.8,1.5,turn)
+				shade(x,z,3.0,3.9)
 				static_model("Cabecero",x,.02,face+.095,1.2)
 				if i<2:screen(x+1.95*T,face)
 				static_model("Sillon",x+2.4,.01,face+1.9,1.5,-PI/2)
-	var dx=(first+4.2)*T
-	box(JADE,dx,.447,8.35*T,5.2,.894,1.2)
-	box(OAK,dx,.918,8.35*T,5.3,.128,1.4)
-	for k in 2:static_model("Puesto",dx-1.3+k*2.6,.095,8.35*T,1.6)
-	shade(dx,8.35*T,6.4,2.6)
-	for k in 3:static_model("Carro",(b+.5)*T+.9+k*1.2,.01,3.95*T,1.35)
-	for k in 5:static_model("Sillon",(w-5.2+k*.62)*T,.01,(8.1)*T,1.5)
-	for p in [[dx-1.2,7.65,"nurse",2,0.0],[dx+1.5,7.65,"doctor",4,.2],[(first+4.6)*T,3.9,"aux",1,2.6],[mid-1.4,2.45,"nurse",5,0.0],[mid+1.6,2.45,"aux",3,0.0]]:extra(p[0],.02,p[1]*T,p[2],p[3],p[4],1.6)
-
-# Sótano: tuberías y pantallas de luz donde arriba hay ventanas.
-func cellar(s):
-	var w=s.tiles[0].size()*T
-	for k in 3:box([STEEL,"d98a4e","6fa8c9"][k],w/2,2.78-.19*k,1.36,w-2.8,.12,.12)
-	for i in range(2,s.tiles[0].size()-1,4):
-		box("8fa0a8",i*T,2.6,1.34,.1,.62,.2)
-		if i%8==2:
-			box(NAVY,(i+2)*T,1.95,1.31,1.7,.34,.1)
-			box("fff3cf",(i+2)*T,1.95,1.37,1.54,.2,.03)
+		var dx=(first+4.2)*T
+		box(JADE,dx,.447,8.35*T,5.2,.894,1.2)
+		box(OAK,dx,.918,8.35*T,5.3,.128,1.4)
+		for k in 2:static_model("Puesto",dx-1.3+k*2.6,.095,8.35*T,1.6)
+		shade(dx,8.35*T,6.4,2.6)
+		for k in 3:static_model("Carro",(b+.5)*T+.9+k*1.2,.01,3.95*T,1.35)
+		for p in [[dx-1.2,7.65,"nurse",2,0.0],[dx+1.5,7.65,"doctor",4,.2],[(first+4.6)*T,3.9,"aux",1,2.6]]:extra(p[0],.02,p[1]*T,p[2],p[3],p[4],1.6)
+		for x in [20.6,22.6]:extra(x*T,.02,2.45*T,"nurse" if x<21 else "aux",3,0.0,1.6)
+		for k in 3:extra((2.9+2*k)*T,.02,(1.31 if k%2==0 else 3.65)*T,"cleaner",k+1,0 if k%2==0 else PI,1.56)
+		for n in 4:
+			var gx=(1.61+n*2)*T
+			box("ab6945",gx,.318,18.947,3.87,.635,.773)
+			for k in 5:static_model("Planta",gx-1.42+.71*k,.577,18.947,1.419)
+	else:common.basement(s)
 
 func actor(info,index):
 	var a=group(people,Vector3.ZERO,1.735)

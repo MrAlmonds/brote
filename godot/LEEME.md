@@ -31,6 +31,11 @@ llamadas de dibujo y triángulos cuesta cada toma. `tools/portada.py` lo usa par
   plantas, sin camas) y por la calle (`street_walk_on`): allí no hay rejilla de rutas, sino la huella de lo que
   sobresale del suelo, que `exterior.gd` apunta al construir (`blocks`). Lo que se ponga fuera después no estorba
   solo. `planta.gd`: montaje de la planta y animaciones.
+- `comunes.gd`: la cafetería, el vestíbulo y Urgencias (planta baja) y microbiología y farmacia (sótano). `planta.gd`
+  monta lo que se ve desde arriba y a pie; `above()` añade a pie lo que desde arriba taparía la vista (columnas
+  hasta el techo, lámparas, el móvil de la entrada). A pie, las puertas de la calle (`DOORS` en `hospital.gd`) unen
+  la acera con el vestíbulo sin ascensor ni botones. Para verlas sin navegador, `banco.gd` admite `look`
+  (`[x, z, zoom, pitch]`) en cada toma.
 - `materia.gdshaderinc` y `materias.gd`: de qué está hecha cada cosa (madera, tela, metal, piel, pelo, piedra,
   césped, asfalto, hojas…). No hay texturas: el dibujo se calcula en el sombreado. El material viaja en el alfa del
   color (1 − número × 0,04); el de los modelos lo decide `assets/fundir.gd` y el de las cajas, su color

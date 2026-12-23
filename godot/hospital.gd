@@ -550,6 +550,8 @@ func hosted(msg):
 			if msg.has("hour"):street_hour=msg.hour
 			if msg.on!=on_front:announce=2
 			if msg.on and not on_front:
+				# Cruzando la puerta se llega andando: el recorrido de dentro se deja antes.
+				if walking:walk_off()
 				enter_street(msg.words,msg.lite)
 			elif not msg.on and on_front:center()
 			if street==null:return
@@ -601,7 +603,7 @@ func hosted(msg):
 				before={}
 		"walk":
 			if msg.on:
-				if msg.get("street",false):street_walk_on()
+				if msg.get("street",false):street_walk_on(msg.get("from",""))
 				else:walk_on(msg.get("from",""))
 			elif walking:walk_off()
 			announce=2
@@ -1255,6 +1257,15 @@ const BODY=.3
 const STREET_EYE=1.22
 const STREET_SPEED=2.6
 var wgoal=null
+# Las dos puertas que unen la calle con el vestíbulo: dónde caen por dentro (en casillas) y por fuera.
+const DOORS={"main":{"tile":23.5,"street":Vector3(0,0,1.9)},"er":{"tile":36.0,"street":Vector3(16.8,0,1.3)}}
+var crossed=false
+func cross(way,which):
+	crossed=true
+	wpath.clear()
+	wgoal=null
+	wvel=Vector3.ZERO
+	js("higieaHost.door&&higieaHost.door('%s','%s')"%[way,which])
 # El acabado de la imagen: algo más de contraste y color, y un halo suave en lo que luce. El halo pide una pasada
 # entera de más, así que en el móvil no se pone.
 func grade(small):
@@ -1267,7 +1278,7 @@ func grade(small):
 	env.glow_bloom=0.0
 	env.glow_hdr_threshold=1.0
 	env.glow_strength=.9
-func street_walk_on():
+func street_walk_on(from=""):
 	if data.is_empty() and not cover:return
 	if not on_front:return
 	walking=true
@@ -1282,6 +1293,11 @@ func street_walk_on():
 	wpitch=.04
 	# En la plaza, entre la fuente y la puerta principal, de cara a ella.
 	wpos=Vector3(0,0,5.6)
+	crossed=false
+	if DOORS.has(from):
+		wpos=DOORS[from].street
+		wyaw=PI
+		wfree=false
 	cam.near=.1
 	cam.fov=walk_fov()
 	sun.directional_shadow_max_distance=38
@@ -1341,6 +1357,9 @@ func street_walk_process(delta):
 	wgone+=gone
 	wbob=lerpf(wbob,0.0 if reduced else clampf(gone/maxf(dt,.001)/STREET_SPEED,0,1),1-exp(-dt*8.0))
 	street.walker=Vector2(wpos.x,wpos.z)
+	if not crossed and wvel.z<-.4:
+		if absf(wpos.x)<1.2 and wpos.z<.95 and wpos.z>-.2:cross("in","main")
+		elif absf(wpos.x-16.8)<1.1 and wpos.z<.35 and wpos.z>-.6:cross("in","er")
 	street.daylight(street_hour,sun,env)
 	street.animate(dt,reduced)
 	street_walk_cam()
@@ -1380,6 +1399,8 @@ func build_grid():
 			if open:
 				var p=tile_centre(c)
 				open=not bed_tiles.has(c) and p.distance_to(ward.clear_of(p,BODY))<.2
+			# Por las puertas de la calle también se puede pedir ir.
+			if data.unit=="cafe" and j==tiles.size()-1 and i in [23,35,36]:open=true
 			grid.set_point_solid(c,not open)
 # Mitad de la puerta del vestíbulo: por ahí se pasa, aunque ocupe varias filas.
 var gate_z=0.0
@@ -1400,12 +1421,17 @@ func walk_on(from=""):
 	wbob=0.0
 	waim=""
 	# En las zonas comunes no hay camas: se entra siempre desde el ascensor.
-	if data.layout.is_empty():from="lift"
+	if data.layout.is_empty() and not DOORS.has(from):from="lift"
+	crossed=false
 	var bed="" if data.layout.is_empty() else (selection if ward.beds.has(selection) else str(data.layout[0].id))
 	wpath.clear()
 	wkeys=Vector3.ZERO
 	wpitch=-.06
-	if from=="lift":
+	if DOORS.has(from):
+		# Se entra de la calle, mirando hacia dentro.
+		wpos=Vector3(DOORS[from].tile*Plant.T,0,(data.tiles.size()-1.9)*Plant.T)
+		wyaw=0.0
+	elif from=="lift":
 		# Se sale mirando a la puerta, con el rótulo de la planta a la izquierda.
 		wpos=ward.shell.arrival
 		face(Vector3((data.tiles[0].size()-.5)*Plant.T,0,gate_z+.55))
@@ -1655,6 +1681,9 @@ func walk_process(delta):
 	wgone+=gone
 	wbob=lerpf(wbob,0.0 if reduced else clampf(gone/dt/WALK_SPEED,0,1),1-exp(-dt*8.0))
 	ward.walker=Vector2(wpos.x,wpos.z)
+	if data.unit=="cafe" and not crossed and wvel.z>.4 and wpos.z>(data.tiles.size()-.8)*Plant.T:
+		for which in DOORS:
+			if absf(wpos.x-DOORS[which].tile*Plant.T)<1.3:cross("out",which)
 	for at in ward.creaks:cue("door",at)
 	ward.creaks.clear()
 	walk_cam()

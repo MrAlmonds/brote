@@ -1,4 +1,5 @@
 extends Node3D
+const Comunes=preload("res://comunes.gd")
 # Interior completo para recorrer la planta a pie. La vista de planta recorta los muros para poder ver dentro; aquí se
 # cambian por paredes hasta el techo, con ventanas a la calle, falso techo de placas, luminarias, puertas altas,
 # pasamanos y rótulos. Todo sale del mismo plano, así que vale para cualquier planta.
@@ -108,6 +109,7 @@ func build(data):
 		for i in cols:
 			if tile(i,j) in ["rub","sink"]:touch.append(["gel" if tile(i,j)=="rub" else "sink:%d,%d"%[i,j],Vector3((i+.5)*T,1,(j+.5)*T),2.6])
 	lobby()
+	if not cut and s.unit in ["cafe","lab"]:Comunes.new(plan).above(self,s)
 	flush()
 	hang_signs()
 	if not cut:ceiling(Vector2(cols*T/2,rows*T/2),Vector2(cols*T-T+W,rows*T-T+W))

@@ -25,6 +25,13 @@ func run():
 			hospital.wpos=Vector3(shot.at[0],0,shot.at[1])
 			hospital.wpath.clear()
 			hospital.wlook=null
+		# `look`: [x, z, zoom, pitch] de la cámara de planta.
+		if shot.has("look"):
+			hospital.glide={}
+			hospital.target=Vector3(shot.look[0],.6,shot.look[1])
+			hospital.zoom=shot.look[2]
+			hospital.pitch=shot.look[3]
+			hospital.update_camera()
 		if shot.has("yaw"):hospital.wyaw=shot.yaw
 		if shot.has("pitch"):hospital.wpitch=shot.pitch
 		if hospital.walking:hospital.walk_cam()
