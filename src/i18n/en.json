@@ -105,12 +105,13 @@
       "label": "Clock",
       "dayOnly": "Day {day} of {total}",
       "hour": "{hour}:00 · week {week}",
-      "speeds": "Game speed"
+      "speeds": "Game speed",
+      "paused": "Paused"
     },
     "map": {
       "heat": "Heat map",
       "legend": {
-        "title": "Known status",
+        "title": "What the symbols mean",
         "unknown": "Not screened",
         "negative": "Negative",
         "colonized": "Colonised",
@@ -145,7 +146,19 @@
       "savedNote": "Your game is saved: after reloading it carries on where you left it.",
       "reload": "Reload",
       "panelsOnly": "Carry on with the panels only",
-      "plan": "Bed plan: {positive} positive, {unknown} with no result and {negative} negative"
+      "plan": "Bed plan: {positive} positive, {unknown} with no result and {negative} negative",
+      "short": {
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "left": "Turn",
+        "right": "Turn",
+        "center": "Centre",
+        "follow": "Follow",
+        "walk": "Walk",
+        "heat": "Heat",
+        "detective": "Inspect"
+      },
+      "planTitle": "Plan · tap a bed"
     },
     "walk": {
       "sheet": "Open chart",
@@ -258,7 +271,10 @@
       "short": {
         "trust": "Trust",
         "morale": "Morale",
-        "reputation": "Reputation"
+        "reputation": "Reputation",
+        "budget": "Money",
+        "hours": "Hours",
+        "beds": "Beds"
       },
       "budget": "Budget",
       "hours": "IPC hours",
@@ -272,7 +288,17 @@
       "meterValue": "{label}: {value} out of 100",
       "budgetHint": "€{monthly} arrives every 28 days. Spending lowers management trust.",
       "hoursHint": "IPC team hours left this week (renewed every Monday).",
-      "low": "Low!"
+      "low": "Low!",
+      "help": {
+        "budget": "Money available. €{monthly} arrives every 28 days. Each measure shows its price; spending lowers management’s trust.",
+        "hours": "Hours your infection control team has this week. Some measures use them up. They reset every Monday.",
+        "beds": "Beds that can be used, out of those on the ward. Blocked beds lower management’s trust.",
+        "trust": "How much management backs you. It falls when you spend, close admissions, block beds or leave alerts unstudied, and with known infections and deaths. At 0 you are dismissed.",
+        "morale": "Staff spirits. Measures that add work and overload lower it; it recovers slowly. Low morale means worse hand hygiene.",
+        "reputation": "How the hospital is seen outside. Late notifications and some decisions on incoming messages damage it. At 0 you are dismissed."
+      },
+      "more": "{label}: {value}. Tap to see what it is",
+      "close": "Close explanation"
     },
     "tabs": {
       "label": "Panels",
@@ -466,7 +492,17 @@
         "other": "{count} beds to check"
       },
       "lampLast": "Latest checks: {percent}% of points clean",
-      "jump": "Go to a section"
+      "jump": "Go to a section",
+      "short": {
+        "screening": "Screening",
+        "hygiene": "Hands",
+        "organisation": "Team",
+        "environment": "Cleaning",
+        "antibiotics": "Drugs",
+        "outbreak": "Outbreak",
+        "surgery": "Theatre",
+        "hospital": "Hospital"
+      }
     },
     "patient": {
       "severity": {
@@ -564,7 +600,8 @@
           "threshold": "Each week compares cases with those expected from the reference rate and alerts if seeing so many is unlikely (p below the threshold).",
           "cusum": "Accumulates the excess week after week and alerts when it exceeds h. Catches small sustained increases sooner; a low h gives more false alarms."
         },
-        "reset": "Changing the rule resets the CUSUM."
+        "reset": "Changing the rule resets the CUSUM.",
+        "alphaHint": "The lower it is, the fewer false alarms (and the later it warns)."
       },
       "emptyHint": "When a week exceeds the rule below, it will show up here."
     },
@@ -681,8 +718,11 @@
         "bed": "Bed",
         "screen": "Last result",
         "measures": "Precautions",
-        "days": "Days",
-        "day": "Day {day}"
+        "days": "Days in",
+        "day": "Day {day}",
+        "none": "None",
+        "noResult": "Not screened",
+        "result": "{state} · day {day}"
       },
       "logTitle": "Log",
       "deterioration": "The patient in bed {bed} is getting worse",
@@ -1804,7 +1844,7 @@
       "situation": {
         "level": {
           "calm": "No signal",
-          "watch": "Keep watching",
+          "watch": "Keep watch",
           "signal": "Outbreak signal"
         },
         "reason": {
@@ -1835,6 +1875,12 @@
             "label": "Turn on weekly screening",
             "hint": "Keeps coverage up, but uses team hours every week."
           }
+        },
+        "verb": {
+          "investigate": "Open",
+          "typing": "Type",
+          "pointScreening": "Screen now",
+          "weeklyScreening": "Turn on"
         }
       },
       "process": {

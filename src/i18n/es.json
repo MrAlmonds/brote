@@ -105,12 +105,13 @@
       "label": "Reloj",
       "dayOnly": "Día {day} de {total}",
       "hour": "{hour}:00 · semana {week}",
-      "speeds": "Velocidad del juego"
+      "speeds": "Velocidad del juego",
+      "paused": "En pausa"
     },
     "map": {
       "heat": "Mapa de calor",
       "legend": {
-        "title": "Estado conocido",
+        "title": "Qué significan los símbolos",
         "unknown": "Sin cribar",
         "negative": "Negativo",
         "colonized": "Colonizado",
@@ -145,7 +146,19 @@
       "savedNote": "La partida está guardada: al recargar sigue donde la dejaste.",
       "reload": "Recargar",
       "panelsOnly": "Seguir solo con los paneles",
-      "plan": "Plano de camas: {positive} con positivo, {unknown} sin resultado y {negative} con negativo"
+      "plan": "Plano de camas: {positive} con positivo, {unknown} sin resultado y {negative} con negativo",
+      "short": {
+        "zoomIn": "Acercar",
+        "zoomOut": "Alejar",
+        "left": "Girar",
+        "right": "Girar",
+        "center": "Centrar",
+        "follow": "Seguir",
+        "walk": "A pie",
+        "heat": "Calor",
+        "detective": "Investigar"
+      },
+      "planTitle": "Plano · toca una cama"
     },
     "walk": {
       "sheet": "Ver ficha",
@@ -258,7 +271,10 @@
       "short": {
         "trust": "Confianza",
         "morale": "Moral",
-        "reputation": "Reputación"
+        "reputation": "Reputación",
+        "budget": "Dinero",
+        "hours": "Horas",
+        "beds": "Camas"
       },
       "budget": "Presupuesto",
       "hours": "Horas PCI",
@@ -272,7 +288,17 @@
       "meterValue": "{label}: {value} de 100",
       "budgetHint": "Llegan {monthly} € cada 28 días. Gastar resta confianza de dirección.",
       "hoursHint": "Horas del equipo de PCI que quedan esta semana (se renuevan cada lunes).",
-      "low": "¡Bajo!"
+      "low": "¡Bajo!",
+      "help": {
+        "budget": "Dinero disponible. Llegan {monthly} € cada 28 días. Cada medida muestra su precio; gastar resta confianza de la dirección.",
+        "hours": "Horas que tu equipo de control de infecciones tiene esta semana. Algunas medidas las gastan. Se renuevan cada lunes.",
+        "beds": "Camas que se pueden usar, de las que tiene la planta. Las bloqueadas restan confianza de la dirección.",
+        "trust": "Cuánto te respalda la dirección. Baja al gastar, cerrar ingresos, bloquear camas o dejar alertas sin estudiar, y con infecciones y muertes conocidas. Si llega a 0, te cesan.",
+        "morale": "Ánimo del personal. Bajan las medidas que dan más trabajo y la sobrecarga; se recupera poco a poco. Con poca moral se cumple peor la higiene de manos.",
+        "reputation": "Imagen del hospital fuera. La dañan las notificaciones fuera de plazo y algunas decisiones ante los avisos. Si llega a 0, te cesan."
+      },
+      "more": "{label}: {value}. Toca para ver qué es",
+      "close": "Cerrar la explicación"
     },
     "tabs": {
       "label": "Paneles",
@@ -466,7 +492,17 @@
         "other": "{count} camas por mirar"
       },
       "lampLast": "Últimas comprobaciones: {percent} % de puntos limpios",
-      "jump": "Ir a un apartado"
+      "jump": "Ir a un apartado",
+      "short": {
+        "screening": "Cribado",
+        "hygiene": "Manos",
+        "organisation": "Equipo",
+        "environment": "Limpieza",
+        "antibiotics": "Fármacos",
+        "outbreak": "Brote",
+        "surgery": "Quirófano",
+        "hospital": "Hospital"
+      }
     },
     "patient": {
       "severity": {
@@ -564,7 +600,8 @@
           "threshold": "Cada semana compara los casos con los esperados por la tasa de referencia y alerta si es improbable ver tantos (p menor que el umbral).",
           "cusum": "Acumula el exceso semana a semana y alerta al superar h. Detecta antes los aumentos pequeños y sostenidos; con h bajo da más falsas alarmas."
         },
-        "reset": "Cambiar la regla reinicia el CUSUM."
+        "reset": "Cambiar la regla reinicia el CUSUM.",
+        "alphaHint": "Cuanto más bajo, menos falsas alarmas (y más tarda en avisar)."
       },
       "emptyHint": "Cuando una semana supere la regla de aquí abajo, la verás aquí."
     },
@@ -681,8 +718,11 @@
         "bed": "Cama",
         "screen": "Último resultado",
         "measures": "Precauciones",
-        "days": "Días",
-        "day": "Día {day}"
+        "days": "Días ingresado",
+        "day": "Día {day}",
+        "none": "Ninguna",
+        "noResult": "Sin cribar",
+        "result": "{state} · día {day}"
       },
       "logTitle": "Registro",
       "deterioration": "El paciente de la cama {bed} empeora",
@@ -1804,7 +1844,7 @@
       "situation": {
         "level": {
           "calm": "Sin señal",
-          "watch": "Vigila",
+          "watch": "Hay que vigilar",
           "signal": "Señal de brote"
         },
         "reason": {
@@ -1835,6 +1875,12 @@
             "label": "Activar el cribado semanal",
             "hint": "Mantiene la cobertura, pero consume horas del equipo cada semana."
           }
+        },
+        "verb": {
+          "investigate": "Abrir",
+          "typing": "Tipar",
+          "pointScreening": "Cribar ahora",
+          "weeklyScreening": "Activar"
         }
       },
       "process": {

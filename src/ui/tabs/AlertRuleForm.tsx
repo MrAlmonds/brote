@@ -113,6 +113,7 @@ export function AlertRuleForm({ rule }: { rule: AlertRule }) {
           </>
         )}
       </div>
+      {draft.method === 'threshold' && <p class="action-hint">{t('ui.alerts.config.alphaHint')}</p>}
       <More label={t('ui.info.howItWorks')}>
         <p class="action-hint">{t(`ui.alerts.config.explain.${draft.method}`)}</p>
       </More>

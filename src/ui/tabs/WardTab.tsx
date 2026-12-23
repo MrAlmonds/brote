@@ -4,17 +4,20 @@ import { feed, selectedBed } from '../../app/store';
 import { feedBed, feedLine, feedStyle } from '../feedLine';
 import { missionPathogen } from '../../app/store';
 import { bedVisual } from '../../game/logic/bedState';
-import { ICON } from '../glyphs';
 import { Icon, StatusBadge } from '../Icon';
 import { Legend } from '../Legend';
 
 /** Camas de un vistazo: estado conocido, cribado vigente, precauciones y días; un toque abre la ficha. */
 function BedTable({ view: v }: { view: SimView }) {
   const pathogen = missionPathogen();
-  const day = (tick: number | null | undefined) =>
-    tick === null || tick === undefined
-      ? ICON.dash
-      : t('ui.ward.beds.day', { day: Math.floor(tick / 24) + 1 });
+  const result = (tick: number | null | undefined, state: ReturnType<typeof bedVisual>['state']) => {
+    if (tick === null || tick === undefined) return <span class="muted">{t('ui.ward.beds.noResult')}</span>;
+    const known = state === 'colonized' || state === 'infected' || state === 'negative';
+    const day = Math.floor(tick / 24) + 1;
+    return known
+      ? t('ui.ward.beds.result', { state: t(`ui.map.legend.${state}`), day })
+      : t('ui.ward.beds.day', { day });
+  };
   return (
     <table class="db-table bed-table">
       <caption class="sr-only">{t('ui.ward.beds.title')}</caption>
@@ -43,21 +46,27 @@ function BedTable({ view: v }: { view: SimView }) {
                   </span>
                 </button>
               </th>
-              <td>{p ? day(p.lastResultTick[pathogen]) : ICON.dash}</td>
-              <td>
-                {!p ? (
-                  ICON.dash
-                ) : p.precautions.isolation ? (
-                  t('ui.bed.isolation')
-                ) : p.precautions.contact ? (
-                  t('ui.bed.contact')
-                ) : unprotected ? (
-                  <strong class="error">{t('ui.patient.noPrecautions.title')}</strong>
-                ) : (
-                  ICON.dash
-                )}
-              </td>
-              <td>{p ? p.daysInUnit : ICON.dash}</td>
+              {!p ? (
+                <td colSpan={3} class="bed-free">
+                  {b.deceased ? t('ui.bed.deceased') : b.open ? t('ui.bed.empty') : t('ui.bed.closed')}
+                </td>
+              ) : (
+                <>
+                  <td>{result(p.lastResultTick[pathogen], vis.state)}</td>
+                  <td>
+                    {p.precautions.isolation ? (
+                      t('ui.bed.isolation')
+                    ) : p.precautions.contact ? (
+                      t('ui.bed.contact')
+                    ) : unprotected ? (
+                      <strong class="error">{t('ui.patient.noPrecautions.title')}</strong>
+                    ) : (
+                      <span class="muted">{t('ui.ward.beds.none')}</span>
+                    )}
+                  </td>
+                  <td>{p.daysInUnit}</td>
+                </>
+              )}
             </tr>
           );
         })}

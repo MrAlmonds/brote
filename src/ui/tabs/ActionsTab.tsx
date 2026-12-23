@@ -58,7 +58,8 @@ export function Row({ label, hint, cost, unit, status, on = false, below, childr
             onClick={() => setOpen(!open)}
           />
         </span>
-        <span class="action-hint" id={id} hidden={!open}>
+        {/* Siempre a la vista (dos líneas); la «i» o un toque la abren entera. */}
+        <span class={`action-hint${open ? '' : ' is-clamped'}`} id={id} onClick={() => setOpen(!open)}>
           {hint}
         </span>
         <span class="action-meta">
@@ -73,7 +74,7 @@ export function Row({ label, hint, cost, unit, status, on = false, below, childr
 }
 
 /** Interruptor: muestra el estado actual y envía la orden contraria. */
-function Toggle({ on, action, label }: { on: boolean; action: (enabled: boolean) => Action; label: string }) {
+function Switch({ on, action, label }: { on: boolean; action: (enabled: boolean) => Action; label: string }) {
   const target = action(!on);
   const pending = isPending((a) => JSON.stringify(a) === JSON.stringify(target));
   return (
@@ -88,6 +89,18 @@ function Toggle({ on, action, label }: { on: boolean; action: (enabled: boolean)
       title={pending ? t('ui.actions.queued') : on ? t('ui.actions.on') : t('ui.actions.off')}
       onClick={() => dispatch(target)}
     />
+  );
+}
+
+/** El interruptor, con su estado en palabras debajo. */
+function Toggle(props: Parameters<typeof Switch>[0]) {
+  return (
+    <>
+      <Switch {...props} />
+      <span class={`switch-state${props.on ? ' is-on' : ''}`} aria-hidden="true">
+        {props.on ? t('ui.actions.on') : t('ui.actions.off')}
+      </span>
+    </>
   );
 }
 
@@ -161,6 +174,7 @@ function Jump({ ids }: { ids: (keyof typeof SECTION_ICON)[] }) {
           <span class={`section-icon section-${id}`}>
             <Icon name={SECTION_ICON[id]} size={20} />
           </span>
+          <span class="jump-label">{t(`ui.actions.short.${id}`)}</span>
         </button>
       ))}
     </nav>

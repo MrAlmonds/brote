@@ -105,12 +105,13 @@
       "label": "Rellotge",
       "dayOnly": "Dia {day} de {total}",
       "hour": "{hour}:00 · setmana {week}",
-      "speeds": "Velocitat del joc"
+      "speeds": "Velocitat del joc",
+      "paused": "En pausa"
     },
     "map": {
       "heat": "Mapa de calor",
       "legend": {
-        "title": "Estat conegut",
+        "title": "Què volen dir els símbols",
         "unknown": "Sense cribratge",
         "negative": "Negatiu",
         "colonized": "Colonitzat",
@@ -145,7 +146,19 @@
       "savedNote": "La partida està desada: en tornar a carregar continua on l’has deixada.",
       "reload": "Torna a carregar",
       "panelsOnly": "Continuar només amb els panells",
-      "plan": "Plànol de llits: {positive} amb positiu, {unknown} sense resultat i {negative} amb negatiu"
+      "plan": "Plànol de llits: {positive} amb positiu, {unknown} sense resultat i {negative} amb negatiu",
+      "short": {
+        "zoomIn": "Apropa",
+        "zoomOut": "Allunya",
+        "left": "Gira",
+        "right": "Gira",
+        "center": "Centra",
+        "follow": "Segueix",
+        "walk": "A peu",
+        "heat": "Calor",
+        "detective": "Investiga"
+      },
+      "planTitle": "Plànol · toca un llit"
     },
     "walk": {
       "sheet": "Veure la fitxa",
@@ -258,7 +271,10 @@
       "short": {
         "trust": "Confiança",
         "morale": "Moral",
-        "reputation": "Reputació"
+        "reputation": "Reputació",
+        "budget": "Diners",
+        "hours": "Hores",
+        "beds": "Llits"
       },
       "budget": "Pressupost",
       "hours": "Hores PCI",
@@ -272,7 +288,17 @@
       "meterValue": "{label}: {value} de 100",
       "budgetHint": "Arriben {monthly} € cada 28 dies. Gastar resta confiança de direcció.",
       "hoursHint": "Hores de l’equip de PCI que queden aquesta setmana (es renoven cada dilluns).",
-      "low": "Baix!"
+      "low": "Baix!",
+      "help": {
+        "budget": "Diners disponibles. Arriben {monthly} € cada 28 dies. Cada mesura mostra el preu; gastar resta confiança de la direcció.",
+        "hours": "Hores que el teu equip de control d'infeccions té aquesta setmana. Algunes mesures les gasten. Es renoven cada dilluns.",
+        "beds": "Llits que es poden fer servir, dels que té la planta. Els bloquejats resten confiança de la direcció.",
+        "trust": "Quant et dona suport la direcció. Baixa en gastar, tancar ingressos, bloquejar llits o deixar alertes sense estudiar, i amb infeccions i morts conegudes. Si arriba a 0, et cessen.",
+        "morale": "Ànim del personal. La baixen les mesures que donen més feina i la sobrecàrrega; es recupera a poc a poc. Amb poca moral es compleix pitjor la higiene de mans.",
+        "reputation": "Imatge de l'hospital a fora. La malmeten les notificacions fora de termini i algunes decisions davant dels avisos. Si arriba a 0, et cessen."
+      },
+      "more": "{label}: {value}. Toca per veure què és",
+      "close": "Tanca l'explicació"
     },
     "tabs": {
       "label": "Panells",
@@ -466,7 +492,17 @@
         "other": "{count} llits per mirar"
       },
       "lampLast": "Últimes comprovacions: {percent} % de punts nets",
-      "jump": "Anar a un apartat"
+      "jump": "Anar a un apartat",
+      "short": {
+        "screening": "Cribratge",
+        "hygiene": "Mans",
+        "organisation": "Equip",
+        "environment": "Neteja",
+        "antibiotics": "Fàrmacs",
+        "outbreak": "Brot",
+        "surgery": "Quiròfan",
+        "hospital": "Hospital"
+      }
     },
     "patient": {
       "severity": {
@@ -564,7 +600,8 @@
           "threshold": "Cada setmana compara els casos amb els esperats per la taxa de referència i alerta si és improbable veure'n tants (p més petita que el llindar).",
           "cusum": "Acumula l'excés setmana a setmana i alerta en superar h. Detecta abans els augments petits i sostinguts; amb h baix dona més falses alarmes."
         },
-        "reset": "Canviar la regla reinicia el CUSUM."
+        "reset": "Canviar la regla reinicia el CUSUM.",
+        "alphaHint": "Com més baix, menys falses alarmes (i més triga a avisar)."
       },
       "emptyHint": "Quan una setmana superi la regla d’aquí sota, la veuràs aquí."
     },
@@ -681,8 +718,11 @@
         "bed": "Llit",
         "screen": "Últim resultat",
         "measures": "Precaucions",
-        "days": "Dies",
-        "day": "Dia {day}"
+        "days": "Dies ingressat",
+        "day": "Dia {day}",
+        "none": "Cap",
+        "noResult": "Sense cribrar",
+        "result": "{state} · dia {day}"
       },
       "logTitle": "Registre",
       "deterioration": "El pacient del llit {bed} empitjora",
@@ -1804,7 +1844,7 @@
       "situation": {
         "level": {
           "calm": "Sense senyal",
-          "watch": "Vigila",
+          "watch": "Cal vigilar",
           "signal": "Senyal de brot"
         },
         "reason": {
@@ -1835,6 +1875,12 @@
             "label": "Activar el cribratge setmanal",
             "hint": "Manté la cobertura, però consumeix hores de l'equip cada setmana."
           }
+        },
+        "verb": {
+          "investigate": "Obre",
+          "typing": "Tipifica",
+          "pointScreening": "Cribra ara",
+          "weeklyScreening": "Activa"
         }
       },
       "process": {

@@ -9,10 +9,21 @@ interface Props {
   pressed?: boolean;
   disabled?: boolean;
   class?: string;
+  /** Nombre corto visible bajo el icono. */
+  caption?: string;
 }
 
 /** Botón cuadrado con icono: siempre con nombre accesible y 44 px de lado como mínimo. */
-export function IconButton({ icon, label, onClick, variant, pressed, disabled, class: extra }: Props) {
+export function IconButton({
+  icon,
+  label,
+  onClick,
+  variant,
+  pressed,
+  disabled,
+  class: extra,
+  caption,
+}: Props) {
   return (
     <button
       type="button"
@@ -24,6 +35,7 @@ export function IconButton({ icon, label, onClick, variant, pressed, disabled, c
       onClick={onClick}
     >
       <Icon name={icon} />
+      {caption && <span class="btn-caption">{caption}</span>}
     </button>
   );
 }

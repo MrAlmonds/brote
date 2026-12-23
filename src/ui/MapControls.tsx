@@ -41,35 +41,55 @@ export function MapControls() {
           class="mc-pinch"
           icon="zoomIn"
           label={t('ui.map.zoomIn')}
+          caption={t('ui.map.short.zoomIn')}
           onClick={() => moveCamera('in')}
         />
         <IconButton
           class="mc-pinch"
           icon="zoomOut"
           label={t('ui.map.zoomOut')}
+          caption={t('ui.map.short.zoomOut')}
           onClick={() => moveCamera('out')}
         />
         <IconButton
           class="mc-pinch"
           icon="rotateLeft"
           label={t('ui.map.rotateLeft')}
+          caption={t('ui.map.short.left')}
           onClick={() => moveCamera('left')}
         />
         <IconButton
           class="mc-pinch"
           icon="rotateRight"
           label={t('ui.map.rotateRight')}
+          caption={t('ui.map.short.right')}
           onClick={() => moveCamera('right')}
         />
-        <IconButton icon="center" label={t('ui.map.center')} onClick={() => moveCamera('center')} />
+        <IconButton
+          icon="center"
+          label={t('ui.map.center')}
+          caption={t('ui.map.short.center')}
+          onClick={() => moveCamera('center')}
+        />
         {inWard && (
-          <IconButton icon="staffCam" label={t('echo.follow')} onClick={() => moveCamera('staff')} />
+          <IconButton
+            icon="staffCam"
+            label={t('echo.follow')}
+            caption={t('ui.map.short.follow')}
+            onClick={() => moveCamera('staff')}
+          />
         )}
-        <IconButton icon="walk" label={t('ui.map.walk')} onClick={() => (walkMode.value = true)} />
+        <IconButton
+          icon="walk"
+          label={t('ui.map.walk')}
+          caption={t('ui.map.short.walk')}
+          onClick={() => (walkMode.value = true)}
+        />
         {inWard && (
           <IconButton
             icon="heat"
             label={t('ui.map.heat')}
+            caption={t('ui.map.short.heat')}
             pressed={heat}
             onClick={() => (heatLayer.value = !heat)}
           />
@@ -78,6 +98,7 @@ export function MapControls() {
           <IconButton
             icon="detective"
             label={t('ui.map.detective')}
+            caption={t('ui.map.short.detective')}
             pressed={investigating}
             onClick={() => (detective.value = !investigating)}
           />

@@ -5,7 +5,6 @@ import { formatCost } from '../format';
 import { Icon } from '../Icon';
 import { Run } from '../tabs/ActionsTab';
 import type { Reason, Situation, SuggestionId } from './derive';
-import { More } from '../Disclosure';
 
 const LEVEL_ICON = { calm: 'check', watch: 'info', signal: 'alerts' } as const;
 
@@ -73,14 +72,12 @@ export function SituationBanner({ view, sit }: { view: SimView; sit: Situation }
                 <li key={s.id}>
                   <div>
                     <span class="action-label">{t(`ui.surv.situation.suggest.${s.id}.label`)}</span>
-                    <More label={t('ui.info.howItWorks')}>
-                      <span class="action-hint">{t(`ui.surv.situation.suggest.${s.id}.hint`)}</span>
-                    </More>
+                    <span class="action-hint">{t(`ui.surv.situation.suggest.${s.id}.hint`)}</span>
                     {cost && <span class="cost">{formatCost(t, loc, cost)}</span>}
                   </div>
                   <Run
                     action={s.action}
-                    label={t('ui.surv.situation.do')}
+                    label={t(`ui.surv.situation.verb.${s.id}`)}
                     name={t(`ui.surv.situation.suggest.${s.id}.label`)}
                   />
                 </li>

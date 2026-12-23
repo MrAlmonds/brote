@@ -32,6 +32,7 @@ export function BedMap({ view: v }: { view: SimView }) {
   };
   return (
     <div class="bed-map">
+      <p aria-hidden="true">{t('ui.map.planTitle')}</p>
       <svg
         viewBox={`0 0 ${plan.width} ${plan.height}`}
         role="img"
