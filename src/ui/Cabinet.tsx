@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { bestArcade, playCues, recordArcade, type PcGame } from '../app/arcade';
+import { useTune } from '../app/chiptune';
 import { locale, t } from '../app/i18n';
 import type { Cabinet as Game, MakeCabinet, Reading } from '../game/cabinet';
 import { GramCabinet } from '../game/gramView';
 import { prefersReducedMotion } from '../game/keyboard';
 import { LysisCabinet } from '../game/lysisView';
 import { MAX_RESERVE } from '../game/logic/gram';
-import { MAX_PHAGES } from '../game/logic/lysis';
+import { MAX_LIVES } from '../game/logic/lysis';
 import { useFocusTrap } from './focusTrap';
 import { formatNumber } from './format';
 import { GameCover } from './GameCover';
@@ -38,13 +39,13 @@ const SETUP: Record<Id, Setup> = {
   lysis: {
     make: (...a) => new LysisCabinet(...a),
     rules: [
-      ['host', 'goal'],
-      ['dense', 'outbreak'],
+      ['bounce', 'move'],
+      ['host', 'repeat'],
       ['bald', 'lock'],
     ],
-    tools: [],
+    tools: ['coccus', 'rod', 'runner'],
     ammo: null,
-    max: MAX_PHAGES,
+    max: MAX_LIVES,
   },
 };
 const TIP_MS = 4600;
@@ -52,6 +53,12 @@ const TIP_MS = 4600;
 /** El signo de la tinción: + violeta y redondo, − rosa y alargado. */
 function GramSign({ kind }: { kind: 'pos' | 'neg' }) {
   return <i class={`gram-sign gram-${kind}`} aria-hidden="true" />;
+}
+
+/** El botón de cada arma: el signo del antibiótico, o la forma de la bacteria a la que entra el fago. */
+function ToolSign({ id }: { id: string }) {
+  if (id === 'pos' || id === 'neg') return <GramSign kind={id} />;
+  return <i class={`host-sign host-${id}`} aria-hidden="true" />;
 }
 
 function Ammo({ value, max }: { value: number; max: number }) {
@@ -77,6 +84,7 @@ export function Cabinet({ id, onLeave }: { id: Id; onLeave: () => void }) {
   const live = useRef(phase);
   live.current = phase;
   useFocusTrap(root, phase);
+  useTune(id, phase === 'play', hud?.stage);
   const num = (n: number) => formatNumber(locale.value, n);
 
   const start = () => {
@@ -219,9 +227,9 @@ export function Cabinet({ id, onLeave }: { id: Id; onLeave: () => void }) {
               {t(`ui.arcade.${id}.tip.${tip}`)}
             </p>
           )}
-          {setup.ammo && (
+          {(hud.tools ?? setup.tools).length > 1 && (
             <div class="arcade-tools" onPointerDown={(e) => e.preventDefault()}>
-              {setup.tools.map((w, i) => (
+              {(hud.tools ?? setup.tools).map((w, i) => (
                 <button
                   key={w}
                   type="button"
@@ -229,28 +237,30 @@ export function Cabinet({ id, onLeave }: { id: Id; onLeave: () => void }) {
                   aria-pressed={hud.weapon === w}
                   onClick={() => game.current!.use(w)}
                 >
-                  <GramSign kind={w === 'neg' ? 'neg' : 'pos'} />
+                  <ToolSign id={w} />
                   {t(`ui.arcade.${id}.tool.${w}`)}
                   <kbd>{i + 1}</kbd>
                 </button>
               ))}
-              <button
-                type="button"
-                class="btn arcade-tool"
-                disabled={hud.ammo === 0}
-                onClick={() => game.current!.use(setup.ammo!)}
-              >
-                <Icon name="antibiotics" size={22} />
-                <span>
-                  {t(`ui.arcade.${id}.tool.${setup.ammo}`)}
-                  <span class="sr-only">
-                    {' '}
-                    {t(`ui.arcade.${id}.ammo`, { value: hud.ammo, of: setup.max })}
+              {setup.ammo && (
+                <button
+                  type="button"
+                  class="btn arcade-tool"
+                  disabled={hud.ammo === 0}
+                  onClick={() => game.current!.use(setup.ammo!)}
+                >
+                  <Icon name="antibiotics" size={22} />
+                  <span>
+                    {t(`ui.arcade.${id}.tool.${setup.ammo}`)}
+                    <span class="sr-only">
+                      {' '}
+                      {t(`ui.arcade.${id}.ammo`, { value: hud.ammo, of: setup.max })}
+                    </span>
+                    <Ammo value={hud.ammo} max={setup.max} />
                   </span>
-                  <Ammo value={hud.ammo} max={setup.max} />
-                </span>
-                <kbd>{t('ui.pause.space')}</kbd>
-              </button>
+                  <kbd>{t('ui.pause.space')}</kbd>
+                </button>
+              )}
             </div>
           )}
         </>

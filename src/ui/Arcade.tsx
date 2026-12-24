@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { bestArcade, playBeats, recordArcade } from '../app/arcade';
+import { useTune } from '../app/chiptune';
 import { locale, t } from '../app/i18n';
 import { prefersReducedMotion } from '../game/keyboard';
 import { ArcadeView, type Stick } from '../game/arcadeView';
@@ -78,6 +79,7 @@ export function Arcade({ onLeave }: { onLeave: () => void }) {
   const live = useRef({ phase, weapon });
   live.current = { phase, weapon };
   useFocusTrap(root, phase);
+  useTune('zone', phase === 'play', hud.wave);
 
   const release = () => {
     const i = input.current;

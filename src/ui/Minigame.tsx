@@ -12,6 +12,7 @@ import {
   recordScore,
   rewardAvailable,
 } from '../app/minigames';
+import { useTune } from '../app/chiptune';
 import { locale, t } from '../app/i18n';
 import { prefersReducedMotion } from '../game/keyboard';
 import { drawMinigame, fitCanvas, toGame } from '../game/minigamesView';
@@ -46,6 +47,7 @@ export function Minigame() {
   const live = useRef(phase);
   live.current = phase;
   useFocusTrap(root, phase);
+  useTune('mini', phase === 'play');
 
   const start = () => {
     if (!id) return;

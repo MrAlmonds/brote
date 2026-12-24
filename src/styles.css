@@ -7565,6 +7565,27 @@ h3,
   border-radius: 8px;
   background: #f2789c;
 }
+.host-sign {
+  width: 22px;
+  height: 22px;
+  border: 3px solid #a86a10;
+  border-radius: 50%;
+  background: #f5b941;
+}
+.host-rod {
+  width: 28px;
+  height: 18px;
+  border-color: #96284a;
+  border-radius: 9px;
+  background: #ef6a86;
+}
+.host-runner {
+  width: 28px;
+  height: 14px;
+  border-color: #0f6f55;
+  border-radius: 7px;
+  background: #3fcf9b;
+}
 .game-cover {
   flex: none;
   width: 96px;
@@ -7618,12 +7639,12 @@ h3,
   .arcade-top {
     gap: var(--s2);
   }
-  .cabinet-gram .arcade-tools {
+  :is(.cabinet-gram, .cabinet-lysis) .arcade-tools {
     right: 8px;
     left: 8px;
     transform: none;
   }
-  .cabinet-gram .arcade-tool {
+  :is(.cabinet-gram, .cabinet-lysis) .arcade-tool {
     flex: 1 1 0;
     flex-direction: column;
     gap: 3px;
@@ -7636,9 +7657,16 @@ h3,
     height: 18px;
   }
 }
+/* Arriba está la colonia: los consejos, en el hueco que hay sobre la pala. */
+@media (min-height: 481px) {
+  .cabinet-lysis .arcade-tip {
+    top: 60%;
+    max-width: min(330px, 86vw);
+  }
+}
 /* En apaisado no hay sitio debajo: los botones van a la derecha y los consejos, a la izquierda. */
 @media (max-height: 480px) {
-  .cabinet-gram .arcade-tools {
+  :is(.cabinet-gram, .cabinet-lysis) .arcade-tools {
     right: calc(12px + env(safe-area-inset-right));
     left: auto;
     flex-direction: column;

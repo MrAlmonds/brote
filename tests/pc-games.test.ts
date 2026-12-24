@@ -13,7 +13,18 @@ import {
   type GramKind,
   type GramState,
 } from '../src/game/logic/gram';
-import { addCell, newLysis, settled, stepLysis, type LysisState } from '../src/game/logic/lysis';
+import {
+  addCell,
+  FIELD_W,
+  hostsOf,
+  LINE_Y,
+  newLysis,
+  remaining,
+  stepLysis,
+  type Host,
+  type LysisControls,
+  type LysisState,
+} from '../src/game/logic/lysis';
 
 const idle: GramControls = { mx: 0, my: 0, to: null, weapon: 'pos', reserve: false };
 /** Un vaso sin oleadas: solo lo que se pone. */
@@ -94,65 +105,112 @@ describe('Tinción de Gram', () => {
   });
 });
 
-/** Una placa con solo lo que se pone. */
-function plate(): LysisState {
+const still: LysisControls = { mx: 0, to: null, host: 'coccus', launch: false };
+/** Una placa con solo lo que se pone, y un fago que sube hacia (260, 300). */
+function dish(): LysisState {
   const s = newLysis(1);
   s.cells = [];
-  s.goal = 1000;
-  s.cap = 0;
+  addCell(s, 'runner', 40, 40);
+  s.held = null;
+  s.balls = [{ x: 260, y: 400, vx: 0, vy: -s.speed, lost: 0 }];
   return s;
 }
-const spread = (s: LysisState) => {
-  stepLysis(s, [0, 0], 1 / 60);
-  for (let i = 0; i < 600 && !settled(s); i++) stepLysis(s, null, 1 / 60);
-};
-const ring = (s: LysisState, kind: 'coccus' | 'rod', bald = false) => {
-  for (let i = 0; i < 8; i++)
-    addCell(s, kind, Math.cos((i * Math.PI) / 4) * 60, Math.sin((i * Math.PI) / 4) * 60, bald);
+const bounceFor = (s: LysisState, seconds: number, c = still) => {
+  const seen: string[] = [];
+  for (let i = 0; i < seconds * 60; i++) seen.push(...stepLysis(s, c, 1 / 60).map((b) => b.type));
+  return seen;
 };
 
 describe('Lisis', () => {
-  it('la cadena pasa a las vecinas de la misma especie, y solo a ellas', () => {
+  it('cada fago solo revienta a su especie, y sin receptor no entra ninguno', () => {
     for (const [kind, bald, falls] of [
       ['coccus', false, true],
       ['rod', false, false],
       ['coccus', true, false],
     ] as const) {
-      const s = plate();
-      addCell(s, 'coccus', 0, 0);
-      ring(s, kind, bald);
-      spread(s);
-      if (falls) expect(s.lysed).toBeGreaterThan(4);
-      else expect(s.lysed).toBe(1);
+      const s = dish();
+      addCell(s, kind, 260, 300, { bald });
+      const seen = bounceFor(s, 0.5);
+      expect(s.cells.length, `${kind} ${bald}`).toBe(falls ? 1 : 2);
+      expect(seen.includes('nope')).toBe(!falls);
     }
   });
 
-  it('un fago contra una sin receptor se pierde', () => {
-    const s = plate();
-    addCell(s, 'coccus', 0, 0, true);
-    const had = s.phages;
-    expect(stepLysis(s, [0, 0], 1 / 60).map((b) => b.type)).toEqual(['nope']);
-    expect([s.phages, s.lysed]).toEqual([had - 1, 0]);
+  it('el cóctel entra en todas, también en las que no tienen receptor', () => {
+    const s = dish();
+    s.cocktail = 5;
+    addCell(s, 'rod', 260, 300);
+    addCell(s, 'coccus', 260, 200, { bald: true });
+    bounceFor(s, 0.8);
+    expect(s.cells).toHaveLength(1);
   });
 
-  it('tocar donde no hay nada no gasta', () => {
-    const s = plate();
-    const had = s.phages;
-    stepLysis(s, [100, 100], 1 / 60);
-    expect(s.phages).toBe(had);
+  it('la cápsula aguanta el primer golpe', () => {
+    const s = dish();
+    const c = addCell(s, 'coccus', 260, 300, { coat: true });
+    expect(bounceFor(s, 0.4)).toContain('strip');
+    expect([c.coat, s.cells.length]).toEqual([false, 2]);
   });
 
-  it('se acaba sin fagos ni tiempo, y con la meta se pasa de placa', () => {
-    const lost = newLysis(3);
-    for (let i = 0; i < 60 * 50; i++) stepLysis(lost, null, 1 / 60);
-    expect(lost.over).toBe(true);
-    const won = newLysis(3);
-    won.goal = 1;
-    const c = won.cells[0]!;
-    stepLysis(won, [c.x, c.y], 1 / 60);
-    for (let i = 0; i < 60 * 20 && won.plate === 1; i++) stepLysis(won, null, 1 / 60);
-    expect(won.plate).toBe(2);
-    expect(won.phages).toBe(5);
+  it('las que revientan contagian solo a vecinas de su especie', () => {
+    const lysed = (kind: Host) => {
+      let n = 0;
+      for (let seed = 1; seed <= 20; seed++) {
+        const s = { ...dish(), rng: Rng.from(seed, 'x') };
+        addCell(s, 'coccus', 260, 300);
+        for (let i = 0; i < 6; i++)
+          addCell(s, kind, 260 + Math.cos((i * Math.PI) / 3) * 50, 300 + Math.sin((i * Math.PI) / 3) * 50);
+        s.balls[0]!.y = 0;
+        s.cells[1]!.sick = 0;
+        s.cells[1]!.link = 1;
+        s.balls = [{ x: 500, y: 600, vx: 0, vy: -1, lost: 0 }];
+        n += bounceFor(s, 0.5).filter((b) => b === 'burst').length;
+      }
+      return n;
+    };
+    expect(lysed('rod')).toBe(20);
+    expect(lysed('coccus')).toBeGreaterThan(35);
+  });
+
+  it('se pierde vida si cae el último fago o si la colonia llega a la línea', () => {
+    const fall = dish();
+    fall.balls[0] = { x: 30, y: 700, vx: 0, vy: 400, lost: 0 };
+    expect(bounceFor(fall, 0.4)).toContain('lost');
+    expect([fall.lives, fall.held !== null]).toEqual([2, true]);
+    const line = dish();
+    addCell(line, 'rod', 400, LINE_Y + 1);
+    expect(bounceFor(line, 1 / 60)).toContain('lost');
+    expect(line.lives).toBe(2);
+    line.lives = 1;
+    addCell(line, 'rod', 400, LINE_Y + 1);
+    expect(bounceFor(line, 1 / 60)).toContain('over');
+  });
+
+  it('limpia la placa aunque queden sin receptor, y pasa a la siguiente', () => {
+    const s = dish();
+    s.cells = [];
+    addCell(s, 'coccus', 260, 300);
+    addCell(s, 'rod', 60, 60, { bald: true });
+    expect(bounceFor(s, 3)).toEqual(expect.arrayContaining(['burst', 'clear', 'plate']));
+    expect(s.plate).toBe(2);
+    expect(s.lives).toBe(3);
+  });
+
+  it('todas las placas se pueden limpiar y caben en el campo', () => {
+    const s = newLysis(4);
+    for (let n = 2; n <= 22; n++) {
+      s.cells = [];
+      s.film = null;
+      s.held = null;
+      bounceFor(s, 2);
+      expect(s.plate).toBe(n);
+      expect(s.film !== null).toBe(n % 5 === 0);
+      expect(remaining(s)).toBeGreaterThan(5);
+      for (const c of s.cells) {
+        expect(c.x > 15 && c.x < FIELD_W - 15 && c.y < LINE_Y - 100).toBe(true);
+        expect(hostsOf(n)).toContain(c.kind);
+      }
+    }
   });
 });
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { bestArcade, closeArcade, PC_GAMES, type PcGame } from '../app/arcade';
+import { useTune } from '../app/chiptune';
 import { locale, t } from '../app/i18n';
 import { Arcade } from './Arcade';
 import { Cabinet } from './Cabinet';
@@ -30,6 +31,7 @@ export function Computer() {
 function Desk({ last, onPick }: { last: PcGame; onPick: (id: PcGame) => void }) {
   const root = useRef<HTMLDivElement>(null);
   useFocusTrap(root, 'desk');
+  useTune('mini', false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') e.stopPropagation();
