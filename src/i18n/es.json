@@ -234,7 +234,10 @@
       "done": "En su último acompañamiento: {done} de {of}",
       "lampHint": "Pista: {point}",
       "lampCount": "{found} de {of}",
-      "lampWait": "Encendiendo…"
+      "lampWait": "Encendiendo…",
+      "pc": "Ordenador del control",
+      "pcSaid": "Alguien se ha dejado un juego abierto.",
+      "play": "Echar una partida"
     },
     "bed": {
       "title": "Cama {id}",
@@ -2563,6 +2566,62 @@
         "see": "Ver ese momento"
       },
       "note": "Un contagio es una adquisición, dentro de tu planta, del microorganismo de la misión. «Sin hacer nada» es la misma partida, con los mismos pacientes y sin ninguna acción tuya."
+    },
+    "arcade": {
+      "title": "Zona de inhibición",
+      "canvas": "Placa de cultivo del juego",
+      "open": "Zona de inhibición",
+      "openHint": "El juego que hay en los ordenadores del control",
+      "intro": "Eres un disco de antibiograma en una placa llena de bacterias. Aguanta todas las oleadas que puedas.",
+      "rule": {
+        "gel": "Gel: rápido y de lejos. A las esporas no les hace nada.",
+        "soap": "Agua y jabón: de cerca. Arrastra esporas y deshace biopelículas.",
+        "zone": "Antibiótico: un halo que limpia media placa, menos a las resistentes. Cuanto más lo uses, más vendrán."
+      },
+      "keys": "Muévete con W, A, S y D, y apunta y dispara con el ratón o las flechas. Cambia de arma con 1 y 2 y suelta el antibiótico con espacio.",
+      "touch": "El pulgar izquierdo mueve; el derecho apunta y dispara.",
+      "pause": "Pausa",
+      "paused": "En pausa",
+      "wave": "Oleada {n}",
+      "lives": "Vidas: {value} de {of}",
+      "doses": "Dosis: {value} de {of}",
+      "weapon": {
+        "gel": "Gel",
+        "soap": "Jabón",
+        "zone": "Antibiótico"
+      },
+      "tip": {
+        "new": {
+          "coccus": "Cocos: van a por ti y, si los dejas, se dividen.",
+          "rod": "Bacilos: las que llevan púas son resistentes y pueden pasárselo a otras.",
+          "cdiff": "C. difficile: deja una espora al morir. Al gel, ni caso: usa jabón.",
+          "runner": "Pseudomonas: rápida y con muy mal genio.",
+          "biofilm": "Una biopelícula. El gel resbala: hay que frotar con jabón."
+        },
+        "plasmid": "Una bacteria resistente le ha pasado el plásmido a su vecina.",
+        "zone": "Quedan las resistentes, y ahora tienen toda la placa para ellas.",
+        "got": {
+          "dose": "Una dosis más de antibiótico.",
+          "gloves": "Guantes: el próximo golpe no cuenta.",
+          "phage": "Bacteriófagos: buscan solos, primero a las resistentes."
+        }
+      },
+      "over": "Placa contaminada",
+      "reached": "Has llegado a la oleada {n}",
+      "newBest": "Tu mejor marca hasta ahora",
+      "best": "Mejor marca: {score}, oleada {n}",
+      "lesson": {
+        "resistance": "Has gastado {doses} dosis de antibiótico y el {share} % de las que llegaban ya eran resistentes. Ahí fuera pasa lo mismo, pero sin botón de repetir.",
+        "restraint": "Buena mano con el antibiótico: guardarlo para cuando hace falta también es ganar.",
+        "spores": "Te han quedado esporas sin limpiar. Contra ellas, agua y jabón: el gel no las elimina.",
+        "start": "Muévete siempre: si te rodean, suelta el antibiótico y sal por el hueco."
+      },
+      "go": {
+        "intro": "Jugar",
+        "pause": "Seguir",
+        "over": "Otra partida"
+      },
+      "leave": "Volver al hospital"
     }
   },
   "events": {

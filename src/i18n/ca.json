@@ -234,7 +234,10 @@
       "done": "En l'últim acompanyament: {done} de {of}",
       "lampHint": "Pista: {point}",
       "lampCount": "{found} de {of}",
-      "lampWait": "S'està encenent…"
+      "lampWait": "S'està encenent…",
+      "pc": "Ordinador del control",
+      "pcSaid": "Algú s'ha deixat un joc obert.",
+      "play": "Fer una partida"
     },
     "bed": {
       "title": "Llit {id}",
@@ -2563,6 +2566,62 @@
         "see": "Veure aquest moment"
       },
       "note": "Un contagi és una adquisició, dins de la teva planta, del microorganisme de la missió. «Sense fer res» és la mateixa partida, amb els mateixos pacients i sense cap acció teva."
+    },
+    "arcade": {
+      "title": "Zona d'inhibició",
+      "canvas": "Placa de cultiu del joc",
+      "open": "Zona d'inhibició",
+      "openHint": "El joc que hi ha als ordinadors del control",
+      "intro": "Ets un disc d'antibiograma en una placa plena de bacteris. Aguanta totes les onades que puguis.",
+      "rule": {
+        "gel": "Gel: ràpid i de lluny. A les espores no els fa res.",
+        "soap": "Aigua i sabó: de prop. Arrossega espores i desfà biofilms.",
+        "zone": "Antibiòtic: un halo que neteja mitja placa, menys els resistents. Com més el facis servir, més en vindran."
+      },
+      "keys": "Mou-te amb W, A, S i D, i apunta i dispara amb el ratolí o les fletxes. Canvia d'arma amb 1 i 2 i deixa anar l'antibiòtic amb espai.",
+      "touch": "El polze esquerre mou; el dret apunta i dispara.",
+      "pause": "Pausa",
+      "paused": "En pausa",
+      "wave": "Onada {n}",
+      "lives": "Vides: {value} de {of}",
+      "doses": "Dosis: {value} de {of}",
+      "weapon": {
+        "gel": "Gel",
+        "soap": "Sabó",
+        "zone": "Antibiòtic"
+      },
+      "tip": {
+        "new": {
+          "coccus": "Cocs: van a per tu i, si els deixes, es divideixen.",
+          "rod": "Bacils: els que porten punxes són resistents i ho poden passar a d'altres.",
+          "cdiff": "C. difficile: deixa una espora en morir. Al gel, ni cas: fes servir sabó.",
+          "runner": "Pseudomones: ràpida i amb molt mal geni.",
+          "biofilm": "Un biofilm. El gel hi rellisca: cal fregar amb sabó."
+        },
+        "plasmid": "Un bacteri resistent ha passat el plasmidi al del costat.",
+        "zone": "Queden els resistents, i ara tenen tota la placa per a ells.",
+        "got": {
+          "dose": "Una dosi més d'antibiòtic.",
+          "gloves": "Guants: el pròxim cop no compta.",
+          "phage": "Bacteriòfags: busquen sols, primer els resistents."
+        }
+      },
+      "over": "Placa contaminada",
+      "reached": "Has arribat a l'onada {n}",
+      "newBest": "La teva millor marca fins ara",
+      "best": "Millor marca: {score}, onada {n}",
+      "lesson": {
+        "resistance": "Has gastat {doses} dosis d'antibiòtic i el {share} % dels que arribaven ja eren resistents. A fora passa el mateix, però sense botó de repetir.",
+        "restraint": "Bona mà amb l'antibiòtic: guardar-lo per quan cal també és guanyar.",
+        "spores": "T'han quedat espores sense netejar. Contra elles, aigua i sabó: el gel no les elimina.",
+        "start": "Mou-te sempre: si t'envolten, deixa anar l'antibiòtic i surt pel forat."
+      },
+      "go": {
+        "intro": "Jugar",
+        "pause": "Continuar",
+        "over": "Una altra partida"
+      },
+      "leave": "Tornar a l'hospital"
     }
   },
   "events": {

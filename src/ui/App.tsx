@@ -1,3 +1,6 @@
+import type { FunctionComponent } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import { arcade, closeArcade } from '../app/arcade';
 import { AuditReport } from './AuditReport';
 import { BedMap } from './BedMap';
 import { t } from '../app/i18n';
@@ -36,6 +39,16 @@ import { Toasts } from './Toasts';
 import { TopBar } from './TopBar';
 import { Tutorial } from './Tutorial';
 import { WalkCard, WalkVeil } from './WalkCard';
+
+/** El arcade de los ordenadores se descarga la primera vez que alguien se sienta a jugar. */
+function ArcadeHost() {
+  const [Game, setGame] = useState<FunctionComponent | null>(null);
+  const on = arcade.value;
+  useEffect(() => {
+    if (on && !Game) import('./Arcade').then((m) => setGame(() => m.Arcade), closeArcade);
+  }, [on]);
+  return on && Game ? <Game /> : null;
+}
 
 export function App() {
   const s = screen.value;
@@ -98,6 +111,7 @@ export function App() {
       )}
       <Tutorial />
       <RookieTour />
+      <ArcadeHost />
     </div>
   );
 }

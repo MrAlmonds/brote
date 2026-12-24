@@ -122,6 +122,20 @@ async function play(browser, g) {
   await page.locator('form.menu-form button[type=submit]').click();
   const mission = await page.locator('.modal.briefing q').textContent();
   await page.locator('.modal [data-autofocus]').first().click();
+
+  // El arcade de los ordenadores: se abre desde la pausa, se juega hasta perder y se vuelve al hospital.
+  await page.keyboard.press('Escape');
+  await page.locator('.arcade-open').click();
+  await page.waitForSelector('.arcade-card');
+  await check('arcade');
+  const day = await page.locator('.clock-day').textContent();
+  await page.locator('.arcade-card .btn-primary').click();
+  await page.waitForSelector('.arcade-final', { timeout: 60_000 });
+  await check('arcade-final');
+  await page.locator('.arcade-card .btn:not(.btn-primary)').click();
+  if (await page.locator('.arcade').count()) problems.push('arcade: no se cierra');
+  if ((await page.locator('.clock-day').textContent()) !== day) problems.push('arcade: el reloj no se para');
+
   await page.locator('.speeds .seg').last().click();
 
   // Media partida, recargar y continuar: el motor tiene que rehacerla igual.

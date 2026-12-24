@@ -2,6 +2,7 @@
 // snapshot conocido del store y escribe en `selectedBed`. Godot recibe mensajes por una cola en `window`.
 
 import { batch, effect } from '@preact/signals';
+import { arcade, openArcade } from '../../app/arcade';
 import { SPEEDS } from '../../app/clock';
 import { locale, t } from '../../app/i18n';
 import { cinematic, dayNight, sound } from '../../app/settings';
@@ -119,6 +120,10 @@ export class GodotView {
     this.host = attach(this, parent, {
       pick: (bed) => {
         if (lamp.peek()) return;
+        if (bed === 'pc') {
+          openArcade();
+          return;
+        }
         if (!walkMode.value) selectedBed.value = bed || null;
         // A pie se abre la ficha de la cama que ya se tiene delante; a las demás, Godot va andando.
         else if (bed && walkAim.peek() === `bed:${bed}`) visitBed(bed);
@@ -174,6 +179,10 @@ export class GodotView {
     );
     // Abrir la ficha de una cama desde un panel devuelve dentro.
     this.disposers.push(
+      effect(() => {
+        // Mientras se juega en un ordenador, la planta está tapada: no se dibuja.
+        this.send({ type: 'sleep', on: arcade.value });
+      }),
       effect(() => {
         if (selectedBed.value && outside.peek()) outside.value = false;
       }),

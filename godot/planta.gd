@@ -155,7 +155,42 @@ func hose(parent,points,color,radius,rings):
 	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(m)
 
+# Los ordenadores de los controles: en su pantalla hay un juego abierto (el arcade de la web).
+var desks=[]
+func screens():
+	if desks.is_empty():return
+	var mesh=PlaneMesh.new()
+	mesh.orientation=PlaneMesh.FACE_Z
+	mesh.size=Vector2(.54,.315)
+	mesh.material=arcade_glow()
+	var list=[]
+	for d in desks:list.append(d*Transform3D(Basis(),Vector3(0,.862,.0035)))
+	batch(mesh,list,false)
+var arcade_mat
+# La placa vista desde lejos, a píxeles gordos: el disco en el centro y las bacterias alrededor.
+func arcade_glow():
+	if arcade_mat:return arcade_mat
+	# El motor de la web no lleva Image.create: los píxeles se dan de una vez.
+	var bytes=PackedByteArray()
+	var blobs=[[24,14,3.2,"f7f5fd"],[24,14,1.3,"ff7f48"],[15,9,2.4,"f5b941"],[33,8,2.1,"ef6a86"],[34,19,2.7,"3fcf9b"],[16,20,1.9,"a884f0"],[24,5,1.6,"f5b941"]]
+	for y in 28:
+		for x in 48:
+			var c=Color("0c2029")
+			var r=Vector2(x-24,y-14).length()
+			if r<13.4:c=Color("9fd3da")
+			if r<12.2:c=Color("24505c")
+			for b in blobs:
+				if Vector2(x-b[0],y-b[1]).length()<b[2]:c=Color(b[3])
+			bytes.append_array([c.r8,c.g8,c.b8])
+	var im=Image.create_from_data(48,28,false,Image.FORMAT_RGB8,bytes)
+	arcade_mat=StandardMaterial3D.new()
+	arcade_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	arcade_mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	arcade_mat.albedo_texture=ImageTexture.create_from_image(im)
+	return arcade_mat
+
 func static_model(key,x,y,z,s=1.0,angle=0.0):
+	if key=="Puesto":desks.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*s),Vector3(x,y,z)))
 	if not instanced.has(key):instanced[key]=[]
 	instanced[key].append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*s),Vector3(x,y,z)))
 
@@ -256,6 +291,7 @@ func interior(s):
 	actors.clear()
 	labels.clear()
 	last=s.unit
+	desks.clear()
 	map_size=Vector2(s.tiles[0].size(),s.tiles.size())*T
 	var w=map_size.x
 	var d=map_size.y
@@ -458,6 +494,7 @@ func interior(s):
 	if common:amenities(s)
 	else:strollers.ward(s,lite)
 	finish()
+	screens()
 	buckets=cutaway[0]
 	instanced=cutaway[1]
 	finish(low)

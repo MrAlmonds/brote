@@ -20,6 +20,9 @@ servicio que permite jugar sin conexión (`tools/pwa.ts`, `tools/sw.js`).
 
 ## Probar sin navegador
 
+El banco usa el Godot completo: lo que funcione aquí puede faltar en el motor recortado de la web (por ejemplo,
+`Image.create`; sí está `Image.create_empty`). Tras tocar un `.gd`, hay que ver la planta también en el navegador.
+
 `banco/banco.gd` dibuja la planta o la portada con los mismos mensajes que manda la web, guarda capturas y dice cuántas
 llamadas de dibujo y triángulos cuesta cada toma. `tools/portada.py` lo usa para las imágenes fijas de la portada.
 
