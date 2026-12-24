@@ -76,7 +76,9 @@ export function FloorPanel() {
           onClick={() => setOpen(!open)}
         >
           <Icon name="lift" size={20} />
-          <span class="lift-key">{here ? floorKey(here.level) : ''}</span>
+          <span class="lift-key" data-ward={here?.unitId ?? undefined}>
+            {here ? floorKey(here.level) : ''}
+          </span>
           <span class="lift-here">{here ? floorName(here) : ''}</span>
         </button>
         <button
@@ -124,7 +126,11 @@ function FloorRow({
   busy: boolean;
   onGo: (id: string) => void;
 }) {
-  const key = <span class="lift-key">{floorKey(f.level)}</span>;
+  const key = (
+    <span class="lift-key" data-ward={f.unitId ?? undefined}>
+      {floorKey(f.level)}
+    </span>
+  );
   if (!f.unitId) {
     return (
       <button
@@ -194,7 +200,9 @@ export function LiftDoors() {
       <div class="lift-door right" />
       {(f || l.to === STREET) && (
         <div class="lift-sign">
-          <span class="lift-key">{f ? floorKey(f.level) : <Icon name="exterior" size={20} />}</span>
+          <span class="lift-key" data-ward={f?.unitId ?? undefined}>
+            {f ? floorKey(f.level) : <Icon name="exterior" size={20} />}
+          </span>
           <span>{f ? floorName(f) : t('ui.exterior.open')}</span>
         </div>
       )}

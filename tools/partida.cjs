@@ -120,6 +120,7 @@ async function play(browser, g) {
   if ((await tutorial.count()) && (await tutorial.isChecked())) await tutorial.uncheck({ force: true });
   await page.locator(`input[type=radio][value="${g.scenario}"]`).check({ force: true });
   await page.locator('form.menu-form button[type=submit]').click();
+  const mission = await page.locator('.modal.briefing q').textContent();
   await page.locator('.modal [data-autofocus]').first().click();
   await page.locator('.speeds .seg').last().click();
 
@@ -142,6 +143,18 @@ async function play(browser, g) {
   await page.waitForTimeout(300);
   await check('informe-abierto');
   const logros = await page.locator('.achievement.is-earned').count();
+  // La imagen del resultado: aquí no hay menú de compartir, así que se descarga.
+  const [image] = await Promise.all([
+    page.waitForEvent('download', { timeout: 10000 }).catch(() => null),
+    page.locator('.db-share .btn').click(),
+  ]);
+  const png = image && fs.readFileSync(await image.path());
+  if (!png || png.length < 20000) problems.push('compartir: no sale la imagen');
+  else if (shots) fs.writeFileSync(path.join(shots, `${g.scenario}-compartir.png`), png);
+  // Repetir desde el informe es repetir la misma planta.
+  await page.locator('footer.db-actions .btn-primary').click();
+  const again = await page.locator('.modal.briefing q').textContent();
+  if (again !== mission) problems.push('repetir: el informe lleva a otra planta');
   await context.close();
   return { ...g, day: last.day, seen: seen.size, chained: [...chained], logros, problems };
 }

@@ -399,9 +399,10 @@ func corridor():
 			if v-u<.5:return
 			# Recortado, va pegado al muro: así pasa por detrás de lo que se ha bajado.
 			var z=a[1]+a[2]*(.018 if cut else .075)
-			box(JADE,(u+v)/2,1.1,z,v-u,.11,.045)
-			box("7fbfc0",(u+v)/2,1.16,z,v-u,.02,.05)
-			for k in [u,v]:box(JADE,k,1.1,a[1]+a[2]*.045,.05,.11,.1)
+			var rail=plan.SIGNS.get(s.unit,JADE)
+			box(rail,(u+v)/2,1.1,z,v-u,.11,.045)
+			box(Color(rail).lightened(.45).to_html(false),(u+v)/2,1.16,z,v-u,.02,.05)
+			for k in [u,v]:box(rail,k,1.1,a[1]+a[2]*.045,.05,.11,.1)
 			box("5f7f88",(u+v)/2,.36,a[1]+a[2]*.02,v-u,.16,.04))
 
 # ── Rótulos y decoración ─────────────────────────────────────────────────────
@@ -519,6 +520,11 @@ func dress_corridor():
 					continue
 				hang(lists[face][turnover%lists[face].size()],x,z,turn,length/count)
 				turnover+=1
+	# Número y nombre de la planta, pintados en el suelo junto a los ascensores.
+	# Y otra vez en la otra punta, que es lo que se ve al empezar. En las zonas comunes ahí hay jardineras.
+	for i in [] if s.unit in ["cafe","lab"] else [3.4,cols-3.4]:
+		mark("ground",i*T,.03,6.75*T,0.0)
+		marks[-1].append(true)
 	# Letreros del techo, cada uno con dos caras.
 	for f in [] if cut else ([.36,.7] if cols>36 else [.42,.78]):
 		var x=cols*T*f
@@ -533,7 +539,7 @@ func dress_corridor():
 
 # Marco de color de suelo a foseado alrededor de cada puerta: se sabe dónde se entra desde la otra punta del pasillo.
 func portal(x,z,out):
-	var c=Color(plan.COLORS[s.unit]).darkened(.16).to_html(false)
+	var c=plan.SIGNS.get(s.unit,Color(plan.COLORS[s.unit]).darkened(.16).to_html(false))
 	for a in [-1,1]:
 		var top=roof(x+a*1.59,z,.8) if cut else H-.34
 		box(c,x+a*1.59,top/2,z+out*.022,.86,top,.05)
@@ -713,7 +719,8 @@ func hang_signs():
 	var list=marks.filter(func(m):return sign_map.has(m[0]))
 	sign_node=sheet_of(sign_mat,list.map(func(m):
 		var r=sign_map[m[0]]
-		return [Transform3D(Basis(Vector3.UP,m[2])*Basis.from_scale(Vector3(r[4]*m[3],r[5]*m[3],1)),m[1]),Color(r[0],r[1],r[2],r[3])]))
+		var lie=Basis(Vector3.RIGHT,-PI/2) if m.size()>4 else Basis()
+		return [Transform3D(Basis(Vector3.UP,m[2])*lie*Basis.from_scale(Vector3(r[4]*m[3],r[5]*m[3],1)),m[1]),Color(r[0],r[1],r[2],r[3])]))
 # Láminas pegadas a la pared: cada una con su sitio y su trozo de imagen (x, y, ancho y alto).
 func sheet_of(material,list):
 	var mesh=PlaneMesh.new()
@@ -765,7 +772,7 @@ func lobby():
 	hung(2.4,lx1,z1,mark.bind("level",(cols-.5)*T+W/2+.015,1.95,17.72,PI/2))
 	bench(lx1-W/2,z0+3.7,-PI/2,4)
 	painting(0,lx1-W/2,2.02,z0+3.7,-PI/2)
-	painting(2,lx1-W/2,1.95,z0+6.6,-PI/2)
+	hung(2.4,lx1-W/2,z0+6.6,mark.bind("directory",lx1-W/2-.015,1.7,z0+6.6,-PI/2))
 
 # ── Volcado ──────────────────────────────────────────────────────────────────
 func flush():

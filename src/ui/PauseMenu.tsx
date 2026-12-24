@@ -47,6 +47,7 @@ const CONTROLS: readonly { id: string; keys?: readonly string[] }[] = [
   { id: 'center', keys: ['0'] },
   { id: 'bed' },
   { id: 'pause', keys: ['space'] },
+  { id: 'menu', keys: ['Esc'] },
   { id: 'speed', keys: ['1', '2', '3'] },
   { id: 'heat', keys: ['C'] },
   { id: 'detective', keys: ['I'] },
@@ -174,7 +175,7 @@ export function PauseMenu() {
                 openBriefing();
               }}
             >
-              <Icon name="check" size={20} />
+              <Icon name="goal" size={20} />
               {t('ui.briefing.open')}
             </button>
             <button type="button" class="btn" onClick={toMenu} aria-describedby="exit-hint">

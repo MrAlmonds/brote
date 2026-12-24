@@ -5,6 +5,7 @@ import { More } from './Disclosure';
 import { useFocusTrap } from './focusTrap';
 import { Icon } from './Icon';
 import { Portrait } from './Portrait';
+import { WardPlate } from './WardPlate';
 
 let resumeOnClose = true;
 
@@ -40,11 +41,17 @@ export function Briefing() {
             <q>{t(`scenarios.${scenario.id}.briefing`)}</q>
           </div>
         </div>
-        <h2 id="brief-title">{t('ui.briefing.title')}</h2>
+        <div class="ward-heading">
+          <WardPlate id={scenario.id} large />
+          <div>
+            <span class="ward-heading-name">{t(`ui.floors.names.${scenario.id}`)}</span>
+            <h2 id="brief-title">{t('ui.briefing.title')}</h2>
+          </div>
+        </div>
         <ul class="objectives">
           {objectives.map((o) => (
             <li key={o.id}>
-              <Icon name="check" />
+              <Icon name="goal" />
               <More label={t(`ui.briefing.short.${o.id}`)}>
                 {t(`ui.briefing.goal.${o.id}`, {
                   days: 'withinDays' in o ? o.withinDays : 0,

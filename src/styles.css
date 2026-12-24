@@ -1,11 +1,20 @@
 /*
- * Sistema de diseño de NOSO: «juguete» en lavanda, a juego con el diorama 3D.
+ * Sistema de diseño de NOSO: petróleo y marfil, a juego con el diorama 3D.
  *
  * - Superficies claras con canto inferior (las piezas de la planta también son más oscuras abajo).
  * - Naranja = acción principal · azul = elegido o activo · verde / amarillo / rojo = estado.
  * - El significado nunca va solo en el color: siempre hay icono, símbolo o texto.
  * - Todos los colores, radios, espacios y sombras salen de los tokens de :root.
  */
+
+/* Letra de rótulo propia, dibujada por código (tools/fuente.py): títulos, cifras y botones. */
+@font-face {
+  font-family: Noso;
+  src: url('./assets/fuente/noso.woff2') format('woff2');
+  font-weight: 400 900;
+  size-adjust: 107%;
+  font-display: swap;
+}
 
 :root {
   /* Tinta y papel */
@@ -15,7 +24,7 @@
   --paper-2: #eceaf7;
   --paper-3: #e0ddf0;
   --white: #ffffff;
-  --line: #d5d1e8;
+  --line: #cbd9dc;
   --edge: #a8a3c8;
   --plum: #4b4a5c;
   --plum-2: #3e3c50;
@@ -42,13 +51,14 @@
   --warn-bg: #fff0cc;
   --bad: #b4302c;
   --bad-bg: #ffe3dc;
-  --info: #3d3b8e;
-  --info-bg: #e0e7fb;
+  --info: #0f5566;
+  --info-bg: #dcedf0;
 
   /* Tipografía: redondeada si el sistema la tiene; sin fuentes externas */
   --font:
     ui-rounded, 'SF Pro Rounded', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto,
     sans-serif;
+  --font-sign: Noso, var(--font);
   --fs-xs: 0.75rem;
   --fs-sm: 0.8125rem;
   --fs-md: 0.9375rem;
@@ -71,8 +81,8 @@
   --panel-w: 360px;
 
   /* Elevación */
-  --sh-card: 0 4px 0 var(--edge), 0 10px 24px rgba(32, 29, 52, 0.28);
-  --sh-modal: 0 6px 0 var(--edge), 0 24px 60px rgba(24, 21, 42, 0.5);
+  --sh-card: 0 4px 0 var(--edge), 0 10px 24px rgba(14, 39, 54, 0.28);
+  --sh-modal: 0 6px 0 var(--edge), 0 24px 60px rgba(10, 28, 40, 0.5);
 
   /* Linterna UV: la habitación a oscuras, el haz y el gel que brilla */
   --uv-near: #3a2f86;
@@ -100,11 +110,17 @@
   --skin-d3: #3f2314;
   --skin-d4: #93304a;
 
-  --focus: #1f4fe0;
+  --focus: #0a6fd0;
   --ease: cubic-bezier(0.2, 0.9, 0.3, 1.2);
 
   /* Rejilla de rombos del fondo del diorama */
-  --diamonds: repeating-conic-gradient(from 45deg, #4f4e62 0 25%, #48475a 0 50%) 0 0 / 56px 36px;
+  /* Fondo de placa de cultivo: colonias apenas marcadas sobre petróleo */
+  --culture:
+    radial-gradient(circle at 24% 30%, #ffffff14 0 21px, transparent 22px),
+    radial-gradient(circle at 70% 18%, #ffffff0e 0 9px, transparent 10px),
+    radial-gradient(circle at 82% 66%, #ffffff14 0 30px, transparent 31px),
+    radial-gradient(circle at 40% 78%, #ffffff0e 0 13px, transparent 14px),
+    radial-gradient(circle at 56% 52%, #ffffff12 0 5px, transparent 6px);
 
   font-family: var(--font);
   font-size: 100%;
@@ -215,7 +231,7 @@ dd {
 
 .btn {
   --b1: var(--white);
-  --b2: #e9e6f6;
+  --b2: #e4edef;
   --b3: var(--edge);
   display: inline-flex;
   align-items: center;
@@ -228,7 +244,7 @@ dd {
   border-radius: var(--r-md);
   background: linear-gradient(var(--b1), var(--b2));
   box-shadow:
-    inset 0 0 0 1px rgba(46, 43, 69, 0.1),
+    inset 0 0 0 1px rgba(18, 47, 64, 0.1),
     0 4px 0 var(--b3);
   color: var(--ink);
   font: inherit;
@@ -249,7 +265,7 @@ dd {
 .btn:active:not(:disabled) {
   transform: translateY(3px);
   box-shadow:
-    inset 0 0 0 1px rgba(46, 43, 69, 0.1),
+    inset 0 0 0 1px rgba(18, 47, 64, 0.1),
     0 1px 0 var(--b3);
 }
 
@@ -315,7 +331,7 @@ dd {
   padding: 3px;
   border-radius: var(--r-md);
   background: var(--paper-3);
-  box-shadow: inset 0 2px 3px rgba(46, 43, 69, 0.12);
+  box-shadow: inset 0 2px 3px rgba(18, 47, 64, 0.12);
 }
 
 .seg {
@@ -411,7 +427,7 @@ input[type='text'] {
   width: 100%;
   min-height: var(--touch);
   padding: 0 var(--s3);
-  border: 2px solid #8d88ab;
+  border: 2px solid #7f979f;
   border-radius: var(--r-md);
   background: var(--white);
   color: var(--ink);
@@ -588,7 +604,7 @@ input[aria-invalid='true'] {
   height: auto;
 }
 .logo-edge {
-  fill: #7672a0;
+  fill: #0c2735;
 }
 .logo-face {
   fill: var(--white);
@@ -633,7 +649,7 @@ input[aria-invalid='true'] {
   gap: var(--s3);
   padding: 7px 12px;
   border-radius: var(--r-lg);
-  background: linear-gradient(var(--white), #f0eefa);
+  background: linear-gradient(var(--white), #edf4f5);
   box-shadow: var(--sh-card);
   pointer-events: auto;
   flex: none;
@@ -719,7 +735,7 @@ input[aria-invalid='true'] {
   background: #cfe4fb;
 }
 .res-beds .stat-icon {
-  background: #dcd8ee;
+  background: #d5e7e4;
 }
 
 .res-label,
@@ -776,7 +792,7 @@ input[aria-invalid='true'] {
   height: 12px;
   border-radius: 999px;
   background: var(--paper-3);
-  box-shadow: inset 0 2px 2px rgba(46, 43, 69, 0.18);
+  box-shadow: inset 0 2px 2px rgba(18, 47, 64, 0.18);
   overflow: hidden;
 }
 
@@ -848,9 +864,9 @@ input[aria-invalid='true'] {
   max-height: calc(100% - 146px);
   overflow-y: auto;
   padding: var(--s2) var(--s3) var(--s3);
-  border: 1px solid rgba(196, 205, 245, 0.3);
+  border: 1px solid rgba(181, 225, 228, 0.3);
   border-radius: var(--r-lg);
-  background: rgba(28, 28, 52, 0.9);
+  background: rgba(18, 47, 64, 0.9);
   color: var(--white);
   font-size: var(--fs-sm);
   pointer-events: auto;
@@ -881,10 +897,10 @@ input[aria-invalid='true'] {
 }
 .clues-facts {
   padding-top: var(--s2);
-  border-top: 1px solid rgba(196, 205, 245, 0.3);
+  border-top: 1px solid rgba(181, 225, 228, 0.3);
 }
 .clues-caveat {
-  color: #d5d1e8;
+  color: #cbd9dc;
   font-size: var(--fs-xs);
 }
 
@@ -923,7 +939,7 @@ input[aria-invalid='true'] {
   bottom: 12px;
   padding: 7px 12px;
   border-radius: var(--r-md);
-  background: rgba(247, 245, 253, 0.94);
+  background: rgba(245, 249, 250, 0.94);
   box-shadow: 0 3px 0 var(--edge);
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -1118,7 +1134,7 @@ button.toast {
   height: 32px;
   border-radius: 10px;
   background: linear-gradient(var(--c1), var(--c2));
-  box-shadow: 0 2px 0 rgba(46, 43, 69, 0.25);
+  box-shadow: 0 2px 0 rgba(18, 47, 64, 0.25);
   color: var(--white);
 }
 .section-hygiene {
@@ -1944,7 +1960,7 @@ stop.uv-gel {
   display: grid;
   gap: var(--s2);
   padding-top: var(--s2);
-  border-top: 2px solid rgba(46, 43, 69, 0.12);
+  border-top: 2px solid rgba(18, 47, 64, 0.12);
   font-size: var(--fs-sm);
 }
 .situation-next ul {
@@ -2084,7 +2100,7 @@ stop.uv-gel {
 }
 
 .chart .grid {
-  stroke: #e7e4f2;
+  stroke: #dfe8ea;
   stroke-width: 1;
 }
 .chart .baseline {
@@ -2131,7 +2147,7 @@ stop.uv-gel {
 
 .chart .limit {
   fill: none;
-  stroke: #8d88ab;
+  stroke: #7f979f;
   stroke-width: 1.25;
 }
 .chart .limit-95 {
@@ -2139,7 +2155,7 @@ stop.uv-gel {
 }
 
 .chart .ref-point {
-  fill: #8d88ab;
+  fill: #7f979f;
 }
 
 .chart .unit-point {
@@ -2242,8 +2258,7 @@ stop.uv-gel {
   font-weight: 700;
   cursor: pointer;
 }
-.chart-table summary::before,
-.seed summary::before {
+.chart-table summary::before {
   content: '';
   width: 0;
   margin-right: 7px;
@@ -2251,8 +2266,7 @@ stop.uv-gel {
   border-left: 7px solid currentColor;
   border-right: 0;
 }
-.chart-table[open] summary::before,
-.seed[open] summary::before {
+.chart-table[open] summary::before {
   transform: rotate(90deg);
 }
 
@@ -2324,7 +2338,7 @@ stop.uv-gel {
   display: grid;
   place-items: center;
   padding: var(--s4);
-  background: rgba(46, 43, 69, 0.62);
+  background: rgba(18, 47, 64, 0.62);
   pointer-events: auto;
   animation: fade 0.18s;
 }
@@ -2332,7 +2346,7 @@ stop.uv-gel {
 /* Aviso con quien habla en la planta: la ventana deja libre el lado del personaje. */
 .modal-backdrop.on-stage {
   place-items: center end;
-  background: linear-gradient(90deg, rgba(46, 43, 69, 0) 25%, rgba(46, 43, 69, 0.6) 75%);
+  background: linear-gradient(90deg, rgba(18, 47, 64, 0) 25%, rgba(18, 47, 64, 0.6) 75%);
 }
 
 @keyframes fade {
@@ -2516,10 +2530,10 @@ kbd {
   gap: 2px;
 }
 .star {
-  fill: #dcd8ec;
+  fill: #d6e0e3;
 }
 .star-edge {
-  fill: #bdb8d6;
+  fill: #b3c3c8;
 }
 .star-on .star-face {
   fill: var(--yel-1);
@@ -2567,7 +2581,7 @@ kbd {
   position: fixed;
   border: 4px solid var(--yel-1);
   border-radius: 20px;
-  box-shadow: 0 0 0 9999px rgba(46, 43, 69, 0.55);
+  box-shadow: 0 0 0 9999px rgba(18, 47, 64, 0.55);
 }
 
 .tutorial-balloon {
@@ -2618,7 +2632,7 @@ kbd {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #c3bedb;
+  background: #b3c3c8;
 }
 .tutorial-dots .on {
   background: var(--blu-2);
@@ -2632,7 +2646,9 @@ kbd {
   inset: 0;
   overflow-y: auto;
   pointer-events: auto;
-  background: var(--diamonds);
+  background: var(--culture);
+  background-color: var(--plum-2);
+  background-size: 260px 240px;
 }
 
 /* Inicio: el fondo es la entrada del hospital. Primero una imagen (de día o de noche) y, en cuanto arranca Godot,
@@ -2742,47 +2758,6 @@ kbd {
   display: grid;
   gap: var(--s2);
 }
-.scenario-card {
-  display: grid;
-  gap: var(--s1);
-  padding: var(--s3);
-  border-radius: var(--r-md);
-  background: var(--paper-2);
-  box-shadow: 0 2px 0 var(--line);
-  cursor: pointer;
-}
-.scenario-card:has(input:focus-visible) {
-  outline: 3px solid var(--blu-1);
-  outline-offset: 2px;
-}
-.scenario-card.is-selected {
-  background: var(--info-bg);
-  box-shadow: 0 2px 0 var(--blu-2);
-}
-.scenario-card.is-locked {
-  cursor: not-allowed;
-  opacity: 0.8;
-}
-.scenario-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
-}
-.scenario-head strong {
-  font-size: var(--fs-md);
-  line-height: 1.25;
-}
-.scenario-head .stars {
-  flex: none;
-}
-.scenario-lock {
-  display: flex;
-  align-items: center;
-  gap: var(--s1);
-  color: var(--warn);
-}
-
 .menu-cast {
   /* Una fila: cada retrato ocupa una columna igual, sin salirse del panel. */
   display: grid;
@@ -2804,19 +2779,21 @@ kbd {
   transform: translateY(-5px) scale(1.08);
 }
 
-.menu-continue {
-  display: grid;
-  gap: var(--s1);
-}
+/* Continuar: lo primero de la tarjeta cuando hay una partida a medias */
 .menu-continue .btn {
   width: 100%;
+  min-height: 60px;
 }
+.menu-continue .btn small {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
 .menu-form {
   display: grid;
-  gap: var(--s2);
-}
-.menu-form .btn {
-  margin-top: var(--s2);
+  gap: var(--s3);
 }
 .menu-form .check {
   padding: var(--s1) var(--s3);
@@ -2824,22 +2801,153 @@ kbd {
   background: var(--paper-2);
 }
 
-.seed summary {
+/* Elegir planta: marca, nombre de la planta, microorganismo y estrellas */
+.scenario-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--s3);
+  padding: 10px var(--s3);
+  border-radius: var(--r-md);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    box-shadow 0.12s;
+}
+.scenario-card:hover:not(.is-locked) {
+  box-shadow: inset 0 0 0 1px var(--blu-1);
+}
+.scenario-card:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.menu-card .scenario-card.is-selected {
+  background: var(--ward-stripe);
+  box-shadow: inset 0 0 0 2px var(--blu-1);
+}
+.scenario-card.is-locked {
+  background: var(--paper-2);
+  cursor: not-allowed;
+}
+.scenario-name {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+.scenario-name .small {
+  display: block;
+  color: var(--ink-2);
+}
+.scenario-name .small::first-letter {
+  text-transform: uppercase;
+}
+.scenario-body {
+  grid-column: 2 / -1;
+  margin-top: var(--s1);
+}
+.scenario-lock {
+  color: var(--warn);
+}
+
+/* El botón de empezar no se pierde bajo el borde: se pega abajo mientras se eligen las opciones. */
+.menu-cta {
+  display: grid;
+  gap: var(--s2);
+}
+.menu-cta.is-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 calc(-1 * var(--s3));
+  padding: var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));
+  border-radius: var(--r-md);
+  background: #f5fafb;
+  box-shadow: 0 -10px 12px -6px #f5fafb;
+}
+/* Lo que se enfoca con el teclado no queda debajo del bloque fijo. */
+.menu:has(.menu-cta.is-sticky) {
+  scroll-padding-bottom: 150px;
+}
+@media (max-height: 520px) {
+  .menu-cta.is-sticky {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .menu-cta.is-sticky .error {
+    grid-column: 1 / -1;
+  }
+  .menu-cta.is-sticky .check {
+    font-size: var(--fs-sm);
+  }
+  .menu:has(.menu-cta.is-sticky) {
+    scroll-padding-bottom: 90px;
+  }
+}
+
+/* Otras formas de jugar */
+.menu-ways {
+  display: grid;
+  gap: var(--s2);
+}
+.menu-ways h3 {
+  font-size: var(--fs-md);
+}
+.way {
   display: flex;
   align-items: center;
-  min-height: var(--touch);
-  color: var(--info);
-  font-size: var(--fs-sm);
-  font-weight: 700;
+  gap: 14px;
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
-.seed p {
-  margin-top: var(--s1);
+.way:hover {
+  border-color: var(--blu-1);
+  background: var(--ward-stripe);
+}
+.way strong,
+.way small {
+  display: block;
+}
+.way small {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+.way-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md);
+  background: var(--info-bg);
+  color: var(--info);
 }
 
 .menu .menu-note {
-  margin-top: var(--s2);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  color: var(--ink-2);
   font-size: var(--fs-xs);
+}
+.menu-note input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blu-1);
+}
+.teacher {
+  display: grid;
+  gap: var(--s3);
 }
 
 /* ── Informe final ───────────────────────────────────────────────────────── */
@@ -3158,7 +3266,7 @@ ol.db-list {
 @media (max-width: 1099px) and (orientation: portrait) {
   .modal-backdrop.on-stage {
     place-items: end center;
-    background: linear-gradient(180deg, rgba(46, 43, 69, 0) 20%, rgba(46, 43, 69, 0.6) 60%);
+    background: linear-gradient(180deg, rgba(18, 47, 64, 0) 20%, rgba(18, 47, 64, 0.6) 60%);
   }
 }
 @media (min-width: 640px) and (max-width: 1099px) and (orientation: landscape) {
@@ -3233,7 +3341,7 @@ ol.db-list {
     grid-area: meters;
     border-radius: 0 0 14px 14px;
     padding-top: 2px;
-    background: linear-gradient(var(--white), #f0eefa);
+    background: linear-gradient(var(--white), #edf4f5);
     gap: 10px;
   }
   .stat-icon {
@@ -3293,7 +3401,7 @@ ol.db-list {
   }
   .modal-backdrop.on-stage {
     place-items: end center;
-    background: linear-gradient(180deg, rgba(46, 43, 69, 0) 20%, rgba(46, 43, 69, 0.6) 60%);
+    background: linear-gradient(180deg, rgba(18, 47, 64, 0) 20%, rgba(18, 47, 64, 0.6) 60%);
   }
   /* En vertical el aviso ocupa la mitad baja: más compacto para que las opciones se vean sin desplazar. */
   .on-stage .modal {
@@ -3335,7 +3443,7 @@ ol.db-list {
     max-height: calc(100% - 8px);
     flex-direction: column-reverse;
     border-radius: 20px 20px 0 0;
-    box-shadow: 0 -6px 24px rgba(32, 29, 52, 0.35);
+    box-shadow: 0 -6px 24px rgba(14, 39, 54, 0.35);
   }
   .tabbar {
     flex: none;
@@ -3719,7 +3827,7 @@ ol.db-list {
   bottom: -18px;
   margin-bottom: -18px;
   padding: var(--s3) 0 18px;
-  background: linear-gradient(rgba(247, 245, 253, 0), var(--paper) 30%);
+  background: linear-gradient(rgba(245, 249, 250, 0), var(--paper) 30%);
 }
 
 /* En el móvil (vertical u horizontal), lo primero de la pausa son los botones; luego los ajustes. */
@@ -3795,7 +3903,7 @@ ol.db-list {
   gap: 3px;
   padding: var(--s1);
   border-radius: var(--r-lg);
-  background: rgba(247, 245, 253, 0.94);
+  background: rgba(245, 249, 250, 0.94);
   box-shadow: var(--sh-card);
   list-style: none;
   margin: 0;
@@ -3934,7 +4042,7 @@ button.lift-floor:hover:not(:disabled) {
   width: 50%;
   background:
     linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.08)), linear-gradient(#cfccdf, #9d99b8);
-  box-shadow: inset 0 0 0 1px rgba(46, 43, 69, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(18, 47, 64, 0.25);
 }
 .lift-door.left {
   left: 0;
@@ -4018,7 +4126,7 @@ button.lift-floor:hover:not(:disabled) {
     gap: 4px;
     padding: 4px;
     border-radius: var(--r-lg);
-    background: rgba(247, 245, 253, 0.94);
+    background: rgba(245, 249, 250, 0.94);
     box-shadow: var(--sh-card);
   }
   .lift-list {
@@ -4138,13 +4246,6 @@ button.lift-floor:hover:not(:disabled) {
 .rookie-count {
   margin-right: auto;
 }
-.menu-rookie {
-  margin-bottom: var(--s3);
-  text-align: center;
-}
-.menu-rookie .btn {
-  width: 100%;
-}
 /* En el móvil, lo que señala la visita no puede quedar debajo de la barra de pestañas. */
 @media (max-width: 767px) {
   .overlay:has(.rookie-balloon) .sheet {
@@ -4217,12 +4318,9 @@ button.lift-floor:hover:not(:disabled) {
   transform: translateY(-3px);
 }
 .daily svg,
-.daily > b {
+.daily > .icon {
   color: #7df6da;
   flex: none;
-}
-.daily > b {
-  font-size: 1.6rem;
 }
 .daily strong,
 .echo h3 {
@@ -4310,7 +4408,7 @@ button.elines:hover,
     0 20px 70px #17174055;
 }
 .menu-hero {
-  text-shadow: 0 2px 10px #201c53;
+  text-shadow: 0 2px 10px #0b2333;
 }
 /* Tableta en vertical: a dos columnas el edificio no cabría; el título y la escena van encima de la tarjeta. */
 @media (min-width: 768px) and (max-width: 1023px) and (orientation: portrait) {
@@ -4367,10 +4465,6 @@ button.elines:hover,
 }
 .menu-card {
   border: 1px solid #ffffffbd;
-}
-.menu-card .scenario-card.is-selected {
-  background: #e2f4f1;
-  border-color: #207682;
 }
 .daily,
 .echo {
@@ -4453,11 +4547,6 @@ button.elines:hover,
 .lift-compact,
 .legend-strip {
   background: var(--key);
-}
-.menu-card .scenario-card.is-selected {
-  background: linear-gradient(110deg, var(--ward-stripe), var(--white));
-  border-color: var(--ward-scrub);
-  box-shadow: var(--sh-key);
 }
 .tabbar,
 .map-controls {
@@ -5222,7 +5311,8 @@ button.elines:hover,
     line-height: 1.1;
   }
 }
-@media (max-width: 389px) {
+/* La barra del ascensor no llega a los botones de la cámara, se llame como se llame la planta. */
+@media (max-width: 479px) {
   .exterior-btn {
     padding-inline: 11px;
   }
@@ -5257,24 +5347,6 @@ button.elines:hover,
   gap: var(--s3);
   width: min(17rem, 70vw);
 }
-.map-loading-bar {
-  width: 100%;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: #ffffff2e;
-}
-.map-loading-bar i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--ward-lamp);
-  transform-origin: 0 50%;
-  transition: transform 0.25s linear;
-}
-.map-loading-bar.is-busy i {
-  animation: map-loading-busy 1s ease-in-out infinite alternate;
-}
 .map-broken {
   max-width: min(26rem, calc(100vw - 32px));
   pointer-events: auto;
@@ -5295,14 +5367,9 @@ button.elines:hover,
     opacity: 0;
   }
 }
-@keyframes map-loading-busy {
-  from {
-    opacity: 0.55;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .map-loading,
-  .map-loading-bar.is-busy i,
+  .dish-colony,
   .menu-backdrop.is-live canvas {
     animation: none;
     transition: none;
@@ -5468,7 +5535,7 @@ button.elines:hover,
   margin: -4px 0 0 -4px;
   border: 1.5px solid var(--white);
   border-radius: 50%;
-  background: rgba(46, 43, 69, 0.35);
+  background: rgba(18, 47, 64, 0.35);
   opacity: 0.55;
   pointer-events: none;
   transition:
@@ -6721,4 +6788,503 @@ button.meter[aria-expanded='true'] {
 }
 .sidepanel {
   z-index: 2;
+}
+
+/* ── Ajuste fino ──────────────────────────────────────────────────────────
+   Textos que no se pisan, estados junto a su mando y cabeceras sin huecos. */
+
+/* El estado, centrado debajo de su interruptor */
+.switch-stack {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+/* Índice de Acciones: cada nombre cabe en su columna */
+.jump-label {
+  max-width: 100%;
+  font-size: 0.6875rem;
+  letter-spacing: -0.02em;
+}
+.action-jump {
+  gap: 2px;
+  padding-inline: var(--s2);
+}
+.action-jump button {
+  flex: 1 1 auto;
+}
+
+/* Botones de la vista: el nombre manda en el ancho */
+.map-controls .btn {
+  width: auto;
+  padding-inline: 6px;
+}
+
+/* Semáforo de Vigilancia: icono y título alineados, y botones de un mismo ancho */
+.situation h3 {
+  margin: 0;
+}
+.situation-next .btn {
+  flex: none;
+  min-width: 84px;
+  padding-inline: var(--s3);
+}
+
+/* La leyenda usa la misma flecha que el resto de desplegables */
+.legend-strip > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-height: 28px;
+  list-style: none;
+}
+.legend-strip > summary::-webkit-details-marker {
+  display: none;
+}
+.legend-strip > summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: 4px 4px 0;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 225deg;
+}
+.legend-strip[open] > summary::after {
+  margin-top: -4px;
+  rotate: 45deg;
+}
+
+/* Informe: volver al menú también desde arriba, sin recorrerlo entero */
+.db-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: auto;
+}
+.db-brand .logo {
+  width: 132px;
+}
+
+/* Objetivos: en la misma línea que el borde del panel, sin una franja vacía encima del índice */
+.objectives-link {
+  min-height: 36px;
+  margin: -8px -8px 0 auto;
+}
+
+/* El aviso de que la planta no ha cargado se centra en el hueco que deja el panel */
+@media (min-width: 768px), (max-height: 520px) and (min-width: 560px) {
+  .map-loading.is-broken {
+    padding: 130px calc(var(--panel-w) + 24px) 16px 12px;
+  }
+  .map-loading .map-broken {
+    max-width: min(26rem, 100%);
+  }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .map-loading.is-broken {
+    padding-top: 100px;
+  }
+}
+
+.daily > span {
+  flex: 1;
+}
+
+/* El cambio de dinero salía cortado por la izquierda de la pantalla */
+@media (max-width: 767px) and (min-height: 521px), (max-width: 559px) {
+  .res-budget .delta {
+    right: auto;
+    left: 0;
+  }
+}
+/* 320 px: «Reputación» entero en el marcador */
+@media (max-width: 359px) {
+  .resources,
+  .meters {
+    padding-inline: 3px;
+  }
+  .meters button.meter,
+  .resources button.res {
+    flex: 1 1 auto;
+    padding-inline: 1px;
+  }
+  .res .res-label,
+  .meter .meter-label {
+    font-size: 0.625rem;
+    letter-spacing: -0.02em;
+  }
+}
+/* Móvil bajo: menos portada, para que las plantas asomen antes */
+@media (max-width: 767px) and (max-height: 700px) {
+  .menu-diorama {
+    height: 132px;
+  }
+}
+
+/* ── Identidad: señalética y placa de cultivo ─────────────────────────────
+   El juego habla como los rótulos de un hospital: letra propia, un número y un color por planta (los del diorama, más
+   oscuros para que el blanco se lea) y las líneas guía del suelo. La espera es una placa que va creciendo. */
+
+h1,
+h2,
+h3,
+.btn,
+.tab,
+.seg,
+.fold-title,
+.scenario-name strong,
+.way strong,
+.daily strong,
+.speaker strong,
+.action-label,
+.res strong,
+.meter-value,
+.clock-day,
+.tile-value,
+.db-tiles strong,
+.db-score,
+.end-score,
+.jump-label,
+.lift-key,
+.lift-here,
+.lift-name,
+.exterior-label,
+.bed-map p,
+.map-loading-box p,
+.map-broken p:first-child {
+  font-family: var(--font-sign);
+  letter-spacing: 0;
+}
+/* Los botones de solo texto pequeño conservan el tamaño legible: la letra propia es más estrecha. */
+.btn {
+  font-size: 1.0625rem;
+}
+.btn-sm,
+.seg {
+  font-size: var(--fs-md);
+}
+.btn-lg {
+  font-size: 1.1875rem;
+}
+.option {
+  font-size: 1rem;
+}
+.option small {
+  font-family: var(--font);
+}
+.btn-caption,
+.jump-label {
+  font-size: 0.75rem;
+}
+.tabbar .tab {
+  font-size: 0.875rem;
+}
+.scenario-name strong,
+.way strong {
+  font-size: 1.125rem;
+}
+.action-label,
+.fold-title {
+  font-size: 1rem;
+}
+
+:root {
+  --sign-uci: #3c639c;
+  --sign-medicine: #2f7358;
+  --sign-geriatrics: #99591f;
+  --sign-surgery: #14717a;
+  --guide: linear-gradient(
+    var(--sign-uci) 0 25%,
+    var(--sign-medicine) 0 50%,
+    var(--ora-2) 0 75%,
+    var(--sign-surgery) 0
+  );
+}
+[data-ward='uci-kpc'] {
+  --sign: var(--sign-uci);
+}
+[data-ward='medicina-sarm'] {
+  --sign: var(--sign-medicine);
+}
+[data-ward='geriatria-cdiff'] {
+  --sign: var(--sign-geriatrics);
+}
+[data-ward='cirugia-isq'] {
+  --sign: var(--sign-surgery);
+}
+
+.ward-plate {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--r-md);
+  background: var(--sign);
+  box-shadow: inset 0 -3px 0 #00000038;
+  color: var(--white);
+  font-family: var(--font-sign);
+  font-size: 1.625rem;
+  line-height: 1;
+}
+.ward-plate-lg {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  font-size: 2.375rem;
+}
+.ward-mark {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: var(--ink);
+}
+.is-locked .ward-plate {
+  background: var(--ink-2);
+}
+.menu-card .scenario-card.is-selected {
+  box-shadow: inset 0 0 0 2px var(--blu-1);
+}
+.ward-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.ward-heading > div {
+  min-width: 0;
+}
+.ward-heading-name {
+  display: block;
+  color: var(--ink-2);
+  font-family: var(--font-sign);
+  line-height: 1.2;
+}
+
+/* Ascensor: cada tecla, con el color de su planta */
+.lift-toggle .lift-key[data-ward],
+.lift-floor .lift-key[data-ward],
+.lift-sign .lift-key[data-ward] {
+  border-radius: var(--r-sm);
+  background: var(--sign);
+  box-shadow: inset 0 -2px 0 #00000038;
+  color: var(--white);
+  font-size: 1.0625rem;
+}
+.lift-floor.mission:not(.current) .lift-key[data-ward] {
+  box-shadow:
+    inset 0 -2px 0 #00000038,
+    0 0 0 2px var(--white),
+    0 0 0 4px var(--ora-2);
+}
+
+/* Líneas guía, como las que llevan de una planta a otra por el suelo del hospital */
+.menu-card,
+.modal.briefing,
+.modal.end,
+.db-header {
+  border-top: 0;
+  background:
+    var(--guide) top / 100% 12px no-repeat,
+    linear-gradient(150deg, #fff, #edf4f5);
+}
+.menu-card,
+.modal.briefing,
+.modal.end,
+.db-header {
+  padding-top: calc(var(--s5) + 12px);
+}
+
+/* Placa de cultivo */
+.dish-edge {
+  fill: var(--ora-3);
+}
+.dish-glass {
+  fill: var(--ora-2);
+}
+.dish-agar {
+  fill: var(--ink);
+}
+.dish-rim {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.dish-colony {
+  fill: #45c08c;
+  transform: scale(0);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.5s var(--ease);
+}
+.dish-colony.is-grown {
+  transform: none;
+}
+.dish.is-busy .dish-colony {
+  animation: dish-breathe 1.1s ease-in-out infinite alternate;
+}
+@keyframes dish-breathe {
+  to {
+    transform: scale(1.18);
+  }
+}
+@media (max-width: 767px), (max-height: 520px) {
+  .menu-card,
+  .modal.briefing,
+  .modal.end,
+  .db-header {
+    background-size:
+      100% 8px,
+      auto;
+    padding-top: 26px;
+  }
+  .ward-plate-lg {
+    width: 50px;
+    height: 50px;
+    font-size: 2rem;
+  }
+  .tabbar .tab {
+    font-size: 0.8125rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dish.is-busy .dish-colony {
+    animation: none;
+  }
+  .dish-colony {
+    transition: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .jump-label {
+    font-size: 0.6875rem;
+  }
+}
+
+/* ── Acciones: «Ahora», lo primero ───────────────────────────────────────── */
+.now {
+  display: grid;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+  padding: var(--s3);
+  border-radius: var(--r-md);
+  background: var(--paper-3);
+}
+.now-watch {
+  background: var(--warn-bg);
+}
+.now-signal {
+  background: var(--bad-bg);
+}
+.now h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.now p {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.suggestions {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.now .suggestions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-top: var(--s2);
+  border-top: 1px solid rgba(18, 47, 64, 0.14);
+  font-size: var(--fs-sm);
+}
+.now .suggestions li > div {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.now .btn {
+  flex: none;
+}
+.now-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.now-notice span {
+  flex: 1;
+}
+.action-jump .section-icon {
+  position: relative;
+}
+.jump-count {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  border: 2px solid var(--paper);
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--white);
+  font: 700 0.6875rem/1 var(--font-sign);
+}
+.share-status {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.db-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  width: 100%;
+}
+.share-status:empty {
+  display: none;
+}
+/* En ancho, la cabecera sigue en dos bloques: estrellas y puntos arriba, y el botón debajo. */
+@media (min-width: 768px) {
+  .db-score {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .db-share {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 359px) {
+  .lift-arrow {
+    min-width: 36px;
+  }
+  .lift-here {
+    max-width: 60px;
+  }
+  .exterior-btn {
+    padding-inline: 7px;
+  }
+}
+/* La placa de carga, por encima de la columna de botones. */
+@media (max-width: 389px) and (min-height: 521px) {
+  .map-loading-box {
+    transform: translateY(-126px);
+  }
 }

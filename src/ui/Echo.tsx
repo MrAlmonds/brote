@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { Icon } from './Icon';
 import { locale, t } from '../app/i18n';
 import { beginEcho, echo, resetEcho } from '../app/echo';
 import { newGame, replayEcho } from '../app/launch';
@@ -40,7 +41,7 @@ export function Daily({ id }: { id: string }) {
         <strong>{t('echo.daily')}</strong>
         {t('echo.intro')}
       </span>
-      <b>↗</b>
+      <Icon name="next" size={20} />
     </button>
   );
 }

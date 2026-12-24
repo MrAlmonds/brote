@@ -14,9 +14,10 @@ import { CAMPAIGN_ORDER } from '../scenarios';
 import { Icon, Logo, Stars } from './Icon';
 import { LanguageSelect } from './LanguageSelect';
 import { Portrait } from './Portrait';
-import { More } from './Disclosure';
+import { Fold, More } from './Disclosure';
 import { parseSeed } from './seed';
 import { TeacherMenu } from './Teacher';
+import { WardPlate } from './WardPlate';
 
 /** Semilla de la URL (?seed=123), para que un docente reparta el mismo enlace a toda la clase. */
 function seedFromUrl(): string {
@@ -68,6 +69,59 @@ function Backdrop({ floor }: { floor: string }) {
   );
 }
 
+/** «UCI: enterobacterias…» en dos partes: la planta, que es lo que se busca, y el microorganismo. */
+function splitTitle(id: string): { ward: string; topic: string } {
+  const title = t(`scenarios.${id}.title`);
+  const at = title.indexOf(': ');
+  return at < 0 ? { ward: title, topic: '' } : { ward: title.slice(0, at), topic: title.slice(at + 2) };
+}
+
+/** Una planta para elegir. La elegida lleva la marca, el borde y el resumen de lo que espera en ella. */
+function ScenarioCard({ id, selected, onSelect }: { id: string; selected: boolean; onSelect: () => void }) {
+  const open = isUnlocked(id, campaignStars.value);
+  const stars = campaignStars.value[id];
+  const needs = requiredScenario(id);
+  const { ward, topic } = splitTitle(id);
+  return (
+    <li>
+      <label class={`scenario-card${selected ? ' is-selected' : ''}${open ? '' : ' is-locked'}`}>
+        <input
+          type="radio"
+          class="sr-only"
+          name="scenario"
+          value={id}
+          checked={selected}
+          disabled={!open}
+          onChange={onSelect}
+        />
+        <WardPlate id={id}>
+          {(!open || selected) && (
+            <i class="ward-mark">
+              <Icon name={open ? 'check' : 'lock'} size={14} />
+            </i>
+          )}
+        </WardPlate>
+        <span class="scenario-name">
+          <strong>{ward}</strong>
+          {topic && <span class="small">{topic}</span>}
+        </span>
+        <Stars
+          count={stars ?? 0}
+          size={18}
+          label={stars === undefined ? t('ui.menu.noStars') : t('ui.menu.stars', { count: stars })}
+        />
+        {open
+          ? selected && <span class="scenario-body small">{t(`scenarios.${id}.body`)}</span>
+          : needs && (
+              <span class="scenario-body small scenario-lock">
+                {t('ui.menu.locked', { name: splitTitle(needs).ward })}
+              </span>
+            )}
+      </label>
+    </li>
+  );
+}
+
 export function Menu() {
   const [seed, setSeed] = useState(seedFromUrl);
   const [withTutorial, setWithTutorial] = useState(() => !tutorialSeen());
@@ -76,6 +130,9 @@ export function Menu() {
   const invalid = parsed === 'invalid';
   const [save, setSave] = useState(savedGame);
   const [failed, setFailed] = useState(false);
+  /** Empezar otra pisa la guardada: se pregunta antes. */
+  const confirmReplace = () =>
+    !save || window.confirm(t('ui.menu.replace', { day: Math.floor(save.tick / 24) + 1 }));
   const resume = () => {
     if (continueGame()) return;
     clearSave();
@@ -98,62 +155,14 @@ export function Menu() {
           <div class="menu-lang">
             <LanguageSelect />
           </div>
-          <h2>{t('ui.menu.scenarios')}</h2>
-          <ul class="scenario-list" role="radiogroup" aria-label={t('ui.menu.scenarios')}>
-            {CAMPAIGN_ORDER.map((id) => {
-              const open = isUnlocked(id, campaignStars.value);
-              const stars = campaignStars.value[id];
-              const needs = requiredScenario(id);
-              const selected = scenarioId === id;
-              return (
-                <li key={id}>
-                  <label class={`scenario-card${selected ? ' is-selected' : ''}${open ? '' : ' is-locked'}`}>
-                    <input
-                      type="radio"
-                      class="sr-only"
-                      name="scenario"
-                      value={id}
-                      checked={selected}
-                      disabled={!open}
-                      onChange={() => setScenarioId(id)}
-                    />
-                    <span class="scenario-head">
-                      <strong>{t(`scenarios.${id}.title`)}</strong>
-                      <Stars
-                        count={stars ?? 0}
-                        size={20}
-                        label={
-                          stars === undefined ? t('ui.menu.noStars') : t('ui.menu.stars', { count: stars })
-                        }
-                      />
-                    </span>
-                    {open ? (
-                      selected && <span class="small muted">{t(`scenarios.${id}.body`)}</span>
-                    ) : (
-                      <span class="small scenario-lock">
-                        <Icon name="warning" size={16} />
-                        {t('ui.menu.locked', { name: t(`scenarios.${needs ?? id}.title`) })}
-                      </span>
-                    )}
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-          <Daily id={scenarioId} />
-          <ul class="menu-cast" aria-label={t('ui.menu.cast')}>
-            {CHARACTER_IDS.map((id) => (
-              <li key={id} title={`${t(`characters.${id}.name`)} · ${t(`characters.${id}.role`)}`}>
-                <Portrait id={id} size={52} />
-                <span class="sr-only">{`${t(`characters.${id}.name`)}, ${t(`characters.${id}.role`)}`}</span>
-              </li>
-            ))}
-          </ul>
           {save && (
             <div class="menu-continue">
               <button type="button" class="btn btn-primary btn-lg" onClick={resume}>
                 <Icon name="play" />
-                {t('ui.menu.continue', { day: Math.floor(save.tick / 24) + 1 })}
+                <span>
+                  {t('ui.menu.continue', { day: Math.floor(save.tick / 24) + 1 })}
+                  <small>{splitTitle(save.scenarioId).ward}</small>
+                </span>
               </button>
             </div>
           )}
@@ -163,45 +172,79 @@ export function Menu() {
               {t('ui.menu.restoreFailed')}
             </p>
           )}
-          <div class="menu-rookie">
-            <button
-              type="button"
-              class="btn btn-lg"
-              title={t('ui.menu.rookieHint')}
-              onClick={() => startRookie(scenarioId)}
-            >
-              <Icon name="screening" />
-              {t('ui.menu.rookie')}
-            </button>
-          </div>
           <form
+            id="menu-form"
             class="menu-form"
             onSubmit={(e) => {
               e.preventDefault();
               if (invalid) return;
+              if (!confirmReplace()) return;
               newGame({ scenarioId, seed: parsed ?? undefined, tutorial: withTutorial });
             }}
           >
-            <label class="check">
-              <span>{t('ui.menu.tutorial')}</span>
-              <input
-                type="checkbox"
-                role="switch"
-                class="switch"
-                checked={withTutorial}
-                onChange={(e) => setWithTutorial((e.currentTarget as HTMLInputElement).checked)}
-              />
-            </label>
-            <button type="submit" class={`btn btn-lg${save ? '' : ' btn-primary'}`} disabled={invalid}>
-              <Icon name={save ? 'repeat' : 'play'} />
-              {t(save ? 'ui.menu.newGame' : 'ui.menu.play')}
+            <h2 id="menu-pick">{t(save ? 'ui.menu.pickOther' : 'ui.menu.scenarios')}</h2>
+            <ul class="scenario-list" role="radiogroup" aria-labelledby="menu-pick">
+              {CAMPAIGN_ORDER.map((id) => (
+                <ScenarioCard
+                  key={id}
+                  id={id}
+                  selected={scenarioId === id}
+                  onSelect={() => setScenarioId(id)}
+                />
+              ))}
+            </ul>
+            {/* Se queda pegado al borde de abajo: el tutorial y empezar están siempre a la vista, también en el móvil. */}
+            <div class={`menu-cta${save ? '' : ' is-sticky'}`}>
+              <label class="check">
+                <span>{t('ui.menu.tutorial')}</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  class="switch"
+                  checked={withTutorial}
+                  onChange={(e) => setWithTutorial((e.currentTarget as HTMLInputElement).checked)}
+                />
+              </label>
+              {invalid && (
+                <p class="small error" role="alert">
+                  {t('ui.menu.invalidSeed')}
+                </p>
+              )}
+              <button type="submit" class={`btn btn-lg${save ? '' : ' btn-primary'}`} disabled={invalid}>
+                <Icon name={save ? 'repeat' : 'play'} />
+                {t(save ? 'ui.menu.newGame' : 'ui.menu.play')}
+              </button>
+            </div>
+          </form>
+          <section class="menu-ways" aria-labelledby="menu-ways">
+            <h3 id="menu-ways">{t('ui.menu.otherWays')}</h3>
+            <button type="button" class="way" onClick={() => startRookie(scenarioId)}>
+              <span class="way-icon">
+                <Icon name="walk" />
+              </span>
+              <span>
+                <strong>{t('ui.menu.rookie')}</strong>
+                <small>{t('ui.menu.rookieHint')}</small>
+              </span>
             </button>
-            <details class="seed" open={seed !== ''}>
-              <summary>{t('ui.menu.seed')}</summary>
+            <Daily id={scenarioId} />
+          </section>
+          <div class="folds menu-folds">
+            <AchievementsFold />
+            <TeacherMenu
+              onChallenge={(id, sd) => {
+                if (!confirmReplace()) return;
+                setScenarioId(id);
+                setSeed(String(sd));
+                newGame({ scenarioId: id, seed: sd, tutorial: false });
+              }}
+            />
+            <Fold icon="settings" label={t('ui.menu.seed')} note={seed || undefined} open={invalid}>
               <label class="field">
                 <span class="sr-only">{t('ui.menu.seed')}</span>
                 <input
                   type="text"
+                  form="menu-form"
                   inputMode="numeric"
                   autocomplete="off"
                   value={seed}
@@ -210,22 +253,19 @@ export function Menu() {
                   onInput={(e) => setSeed((e.currentTarget as HTMLInputElement).value)}
                 />
               </label>
-              <p
-                id="seed-hint"
-                class={`small ${invalid ? 'error' : 'muted'}`}
-                role={invalid ? 'alert' : undefined}
-              >
+              <p id="seed-hint" class={`small ${invalid ? 'error' : 'muted'}`}>
                 {invalid ? t('ui.menu.invalidSeed') : t('ui.menu.seedHint')}
               </p>
-            </details>
-            <TeacherMenu
-              onChallenge={(id, sd) => {
-                setScenarioId(id);
-                setSeed(String(sd));
-                newGame({ scenarioId: id, seed: sd, tutorial: false });
-              }}
-            />
-          </form>
+            </Fold>
+          </div>
+          <ul class="menu-cast" aria-label={t('ui.menu.cast')}>
+            {CHARACTER_IDS.map((id) => (
+              <li key={id} title={`${t(`characters.${id}.name`)} · ${t(`characters.${id}.role`)}`}>
+                <Portrait id={id} size={52} />
+                <span class="sr-only">{`${t(`characters.${id}.name`)}, ${t(`characters.${id}.role`)}`}</span>
+              </li>
+            ))}
+          </ul>
           {installMode() === 'button' && (
             <button type="button" class="btn btn-sm menu-install" onClick={() => void install()}>
               <Icon name="install" size={18} />
@@ -238,13 +278,10 @@ export function Menu() {
                 type="checkbox"
                 checked={shareStats.value}
                 onChange={(e) => setShareStats(e.currentTarget.checked)}
-              />{' '}
-              {t('ui.menu.stats')}
+              />
+              <span>{t('ui.menu.stats')}</span>
             </label>
           )}
-          <div class="folds menu-folds">
-            <AchievementsFold />
-          </div>
           <More label={t('ui.info.game')}>
             <p>{t('ui.menu.synthetic')}</p>
             <p>{t('ui.menu.continueHint')}</p>

@@ -4,7 +4,8 @@ import { Badge } from './Echo';
 import { Delta, useDelta } from './delta';
 import { locale, t } from '../app/i18n';
 import { SPEEDS } from '../app/clock';
-import { clockState, getSession, view } from '../app/store';
+import { clockState, getSession, outside, selectedBed, view, walkMode } from '../app/store';
+import { shortcutsBlocked } from '../game/keyboard';
 import { formatNumber } from './format';
 import { Icon, Logo } from './Icon';
 import { IconButton } from './IconButton';
@@ -136,8 +137,26 @@ function Resource({
   );
 }
 
+/**
+ * Esc cierra primero lo que haya abierto (una explicación, la ficha, la calle, el recorrido) y, si no queda nada, abre
+ * la pausa. Escucha en la fase de captura: así mira lo que hay antes de que la planta lo cierre.
+ */
+function useEscapeToPause(): void {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.repeat || shortcutsBlocked(e)) return;
+      if (helping.value || selectedBed.value || outside.value || walkMode.value) return;
+      e.stopPropagation();
+      openPauseMenu();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+}
+
 /** Marcador de la partida: reloj, recursos y medidores, en tarjetas que flotan sobre la planta. */
 export function TopBar() {
+  useEscapeToPause();
   const v = view.value;
   const { paused, speed } = clockState.value;
   const clock = getSession().clock;

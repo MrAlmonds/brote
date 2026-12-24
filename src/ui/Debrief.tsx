@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import type { Debrief as DebriefData } from '../engine';
 import { AchievementsSection } from './Achievements';
 import { locale, t } from '../app/i18n';
@@ -15,13 +16,15 @@ import {
   type Lesson,
 } from './debriefData';
 import { cardsFor, STUDIES, studiesFor, studyUrl, type Verdict } from './evidence';
-import { downloadJson, downloadPng, SERIES_COLORS } from './exporting';
+import { downloadJson, downloadPng, SERIES_COLORS, shareImage } from './exporting';
+import { shareCard } from './shareCard';
 import { orName } from './feedLine';
 import { formatNumber, leverLabel } from './format';
 import { ICON } from './glyphs';
 import { Fold, More } from './Disclosure';
 import { Icon, Logo, Stars, StatusBadge, type IconName } from './Icon';
 import { Portrait } from './Portrait';
+import { WardPlate, wardKey } from './WardPlate';
 import { Film } from './film/Film';
 import { TeacherDebrief } from './Teacher';
 
@@ -654,6 +657,30 @@ function Tile({ value, label, tone }: { value: string; label: string; tone: '' |
   );
 }
 
+/** Imagen del resultado: en el móvil abre el menú de compartir y en el ordenador se descarga. */
+function Share({ label, make, filename }: { label: string; make: () => Promise<Blob>; filename: string }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'shared' | 'saved' | 'failed'>('idle');
+  const run = async () => {
+    setState('busy');
+    try {
+      setState(await shareImage(await make(), filename));
+    } catch {
+      setState('failed');
+    }
+  };
+  return (
+    <span class="db-share">
+      <button type="button" class="btn" disabled={state === 'busy'} onClick={() => void run()}>
+        <Icon name="share" size={20} />
+        {label}
+      </button>
+      <span class="share-status" role="status">
+        {(state === 'saved' || state === 'failed') && t(`ui.debrief.share.${state}`)}
+      </span>
+    </span>
+  );
+}
+
 export function Debrief() {
   const d = debrief.value;
   const loc = locale.value;
@@ -686,19 +713,32 @@ export function Debrief() {
       <div class="db-inner">
         <div class="db-brand">
           <Logo />
+          <button type="button" class="btn btn-sm" onClick={toMenu}>
+            <Icon name="exit" size={18} />
+            {t('ui.debrief.menu')}
+          </button>
         </div>
         <header class="db-header">
-          <div>
-            <h1>{t('ui.debrief.title')}</h1>
-            <p class="muted">
-              {t(`ui.debrief.outcome.${r.outcome.reason}`, { day: Math.floor(r.outcome.tick / 24) })}
-              {' · '}
-              {t('ui.debrief.seed', { seed })}
-            </p>
+          <div class="ward-heading">
+            <WardPlate id={sim.scenario.id} large />
+            <div>
+              <span class="ward-heading-name">{t(`ui.floors.names.${sim.scenario.id}`)}</span>
+              <h1>{t('ui.debrief.title')}</h1>
+              <p class="muted">
+                {t(`ui.debrief.outcome.${r.outcome.reason}`, { day: Math.floor(r.outcome.tick / 24) })}
+                {' · '}
+                {t('ui.debrief.seed', { seed })}
+              </p>
+            </div>
           </div>
           <div class="db-score">
             <Stars count={r.stars} label={t('ui.end.stars', { count: r.stars })} size={56} />
             <strong>{t('ui.end.score', { score: n(r.score) })}</strong>
+            <Share
+              label={t('ui.debrief.share.button')}
+              make={() => shareCard(d, sim.scenario.id, wardKey(sim.scenario.id), t, loc)}
+              filename={`noso-${sim.scenario.id}-${seed}.png`}
+            />
           </div>
         </header>
 
@@ -850,7 +890,7 @@ export function Debrief() {
           <button
             type="button"
             class="btn btn-primary btn-lg"
-            onClick={() => newGame({ seed, tutorial: false })}
+            onClick={() => newGame({ scenarioId: sim.scenario.id, seed, tutorial: false })}
           >
             <Icon name="repeat" />
             {t('ui.debrief.again')}
