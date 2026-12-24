@@ -234,7 +234,10 @@
       "done": "Last time you shadowed them: {done} of {of}",
       "lampHint": "Hint: {point}",
       "lampCount": "{found} of {of}",
-      "lampWait": "Warming up…"
+      "lampWait": "Warming up…",
+      "pc": "Nurses' station computer",
+      "pcSaid": "Someone left a game open.",
+      "play": "Play a round"
     },
     "bed": {
       "title": "Bed {id}",
@@ -2563,6 +2566,62 @@
         "see": "See that moment"
       },
       "note": "A transmission here is an acquisition of the mission’s microorganism on your ward. “Doing nothing” is the same game, with the same patients and none of your actions."
+    },
+    "arcade": {
+      "title": "Zone of Inhibition",
+      "canvas": "The game's culture plate",
+      "open": "Zone of Inhibition",
+      "openHint": "The game on the nurses' station computers",
+      "intro": "You are an antibiogram disc on a plate full of bacteria. Survive as many waves as you can.",
+      "rule": {
+        "gel": "Gel: fast and long range. Does nothing to spores.",
+        "soap": "Soap and water: close range. Washes away spores and breaks up biofilm.",
+        "zone": "Antibiotic: a halo that clears half the plate, except the resistant ones. The more you use it, the more of them will come."
+      },
+      "keys": "Move with W, A, S and D, and aim and shoot with the mouse or arrow keys. Switch weapon with 1 and 2 and release the antibiotic with space.",
+      "touch": "Left thumb moves; right thumb aims and shoots.",
+      "pause": "Pause",
+      "paused": "Paused",
+      "wave": "Wave {n}",
+      "lives": "Lives: {value} of {of}",
+      "doses": "Doses: {value} of {of}",
+      "weapon": {
+        "gel": "Gel",
+        "soap": "Soap",
+        "zone": "Antibiotic"
+      },
+      "tip": {
+        "new": {
+          "coccus": "Cocci: they come for you and, if you let them, they divide.",
+          "rod": "Bacilli: the spiky ones are resistant and can pass it on to others.",
+          "cdiff": "C. difficile: leaves a spore when it dies. Gel won't touch it: use soap.",
+          "runner": "Pseudomonas: fast and very bad-tempered.",
+          "biofilm": "A biofilm. Gel slides right off: scrub it with soap."
+        },
+        "plasmid": "A resistant bacterium has passed its plasmid to a neighbour.",
+        "zone": "The resistant ones are left, and now they have the whole plate to themselves.",
+        "got": {
+          "dose": "One more dose of antibiotic.",
+          "gloves": "Gloves: the next hit doesn't count.",
+          "phage": "Bacteriophages: they hunt on their own, resistant ones first."
+        }
+      },
+      "over": "Contaminated plate",
+      "reached": "You reached wave {n}",
+      "newBest": "Your best score so far",
+      "best": "Best: {score}, wave {n}",
+      "lesson": {
+        "resistance": "You used {doses} doses of antibiotic and {share}% of the arrivals were already resistant. It works the same out there, but with no replay button.",
+        "restraint": "Good antibiotic sense: saving it for when it's needed is winning too.",
+        "spores": "You left spores behind. Against them, soap and water: gel does not remove them.",
+        "start": "Keep moving: if they surround you, release the antibiotic and leave through the gap."
+      },
+      "go": {
+        "intro": "Play",
+        "pause": "Resume",
+        "over": "Play again"
+      },
+      "leave": "Back to the hospital"
     }
   },
   "events": {

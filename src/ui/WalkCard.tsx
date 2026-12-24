@@ -101,6 +101,17 @@ function Ahead({ aim, view: v }: { aim: string; view: SimView }) {
         <Use label={t('ui.walk.seeBoard')} />
       </>
     );
+  if (aim === 'pc')
+    return (
+      <>
+        <Icon name="arcade" size={28} />
+        <div class="walk-what">
+          <strong>{t('ui.walk.pc')}</strong>
+          <span>{t('ui.walk.pcSaid')}</span>
+        </div>
+        <Use label={t('ui.walk.play')} />
+      </>
+    );
   if (aim === 'lift') return <LiftCall />;
   return null;
 }

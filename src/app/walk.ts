@@ -5,6 +5,7 @@ import { signal } from '@preact/signals';
 import type { SimView, StaffView } from '../engine';
 import { bedVisual } from '../game/logic/bedState';
 import { scenarios } from '../scenarios';
+import { openArcade } from './arcade';
 import { activeTab, floorView, selectedBed, sheetOpen, view, viewedUnit, walkAim } from './store';
 import { findMark, lamp, lightLamp, useTool } from './tools';
 import { walkCue } from './walkSound';
@@ -113,7 +114,10 @@ export function useAim(): void {
     useTool({ type: 'coachStaff', staffId: who.id });
   } else if (aim === 'gel') cleanHands('gel');
   else if (aim.startsWith('sink')) cleanHands('sink');
-  else if (aim === 'board') {
+  else if (aim === 'pc') {
+    walkCue('tap');
+    openArcade();
+  } else if (aim === 'board') {
     walkCue('tap');
     activeTab.value = 'ward';
     sheetOpen.value = true;

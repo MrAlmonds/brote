@@ -794,7 +794,8 @@ func _unhandled_input(e):
 						var r=p-pair[0]
 						var dist=Vector2(r.x/1.26,r.z/1.94).length()
 						if dist<best:best=dist;chosen=pair[1]
-					if host:js("higieaHost.pick("+JSON.stringify(chosen)+")")
+					if host and touched_desk(q,v,.75)!=null:js("higieaHost.pick('pc')")
+					elif host:js("higieaHost.pick("+JSON.stringify(chosen)+")")
 					elif chosen:focus(chosen)
 	if e is InputEventMouseMotion and mouse_down:
 		if not e.button_mask:mouse_down=false;return
@@ -1589,9 +1590,20 @@ func by_bed(id):
 	var here=tile_of(wpos)
 	var there=tile_of(at)
 	return Vector2(at.x-wpos.x,at.z-wpos.z).length()<REACH and ward.shell.room(here.x,here.y)==ward.shell.room(there.x,there.y)
+# ¿Se ha tocado la pantalla de un ordenador? Devuelve dónde está.
+func touched_desk(q,v,room=.5):
+	for d in ward.desks:
+		var p=d*Vector3(0,.862,0)
+		if (p-q).cross(v).length()<room and (p-q).dot(v)>0:return p
+	return null
 func walk_click(at):
 	var v=cam.project_ray_normal(at)
 	var q=cam.project_ray_origin(at)
+	var desk=touched_desk(q,v)
+	if desk!=null and desk.distance_to(cam.global_position)<9.0:
+		if waim=="pc":js("higieaHost.pick('pc')")
+		else:walk_to(desk+Vector3(0,0,2.2))
+		return
 	var who=touched_crew(q,v)
 	if who!="":
 		walk_to_crew(who)
@@ -1712,6 +1724,7 @@ func sense():
 	var here=tile_of(wpos)
 	var mine=ward.shell.room(here.x,here.y)
 	var found=""
+	var reach=INF
 	var best=.8
 	for id in ward.beds:
 		var b=ward.beds[id]
@@ -1736,8 +1749,9 @@ func sense():
 			if front>best:
 				best=front
 				found=spot[0]
+				reach=far
 	if not (lamp and lamp.on):
-		var who=facing(fwd,mine,found)
+		var who=facing(fwd,mine,found,reach if found=="pc" else INF)
 		if who!="":found="staff:"+who
 	# El monitor y el respirador más cercanos que estén funcionando.
 	var beep=Vector2.ZERO
@@ -1760,7 +1774,7 @@ func sense():
 	ward.crew_aim=found.trim_prefix("staff:") if found.begins_with("staff:") else ""
 # A quién del turno se mira a la cara. A quien ya se miraba se le sigue aunque se mueva un poco; si hay una cama delante
 # y se está mirando hacia abajo, lo que se mira es la cama.
-func facing(fwd,mine,found):
+func facing(fwd,mine,found,limit):
 	var chosen=""
 	var best=INF
 	var bed=ward.beds[found.trim_prefix("bed:")].pos if found.begins_with("bed:") else null
@@ -1771,6 +1785,8 @@ func facing(fwd,mine,found):
 		d.y=0
 		var same=waim=="staff:"+str(id)
 		var far=d.length()
+		# Quien está detrás del ordenador no quita de tenerlo delante.
+		if far>limit:continue
 		if d.dot(fwd)<=0.0 or far>(4.4 if same else 3.6):continue
 		if absf(d.cross(fwd).y)>(.62 if same else .4):continue
 		var c=tile_of(a.root.position)

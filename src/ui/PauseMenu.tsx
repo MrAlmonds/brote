@@ -2,6 +2,7 @@ import { canFullscreen, fullscreen, toggleFullscreen } from '../app/fullscreen';
 import { echo } from '../app/echo';
 import { Echo, echoReady } from './Echo';
 import { useRef, useState } from 'preact/hooks';
+import { openArcade } from '../app/arcade';
 import { t } from '../app/i18n';
 import { toMenu } from '../app/launch';
 import {
@@ -187,6 +188,21 @@ export function PauseMenu() {
             {t('ui.pause.exitHint')}
           </p>
         </div>
+        <button
+          type="button"
+          class="btn arcade-open"
+          onClick={() => {
+            // Primero se cierra el menú: así el reloj vuelve a como estaba antes de abrirlo.
+            close();
+            openArcade();
+          }}
+        >
+          <Icon name="arcade" size={22} />
+          <span>
+            {t('ui.arcade.open')}
+            <small>{t('ui.arcade.openHint')}</small>
+          </span>
+        </button>
         {/* Una comparación en marcha se ve sin abrir nada. */}
         {echo.value && <Echo />}
         <div class="folds">

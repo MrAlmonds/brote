@@ -30,6 +30,11 @@ Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github
   - Chapas de las camas (`logic/bedState.ts`): en grande solo los positivos y lo que pide una decisión; el resto, pequeño.
   - Cierre de semana (`logic/weekLog.ts`, `ui/WeekReport.tsx`): los lunes, positivos, gasto y qué prácticas han
     cambiado. Solo con lo observado: lo que nadie ha medido sale como «sin medir». Los anteriores quedan en Vigilancia (`WeekHistory`).
+- **Arcade** («Zona de inhibición»): el juego que hay en los ordenadores del control (se toca la pantalla, desde arriba o a
+  pie; también está en el menú de pausa). Reglas puras en `game/logic/arcade.ts`, dibujo en `game/arcadeView.ts`,
+  pantalla en `ui/Arcade.tsx` (se descarga aparte) y apertura, marca y sonidos en `app/arcade.ts`. Mientras se juega, el
+  reloj del hospital está parado y no se guarda nada en la partida. Sus números son diseño de juego, no epidemiología,
+  pero quién gana a quién (gel, jabón, antibiótico) tiene que ser verdad.
 - `src/ui/`: paneles Preact + `@preact/signals`. Solo **leen** y **envían acciones**.
 - `src/app/`: unión entre capas (reloj de juego, store, i18n reactivo, `storage.ts`, logros, modo docente,
   pantalla completa). El diccionario del idioma se carga aparte (`app/i18n.ts`): el resto de la web importa de

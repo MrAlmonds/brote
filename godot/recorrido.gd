@@ -108,6 +108,7 @@ func build(data):
 	for j in rows:
 		for i in cols:
 			if tile(i,j) in ["rub","sink"]:touch.append(["gel" if tile(i,j)=="rub" else "sink:%d,%d"%[i,j],Vector3((i+.5)*T,1,(j+.5)*T),2.6])
+	for d in plan.desks:touch.append(["pc",d*Vector3(0,.862,0),3.6])
 	lobby()
 	if not cut and s.unit in ["cafe","lab"]:Comunes.new(plan).above(self,s)
 	flush()

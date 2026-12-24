@@ -7288,3 +7288,227 @@ h3,
     transform: translateY(-126px);
   }
 }
+
+/* «Zona de inhibición»: el arcade de los ordenadores del control. Ocupa toda la pantalla. */
+.arcade {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #0c2029;
+  color: var(--white);
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: fade 0.18s;
+}
+.arcade canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  outline: none;
+}
+.arcade-top {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  left: calc(16px + env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  pointer-events: none;
+}
+.arcade-top .btn {
+  pointer-events: auto;
+}
+.arcade-score {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  column-gap: var(--s2);
+  margin-right: auto;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-md);
+  background: rgba(8, 24, 32, 0.72);
+  font-family: var(--font-sign);
+}
+.arcade-score strong {
+  font-size: 2rem;
+  line-height: 1;
+}
+.arcade-score small {
+  grid-column: 1 / -1;
+  font-size: var(--fs-md);
+  color: #c9e2e6;
+}
+.arcade-mult {
+  color: var(--yel-1);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+.arcade-lives,
+.arcade-doses {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.arcade-lives {
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-md);
+  background: rgba(8, 24, 32, 0.72);
+}
+.arcade-lives i {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--white);
+  border-radius: 50%;
+}
+.arcade-lives i.on {
+  background: var(--ora-2);
+}
+.arcade-tip {
+  position: absolute;
+  top: calc(84px + env(safe-area-inset-top));
+  left: 50%;
+  width: max-content;
+  max-width: min(38rem, calc(100% - 32px));
+  margin: 0;
+  padding: var(--s2) var(--s4);
+  border-radius: var(--r-md);
+  background: rgba(8, 24, 32, 0.86);
+  font-weight: 600;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: fade 0.18s;
+}
+.arcade-tools {
+  position: absolute;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  gap: var(--s2);
+  transform: translateX(-50%);
+}
+.arcade-tool {
+  min-height: 52px;
+}
+.arcade-tool.btn-primary kbd {
+  color: var(--ink);
+}
+.arcade-tool > span:not(.sr-only) {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  line-height: 1.1;
+}
+.arcade-doses i {
+  width: 14px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.arcade-doses i.on {
+  background: var(--ora-2);
+}
+.arcade-shade {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--s4);
+  background: rgba(8, 24, 32, 0.62);
+}
+.arcade-card {
+  color: var(--ink);
+  user-select: text;
+}
+.arcade-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.arcade-rules {
+  display: grid;
+  gap: var(--s3);
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+.arcade-rules li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: var(--s3);
+  align-items: start;
+}
+.arcade-final {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s3);
+}
+.arcade-final strong {
+  font-family: var(--font-sign);
+  font-size: 3rem;
+  line-height: 1;
+}
+.arcade .for-touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .arcade .for-keys,
+  .arcade kbd {
+    display: none;
+  }
+  .arcade .for-touch {
+    display: block;
+  }
+}
+@media (max-width: 479px) {
+  .arcade kbd {
+    display: none;
+  }
+  .arcade-tool {
+    padding: 0 var(--s3);
+  }
+  .arcade-card .modal-pair {
+    grid-template-columns: 1fr;
+  }
+  .arcade-card {
+    padding: var(--s4);
+  }
+  .arcade-title .dish {
+    width: 44px;
+    height: 46px;
+  }
+}
+@media (max-height: 480px) {
+  .arcade-tip {
+    top: 14px;
+    max-width: 45%;
+  }
+}
+.arcade-open {
+  width: 100%;
+  min-height: 56px;
+  justify-content: flex-start;
+}
+.arcade-open > span {
+  display: grid;
+  text-align: left;
+  line-height: 1.2;
+}
+.arcade-open small {
+  font-weight: 500;
+  font-family: var(--font);
+  font-size: var(--fs-xs);
+}
+/* En tabletas, los botones de la cámara van por encima del plano de camas y de la barra del ascensor. */
+@media (min-width: 768px) and (max-width: 1099px) and (min-height: 481px) {
+  .map-controls:has(~ .bed-map) {
+    bottom: 214px;
+  }
+}
