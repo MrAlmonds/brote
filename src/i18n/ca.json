@@ -2735,10 +2735,9 @@
       "note": "Un contagi és una adquisició, dins de la teva planta, del microorganisme de la missió. «Sense fer res» és la mateixa partida, amb els mateixos pacients i sense cap acció teva."
     },
     "arcade": {
-      "title": "Zona d'inhibició",
       "canvas": "Placa de cultiu del joc",
-      "open": "Zona d'inhibició",
-      "openHint": "El joc que hi ha als ordinadors del control",
+      "open": "Jocs de l'ordinador",
+      "openHint": "Els que hi ha als ordinadors del control",
       "intro": "Ets un disc d'antibiograma en una placa plena de bacteris. Aguanta totes les onades que puguis.",
       "rule": {
         "gel": "Gel: ràpid i de lluny. A les espores no els fa res.",
@@ -2788,7 +2787,101 @@
         "pause": "Continuar",
         "over": "Una altra partida"
       },
-      "leave": "Tornar a l'hospital"
+      "leave": "Tornar a l'hospital",
+      "others": "Altres jocs",
+      "desk": {
+        "title": "Ordinador del control",
+        "intro": "L'hospital espera: mentre jugues, el rellotge està aturat.",
+        "score": "Millor marca: {score}",
+        "fresh": "Per estrenar"
+      },
+      "zone": {
+        "title": "Zona d'inhibició",
+        "hint": "Sobreviu en una placa plena de bacteris."
+      },
+      "gram": {
+        "title": "Tinció de Gram",
+        "hint": "Matamarcians a la sang: encerta l'antibiòtic.",
+        "canvas": "Vas sanguini del joc",
+        "intro": "Una bacterièmia baixa pel vas i només hi ets tu, amb una xeringa. Que no passin de llarg: cada un que s'escapa fa pujar la febre.",
+        "rule": {
+          "pos": "Vancomicina: només als grampositius, violetes i rodons.",
+          "neg": "Aztreonam: només als gramnegatius, roses i allargats.",
+          "reserve": "Reserva: ho arrasa tot, també els multiresistents (amb punxes). N'hi ha molt poca."
+        },
+        "keys": "Mou-te amb el ratolí, amb W, A, S i D o amb les fletxes; dispara sola. Canvia d'antibiòtic amb clic, 1, 2 o Q, i deixa anar el de reserva amb espai.",
+        "touch": "Arrossega el dit per moure't; dispara sola. Canvia d'antibiòtic amb els botons.",
+        "stage": "Onada {n}",
+        "gauge": "Febre: {value} °C",
+        "ammo": "Dosis de reserva: {value} de {of}",
+        "reached": "Has arribat a l'onada {n}",
+        "over": "Xoc sèptic",
+        "best": "Millor marca: {score}, onada {n}",
+        "tool": {
+          "pos": "Vancomicina",
+          "neg": "Aztreonam",
+          "reserve": "Reserva"
+        },
+        "tip": {
+          "new": {
+            "staph": "Estafilococs: grampositius, en raïm. Vancomicina.",
+            "coli": "E. coli: gramnegatiu, allargat i rosa. Canvia a aztreonam.",
+            "pseudo": "Pseudomones: gramnegativa, ràpida, i deixa anar toxines. Esquiva-les.",
+            "entero": "Enterococs: grampositius, en filera.",
+            "line": "Biofilm al catèter: canvia de color. Dona-li sempre amb l'antibiòtic que toca.",
+            "kleb": "Klebsiella amb KPC: l'aztreonam no li fa res. Fes servir la reserva o aparta't.",
+            "yeast": "Candida: és un llevat. Aquí no portes res contra ella: esquiva-la."
+          },
+          "vre": "Aquest enterococ porta punxes: resisteix la vancomicina. Només serveix la reserva.",
+          "wrong": "Si rebota, és l'antibiòtic equivocat. Violeta amb violeta, rosa amb rosa.",
+          "leak": "Se te n'ha escapat un: puja la febre. A 40 °C s'acaba.",
+          "hurt": "Si et toquen, també puja la febre.",
+          "wasted": "Reserva gastada sense cap multiresistent al davant: a partir d'ara en vindran més.",
+          "got": {
+            "culture": "Hemocultiu: ja saps què és. Uns segons amb l'antibiòtic que toca, sempre.",
+            "reserve": "Una dosi més de reserva."
+          }
+        },
+        "lesson": {
+          "wasted": "Has gastat {wasted} dosis de reserva sense necessitar-les. A l'hospital es guarden per als multiresistents, perquè al darrere queda molt poc.",
+          "blind": "Molts trets han rebotat. La tinció de Gram surt en minuts i ja orienta el tractament; el cultiu l’afina després.",
+          "leaks": "Bon ull amb els colors. Els que s'escapen pels costats són els que fan pujar la febre: escombra tot el vas.",
+          "start": "Fixa’t en la forma: rodons i violetes, vancomicina; allargats i roses, aztreonam."
+        }
+      },
+      "lysis": {
+        "title": "Lisi",
+        "hint": "Un fag, i que rebenti la placa sencera.",
+        "canvas": "Placa de cultiu del joc",
+        "intro": "Tens uns quants bacteriòfags. Cada bacteri que infectes rebenta i en deixa anar més: busca la reacció en cadena.",
+        "rule": {
+          "host": "Cada fag només entra en la seva espècie. De les altres passa de llarg.",
+          "dense": "Toca on n'hi hagi molts d'iguals junts, o espera que es divideixin.",
+          "bald": "Els llisos, sense pèls, han perdut el receptor: no hi ha fag que hi entri."
+        },
+        "keys": "Apunta amb el ratolí i fes clic, o mou la mira amb les fletxes i llança amb espai.",
+        "touch": "Toca un bacteri per llançar-li un fag.",
+        "stage": "Placa {n}",
+        "gauge": "Rebentats: {value} de {of}",
+        "ammo": "Fags: {value} de {of}",
+        "reached": "Has arribat a la placa {n}",
+        "over": "La placa s'ha omplert",
+        "best": "Millor marca: {score}, placa {n}",
+        "chain": "Cadena més llarga: {n} baules",
+        "tip": {
+          "first": "Toca un bacteri que en tingui molts d'iguals a prop.",
+          "host": "Ara hi ha dues espècies: cada fag només entra en la seva.",
+          "newBald": "Alguns ja no tenen receptor, i quan es divideixin tampoc no en tindran els seus fills.",
+          "bald": "Sense receptor, el fag hi rellisca. Busca’n un amb pèls.",
+          "goal": "Placa neta! Els fags que et sobren es guarden.",
+          "late": "Queden deu segons: gasta els fags."
+        },
+        "lesson": {
+          "bald": "T'han quedat molts sense receptor. Els fags també seleccionen: per això s'estudien en còctels de diversos alhora.",
+          "host": "Cada fag té el seu hoste. Per això, abans de tractar algú amb fags, cal saber quin bacteri té.",
+          "density": "Un fag necessita bacteris a prop per propagar-se. Espera que s'ajuntin i llança al centre."
+        }
+      }
     },
     "sterile": {
       "title": "Esterilització",

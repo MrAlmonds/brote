@@ -51,12 +51,12 @@ function MinigameHost() {
   return on && Screen ? <Screen /> : null;
 }
 
-/** El arcade de los ordenadores se descarga la primera vez que alguien se sienta a jugar. */
+/** Los juegos de los ordenadores se descargan la primera vez que alguien se sienta a jugar. */
 function ArcadeHost() {
   const [Game, setGame] = useState<FunctionComponent | null>(null);
   const on = arcade.value;
   useEffect(() => {
-    if (on && !Game) import('./Arcade').then((m) => setGame(() => m.Arcade), closeArcade);
+    if (on && !Game) import('./Computer').then((m) => setGame(() => m.Computer), closeArcade);
   }, [on]);
   return on && Game ? <Game /> : null;
 }
