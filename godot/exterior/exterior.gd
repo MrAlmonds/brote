@@ -1047,7 +1047,7 @@ func bake(list):
 		var turn=xf.basis.inverse().transposed()
 		var light=1.0-(p[3] if p.size()>3 else 0.0)
 		for s in mesh.get_surface_count():
-			var arr=mesh.surface_get_arrays(s)
+			var arr=Materias.vertices(mesh,s)
 			var size=arr[Mesh.ARRAY_VERTEX].size()
 			var base=verts.size()
 			verts.append_array(xf*arr[Mesh.ARRAY_VERTEX])

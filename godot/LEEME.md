@@ -8,14 +8,18 @@ envía a Godot el estado conocido y recibe los clics.
 1. Instala Godot 4.8 estándar (no hacen falta las plantillas de exportación).
 2. Ejecuta desde la raíz del repositorio, con `GODOT` apuntando al ejecutable de consola:
    `node godot/exportar.cjs`
-3. Prueba con `npm run dev` y guarda también `public/godot/`: es lo que se despliega.
+3. Graba los sombreados que usa: `npm run build`, `npm run preview` en otra terminal y `npm run shaders` (dos minutos;
+   pide Playwright). El navegador los prepara antes de que Godot los pida (`src/game/godot/shaders.ts`); con una lista
+   vieja el juego funciona, pero tarda más en entrar. `tests/shaders.test.ts` avisa si falta este paso.
+4. Prueba con `npm run dev` y guarda también `public/godot/`: es lo que se despliega.
 
 Eso solo cambia los datos del juego (`index.pck`). El motor (`index.wasm`, `index.js`) es una compilación propia con lo
 justo para NOSO, 13,7 MB en vez de 32 (4 comprimida). Si el juego usa una clase o un módulo que no lleva, hay que
 recompilarla con `plantilla/compilar.sh`, que explica cómo.
 
 La web arranca el motor desde la portada y usa el mismo lienzo para todo (`src/game/godot/engine.ts`): resolución,
-progreso, fallos y reposo cuando no se ve. `npm run build` guarda además una copia comprimida y el trabajador de
+progreso, fallos y reposo cuando no se ve. Con el mensaje `prepare`, la planta en la que se va a entrar se monta detrás
+de la portada. `npm run build` guarda además una copia comprimida y el trabajador de
 servicio que permite jugar sin conexión (`tools/pwa.ts`, `tools/sw.js`).
 
 ## Probar sin navegador

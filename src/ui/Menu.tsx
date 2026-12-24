@@ -8,7 +8,7 @@ import { continueGame, newGame, startRookie, tutorialSeen } from '../app/launch'
 import { clearSave, savedGame } from '../app/store';
 import { setShareStats, shareStats, statsUrl } from '../app/telemetry';
 import { CoverView, localHour } from '../game/godot/CoverView';
-import { hasWebGL2, sceneShown } from '../game/godot/engine';
+import { hasWebGL2, prefetchEngine, sceneShown } from '../game/godot/engine';
 import { CHARACTER_IDS } from '../scenarios/uci-kpc/characters';
 import { CAMPAIGN_ORDER } from '../scenarios';
 import { Icon, Logo, Stars } from './Icon';
@@ -50,10 +50,17 @@ function Backdrop({ floor }: { floor: string }) {
   chosen.current = floor;
   useEffect(() => {
     if (savesData() || !hasWebGL2()) return;
-    // El menú se pinta antes: descargar y arrancar el motor no puede retrasarlo.
+    prefetchEngine();
+    // El menú se pinta antes: arrancar el motor no puede retrasarlo.
     const id = window.setTimeout(() => {
-      if (ref.current) cover.current = new CoverView(ref.current, freeSpot, chosen.current);
-    }, 400);
+      if (ref.current)
+        cover.current = new CoverView(
+          ref.current,
+          freeSpot,
+          chosen.current,
+          savedGame()?.scenarioId ?? chosen.current,
+        );
+    }, 50);
     return () => {
       window.clearTimeout(id);
       cover.current?.destroy();

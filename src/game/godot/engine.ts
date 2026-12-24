@@ -3,6 +3,9 @@
 
 import { effect, signal } from '@preact/signals';
 import { graphics, pixelStep } from '../../app/settings';
+import type { ShaderPack } from './shaderPack';
+import { isLite } from './common';
+import { warmShaders } from './shaders';
 
 export interface Host {
   /** Mensajes pendientes de leer: Godot la vacía en cada fotograma. */
@@ -43,6 +46,7 @@ declare const __GODOT__: {
   js: { v: string };
   wasm: { size: number; v: string };
   pck: { size: number; v: string };
+  shaders: { v: string };
 };
 
 export type EngineState = 'idle' | 'loading' | 'ready' | 'failed' | 'lost';
@@ -76,10 +80,11 @@ export function nextShown(): Promise<void> {
 
 /**
  * Una vista (la portada o la planta) se queda con el lienzo. La primera vez arranca la descarga. Los mensajes que
- * la vista anterior dejara sin leer se descartan.
+ * la vista anterior dejara sin leer se descartan. `playing`: es la partida, no la portada.
  */
-export function attach(view: object, parent: HTMLElement, on: Listeners = {}): Host {
+export function attach(view: object, parent: HTMLElement, on: Listeners = {}, playing = true): Host {
   const h = (host ??= create());
+  if (playing) allowShaders(1);
   owner = view;
   h.pick = on.pick ?? nothing;
   h.cue = on.cue ?? nothing;
@@ -119,6 +124,7 @@ function create(): Host {
     door: nothing,
     shown: () => {
       sceneShown.value = true;
+      allowShaders(2);
       const done = waiting;
       waiting = [];
       for (const f of done) f();
@@ -157,8 +163,46 @@ const DOWNLOAD_TRIES = 4;
 /** Desde que empiezan a llegar los dos ficheros hasta que el motor está en marcha. */
 const START_LIMIT_MS = 180_000;
 
+const folder = (): string => new URL(`${import.meta.env.BASE_URL}godot/`, document.baseURI).href;
+
+type EngineFile = 'wasm' | 'pck';
+/** Descargas adelantadas; cada una se usa una vez. Los reintentos ya van por su cuenta. */
+const early: Partial<Record<EngineFile, Promise<Response>>> = {};
+/** Hasta dónde se adelantan los sombreados: lo que se va a ver ahora y, con ello ya a la vista, lo siguiente. */
+let allowShaders: (turn: 0 | 1 | 2) => void = nothing;
+let shaderList: Promise<ShaderPack | null> | null = null;
+
+/** Empieza a bajar lo que pesa en cuanto se ve el menú, sin esperar a que se monte la portada. */
+export function prefetchEngine(): void {
+  if (shaderList) return;
+  const base = folder();
+  // Sin la lista de sombreados se arranca igual, más despacio.
+  shaderList = shaderFile(base).catch(() => null);
+  for (const file of ['wasm', 'pck'] as const) {
+    early[file] = fetch(fileUrl(base, file), { priority: 'low' });
+    // Si falla, lo ve quien la usa.
+    early[file].catch(nothing);
+  }
+}
+
+async function shaderFile(base: string): Promise<ShaderPack | null> {
+  const { v } = __GODOT__.shaders;
+  const packed = unzips();
+  // Es pequeño y hace falta antes que lo demás.
+  const r = await fetch(`${base}index.shaders.${packed ? 'bin' : 'json'}?v=${v}`, { priority: 'high' });
+  if (!r.ok) return null;
+  const text = packed ? new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))) : r;
+  return (await text.json()) as ShaderPack;
+}
+
+const unzips = (): boolean => __GODOT__.packed && typeof DecompressionStream === 'function';
+const fileUrl = (base: string, file: EngineFile): string =>
+  `${base}index.${file}${file === 'wasm' && unzips() ? '.bin' : ''}?v=${__GODOT__[file].v}`;
+
 async function start(el: HTMLCanvasElement): Promise<void> {
-  const base = new URL(`${import.meta.env.BASE_URL}godot/`, document.baseURI).href;
+  const base = folder();
+  prefetchEngine();
+  allowShaders = warmShaders(el, shaderList!, isLite());
   await addScript(`${base}index.js?v=${__GODOT__.js.v}`);
   // Si una descarga falla del todo o el motor no llega a compilarse, Godot no avisa: su promesa se queda a medias.
   let giveUp: (err: unknown) => void = () => undefined;
@@ -206,25 +250,25 @@ function serveFiles(base: string, giveUp: (err: unknown) => void): () => void {
   const original = window.fetch;
   const failures = { wasm: 0, pck: 0 };
   let arrived = 0;
-  const get = async (url: string): Promise<Response> => {
-    const r = await original.call(window, url);
-    if (!r.ok) throw new Error(`${r.status} ${url}`);
+  const get = async (file: EngineFile): Promise<Response> => {
+    const ahead = early[file];
+    delete early[file];
+    const r = await (ahead ?? original.call(window, fileUrl(base, file)));
+    if (!r.ok) throw new Error(`${r.status} ${file}`);
     return r;
   };
   window.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const file = url === `${base}index.wasm` ? 'wasm' : url === `${base}index.pck` ? 'pck' : null;
     if (!file) return original.call(window, input, init);
-    const { v } = __GODOT__[file];
     try {
-      let r: Response;
-      if (file === 'wasm' && __GODOT__.packed && typeof DecompressionStream === 'function') {
-        const packed = await get(`${url}.bin?v=${v}`);
+      let r = await get(file);
+      if (file === 'wasm' && unzips()) {
         const unzip = new DecompressionStream('gzip');
         // Si se corta a mitad de descarga, tampoco se enteraría nadie.
-        packed.body!.pipeTo(unzip.writable).catch(giveUp);
+        r.body!.pipeTo(unzip.writable).catch(giveUp);
         r = new Response(unzip.readable, { headers: { 'content-type': 'application/wasm' } });
-      } else r = await get(`${url}?v=${v}`);
+      }
       if (++arrived === 2) setTimeout(() => giveUp(new Error('Godot no arranca')), START_LIMIT_MS);
       return r;
     } catch (err) {
