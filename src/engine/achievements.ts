@@ -39,7 +39,7 @@ const item = (c: AchievementContext, id: ScoreItem['id']): number =>
 /** Terminar las doce semanas (a quien cesan no se le dan logros de resultado). */
 const finished = (c: AchievementContext): boolean => c.debrief.result.outcome.reason === 'completed';
 
-const CAMPAIGN = ['uci-kpc', 'medicina-sarm', 'geriatria-cdiff', 'cirugia-isq'];
+export const CAMPAIGN = ['uci-kpc', 'medicina-sarm', 'geriatria-cdiff', 'cirugia-isq', 'onco-aspergillus'];
 
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {

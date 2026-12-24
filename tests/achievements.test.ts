@@ -124,8 +124,10 @@ describe('logros', () => {
     expect(earnedAchievements(ctx({ result: none as Debrief['result'] }))).not.toContain('noDeaths');
   });
 
-  it('«las doce estrellas» mira toda la campaña', () => {
-    const full = { 'uci-kpc': 3, 'medicina-sarm': 3, 'geriatria-cdiff': 3, 'cirugia-isq': 3 };
+  it('«las quince estrellas» mira toda la campaña', () => {
+    const four = { 'uci-kpc': 3, 'medicina-sarm': 3, 'geriatria-cdiff': 3, 'cirugia-isq': 3 };
+    const full = { ...four, 'onco-aspergillus': 3 };
+    expect(earnedAchievements(ctx({}, { stars: four }))).not.toContain('allStars');
     expect(earnedAchievements(ctx({}, { stars: full }))).toContain('allStars');
     expect(earnedAchievements(ctx({}, { stars: { ...full, 'cirugia-isq': 2 } }))).not.toContain('allStars');
   });

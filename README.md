@@ -58,7 +58,7 @@ npm run balance -- --n 500   # Monte Carlo headless → reports/balance-*.md
 npm run calibrate    # compara el motor sin intervenir con las cifras publicadas
 npm run sensitivity  # cuánto pesa cada parámetro en el resultado
 npm run parameters   # regenera PARAMETERS.md
-npm run partida      # juega los cuatro escenarios enteros en la web compilada (con npm run preview; pide Playwright)
+npm run partida      # juega los cinco escenarios enteros en la web compilada (con npm run preview; pide Playwright)
 ```
 
 El motor (`src/engine`) es TypeScript puro y determinista: misma semilla y mismas acciones, mismo

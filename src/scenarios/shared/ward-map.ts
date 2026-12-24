@@ -50,9 +50,12 @@ export function buildWardMap(layout: WardLayout): MapDef {
   put(1, 5, 'H');
   put(W - 1, 6, 'E');
   for (const x of [8, 9, 10, 11]) put(x, 6, 'N');
-  put(22, 6, 'H');
   put(W - 9, 5, 'H');
-  put(24, 7, 'H');
+  // En las plantas cortas los dos del centro no caben: caerían delante de los ascensores o dentro del muro.
+  if (W > 30) {
+    put(22, 6, 'H');
+    put(24, 7, 'H');
+  }
 
   const counts: Record<string, number> = {};
   const idFor = (prefix: string) => `${prefix}${(counts[prefix] = (counts[prefix] ?? 0) + 1)}`;
@@ -67,7 +70,9 @@ export function buildWardMap(layout: WardLayout): MapDef {
         carve(sx, y0, 2, 3);
         put(sx, row === 'top' ? 4 : 8, 'D');
         put(sx + 1, y0, 'S');
-        put(sx, row === 'top' ? y0 + 2 : y0 + 2, nextBed());
+        // El cabecero siempre contra la pared de la ventana, lejos de la puerta: arriba es la primera fila de la
+        // habitación y abajo, la última.
+        put(sx, row === 'top' ? y0 : y0 + 2, nextBed());
         rooms.push({
           id: idFor(m === 'protected' ? 'prot' : 'iso'),
           kind: 'single',

@@ -41,7 +41,8 @@
     "uci-kpc": "UCI",
     "medicina-sarm": "Medicina interna",
     "geriatria-cdiff": "Geriatría",
-    "cirugia-isq": "Cirugía"
+    "cirugia-isq": "Cirugía",
+    "onco-aspergillus": "Oncohematología"
   },
   "ca": {
     "setAdmissionsOpen": "ingressos",
@@ -85,7 +86,8 @@
     "uci-kpc": "UCI",
     "medicina-sarm": "Medicina interna",
     "geriatria-cdiff": "Geriatria",
-    "cirugia-isq": "Cirurgia"
+    "cirugia-isq": "Cirurgia",
+    "onco-aspergillus": "Oncohematologia"
   },
   "en": {
     "setAdmissionsOpen": "admissions",
@@ -129,6 +131,7 @@
     "uci-kpc": "ICU",
     "medicina-sarm": "Internal medicine",
     "geriatria-cdiff": "Geriatrics",
-    "cirugia-isq": "Surgery"
+    "cirugia-isq": "Surgery",
+    "onco-aspergillus": "Haematology"
   }
 }
