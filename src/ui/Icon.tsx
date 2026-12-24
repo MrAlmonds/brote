@@ -137,6 +137,16 @@ const GLYPHS = {
     soft: 'M4.5 7.5h15V20h-15z',
     line: 'M4.5 7.5h15V20h-15zM4.5 7.5V5h15v2.5M9 13.7a3.2 3.2 0 1 0 6.4 0 3.2 3.2 0 1 0-6.4 0M12.2 13.7l1.8-1.6M6.8 17.8v.01',
   },
+  // Bayeta y cubo de la limpieza exprés.
+  mop: {
+    soft: 'M8 13h8l-1 7H9z',
+    line: 'M8 13h8l-1 7H9zM12 13V4M9.5 7.5 12 4l2.5 3.5M6.5 13h11',
+  },
+  // Los contenedores de residuos: tapa y pedal.
+  waste: {
+    soft: 'M6 8.5h12L17 20H7z',
+    line: 'M6 8.5h12L17 20H7zM4.5 8.5h15M9.5 8.5V6h5v2.5M10 12v4.5M14 12v4.5',
+  },
   language: {
     soft: DISC,
     line: `${DISC}M3.7 12h16.6M12 3.5c-5 5-5 12 0 17M12 3.5c5 5 5 12 0 17`,

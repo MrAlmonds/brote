@@ -1,4 +1,5 @@
 import { resetEcho, branchEcho, echo } from './echo';
+import { teaching } from './minigames';
 import { saveGame } from './store';
 // Ciclo de vida de la partida: menú → partida (motor + vista 3D) → informe final.
 // Cada partida nueva crea su propia vista: así la escena no arrastra estado de la anterior.
@@ -64,12 +65,15 @@ export interface NewGameOptions {
   scenarioId?: string;
   seed?: number;
   tutorial: boolean;
+  /** Partida de clase (código de reto): se juega igual, pero los minijuegos no dan premio. */
+  challenge?: boolean;
 }
 
 export function newGame(opts: NewGameOptions): void {
   if (!container) throw new Error('initLaunch() no se ha llamado');
   game?.destroy();
   rookie.value = null;
+  teaching.value = opts.challenge === true;
   startSession(opts.scenarioId ?? 'uci-kpc', opts.seed);
   // Antes de que corra el reloj, dirección presenta el encargo y los objetivos.
   const clock = getSession().clock;

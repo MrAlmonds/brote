@@ -1137,6 +1137,9 @@ export interface LabState {
   nextTypingId: number;
 }
 
+/** Los minijuegos que dan algo a la partida (el arcade no da nada). */
+export type MinigameId = 'trace' | 'clean' | 'waste';
+
 export type Action =
   | { type: 'setAdmissionsOpen'; open: boolean }
   | { type: 'setAdmissionScreening'; enabled: boolean }
@@ -1175,6 +1178,12 @@ export type Action =
   | { type: 'setSterilizationRelease'; mode: 'wait' | 'early' }
   /** Retirar un lote con el control positivo y revisar a los pacientes operados con su material. */
   | { type: 'recallLot'; lotId: string }
+  /**
+   * Premio de un minijuego del hospital (una vez por semana de juego, el que sea). Es una acción como
+   * cualquier otra: queda en el registro y el contrafactual la repite, así que la partida sigue siendo
+   * reproducible con la misma semilla.
+   */
+  | { type: 'minigameReward'; game: MinigameId }
   // Vías y bacteriemia (solo en los escenarios con `lines`):
   /** Retirar una vía (el foco): la periférica o el catéter central. */
   | { type: 'removeLine'; patientId: PatientId; line: 'pvc' | 'cvc' }
@@ -1391,6 +1400,8 @@ export interface SimStats {
   suspendedSurgeries: number;
   /** Intervenciones hechas con material de un ciclo fallido (verdad). */
   unsterileSets: number;
+  /** Premios de minijuegos cobrados. */
+  minigames: number;
   /** Veces que el jugador ha escalado cuidados, y pacientes que se han salvado así. */
   escalations: number;
   rescued: number;
@@ -1432,6 +1443,8 @@ export interface SimState {
   orTurnover: 'standard' | 'thorough';
   /** Central de esterilización (null en los escenarios sin `sterilization`). */
   sterilization: SterilizationState | null;
+  /** Semana de juego en que se cobró el último premio de un minijuego (solo uno por semana). */
+  minigameWeek: number | null;
   patients: Record<PatientId, Patient>;
   departed: DepartedPatient[];
   lateCases: LateCase[];

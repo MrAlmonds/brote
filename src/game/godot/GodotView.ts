@@ -3,6 +3,7 @@
 
 import { batch, effect } from '@preact/signals';
 import { arcade, openArcade } from '../../app/arcade';
+import { minigame, openMinigame } from '../../app/minigames';
 import { SPEEDS } from '../../app/clock';
 import { locale, t } from '../../app/i18n';
 import { cinematic, dayNight, sound } from '../../app/settings';
@@ -124,6 +125,10 @@ export class GodotView {
           openArcade();
           return;
         }
+        if (bed === 'autoclave' || bed === 'cart' || bed === 'bins') {
+          openMinigame(bed === 'autoclave' ? 'trace' : bed === 'cart' ? 'clean' : 'waste');
+          return;
+        }
         if (!walkMode.value) selectedBed.value = bed || null;
         // A pie se abre la ficha de la cama que ya se tiene delante; a las demás, Godot va andando.
         else if (bed && walkAim.peek() === `bed:${bed}`) visitBed(bed);
@@ -181,7 +186,7 @@ export class GodotView {
     this.disposers.push(
       effect(() => {
         // Mientras se juega en un ordenador, la planta está tapada: no se dibuja.
-        this.send({ type: 'sleep', on: arcade.value });
+        this.send({ type: 'sleep', on: arcade.value || minigame.value !== null });
       }),
       effect(() => {
         if (selectedBed.value && outside.peek()) outside.value = false;

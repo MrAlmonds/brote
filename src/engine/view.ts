@@ -6,7 +6,7 @@ import { checkable } from './bedside';
 import type { ParsedMap } from './map';
 import { plannedCourseDays } from './lines';
 import { buildSurveillanceView, type SurveillanceView } from './surveillance';
-import { dayOf, hourOf, TICKS_PER_DAY } from './time';
+import { dayOf, hourOf, TICKS_PER_DAY, weekOf } from './time';
 import type {
   Action,
   Alert,
@@ -323,6 +323,8 @@ export interface SimView {
   operatingRooms: OperatingRoomView[];
   /** Central de esterilización (null en los escenarios sin `sterilization`). */
   sterilization: SterilizationView | null;
+  /** Si esta semana de juego queda por cobrar el premio de un minijuego. */
+  minigameReward: boolean;
   orTurnover: 'standard' | 'thorough';
   occupied: number;
   openBeds: number;
@@ -553,6 +555,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
   });
 
   const sterilization = sterilizationViewOf(state);
+  const minigameReward = state.minigameWeek !== weekOf(state.tick);
 
   const events = state.events
     .map((e) => observable(e, state))
@@ -614,6 +617,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     beds,
     operatingRooms,
     sterilization,
+    minigameReward,
     orTurnover: state.orTurnover,
     occupied: beds.filter((b) => b.patient).length,
     openBeds: beds.filter((b) => b.open).length,

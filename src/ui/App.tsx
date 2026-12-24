@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { arcade, closeArcade } from '../app/arcade';
+import { closeMinigame, minigame } from '../app/minigames';
 import { AuditReport } from './AuditReport';
 import { BedMap } from './BedMap';
 import { t } from '../app/i18n';
@@ -39,6 +40,16 @@ import { Toasts } from './Toasts';
 import { TopBar } from './TopBar';
 import { Tutorial } from './Tutorial';
 import { WalkCard, WalkVeil } from './WalkCard';
+
+/** Los minijuegos del hospital también se descargan aparte, la primera vez que se abre uno. */
+function MinigameHost() {
+  const [Screen, setScreen] = useState<FunctionComponent | null>(null);
+  const on = minigame.value !== null;
+  useEffect(() => {
+    if (on && !Screen) import('./Minigame').then((m) => setScreen(() => m.Minigame), closeMinigame);
+  }, [on]);
+  return on && Screen ? <Screen /> : null;
+}
 
 /** El arcade de los ordenadores se descarga la primera vez que alguien se sienta a jugar. */
 function ArcadeHost() {
@@ -112,6 +123,7 @@ export function App() {
       <Tutorial />
       <RookieTour />
       <ArcadeHost />
+      <MinigameHost />
     </div>
   );
 }

@@ -7517,3 +7517,135 @@ h3,
     bottom: 214px;
   }
 }
+
+/* ── Los minijuegos del hospital ─────────────────────────────────────────── */
+.mini {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #0c2029;
+  color: var(--white);
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: fade 0.18s;
+  display: grid;
+  place-items: center;
+}
+.mini-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+  outline: none;
+}
+.mini-top {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  left: calc(16px + env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.mini-top > :last-child {
+  margin-inline-start: auto;
+}
+.mini-score {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  font-family: var(--font-sign);
+}
+.mini-score strong {
+  font-size: 1.6rem;
+}
+.mini-score small,
+.mini-clock small {
+  opacity: 0.75;
+  font-size: 0.78rem;
+}
+.mini-clock {
+  min-width: 140px;
+}
+.mini-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 18%);
+  overflow: hidden;
+}
+.mini-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--grn-2);
+  transition: width 0.2s linear;
+}
+.mini-goal {
+  position: absolute;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: var(--s2) var(--s4);
+  border-radius: var(--r-lg);
+  background: rgb(18 48 56 / 72%);
+  font-family: var(--font-sign);
+  font-size: 0.96rem;
+  text-align: center;
+}
+.mini-card {
+  position: relative;
+  z-index: 1;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: var(--s5);
+  border-radius: var(--r-xl);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--sh-modal);
+  text-align: center;
+}
+.mini-card h2 {
+  margin: 0 0 var(--s3);
+  font-family: var(--font-sign);
+}
+.mini-card p {
+  margin: 0 0 var(--s3);
+}
+.mini-final {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-sign);
+}
+.mini-final strong {
+  font-size: 2.4rem;
+  line-height: 1;
+  color: var(--grn-3);
+}
+.mini-final span {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+.mini-record,
+.mini-prize {
+  font-weight: 600;
+  color: var(--grn-3);
+}
+.mini-buttons {
+  display: flex;
+  gap: var(--s3);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.mini-calm .mini-bar i {
+  transition: none;
+}
+.mini-list {
+  display: grid;
+  gap: var(--s2);
+}

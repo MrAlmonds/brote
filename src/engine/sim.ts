@@ -13,6 +13,7 @@
 //   - getView() devuelve SOLO lo observable por el jugador. getTruth() expone el estado real
 //     (solo para el debrief, los tests y el balance).
 
+import { adjustMeter } from './accounting';
 import { admit, createPatient, release } from './agents/patients';
 import { createRoster, generateContacts, shiftAt, startShift, updateFatigue } from './agents/staff';
 import {
@@ -166,6 +167,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
     operatingRooms: createOperatingRooms(scenario, map, pathogenIds),
     orTurnover: 'standard',
     sterilization: scenario.sterilization ? createSterilizationState(scenario.sterilization) : null,
+    minigameWeek: null,
     patients: {},
     departed: [],
     lateCases: [],
@@ -249,6 +251,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       surgeries: 0,
       suspendedSurgeries: 0,
       unsterileSets: 0,
+      minigames: 0,
       escalations: 0,
       rescued: 0,
       transfersOut: 0,
@@ -281,6 +284,17 @@ function applyAction(
   switch (action.type) {
     case 'setAlertRule':
       return applySurveillanceAction(state, action);
+    case 'minigameReward': {
+      // Media hora del equipo o un poco de moral: diseño de juego, lo justo para que apetezca jugar.
+      // Un premio por semana de juego, el minijuego que sea: no se puede repetir para hacer caja.
+      const week = weekOf(tick);
+      if (state.minigameWeek === week) return 'alreadyDone';
+      state.minigameWeek = week;
+      state.stats.minigames++;
+      if (action.game === 'trace') state.meters.pciHours += 1;
+      else adjustMeter(state, 'morale', action.game === 'clean' ? 2 : 1, 'minigame', tick, events);
+      return null;
+    }
     case 'resolveEvent':
       return resolveDialogAction({ state, scenario, tick, events, streams }, action.dialogId, action.option);
     case 'pointPrevalenceScreening': {

@@ -1603,7 +1603,7 @@ func walk_click(at):
 	var q=cam.project_ray_origin(at)
 	var desk=touched_desk(q,v)
 	if desk!=null and desk.distance_to(cam.global_position)<9.0:
-		if waim=="pc":js("higieaHost.pick('pc')")
+		if waim in ["pc","autoclave","cart","bins"]:js("higieaHost.pick('%s')"%waim)
 		else:walk_to(desk+Vector3(0,0,2.2))
 		return
 	var who=touched_crew(q,v)
@@ -1753,7 +1753,7 @@ func sense():
 				found=spot[0]
 				reach=far
 	if not (lamp and lamp.on):
-		var who=facing(fwd,mine,found,reach if found=="pc" else INF)
+		var who=facing(fwd,mine,found,reach if found in ["pc","autoclave","cart","bins"] else INF)
 		if who!="":found="staff:"+who
 	# El monitor y el respirador más cercanos que estén funcionando.
 	var beep=Vector2.ZERO

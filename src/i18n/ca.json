@@ -237,7 +237,10 @@
       "lampWait": "S'està encenent…",
       "pc": "Ordinador del control",
       "pcSaid": "Algú s'ha deixat un joc obert.",
-      "play": "Fer una partida"
+      "play": "Fer una partida",
+      "autoclave": "Autoclau de la central",
+      "cart": "Carro de neteja",
+      "bins": "Contenidors de residus"
     },
     "bed": {
       "title": "Llit {id}",
@@ -839,7 +842,8 @@
       "inspectLine": "mirar la via",
       "swab": "hisop de l'entorn",
       "setSterilizationRelease": "alliberament de l'estèril",
-      "recallLot": "retirada de lot"
+      "recallLot": "retirada de lot",
+      "minigameReward": "Premi d'un minijoc"
     },
     "levers": {
       "audit": "auditoria",
@@ -2707,6 +2711,88 @@
         "other": "{count} operats amb aquest material"
       },
       "nothing": "La central va al dia."
+    },
+    "mini": {
+      "score": "punts",
+      "left": "Queden {s} segons",
+      "seconds": {
+        "one": "{count} s",
+        "other": "{count} s"
+      },
+      "leave": "Deixar-ho",
+      "start": "Començar",
+      "again": "Un altre cop",
+      "back": "Tornar a l'hospital",
+      "record": "Nova marca!",
+      "best": "La teva marca: {score}",
+      "result": "{hits} bé, {mistakes} malament.",
+      "verdict": {
+        "great": "Impecable.",
+        "ok": "Es pot afinar.",
+        "poor": "Un altre dia surt millor."
+      },
+      "prize": {
+        "trace": "Si hi jugues, l'equip guanya una hora de PCI aquesta setmana.",
+        "clean": "Si hi jugues, la planta guanya dos punts de moral aquesta setmana.",
+        "waste": "Si hi jugues, la planta guanya un punt de moral aquesta setmana.",
+        "spent": "Aquesta setmana ja t'has endut el premi: s'hi juga per gust."
+      },
+      "won": {
+        "trace": "Una hora de PCI més aquesta setmana.",
+        "clean": "Dos punts de moral per a la planta.",
+        "waste": "Un punt de moral per a la planta."
+      },
+      "trace": {
+        "title": "Traçabilitat",
+        "canvas": "Cinta de caixes de la central d'esterilització",
+        "intro": "El control d'un lot ha sortit positiu. Retira'n les caixes de la cinta abans que arribin a quiròfan.",
+        "truth": "Això es fa de debò: quan un control biològic falla, es busca caixa per caixa on va anar cadascuna.",
+        "goal": "Retira les caixes del lot {lot}",
+        "openHint": "Les caixes de la central, una a una."
+      },
+      "clean": {
+        "title": "Neteja exprés",
+        "canvas": "Habitació amb els punts que cal netejar",
+        "intro": "Neteja l'habitació en l'ordre correcte: del net al brut, i sense tornar enrere.",
+        "truth": "Això es fa de debò: la baieta va del net al brut per no repartir el que arrossega.",
+        "goal": "Del net al brut, sense tornar enrere",
+        "openHint": "L'habitació, del net al brut.",
+        "spot": {
+          "rail": "Barana",
+          "table": "Taula",
+          "pump": "Bomba",
+          "bed": "Llit",
+          "button": "Polsador",
+          "sink": "Lavabo",
+          "toilet": "Inodor"
+        }
+      },
+      "waste": {
+        "title": "Residus i mostres",
+        "canvas": "Contenidors de residus i mostres",
+        "intro": "Cada cosa al seu lloc: residu general, biosanitari, citotòxic o mostra per al laboratori.",
+        "truth": "Això es fa de debò: el citotòxic no va al de biosanitari, i una mostra no és un residu.",
+        "goal": "Cada cosa al seu contenidor",
+        "openHint": "Els contenidors del magatzem.",
+        "bin": {
+          "general": "Residu general",
+          "bio": "Biosanitari",
+          "cyto": "Citotòxic",
+          "lab": "Al laboratori"
+        },
+        "item": {
+          "paper": "Paper de la sala",
+          "cup": "Got de la màquina",
+          "wrapper": "Embolcall net",
+          "glove": "Guant usat",
+          "gauze": "Gasa amb sang",
+          "needle": "Agulla usada",
+          "chemo": "Vial de citostàtic",
+          "chemoBag": "Bossa de quimioteràpia",
+          "swab": "Frotis del cribratge",
+          "blood": "Hemocultiu"
+        }
+      }
     }
   },
   "events": {

@@ -236,7 +236,7 @@ export function Menu() {
                 if (!confirmReplace()) return;
                 setScenarioId(id);
                 setSeed(String(sd));
-                newGame({ scenarioId: id, seed: sd, tutorial: false });
+                newGame({ scenarioId: id, seed: sd, tutorial: false, challenge: true });
               }}
             />
             <Fold icon="settings" label={t('ui.menu.seed')} note={seed || undefined} open={invalid}>

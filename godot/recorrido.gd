@@ -109,6 +109,10 @@ func build(data):
 		for i in cols:
 			if tile(i,j) in ["rub","sink"]:touch.append(["gel" if tile(i,j)=="rub" else "sink:%d,%d"%[i,j],Vector3((i+.5)*T,1,(j+.5)*T),2.6])
 	for d in plan.desks:touch.append(["pc",d*Vector3(0,.862,0),3.6])
+	# Los cacharros con minijuego: el carro de limpieza, los contenedores y, en el sótano −2, el autoclave.
+	for c in plan.carts:touch.append(["cart",c+Vector3(0,.9,0),2.8])
+	for b in plan.bins:touch.append(["bins",b+Vector3(0,.5,0),2.6])
+	if s.unit=="cssd":touch.append(["autoclave",Vector3(3.6*T,1.0,10.3*T),3.4])
 	lobby()
 	if not cut and s.unit in ["cafe","lab","cssd"]:Comunes.new(plan).above(self,s)
 	flush()

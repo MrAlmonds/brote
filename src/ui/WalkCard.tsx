@@ -101,6 +101,19 @@ function Ahead({ aim, view: v }: { aim: string; view: SimView }) {
         <Use label={t('ui.walk.seeBoard')} />
       </>
     );
+  if (aim === 'autoclave' || aim === 'cart' || aim === 'bins') {
+    const which = aim === 'autoclave' ? 'trace' : aim === 'cart' ? 'clean' : 'waste';
+    return (
+      <>
+        <Icon name={aim === 'autoclave' ? 'autoclave' : aim === 'cart' ? 'mop' : 'waste'} size={28} />
+        <div class="walk-what">
+          <strong>{t(`ui.walk.${aim}`)}</strong>
+          <span>{t(`ui.mini.${which}.openHint`)}</span>
+        </div>
+        <Use label={t('ui.walk.play')} />
+      </>
+    );
+  }
   if (aim === 'pc')
     return (
       <>

@@ -237,7 +237,10 @@
       "lampWait": "Encendiendo…",
       "pc": "Ordenador del control",
       "pcSaid": "Alguien se ha dejado un juego abierto.",
-      "play": "Echar una partida"
+      "play": "Echar una partida",
+      "autoclave": "Autoclave de la central",
+      "cart": "Carro de limpieza",
+      "bins": "Contenedores de residuos"
     },
     "bed": {
       "title": "Cama {id}",
@@ -839,7 +842,8 @@
       "inspectLine": "mirar la vía",
       "swab": "hisopo del entorno",
       "setSterilizationRelease": "liberación del estéril",
-      "recallLot": "retirada de lote"
+      "recallLot": "retirada de lote",
+      "minigameReward": "Premio de un minijuego"
     },
     "levers": {
       "audit": "auditoría",
@@ -2707,6 +2711,88 @@
         "other": "{count} operados con este material"
       },
       "nothing": "La central va al día."
+    },
+    "mini": {
+      "score": "puntos",
+      "left": "Quedan {s} segundos",
+      "seconds": {
+        "one": "{count} s",
+        "other": "{count} s"
+      },
+      "leave": "Dejarlo",
+      "start": "Empezar",
+      "again": "Otra vez",
+      "back": "Volver al hospital",
+      "record": "¡Nueva marca!",
+      "best": "Tu marca: {score}",
+      "result": "{hits} bien, {mistakes} mal.",
+      "verdict": {
+        "great": "Impecable.",
+        "ok": "Se puede afinar.",
+        "poor": "Otro día sale mejor."
+      },
+      "prize": {
+        "trace": "Si lo juegas, el equipo gana una hora de PCI esta semana.",
+        "clean": "Si lo juegas, la planta gana dos puntos de moral esta semana.",
+        "waste": "Si lo juegas, la planta gana un punto de moral esta semana.",
+        "spent": "Esta semana ya te has llevado el premio: se juega por gusto."
+      },
+      "won": {
+        "trace": "Una hora de PCI más esta semana.",
+        "clean": "Dos puntos de moral para la planta.",
+        "waste": "Un punto de moral para la planta."
+      },
+      "trace": {
+        "title": "Trazabilidad",
+        "canvas": "Cinta de cajas de la central de esterilización",
+        "intro": "Ha salido positivo el control de un lote. Retira sus cajas de la cinta antes de que lleguen a quirófano.",
+        "truth": "Esto se hace de verdad: cuando un control biológico falla, se busca caja por caja a dónde fue cada una.",
+        "goal": "Retira las cajas del lote {lot}",
+        "openHint": "Las cajas de la central, una a una."
+      },
+      "clean": {
+        "title": "Limpieza exprés",
+        "canvas": "Habitación con los puntos que hay que limpiar",
+        "intro": "Limpia la habitación en el orden correcto: de lo limpio a lo sucio, y sin volver atrás.",
+        "truth": "Esto se hace de verdad: la bayeta va de lo limpio a lo sucio para no repartir lo que arrastra.",
+        "goal": "De lo limpio a lo sucio, sin volver atrás",
+        "openHint": "La habitación, de lo limpio a lo sucio.",
+        "spot": {
+          "rail": "Barandilla",
+          "table": "Mesa",
+          "pump": "Bomba",
+          "bed": "Cama",
+          "button": "Pulsador",
+          "sink": "Lavabo",
+          "toilet": "Inodoro"
+        }
+      },
+      "waste": {
+        "title": "Residuos y muestras",
+        "canvas": "Contenedores de residuos y muestras",
+        "intro": "Cada cosa a su sitio: residuo general, biosanitario, citotóxico o muestra para el laboratorio.",
+        "truth": "Esto se hace de verdad: el citotóxico no va al de biosanitario, y una muestra no es un residuo.",
+        "goal": "Cada cosa a su contenedor",
+        "openHint": "Los contenedores del almacén.",
+        "bin": {
+          "general": "Residuo general",
+          "bio": "Biosanitario",
+          "cyto": "Citotóxico",
+          "lab": "Al laboratorio"
+        },
+        "item": {
+          "paper": "Papel de la sala",
+          "cup": "Vaso de la máquina",
+          "wrapper": "Envoltorio limpio",
+          "glove": "Guante usado",
+          "gauze": "Gasa con sangre",
+          "needle": "Aguja usada",
+          "chemo": "Vial de citostático",
+          "chemoBag": "Bolsa de quimioterapia",
+          "swab": "Frotis del cribado",
+          "blood": "Hemocultivo"
+        }
+      }
     }
   },
   "events": {

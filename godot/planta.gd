@@ -159,6 +159,9 @@ func hose(parent,points,color,radius,rings):
 
 # Los ordenadores de los controles: en su pantalla hay un juego abierto (el arcade de la web).
 var desks=[]
+# Dónde está el carro de limpieza y la fila de contenedores: ahí se encuentran dos minijuegos.
+var carts=[]
+var bins=[]
 func screens():
 	if desks.is_empty():return
 	var mesh=PlaneMesh.new()
@@ -193,6 +196,7 @@ func arcade_glow():
 
 func static_model(key,x,y,z,s=1.0,angle=0.0):
 	if key=="Puesto":desks.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*s),Vector3(x,y,z)))
+	if key=="Carro" and carts.is_empty():carts.append(Vector3(x,y,z))
 	if not instanced.has(key):instanced[key]=[]
 	instanced[key].append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*s),Vector3(x,y,z)))
 
@@ -294,6 +298,8 @@ func interior(s):
 	labels.clear()
 	last=s.unit
 	desks.clear()
+	carts.clear()
+	bins.clear()
 	map_size=Vector2(s.tiles[0].size(),s.tiles.size())*T
 	var w=map_size.x
 	var d=map_size.y
@@ -1057,6 +1063,15 @@ func storeroom(r):
 	# Carros, ropa limpia y cajas de suministros.
 	for k in 3:
 		static_model("Carro",right-1.0-k*1.15,0,(r.y+.35)*T,1.35)
+	# Los contenedores de residuos, cada uno de su color, con su tapa y su pedal.
+	for k in 3:
+		var bx=left+.75+k*.8
+		var bz=bottom-1.9
+		box(["5c6b70","c9413d","7b5ea7"][k],bx,.38,bz,.66,.76,.62)
+		box(INK,bx,.79,bz,.72,.08,.68)
+		box("f4f3e8",bx,.5,bz+.32,.3,.3,.02)
+		if k==1:bins.append(Vector3(bx,.4,bz))
+	shade(left+1.55,bottom-1.9,2.8,1.2)
 	for k in 2:
 		var lx=left+1.0+k*1.25
 		box("5f86a8",lx,.62,(r.y+1.5)*T,.95,.8,.75)

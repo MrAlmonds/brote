@@ -237,7 +237,10 @@
       "lampWait": "Warming up…",
       "pc": "Nurses' station computer",
       "pcSaid": "Someone left a game open.",
-      "play": "Play a round"
+      "play": "Play a round",
+      "autoclave": "Autoclave in the unit",
+      "cart": "Cleaning cart",
+      "bins": "Waste bins"
     },
     "bed": {
       "title": "Bed {id}",
@@ -839,7 +842,8 @@
       "inspectLine": "look at the line",
       "swab": "environmental swab",
       "setSterilizationRelease": "sterile release policy",
-      "recallLot": "lot recall"
+      "recallLot": "lot recall",
+      "minigameReward": "Minigame reward"
     },
     "levers": {
       "audit": "audit",
@@ -2707,6 +2711,88 @@
         "other": "{count} patients operated with these instruments"
       },
       "nothing": "The unit is up to date."
+    },
+    "mini": {
+      "score": "points",
+      "left": "{s} seconds left",
+      "seconds": {
+        "one": "{count} s",
+        "other": "{count} s"
+      },
+      "leave": "Leave it",
+      "start": "Start",
+      "again": "Again",
+      "back": "Back to the hospital",
+      "record": "New best!",
+      "best": "Your best: {score}",
+      "result": "{hits} right, {mistakes} wrong.",
+      "verdict": {
+        "great": "Spotless.",
+        "ok": "Room to sharpen.",
+        "poor": "Better luck next time."
+      },
+      "prize": {
+        "trace": "Play it and the team gains an hour of IPC this week.",
+        "clean": "Play it and the ward gains two points of morale this week.",
+        "waste": "Play it and the ward gains one point of morale this week.",
+        "spent": "You already took this week's reward: play for the fun of it."
+      },
+      "won": {
+        "trace": "One more hour of IPC this week.",
+        "clean": "Two points of morale for the ward.",
+        "waste": "One point of morale for the ward."
+      },
+      "trace": {
+        "title": "Traceability",
+        "canvas": "Belt of trays from the sterilization unit",
+        "intro": "A load failed its biological indicator. Pull its trays off the belt before they reach the operating room.",
+        "truth": "This is how it really works: when a biological indicator fails, every tray of that load is traced.",
+        "goal": "Pull the trays of lot {lot}",
+        "openHint": "The trays from the unit, one by one."
+      },
+      "clean": {
+        "title": "Quick clean",
+        "canvas": "Room with the points to be cleaned",
+        "intro": "Clean the room in the right order: from clean to dirty, never going back.",
+        "truth": "This is how it really works: the cloth goes from clean to dirty so it does not spread what it picks up.",
+        "goal": "Clean to dirty, never back",
+        "openHint": "The room, from clean to dirty.",
+        "spot": {
+          "rail": "Rail",
+          "table": "Table",
+          "pump": "Pump",
+          "bed": "Bed",
+          "button": "Call button",
+          "sink": "Sink",
+          "toilet": "Toilet"
+        }
+      },
+      "waste": {
+        "title": "Waste and samples",
+        "canvas": "Waste bins and samples",
+        "intro": "Everything in its place: general waste, clinical waste, cytotoxic waste or a sample for the laboratory.",
+        "truth": "This is how it really works: cytotoxic waste does not go with clinical waste, and a sample is not waste.",
+        "goal": "Each thing in its bin",
+        "openHint": "The bins in the store room.",
+        "bin": {
+          "general": "General waste",
+          "bio": "Clinical waste",
+          "cyto": "Cytotoxic",
+          "lab": "To the lab"
+        },
+        "item": {
+          "paper": "Paper from the ward",
+          "cup": "Vending cup",
+          "wrapper": "Clean wrapper",
+          "glove": "Used glove",
+          "gauze": "Bloody gauze",
+          "needle": "Used needle",
+          "chemo": "Cytotoxic vial",
+          "chemoBag": "Chemotherapy bag",
+          "swab": "Screening swab",
+          "blood": "Blood culture"
+        }
+      }
     }
   },
   "events": {
