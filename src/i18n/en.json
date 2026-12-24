@@ -343,7 +343,8 @@
         "perSample": " per sample",
         "perPatientDay": " per patient-day",
         "perIsolate": " per isolate",
-        "perCase": " per operation"
+        "perCase": " per operation",
+        "perStudy": " per study"
       },
       "minutes": "{value} min"
     },
@@ -366,7 +367,8 @@
         "surgery": "Operating rooms",
         "hospital": "Whole hospital",
         "sterilization": "Sterilization",
-        "building": "Air and water"
+        "building": "Air and water",
+        "frontdoor": "Emergency and radiology"
       },
       "items": {
         "admissionScreening": {
@@ -524,7 +526,8 @@
         "surgery": "Theatre",
         "hospital": "Hospital",
         "sterilization": "Sterile",
-        "building": "Air"
+        "building": "Air",
+        "frontdoor": "Door"
       },
       "now": {
         "title": "Now",
@@ -818,7 +821,11 @@
       "worksStarted": "The works start on the other side of the façade.",
       "worksSealed": "The works are sealed off: gaps closed and barriers up.",
       "filtersUpgraded": "New HEPA filters in the ward ventilation.",
-      "waterFlushed": "Hot water system flushed."
+      "waterFlushed": "Hot water system flushed.",
+      "emergencyCrowded": {
+        "one": "Emergency department crowded: {count} person waiting.",
+        "other": "Emergency department crowded: {count} people waiting."
+      }
     },
     "actionNames": {
       "setAdmissionsOpen": "admissions",
@@ -864,7 +871,10 @@
       "minigameReward": "Minigame reward",
       "sealWorks": "Seal the works",
       "upgradeFilters": "Replace the filters",
-      "flushWater": "Flush the water"
+      "flushWater": "Flush the water",
+      "setDoorScreening": "Rapid test at the door",
+      "setImagingOrder": "Radiology order",
+      "setImagingCleaning": "Cleaning between studies"
     },
     "levers": {
       "audit": "audit",
@@ -1251,6 +1261,10 @@
         "building": {
           "title": "The building’s air and water",
           "body": "Some organisms travel on nobody’s hands: building dust carries Aspergillus spores and the hot water system colonises itself with Legionella. Sealing the works, a protective environment and flushing the water act on the building, not on clinical practice."
+        },
+        "frontdoor": {
+          "title": "The door and shared equipment",
+          "body": "What happens before the bed counts too: a crowded emergency department and a CT scanner everyone goes down to. The rapid test at the door does not prevent colonisation, it brings isolation forward; the order of the list and cleaning between studies cut what travels on the equipment."
         }
       },
       "verdictOf": {
@@ -1315,7 +1329,12 @@
         "vonberg2006": "Review of 53 nosocomial aspergillosis outbreaks: 57.6% mortality in patients with haematological malignancy, with construction or demolition the probable source in 49.1%; under 1 CFU/m³ is enough.",
         "eckmanns2006": "Meta-analysis of 16 studies: HEPA filtration showed no significant mortality advantage (RR 0.86; 0.65–1.14) in severe neutropenia.",
         "stout2007": "20 hospitals: Legionella in 70% of water systems; cases occurred only in the 6 with 30% or more distal outlets positive for serogroup 1. Nosocomial fatality 28%.",
-        "borella2000": "Nosocomial outbreak: shock heating and hyperchlorination cut contaminated outlets, but the system was recolonised two months later."
+        "borella2000": "Nosocomial outbreak: shock heating and hyperchlorination cut contaminated outlets, but the system was recolonised two months later.",
+        "muller2015": "40-bed emergency department, 22 months: hand hygiene 29%; with waits over 1.5 h to be seen, compliance falls (OR 0.67; 0.51–0.89).",
+        "wang2018": "18 Beijing hospitals: patients already accepted for admission waited in the emergency department for an average of 37 hours.",
+        "kim2012": "Radiology department: 16.2% of X-ray cassettes carried MRSA and 51.4% methicillin-resistant S. haemolyticus, with related genetic patterns.",
+        "cadnum2022": "4 hospitals and 5 outpatient facilities: 9.4% of high-touch surfaces outside patient rooms were positive and only a third of marked points were cleaned.",
+        "bello2005": "40 ultrasound scans: an uncleaned probe transmits far more CFU than after one or two paper wipes (p < 0.05); inpatients need more than one."
       },
       "exportTitle": "Export for class",
       "exportJson": "Download the summary (JSON)",
@@ -1489,6 +1508,20 @@
         "peak": "peak {peak}, {final} at the end",
         "nothing": "none",
         "note": "These figures are the real state of the building, not what was ever measured. The water samples only said how the system stood on the day they were taken."
+      },
+      "frontdoor": {
+        "title": "The door and the basement",
+        "row": {
+          "crowdedHours": "Hours with the emergency department crowded",
+          "peakWaiting": "Most people waiting at once",
+          "corridorCases": "Arrived colonised after waiting in the corridor",
+          "doorTests": "Rapid tests at the door",
+          "doorPositives": "Of those, positive",
+          "studies": "Radiology studies",
+          "onDirty": "Studies with a contaminated table",
+          "cases": "Acquisitions on the CT table"
+        },
+        "note": "Nobody saw the contaminated table during the game: it is only known here. “Carriers last” could only order the ones that had been detected."
       }
     },
     "tutorial": {
@@ -1734,7 +1767,8 @@
         "emergency": "Emergency",
         "cafeteria": "Cafeteria",
         "sterilization": "Sterilization",
-        "maintenance": "Maintenance"
+        "maintenance": "Maintenance",
+        "radiology": "Radiology"
       }
     },
     "rookie": {
@@ -1863,6 +1897,16 @@
         "done": {
           "text": "That is what is particular to Medicine. Start your shift whenever you like.",
           "short": "That's Medicine. Shall we start?"
+        },
+        "door": {
+          "text": "This ward fills up from the emergency department. When the queue grows, the patients already accepted wait hours in the corridor. You can order a PCR at the door for those coming from another hospital or a care home: it prevents nothing, but you know who to isolate on day one.",
+          "task": "Turn on the rapid test at the door.",
+          "short": "PCR at the door: prevents nothing, brings isolation forward."
+        },
+        "imaging": {
+          "text": "And they go down to the CT scanner in the basement. The table picks up whatever the patient leaves on it. You can send known carriers to the end of the list or clean between studies; the first is free but only orders the ones you have detected.",
+          "task": "Change the order of the list or turn on cleaning between studies.",
+          "short": "The CT table passes it on. Order the list or clean it."
         }
       },
       "geriatria-cdiff": {
@@ -2892,6 +2936,33 @@
         "other": "last flushed {count} days ago"
       },
       "measured": "day {day} sample: {level}%"
+    },
+    "frontdoor": {
+      "door": "Rapid test at the door",
+      "doorHint": "PCR on arrival for patients coming from another hospital or a care home. It prevents nothing: it brings forward what you know, and that lets you isolate on day one instead of day four.",
+      "queue": {
+        "one": "{count} person in the emergency department",
+        "other": "{count} people in the emergency department"
+      },
+      "crowded": {
+        "one": "emergency department crowded: {count} person",
+        "other": "emergency department crowded: {count} people"
+      },
+      "boarding": {
+        "one": "{count} waiting for a bed",
+        "other": "{count} waiting for a bed"
+      },
+      "tests": "{count} tests, {positives} positive",
+      "order": "Radiology list",
+      "orderHint": "Known carriers at the end of the day: the table is left contaminated when nobody else is coming down. It can only order the ones you know about.",
+      "asRequested": "As booked",
+      "carriersLast": "Carriers last",
+      "studies": {
+        "one": "{count} study done",
+        "other": "{count} studies done"
+      },
+      "cleaning": "Clean the table between studies",
+      "cleaningHint": "A few minutes per study. It cuts the path from one patient to the next, known carrier or not."
     }
   },
   "events": {

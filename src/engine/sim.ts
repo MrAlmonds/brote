@@ -15,6 +15,16 @@
 
 import { adjustMeter } from './accounting';
 import { applyBuildingAction, buildingHour, BUILDING_ACTIONS, createBuildingState } from './building';
+import {
+  applyFrontDoorAction,
+  corridorExposure,
+  createFrontDoorState,
+  doorTest,
+  emergencyHour,
+  FRONTDOOR_ACTIONS,
+  radiologyDay,
+  recordDoorResults,
+} from './frontdoor';
 import { admit, createPatient, release } from './agents/patients';
 import { createRoster, generateContacts, shiftAt, startShift, updateFatigue } from './agents/staff';
 import {
@@ -171,6 +181,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
     orTurnover: 'standard',
     sterilization: scenario.sterilization ? createSterilizationState(scenario.sterilization) : null,
     building: scenario.air && scenario.water ? createBuildingState(scenario.air, scenario.water) : null,
+    frontdoor: scenario.emergency ? createFrontDoorState() : null,
     minigameWeek: null,
     patients: {},
     departed: [],
@@ -245,6 +256,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
         hands: 0,
         environment: 0,
         sink: 0,
+        crowding: 0,
         equipment: 0,
         scripted: 0,
         air: 0,
@@ -330,6 +342,7 @@ function applyAction(
       if (isBedsideAction(action)) return applyBedsideAction(state, scenario, action, streams, tick, events);
       if (BUILDING_ACTIONS.has(action.type))
         return applyBuildingAction(state, scenario, action, tick, events);
+      if (FRONTDOOR_ACTIONS.has(action.type)) return applyFrontDoorAction(state, action);
       if (STERILIZATION_ACTIONS.has(action.type))
         return applySterilizationAction(state, scenario, action, tick, events);
       if (isLeverAction(action)) return applyLeverAction(state, scenario, action, streams, tick, events);
@@ -418,6 +431,8 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     state.stats.admitted++;
     events.push({ type: 'admission', tick, patientId: patient.id, bedId: patient.bedId });
     if (state.lab.screening.onAdmission) orderScreening(state, scenario, patient, 'admission', tick);
+    // La prueba rápida de la puerta: no evita nada, adelanta lo que se sabe.
+    doorTest(state, scenario, patient, tick);
   }
 
   function arrival(
@@ -440,19 +455,18 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
       return;
     }
     const bedId = free[bedRng.int(free.length)]!;
-    admitNew(
-      createPatient(
-        scenario,
-        streams,
-        { arrivalIndex, service: svc },
-        bedId,
-        tick,
-        false,
-        broadAbxBoost(state, tick),
-      ),
+    const arrived = createPatient(
+      scenario,
+      streams,
+      { arrivalIndex, service: svc },
+      bedId,
       tick,
-      events,
+      false,
+      broadAbxBoost(state, tick),
     );
+    // Lo que se trae del pasillo de urgencias, antes de que nadie lo vea.
+    corridorExposure(state, scenario, arrived, streams.stream('emergency'), tick, events);
+    admitNew(arrived, tick, events);
   }
 
   /** Traslados aceptados: entran colonizados (verdad) en cuanto hay cama. */
@@ -630,6 +644,9 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     // 6. Entorno: excreción, persistencia, desagües, limpieza diaria, y el aire y el agua del edificio.
     environmentHour(state, scenario, streams, tick, hour, events);
     buildingHour(state, scenario, map, streams, tick, events);
+    emergencyHour(state, scenario, streams, tick, events);
+    // La lista de radiología se hace de una vez, a media mañana.
+    if (hour === 10) radiologyDay(state, scenario, streams, tick, events);
 
     // 7. Evolución clínica y descolonizaciones.
     progressionHour(state, scenario, streams, tick, events);
@@ -650,6 +667,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     chargeScreeningSamples(state, scenario, toPay.filter((x) => x.method === 'pcr').length, 'pcr');
     lateHour(state, scenario, streams, tick);
     deliverResults(state, scenario, tick, events);
+    recordDoorResults(state, events);
     deliverSwabs(state, tick, events);
     deliverTyping(state, tick, events);
     expireNegatives(state, scenario, tick);

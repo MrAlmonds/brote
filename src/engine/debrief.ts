@@ -195,6 +195,20 @@ export interface BuildingReview {
   spores: { final: number; peak: number };
 }
 
+/** La puerta y el sótano por dentro: lo que pasó en urgencias y en la mesa del TC. */
+export interface FrontDoorReview {
+  crowdedHours: number;
+  peakWaiting: number;
+  corridorCases: number;
+  doorTests: number;
+  doorPositives: number;
+  studies: number;
+  onDirty: number;
+  cases: number;
+  order: 'asRequested' | 'carriersLast';
+  clean: boolean;
+}
+
 /** Una planta del hospital al final de la partida (estado REAL, solo en el informe). */
 export interface UnitReview {
   unitId: string;
@@ -230,6 +244,8 @@ export interface Debrief {
   sterilization: SterilizationReview | null;
   /** El aire y el agua del edificio por dentro (null en los escenarios sin obra ni red vigilada). */
   building: BuildingReview | null;
+  /** Urgencias y radiología por dentro (null en los escenarios sin urgencias). */
+  frontdoor: FrontDoorReview | null;
   events: ResolvedDialog[];
   /** Resultado de la estrategia experta con la misma semilla (si se pidió). */
   expert: (TruthSummary & { spent: number }) | null;
@@ -500,6 +516,22 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
       }
     : null;
 
+  const fd = state.frontdoor;
+  const frontdoor: FrontDoorReview | null = fd
+    ? {
+        crowdedHours: fd.crowdedHours,
+        peakWaiting: fd.peakWaiting,
+        corridorCases: fd.corridorCases,
+        doorTests: fd.doorTests,
+        doorPositives: fd.doorPositives,
+        studies: fd.imaging.studies,
+        onDirty: fd.imaging.onDirty,
+        cases: fd.imaging.cases,
+        order: fd.imaging.order,
+        clean: fd.imaging.clean,
+      }
+    : null;
+
   return {
     result,
     timeline,
@@ -514,6 +546,7 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     operatingRooms,
     sterilization,
     building,
+    frontdoor,
     events: structuredClone(state.dialogs.resolved),
     expert: expertRun ? { ...expertRun.summary, spent: expertRun.spent } : null,
     usual: opts.withExpert ? runUsual(scenario, state.seed, state.tick, f) : null,

@@ -58,6 +58,7 @@ const IN_FEED: { [K in Kind]: Rule<K> } = {
   worksSealed: true,
   filtersUpgraded: true,
   waterFlushed: false,
+  emergencyCrowded: true,
 };
 
 /** Eventos que aparecen en el registro. */

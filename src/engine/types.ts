@@ -581,6 +581,33 @@ export interface WaterDef {
 }
 
 /** Estado del edificio durante la partida (verdad; la vista solo recibe lo medido). */
+/** Lo que pasa en la puerta y en el sótano. */
+export interface FrontDoorState {
+  /** Personas esperando en urgencias ahora mismo. */
+  waiting: number;
+  /** De ellas, las que ya tienen ingreso decidido y esperan cama. */
+  boarding: number;
+  /** Horas que lleva saturada en toda la partida y el máximo de la cola. */
+  crowdedHours: number;
+  peakWaiting: number;
+  doorScreening: boolean;
+  /** Pruebas rápidas hechas en la puerta y las que salieron positivas. */
+  doorTests: number;
+  doorPositives: number;
+  /** Pacientes que llegaron colonizados tras esperar en el pasillo. */
+  corridorCases: number;
+  imaging: {
+    order: 'asRequested' | 'carriersLast';
+    clean: boolean;
+    /** Estudios hechos y los que se hicieron con la mesa contaminada. */
+    studies: number;
+    onDirty: number;
+    /** La mesa está contaminada ahora mismo (verdad: no sale en la vista). */
+    dirty: boolean;
+    cases: number;
+  };
+}
+
 export interface BuildingState {
   /** Esporas en el aire de la planta (0–1). */
   spores: number;
@@ -641,6 +668,10 @@ export interface ScenarioDef {
   air?: AirDef;
   /** El agua del edificio (red de agua caliente y Legionella). Opcional: va con `air`. */
   water?: WaterDef;
+  /** Urgencias: la cola de la puerta y los pacientes esperando cama. Opcional. */
+  emergency?: EmergencyDef;
+  /** Radiología: el TC del sótano y el orden de la lista. Opcional: va con `emergency`. */
+  radiology?: RadiologyDef;
   /** Cómo trabaja el laboratorio: cupo diario de cultivos y fin de semana. */
   labOps: LabOpsDef;
   /** Notificación obligatoria de un brote a Salud Pública. */
@@ -754,6 +785,47 @@ export interface PatientSurgery {
 // ─── Esterilización ───────────────────────────────────────────────────────────
 
 /** La central de esterilización: cuántas cajas salen al día y cuánto tarda su control biológico. */
+/**
+ * Urgencias (planta baja): llegadas, boxes y la espera de los que ya tienen el ingreso decidido. La planta
+ * solo nota dos cosas: que la cola crece (y la confianza baja) y que quien ha pasado la noche en el pasillo
+ * llega con más probabilidad de traer algo puesto.
+ */
+export interface EmergencyDef {
+  /** Boxes de urgencias. */
+  boxes: number;
+  /** Personas que llegan por la puerta cada día. */
+  arrivalsPerDay: number;
+  /** Horas que ocupa un box cada persona atendida. */
+  hoursPerPatient: number;
+  /** De las atendidas, las que acaban ingresando en alguna planta. */
+  admitProb: number;
+  /** Pacientes esperando a partir de los cuales se considera saturada. */
+  crowdedAt: number;
+  /** Puntos de confianza que se pierden por cada día entero saturada. */
+  trustPerCrowdedDay: number;
+  /** Probabilidad de llegar colonizado tras esperar cama con la urgencia saturada. */
+  corridorRisk: number;
+  /** Coste de la prueba rápida en la puerta, por paciente de riesgo. */
+  doorTestCost: Cost;
+}
+
+/**
+ * Radiología (sótano 1): un TC al que bajan los pacientes de la planta. La mesa se contamina con quien
+ * pasa por ella; el orden de la lista y la limpieza entre estudios deciden a quién le llega.
+ */
+export interface RadiologyDef {
+  /** Estudios pedidos desde la planta cada día. */
+  studiesPerDay: number;
+  /** Probabilidad de que un portador deje la mesa contaminada. */
+  carryProb: number;
+  /** Probabilidad de que el siguiente paciente adquiera el microorganismo de una mesa contaminada. */
+  acquireProb: number;
+  /** Probabilidad de que la limpieza de cierre deje la mesa limpia de verdad. */
+  dailyCleanProb: number;
+  /** Coste de limpiar entre estudios (por estudio). */
+  cleanCost: Cost;
+}
+
 export interface SterilizationDef {
   /** Autoclaves de la central. */
   autoclaves: number;
@@ -872,6 +944,8 @@ export type AcquisitionRoute =
   | 'sink'
   | 'equipment'
   | 'scripted'
+  /** En el pasillo de urgencias, esperando cama (lo trae puesto al llegar a la planta). */
+  | 'crowding'
   /** Por el aire del edificio (esporas de la obra). */
   | 'air'
   /** Por el agua de la red (ducha y grifo). */
@@ -1126,7 +1200,15 @@ export interface DepartedPatient {
 
 export type SampleKind = 'clinical' | 'screening';
 export type SampleReason =
-  'infection' | 'background' | 'admission' | 'weekly' | 'point' | 'manual' | 'survey';
+  | 'infection'
+  | 'background'
+  | 'admission'
+  | 'weekly'
+  | 'point'
+  | 'manual'
+  | 'survey'
+  /** Prueba rápida hecha en la puerta de urgencias, antes de subir a la planta. */
+  | 'door';
 
 /** Petición de muestra pendiente de tomar. */
 export interface LabOrder {
@@ -1135,6 +1217,8 @@ export interface LabOrder {
   reason: SampleReason;
   dueTick: number;
   site: InfectionSite | SampleSite;
+  /** Prueba rápida: va por PCR y sin cola de cultivos, cueste lo que cueste. */
+  rapid?: boolean;
 }
 
 /** Muestra tomada y en proceso. Los campos de resultado ya están decididos (verdad) pero no se ven. */
@@ -1286,6 +1370,12 @@ export type Action =
   | { type: 'upgradeFilters' }
   /** Purgar la red de agua caliente y subir la temperatura: la Legionella baja de golpe y vuelve a subir. */
   | { type: 'flushWater' }
+  /** Prueba rápida en la puerta de urgencias a los pacientes que vienen de otro centro o residencia. */
+  | { type: 'setDoorScreening'; enabled: boolean }
+  /** Orden de la lista de radiología: como se pidan, o los portadores conocidos al final. */
+  | { type: 'setImagingOrder'; order: 'asRequested' | 'carriersLast' }
+  /** Limpiar la mesa del TC entre estudios. */
+  | { type: 'setImagingCleaning'; enabled: boolean }
   /**
    * Premio de un minijuego del hospital (una vez por semana de juego, el que sea). Es una acción como
    * cualquier otra: queda en el registro y el contrafactual la repite, así que la partida sigue siendo
@@ -1384,6 +1474,8 @@ export type SimEvent =
   | { type: 'lotRecalled'; tick: number; lotId: string; traced: number; exposed: number }
   | { type: 'surgerySuspended'; tick: number; roomId: RoomId; patientId: PatientId; reason: 'noSterileSet' }
   /** El edificio: la obra de fuera, lo que se hace con ella y lo que se adquiere por el aire o por el agua. */
+  | { type: 'emergencyCrowded'; tick: number; waiting: number }
+  | { type: 'imagingAcquisition'; tick: number; patientId: PatientId; bedId: BedId }
   | { type: 'worksStarted'; tick: number }
   | { type: 'worksSealed'; tick: number }
   | { type: 'filtersUpgraded'; tick: number }
@@ -1560,6 +1652,8 @@ export interface SimState {
   sterilization: SterilizationState | null;
   /** Aire y agua del edificio (null en los escenarios sin `air`). */
   building: BuildingState | null;
+  /** Urgencias y radiología (null en los escenarios sin `emergency`). */
+  frontdoor: FrontDoorState | null;
   /** Semana de juego en que se cobró el último premio de un minijuego (solo uno por semana). */
   minigameWeek: number | null;
   patients: Record<PatientId, Patient>;

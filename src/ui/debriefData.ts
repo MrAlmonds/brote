@@ -19,6 +19,7 @@ export const CARD_IDS = [
   'communication',
   'sterilization',
   'building',
+  'frontdoor',
 ] as const;
 export type CardId = (typeof CARD_IDS)[number];
 
@@ -62,6 +63,9 @@ const CARD_OF: Partial<Record<Action['type'], CardId>> = {
   sealWorks: 'building',
   upgradeFilters: 'building',
   flushWater: 'building',
+  setDoorScreening: 'frontdoor',
+  setImagingOrder: 'frontdoor',
+  setImagingCleaning: 'frontdoor',
 };
 
 /** Medidas que el jugador llegó a aplicar (decisiones aceptadas por el motor). */

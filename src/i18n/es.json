@@ -343,7 +343,8 @@
         "perSample": " por muestra",
         "perPatientDay": " por paciente-día",
         "perIsolate": " por aislado",
-        "perCase": " por intervención"
+        "perCase": " por intervención",
+        "perStudy": " por estudio"
       },
       "minutes": "{value} min"
     },
@@ -366,7 +367,8 @@
         "surgery": "Quirófanos",
         "hospital": "Todo el hospital",
         "sterilization": "Esterilización",
-        "building": "Aire y agua"
+        "building": "Aire y agua",
+        "frontdoor": "Urgencias y radiología"
       },
       "items": {
         "admissionScreening": {
@@ -524,7 +526,8 @@
         "surgery": "Quirófano",
         "hospital": "Hospital",
         "sterilization": "Estéril",
-        "building": "Aire"
+        "building": "Aire",
+        "frontdoor": "Puerta"
       },
       "now": {
         "title": "Ahora",
@@ -818,7 +821,11 @@
       "worksStarted": "Empieza la obra al otro lado de la fachada.",
       "worksSealed": "La obra queda sellada: huecos cerrados y barreras puestas.",
       "filtersUpgraded": "Filtros HEPA nuevos en la climatización de la planta.",
-      "waterFlushed": "Purga de la red de agua caliente."
+      "waterFlushed": "Purga de la red de agua caliente.",
+      "emergencyCrowded": {
+        "one": "Urgencias saturada: {count} persona esperando.",
+        "other": "Urgencias saturada: {count} personas esperando."
+      }
     },
     "actionNames": {
       "setAdmissionsOpen": "ingresos",
@@ -864,7 +871,10 @@
       "minigameReward": "Premio de un minijuego",
       "sealWorks": "Sellar la obra",
       "upgradeFilters": "Cambiar los filtros",
-      "flushWater": "Purgar el agua"
+      "flushWater": "Purgar el agua",
+      "setDoorScreening": "Prueba rápida en la puerta",
+      "setImagingOrder": "Orden en radiología",
+      "setImagingCleaning": "Limpieza entre estudios"
     },
     "levers": {
       "audit": "auditoría",
@@ -1251,6 +1261,10 @@
         "building": {
           "title": "Aire y agua del edificio",
           "body": "Hay microorganismos que no van en las manos de nadie: el polvo de una obra lleva esporas de Aspergillus y la red de agua caliente se coloniza de Legionella. Sellar la obra, el ambiente protegido y purgar el agua actúan sobre el edificio, no sobre la práctica clínica."
+        },
+        "frontdoor": {
+          "title": "La puerta y el equipo compartido",
+          "body": "Lo que pasa antes de la cama también cuenta: una urgencia saturada y un TC al que bajan todos. La prueba rápida en la puerta no evita la colonización, adelanta el aislamiento; el orden de la lista y la limpieza entre estudios cortan lo que va en el equipo."
         }
       },
       "verdictOf": {
@@ -1315,7 +1329,12 @@
         "vonberg2006": "Revisión de 53 brotes de aspergilosis nosocomial: 57,6 % de mortalidad en pacientes con hemopatía maligna y obra o demolición como fuente probable en el 49,1 %; bastan menos de 1 UFC/m³.",
         "eckmanns2006": "Metaanálisis de 16 estudios: la filtración HEPA no mostró ventaja significativa en mortalidad (RR 0,86; 0,65–1,14) en neutropenia grave.",
         "stout2007": "20 hospitales: Legionella en el 70 % de las redes; solo hubo casos en los 6 con un 30 % o más de los puntos distales positivos para serogrupo 1. Letalidad nosocomial del 28 %.",
-        "borella2000": "Brote nosocomial: el choque térmico y la hipercloración redujeron los puntos contaminados, pero la red se recolonizó a los dos meses."
+        "borella2000": "Brote nosocomial: el choque térmico y la hipercloración redujeron los puntos contaminados, pero la red se recolonizó a los dos meses.",
+        "muller2015": "Urgencias de 40 camas, 22 meses: higiene de manos del 29 %; con esperas de más de 1,5 h hasta ver al médico, el cumplimiento baja (OR 0,67; 0,51–0,89).",
+        "wang2018": "18 hospitales de Pekín: los pacientes con ingreso decidido esperaron en urgencias una media de 37 horas.",
+        "kim2012": "Servicio de radiología: el 16,2 % de los chasis de rayos tenía SARM y el 51,4 %, S. haemolyticus resistente, con patrones genéticos emparentados.",
+        "cadnum2022": "4 hospitales y 5 centros ambulatorios: el 9,4 % de las superficies de alto contacto fuera de las habitaciones dio positivo y solo se limpió un tercio de los puntos marcados.",
+        "bello2005": "40 ecografías: la sonda sin limpiar transmite muchas más UFC que tras una o dos pasadas de papel (p < 0,05); en ingresados hace falta más de una."
       },
       "exportTitle": "Exportar para clase",
       "exportJson": "Descargar el resumen (JSON)",
@@ -1489,6 +1508,20 @@
         "peak": "máximo {peak}, al final {final}",
         "nothing": "ninguna",
         "note": "Estas cifras son el estado real del edificio, no lo que se llegó a medir. Las muestras de agua solo decían cómo estaba la red el día que se tomaron."
+      },
+      "frontdoor": {
+        "title": "La puerta y el sótano",
+        "row": {
+          "crowdedHours": "Horas con urgencias saturada",
+          "peakWaiting": "Máximo de personas esperando",
+          "corridorCases": "Llegaron colonizados tras esperar en el pasillo",
+          "doorTests": "Pruebas rápidas en la puerta",
+          "doorPositives": "De esas, positivas",
+          "studies": "Estudios de radiología",
+          "onDirty": "Estudios con la mesa contaminada",
+          "cases": "Adquisiciones en la mesa del TC"
+        },
+        "note": "La mesa contaminada no la vio nadie durante la partida: solo se sabe aquí. «Portadores al final» solo pudo ordenar a los que estaban detectados."
       }
     },
     "tutorial": {
@@ -1734,7 +1767,8 @@
         "emergency": "Urgencias",
         "cafeteria": "Cafetería",
         "sterilization": "Esterilización",
-        "maintenance": "Mantenimiento"
+        "maintenance": "Mantenimiento",
+        "radiology": "Radiología"
       }
     },
     "rookie": {
@@ -1863,6 +1897,16 @@
         "done": {
           "text": "Eso es lo propio de Medicina. Cuando quieras, empieza tu turno.",
           "short": "Eso es Medicina. ¿Empezamos?"
+        },
+        "door": {
+          "text": "Esta planta se llena desde urgencias. Cuando la cola crece, los que ya tienen el ingreso decidido esperan horas en el pasillo. Puedes pedir una PCR en la puerta a los que vienen de otro centro o de una residencia: no evita nada, pero sabes a quién aislar el primer día.",
+          "task": "Activa la prueba rápida en la puerta.",
+          "short": "PCR en la puerta: no evita nada, adelanta el aislamiento."
+        },
+        "imaging": {
+          "text": "Y bajan al TC del sótano. La mesa se contamina con quien pasa por ella. Puedes dejar a los portadores conocidos al final de la lista o limpiar entre estudios; lo primero sale gratis pero solo ordena a los detectados.",
+          "task": "Cambia el orden de la lista o activa la limpieza entre estudios.",
+          "short": "La mesa del TC se la pasa al siguiente. Ordena la lista o limpia."
         }
       },
       "geriatria-cdiff": {
@@ -2892,6 +2936,33 @@
         "other": "última purga hace {count} días"
       },
       "measured": "muestra del día {day}: {level} %"
+    },
+    "frontdoor": {
+      "door": "Prueba rápida en la puerta",
+      "doorHint": "PCR al llegar a los pacientes que vienen de otro centro o de una residencia. No evita nada: adelanta lo que se sabe, y eso permite aislar el primer día en vez del cuarto.",
+      "queue": {
+        "one": "{count} persona en urgencias",
+        "other": "{count} personas en urgencias"
+      },
+      "crowded": {
+        "one": "urgencias saturada: {count} persona",
+        "other": "urgencias saturada: {count} personas"
+      },
+      "boarding": {
+        "one": "{count} esperando cama",
+        "other": "{count} esperando cama"
+      },
+      "tests": "{count} pruebas, {positives} positivas",
+      "order": "Lista de radiología",
+      "orderHint": "Los portadores conocidos, al final del día: la mesa se queda contaminada cuando ya no baja nadie más. Solo ordena a los que se conocen.",
+      "asRequested": "Como vengan",
+      "carriersLast": "Al final",
+      "studies": {
+        "one": "{count} estudio hecho",
+        "other": "{count} estudios hechos"
+      },
+      "cleaning": "Limpiar la mesa entre estudios",
+      "cleaningHint": "Unos minutos por estudio. Corta el paso de un paciente al siguiente, se conozca o no quién es portador."
     }
   },
   "events": {

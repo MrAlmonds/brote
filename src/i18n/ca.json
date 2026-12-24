@@ -343,7 +343,8 @@
         "perSample": " per mostra",
         "perPatientDay": " per pacient-dia",
         "perIsolate": " per aïllat",
-        "perCase": " per intervenció"
+        "perCase": " per intervenció",
+        "perStudy": " per estudi"
       },
       "minutes": "{value} min"
     },
@@ -366,7 +367,8 @@
         "surgery": "Quiròfans",
         "hospital": "Tot l'hospital",
         "sterilization": "Esterilització",
-        "building": "Aire i aigua"
+        "building": "Aire i aigua",
+        "frontdoor": "Urgències i radiologia"
       },
       "items": {
         "admissionScreening": {
@@ -524,7 +526,8 @@
         "surgery": "Quiròfan",
         "hospital": "Hospital",
         "sterilization": "Estèril",
-        "building": "Aire"
+        "building": "Aire",
+        "frontdoor": "Porta"
       },
       "now": {
         "title": "Ara",
@@ -818,7 +821,11 @@
       "worksStarted": "Comença l'obra a l'altre costat de la façana.",
       "worksSealed": "L'obra queda segellada: forats tancats i barreres posades.",
       "filtersUpgraded": "Filtres HEPA nous a la climatització de la planta.",
-      "waterFlushed": "Purga de la xarxa d'aigua calenta."
+      "waterFlushed": "Purga de la xarxa d'aigua calenta.",
+      "emergencyCrowded": {
+        "one": "Urgències saturada: {count} persona esperant.",
+        "other": "Urgències saturada: {count} persones esperant."
+      }
     },
     "actionNames": {
       "setAdmissionsOpen": "ingressos",
@@ -864,7 +871,10 @@
       "minigameReward": "Premi d'un minijoc",
       "sealWorks": "Segellar l'obra",
       "upgradeFilters": "Canviar els filtres",
-      "flushWater": "Purgar l'aigua"
+      "flushWater": "Purgar l'aigua",
+      "setDoorScreening": "Prova ràpida a la porta",
+      "setImagingOrder": "Ordre a radiologia",
+      "setImagingCleaning": "Neteja entre estudis"
     },
     "levers": {
       "audit": "auditoria",
@@ -1251,6 +1261,10 @@
         "building": {
           "title": "Aire i aigua de l'edifici",
           "body": "Hi ha microorganismes que no van a les mans de ningú: la pols d'una obra porta espores d'Aspergillus i la xarxa d'aigua calenta es colonitza de Legionella. Segellar l'obra, l'ambient protegit i purgar l'aigua actuen sobre l'edifici, no sobre la pràctica clínica."
+        },
+        "frontdoor": {
+          "title": "La porta i l’equip compartit",
+          "body": "El que passa abans del llit també compta: unes urgències saturades i un TC on baixa tothom. La prova ràpida a la porta no evita la colonització, avança l'aïllament; l'ordre de la llista i la neteja entre estudis tallen el que va a l'equip."
         }
       },
       "verdictOf": {
@@ -1315,7 +1329,12 @@
         "vonberg2006": "Revisió de 53 brots d'aspergil·losi nosocomial: 57,6 % de mortalitat en pacients amb hemopatia maligna i obra o demolició com a font probable en el 49,1 %; n'hi ha prou amb menys d'1 UFC/m³.",
         "eckmanns2006": "Metaanàlisi de 16 estudis: la filtració HEPA no va mostrar avantatge significatiu en mortalitat (RR 0,86; 0,65–1,14) en neutropènia greu.",
         "stout2007": "20 hospitals: Legionella al 70 % de les xarxes; només hi va haver casos als 6 amb un 30 % o més dels punts distals positius per al serogrup 1. Letalitat nosocomial del 28 %.",
-        "borella2000": "Brot nosocomial: el xoc tèrmic i la hipercloració van reduir els punts contaminats, però la xarxa es va recolonitzar al cap de dos mesos."
+        "borella2000": "Brot nosocomial: el xoc tèrmic i la hipercloració van reduir els punts contaminats, però la xarxa es va recolonitzar al cap de dos mesos.",
+        "muller2015": "Urgències de 40 llits, 22 mesos: higiene de mans del 29 %; amb esperes de més d'1,5 h fins a veure el metge, el compliment baixa (OR 0,67; 0,51–0,89).",
+        "wang2018": "18 hospitals de Pequín: els pacients amb ingrés decidit van esperar a urgències una mitjana de 37 hores.",
+        "kim2012": "Servei de radiologia: el 16,2 % dels xassís de raigs tenia SARM i el 51,4 %, S. haemolyticus resistent, amb patrons genètics emparentats.",
+        "cadnum2022": "4 hospitals i 5 centres ambulatoris: el 9,4 % de les superfícies d'alt contacte fora de les habitacions va donar positiu i només es va netejar un terç dels punts marcats.",
+        "bello2005": "40 ecografies: la sonda sense netejar transmet moltes més UFC que després d'una o dues passades de paper (p < 0,05); en ingressats cal més d'una."
       },
       "exportTitle": "Exportar per a classe",
       "exportJson": "Descarregar el resum (JSON)",
@@ -1489,6 +1508,20 @@
         "peak": "màxim {peak}, al final {final}",
         "nothing": "cap",
         "note": "Aquestes xifres són l'estat real de l'edifici, no el que es va arribar a mesurar. Les mostres d'aigua només deien com estava la xarxa el dia que es van prendre."
+      },
+      "frontdoor": {
+        "title": "La porta i el soterrani",
+        "row": {
+          "crowdedHours": "Hores amb urgències saturada",
+          "peakWaiting": "Màxim de persones esperant",
+          "corridorCases": "Van arribar colonitzats després d’esperar al passadís",
+          "doorTests": "Proves ràpides a la porta",
+          "doorPositives": "D'aquestes, positives",
+          "studies": "Estudis de radiologia",
+          "onDirty": "Estudis amb la taula contaminada",
+          "cases": "Adquisicions a la taula del TC"
+        },
+        "note": "La taula contaminada no la va veure ningú durant la partida: només se sap aquí. «Portadors al final» només va poder ordenar els que estaven detectats."
       }
     },
     "tutorial": {
@@ -1734,7 +1767,8 @@
         "emergency": "Urgències",
         "cafeteria": "Cafeteria",
         "sterilization": "Esterilització",
-        "maintenance": "Manteniment"
+        "maintenance": "Manteniment",
+        "radiology": "Radiologia"
       }
     },
     "rookie": {
@@ -1863,6 +1897,16 @@
         "done": {
           "text": "Això és el que és propi de Medicina. Quan vulguis, comença el teu torn.",
           "short": "Això és Medicina. Comencem?"
+        },
+        "door": {
+          "text": "Aquesta planta s'omple des d'urgències. Quan la cua creix, els que ja tenen l'ingrés decidit esperen hores al passadís. Pots demanar una PCR a la porta als que vénen d'un altre centre o d'una residència: no evita res, però saps qui has d'aïllar el primer dia.",
+          "task": "Activa la prova ràpida a la porta.",
+          "short": "PCR a la porta: no evita res, avança l'aïllament."
+        },
+        "imaging": {
+          "text": "I baixen al TC del soterrani. La taula es contamina amb qui hi passa. Pots deixar els portadors coneguts al final de la llista o netejar entre estudis; el primer surt gratis però només ordena els detectats.",
+          "task": "Canvia l'ordre de la llista o activa la neteja entre estudis.",
+          "short": "La taula del TC la passa al següent. Ordena la llista o neteja."
         }
       },
       "geriatria-cdiff": {
@@ -2892,6 +2936,33 @@
         "other": "última purga fa {count} dies"
       },
       "measured": "mostra del dia {day}: {level} %"
+    },
+    "frontdoor": {
+      "door": "Prova ràpida a la porta",
+      "doorHint": "PCR en arribar als pacients que vénen d'un altre centre o d'una residència. No evita res: avança el que se sap, i això permet aïllar el primer dia en comptes del quart.",
+      "queue": {
+        "one": "{count} persona a urgències",
+        "other": "{count} persones a urgències"
+      },
+      "crowded": {
+        "one": "urgències saturada: {count} persona",
+        "other": "urgències saturada: {count} persones"
+      },
+      "boarding": {
+        "one": "{count} esperant llit",
+        "other": "{count} esperant llit"
+      },
+      "tests": "{count} proves, {positives} positives",
+      "order": "Llista de radiologia",
+      "orderHint": "Els portadors coneguts, al final del dia: la taula es queda contaminada quan ja no hi baixa ningú més. Només ordena els que es coneixen.",
+      "asRequested": "Com vinguin",
+      "carriersLast": "Al final",
+      "studies": {
+        "one": "{count} estudi fet",
+        "other": "{count} estudis fets"
+      },
+      "cleaning": "Netejar la taula entre estudis",
+      "cleaningHint": "Uns minuts per estudi. Talla el pas d'un pacient al següent, es conegui o no qui és portador."
     }
   },
   "events": {

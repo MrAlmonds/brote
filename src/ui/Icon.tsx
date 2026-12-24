@@ -142,6 +142,16 @@ const GLYPHS = {
     soft: 'M4.5 5h15v7h-15z',
     line: 'M4.5 5h15v7h-15zM7 7.5h10M7 9.8h10M8.5 15c0 2 1.5 2 1.5 4M13 14.6c1.6 1.2.6 2.6 2.3 3.4',
   },
+  // Urgencias: la camilla con sus ruedas, esperando en el pasillo.
+  stretcher: {
+    soft: 'M4 10.5h16v3H4z',
+    line: 'M4 10.5h16v3H4zM7 13.5v3M17 13.5v3M7 18a1.5 1.5 0 1 0 .01 0M17 18a1.5 1.5 0 1 0 .01 0M6 10.5V8h4',
+  },
+  // Radiología: el anillo del TC y la mesa que entra en él.
+  scanner: {
+    soft: 'M12 4a7 7 0 1 0 .01 0',
+    line: 'M12 4.5a7 7 0 1 0 .01 0M12 8.5a3 3 0 1 0 .01 0M3 18.5h18M8 16.5h8',
+  },
   // Bayeta y cubo de la limpieza exprés.
   mop: {
     soft: 'M8 13h8l-1 7H9z',

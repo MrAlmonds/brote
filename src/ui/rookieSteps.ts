@@ -71,6 +71,8 @@ export const ROOKIE_TOURS: Record<string, readonly RookieStep[]> = {
     { id: 'decolonize' },
     actions('cohort', 'organisation'),
     actions('lines', 'antibiotics', ['setLineCare']),
+    actions('door', 'frontdoor', ['setDoorScreening']),
+    actions('imaging', 'frontdoor', ['setImagingOrder', 'setImagingCleaning']),
     { id: 'walk', target: '.map-controls' },
     { id: 'done' },
   ],

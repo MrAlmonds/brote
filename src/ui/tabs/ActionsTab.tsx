@@ -5,6 +5,7 @@ import { openBriefing } from '../Briefing';
 import type {
   Action,
   BuildingView,
+  FrontDoorView,
   BundleId,
   Cost,
   HospitalView,
@@ -37,6 +38,7 @@ import { prefersReducedMotion } from '../../game/keyboard';
 
 const TURNOVER_MODES = ['standard', 'thorough'] as const;
 const RELEASE_MODES = ['wait', 'early'] as const;
+const IMAGING_ORDERS = ['asRequested', 'carriersLast'] as const;
 const BUNDLE_IDS: readonly BundleId[] = ['cvc', 'urinary', 'mv', 'ssi'];
 
 interface RowProps {
@@ -126,6 +128,7 @@ const SECTION_ICON = {
   surgery: 'surgical',
   sterilization: 'autoclave',
   building: 'air',
+  frontdoor: 'stretcher',
   hospital: 'transfer',
 } as const;
 
@@ -354,6 +357,7 @@ export function ActionsTab({ view: v }: { view: SimView }) {
             (id !== 'surgery' || v.operatingRooms.length > 0) &&
             (id !== 'sterilization' || !!v.sterilization) &&
             (id !== 'building' || !!v.building) &&
+            (id !== 'frontdoor' || !!v.frontdoor) &&
             (id !== 'hospital' || !!hv),
         )}
       />
@@ -513,6 +517,7 @@ export function ActionsTab({ view: v }: { view: SimView }) {
       {v.operatingRooms.length > 0 && <OperatingRooms view={v} />}
       {v.sterilization && <Sterilization sterile={v.sterilization} />}
       {v.building && <Building building={v.building} />}
+      {v.frontdoor && <FrontDoor front={v.frontdoor} />}
 
       <Section id="outbreak">
         {mission && (
@@ -762,6 +767,72 @@ function Building({ building: b }: { building: BuildingView }) {
         cost={water.flushCost}
       >
         <Run action={{ type: 'flushWater' }} label={t('ui.building.flush')} name={t('ui.building.water')} />
+      </Row>
+    </Section>
+  );
+}
+
+/**
+ * La puerta y el sótano: urgencias y radiología. Solo habla cuando hay algo que decidir; la cola se enseña
+ * porque se ve desde la planta, pero la mesa del TC no dice si está contaminada (eso no lo sabe nadie).
+ */
+function FrontDoor({ front: f }: { front: FrontDoorView }) {
+  const sc = viewedScenario();
+  const er = sc.emergency;
+  const rad = sc.radiology;
+  if (!er || !rad) return null;
+  return (
+    <Section id="frontdoor">
+      <Row
+        label={t('ui.frontdoor.door')}
+        hint={t('ui.frontdoor.doorHint')}
+        status={[
+          f.crowded
+            ? t('ui.frontdoor.crowded', { count: f.waiting })
+            : t('ui.frontdoor.queue', { count: f.waiting }),
+          f.boarding > 0 ? t('ui.frontdoor.boarding', { count: f.boarding }) : '',
+          f.doorTests > 0 ? t('ui.frontdoor.tests', { count: f.doorTests, positives: f.doorPositives }) : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        cost={er.doorTestCost}
+        unit="perSample"
+        on={f.doorScreening}
+      >
+        <Toggle
+          on={f.doorScreening}
+          label={t('ui.frontdoor.door')}
+          action={(enabled) => ({ type: 'setDoorScreening', enabled })}
+        />
+      </Row>
+      <Row
+        label={t('ui.frontdoor.order')}
+        hint={t('ui.frontdoor.orderHint')}
+        status={t('ui.frontdoor.studies', { count: f.imaging.studies })}
+        on={f.imaging.order === 'carriersLast'}
+      >
+        {IMAGING_ORDERS.map((order) => (
+          <Run
+            key={order}
+            action={{ type: 'setImagingOrder', order }}
+            label={t(`ui.frontdoor.${order}`)}
+            name={t('ui.frontdoor.order')}
+            disabled={f.imaging.order === order}
+          />
+        ))}
+      </Row>
+      <Row
+        label={t('ui.frontdoor.cleaning')}
+        hint={t('ui.frontdoor.cleaningHint')}
+        cost={rad.cleanCost}
+        unit="perStudy"
+        on={f.imaging.clean}
+      >
+        <Toggle
+          on={f.imaging.clean}
+          label={t('ui.frontdoor.cleaning')}
+          action={(enabled) => ({ type: 'setImagingCleaning', enabled })}
+        />
       </Row>
     </Section>
   );

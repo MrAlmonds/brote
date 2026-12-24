@@ -5,10 +5,12 @@ import { medicinaMap } from './map';
 import { mrsa } from './pathogen-mrsa';
 import {
   medicinaEconomy,
+  medicinaEmergency,
   medicinaEvents,
   medicinaInterventions,
   medicinaMeters,
   medicinaObjectives,
+  medicinaRadiology,
   medicinaScoring,
 } from './rules';
 import { medicinaStaffing } from './staffing';
@@ -77,4 +79,6 @@ export const medicinaSarm: ScenarioDef = {
   notification, // notificación obligatoria de brotes
   bedside, // herramientas a pie de cama (src/scenarios/shared/bedside.ts)
   lines: medicinaLines, // vías, flebitis y bacteriemia por S. aureus
+  emergency: medicinaEmergency, // urgencias de la planta baja: la cola y el pasillo
+  radiology: medicinaRadiology, // el TC del sótano y el orden de la lista
 };

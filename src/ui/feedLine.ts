@@ -34,6 +34,8 @@ export function feedLine(e: ObservableEvent, v: SimView): string | null {
       return t('ui.ward.filtersUpgraded');
     case 'waterFlushed':
       return t('ui.ward.waterFlushed');
+    case 'emergencyCrowded':
+      return t('ui.ward.emergencyCrowded', { count: e.waiting });
     case 'diverted':
       return t(`ui.ward.diverted.${e.reason}`);
     case 'labResult':
@@ -154,6 +156,7 @@ const STYLE: Partial<Record<ObservableEvent['type'], { tone: FeedTone; icon: Ico
   worksSealed: { tone: 'info', icon: 'air' },
   filtersUpgraded: { tone: 'info', icon: 'air' },
   waterFlushed: { tone: 'info', icon: 'clean' },
+  emergencyCrowded: { tone: 'warn', icon: 'stretcher' },
   diverted: { tone: 'neutral', icon: 'transfer' },
   labResult: { tone: 'bad', icon: 'screening' },
   phlebitisSeen: { tone: 'warn', icon: 'device' },

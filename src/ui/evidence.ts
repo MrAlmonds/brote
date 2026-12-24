@@ -19,6 +19,37 @@ export interface Study {
 }
 
 export const STUDIES = {
+  // La puerta y el equipo compartido
+  muller2015: {
+    cite: 'Muller et al. Acad Emerg Med 2015',
+    pmid: '26356832',
+    doi: '10.1111/acem.12754',
+    verdict: 'supports',
+  },
+  wang2018: {
+    cite: 'Wang et al. J Emerg Med 2018',
+    pmid: '29573904',
+    doi: '10.1016/j.jemermed.2018.02.009',
+    verdict: 'supports',
+  },
+  kim2012: {
+    cite: 'Kim et al. Ann Lab Med 2012',
+    pmid: '22563556',
+    doi: '10.3343/alm.2012.32.3.206',
+    verdict: 'supports',
+  },
+  cadnum2022: {
+    cite: 'Cadnum et al. Infect Control Hosp Epidemiol 2022',
+    pmid: '34294185',
+    doi: '10.1017/ice.2021.309',
+    verdict: 'supports',
+  },
+  bello2005: {
+    cite: 'Bello et al. West Afr J Med 2005',
+    pmid: '16092321',
+    doi: '10.4314/wajm.v24i2.28190',
+    verdict: 'mixed',
+  },
   // Aire y agua del edificio
   vonberg2006: {
     cite: 'Vonberg y Gastmeier. J Hosp Infect 2006',
@@ -348,6 +379,13 @@ interface Cited {
 }
 
 const EVIDENCE: Record<CardId, readonly Cited[]> = {
+  frontdoor: [
+    { study: 'muller2015' },
+    { study: 'wang2018' },
+    { study: 'kim2012' },
+    { study: 'cadnum2022' },
+    { study: 'bello2005' },
+  ],
   building: [
     { study: 'vonberg2006' },
     { study: 'eckmanns2006' },
@@ -423,6 +461,7 @@ export function cardsFor(scenario: ScenarioDef): CardId[] {
     if (id === 'decolonization') return scenario.pathogens[0]!.decolonization.successProb > 0;
     if (id === 'sterilization') return scenario.sterilization !== undefined;
     if (id === 'building') return scenario.air !== undefined;
+    if (id === 'frontdoor') return scenario.emergency !== undefined;
     return true;
   });
 }

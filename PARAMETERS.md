@@ -9,7 +9,7 @@ realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anota
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO); **calibrado** = valor
 tomado de una fuente comprobada en PubMed o ajustado para reproducir una cifra publicada (la nota
 explica la conversión; ver REFERENCES.md y reports/calibration.md). Pendiente de revisión del autor.
-Resumen: 665 parámetros, 74 calibrados con fuente, 303 pendientes de referencia (REF_TODO).
+Resumen: 678 parámetros, 75 calibrados con fuente, 303 pendientes de referencia (REF_TODO).
 
 
 ## Todos los escenarios: deterioro clínico y causas de muerte
@@ -488,6 +488,19 @@ Fichero: `src/scenarios/medicina-sarm/rules.ts`
 | `medicinaEconomy.costs.cohortPerDay` | `{ euros: 150, hours: 0 }` | diseño |  |
 | `medicinaEconomy.costs.reinforcedCleaningPerDay` | `{ euros: 120, hours: 0 }` | diseño |  |
 | `medicinaEconomy.costs.terminalCleaning` | `{ euros: 80, hours: 0.5 }` | diseño |  |
+| `medicinaEmergency.boxes` | `8` | diseño | diseño de juego |
+| `medicinaEmergency.arrivalsPerDay` | `58` | diseño | diseño de juego (un hospital comarcal pequeño) |
+| `medicinaEmergency.hoursPerPatient` | `2.6` | diseño | diseño de juego (lo que ocupa un box cada persona atendida) |
+| `medicinaEmergency.admitProb` | `0.12` | fuente | CALIBRADO (orden de magnitud): la mayoría de las urgencias se van de alta sin ingresar |
+| `medicinaEmergency.crowdedAt` | `10` | diseño | diseño de juego |
+| `medicinaEmergency.trustPerCrowdedDay` | `0.4` | diseño | diseño de juego (la planta no manda en la puerta: la pérdida es pequeña y constante) |
+| `medicinaEmergency.corridorRisk` | `0.1` | diseño | diseño de juego (sobre la base de PMID 26356832 y PMID 29573904) |
+| `medicinaEmergency.doorTestCost` | `{ euros: 38, hours: 0.2 }` | diseño | diseño de juego (PCR rápida en la puerta) |
+| `medicinaRadiology.studiesPerDay` | `7` | diseño | diseño de juego |
+| `medicinaRadiology.carryProb` | `0.16` | fuente | CALIBRADO (orden de magnitud): 16,2 % de chasis con SARM tras el uso (PMID 22563556) |
+| `medicinaRadiology.acquireProb` | `0.012` | diseño | diseño de juego (ajustado con `npm run balance`) |
+| `medicinaRadiology.dailyCleanProb` | `0.33` | calibrado | de los puntos de alto contacto marcados fuera de las habitaciones solo se limpió el 33 % en una encuesta de cuatro hospitales y cinco centros ambulatorios (PMID 34294185). |
+| `medicinaRadiology.cleanCost` | `{ euros: 4, hours: 0.15 }` | diseño | diseño de juego (por estudio) |
 | `medicinaMeters.trust` | `{ ...uciMeters.trust, perThousandEuros: 0.25, blockedBedPerDay: 0.12 }` | diseño | diseño de juego |
 
 ## Geriatría–C. difficile: escenario y pacientes

@@ -18,7 +18,7 @@ import type { HospitalDef } from '../engine/hospital';
 export const hospital: HospitalDef = {
   floors: [
     { level: -2, unitId: null, areas: ['sterilization', 'maintenance'] },
-    { level: -1, unitId: null, areas: ['lab', 'pharmacy'] },
+    { level: -1, unitId: null, areas: ['lab', 'pharmacy', 'radiology'] },
     { level: 0, unitId: null, areas: ['lobby', 'emergency', 'cafeteria'] },
     { level: 1, unitId: 'cirugia-isq', areas: [] },
     { level: 2, unitId: 'medicina-sarm', areas: [] },
