@@ -40,9 +40,10 @@ export const medicinaEmergency: EmergencyDef = {
   arrivalsPerDay: 58, // diseño de juego (un hospital comarcal pequeño)
   hoursPerPatient: 2.6, // diseño de juego (lo que ocupa un box cada persona atendida)
   admitProb: 0.12, // CALIBRADO (orden de magnitud): la mayoría de las urgencias se van de alta sin ingresar
-  crowdedAt: 10, // diseño de juego
-  trustPerCrowdedDay: 0.4, // diseño de juego (la planta no manda en la puerta: la pérdida es pequeña y constante)
-  corridorRisk: 0.1, // diseño de juego (sobre la base de PMID 26356832 y PMID 29573904)
+  crowdedAt: 12, // diseño de juego
+  // La planta no manda en la puerta: la pérdida es pequeña y constante, nunca decide la partida.
+  trustPerCrowdedDay: 0.1, // diseño de juego (ajustado con `npm run balance`)
+  corridorRisk: 0.07, // diseño de juego (sobre la base de PMID 26356832 y PMID 29573904)
   doorTestCost: { euros: 38, hours: 0.2 }, // diseño de juego (PCR rápida en la puerta)
 };
 
@@ -57,7 +58,7 @@ export const medicinaEmergency: EmergencyDef = {
 export const medicinaRadiology: RadiologyDef = {
   studiesPerDay: 7, // diseño de juego
   carryProb: 0.16, // CALIBRADO (orden de magnitud): 16,2 % de chasis con SARM tras el uso (PMID 22563556)
-  acquireProb: 0.012, // diseño de juego (ajustado con `npm run balance`)
+  acquireProb: 0.008, // diseño de juego (ajustado con `npm run balance`)
   // CALIBRADO: de los puntos de alto contacto marcados fuera de las habitaciones solo se limpió el 33 %
   // en una encuesta de cuatro hospitales y cinco centros ambulatorios (PMID 34294185).
   dailyCleanProb: 0.33,

@@ -146,7 +146,10 @@ export function sterilizationHour(
       discarded: left,
     });
     // Un control positivo sin consecuencias es un aviso; con pacientes ya operados, un problema serio.
-    if (l.used.length > 0) adjustMeter(state, 'trust', -2 * l.used.length, 'sterilization', tick, events); // diseño de juego
+    // Solo la planta de la misión mueve los medidores: lo que pasa en una planta de fondo no se le
+    // puede cobrar a quien no lo ve ni puede decidirlo.
+    if (l.used.length > 0 && !state.background)
+      adjustMeter(state, 'trust', -2 * l.used.length, 'sterilization', tick, events); // diseño de juego
   }
 
   // 3. El material estéril tiene fecha: lo que nadie usa en unos días vuelve a la central.
@@ -197,7 +200,7 @@ export function applySterilizationAction(
       }
       events.push({ type: 'lotRecalled', tick, lotId: lot.id, traced, exposed: lot.used.length });
       // Retirar el lote y revisar a los expuestos es lo correcto, y la dirección lo reconoce.
-      if (lot.failed) adjustMeter(state, 'trust', 3, 'lotRecalled', tick, events); // diseño de juego
+      if (lot.failed && !state.background) adjustMeter(state, 'trust', 3, 'lotRecalled', tick, events); // diseño de juego
       return null;
     }
     default:

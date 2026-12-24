@@ -1641,6 +1641,8 @@ export interface SimState {
   tick: number;
   endTick: number;
   status: 'running' | 'ended';
+  /** Planta de fondo: sigue viva, pero no mueve los medidores del hospital por su cuenta. */
+  background: boolean;
   rng: Record<string, RngState>;
   nextArrivalIndex: number;
   admissionsOpen: boolean;

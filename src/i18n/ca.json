@@ -2952,7 +2952,10 @@
         "one": "{count} esperant llit",
         "other": "{count} esperant llit"
       },
-      "tests": "{count} proves, {positives} positives",
+      "tests": {
+        "one": "{count} prova, {positives} positives",
+        "other": "{count} proves, {positives} positives"
+      },
       "order": "Llista de radiologia",
       "orderHint": "Els portadors coneguts, al final del dia: la taula es queda contaminada quan ja no hi baixa ningú més. Només ordena els que es coneixen.",
       "asRequested": "Com vinguin",

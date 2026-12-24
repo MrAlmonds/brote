@@ -162,6 +162,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
     tick: 0,
     endTick: scenario.durationDays * TICKS_PER_DAY,
     status: 'running',
+    background: false,
     rng,
     nextArrivalIndex: 0,
     admissionsOpen: true,
@@ -363,6 +364,7 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
     state.ledger = options.shared.ledger;
   }
   const bg = options.background === true;
+  state.background = bg;
   const streams = new RngStreams(state.seed, state.rng, options.chance);
   const firstService = scenario.services[0];
   if (!firstService) throw new Error(`El escenario ${scenario.id} no define servicios`);

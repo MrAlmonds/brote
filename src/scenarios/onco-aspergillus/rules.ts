@@ -93,7 +93,8 @@ export const oncoEvents: readonly ScenarioEventDef[] = withFollowUps([
 ]);
 
 export const oncoObjectives: readonly ObjectiveDef[] = [
-  { id: 'controlTransmission', maxRatio: 0.5, minAbsolute: 3 },
-  { id: 'earlyDetection', withinDays: 14 },
-  { id: 'sustainableCare', maxLostBedDays: 220, minMorale: 40, maxClosedDays: 3 }, // diseño de juego
+  { id: 'controlTransmission', maxRatio: 0.5, minAbsolute: 2 },
+  // Siete días: en una planta de hematología el primer positivo no puede esperar dos semanas.
+  { id: 'earlyDetection', withinDays: 7 },
+  { id: 'sustainableCare', maxLostBedDays: 160, minMorale: 40, maxClosedDays: 3 }, // diseño de juego
 ];

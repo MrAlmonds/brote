@@ -228,7 +228,13 @@ Cada escenario se define en `/src/scenarios/<id>` con: mapa, servicios y camas, 
 1. **UCI – Enterobacteria productora de carbapenemasa (KPC)** — 12 camas, unas 12 semanas. Un traslado colonizado desencadena un brote lento con mucha transmisión cruzada y entorno (lavabos y desagües). Claves: cribado, cohortes, tipado, decidir si cerrar ingresos. *(Fase 1)*
 2. **Planta de medicina – SARM** — unas 30 camas. Transmisión por manos, descolonización, precauciones de contacto frente a la fatiga del personal. *(Fase 2)*
 3. **Geriatría – C. difficile** — esporas en el entorno (la solución hidroalcohólica no basta, hay que lavarse las manos con agua y jabón), lejía o esporicidas, PROA y presión antibiótica. *(Fase 2)*
-4. **Cirugía – Infección de sitio quirúrgico** — bundles, profilaxis antibiótica (momento y duración), vigilancia postalta (casos detectados semanas después), cirujanos escépticos. Aquí la dinámica es menos de transmisión y más de cumplimiento de procesos. *(Fase 2)*
+4. **Cirugía – Infección de sitio quirúrgico** — bundles, profilaxis antibiótica (momento y duración), vigilancia postalta (casos detectados semanas después), cirujanos escépticos. Aquí la dinámica es menos de transmisión y más de cumplimiento de procesos. Incluye la **central de esterilización** del sótano 2: el control biológico de cada ciclo, liberar antes o esperar, y retirar el material de un lote fallido. *(Fase 2)*
+5. **Oncohematología – Aspergillus y Legionella** — 16 camas, 6 con ambiente protegido. Tres microorganismos a la vez y solo uno va por las manos: los otros dos vienen del **edificio** (la obra de fuera y la red de agua caliente). Claves: sellar la obra, los filtros HEPA, purgar el agua y a quién se pone en ambiente protegido. *(ampliación)*
+
+Además, dos mecánicas de hospital que se juegan desde la planta de la misión:
+
+- **Urgencias y radiología** (en Medicina interna): la cola de la puerta, los que esperan cama en el pasillo, la prueba rápida al ingreso y el orden de la lista del TC del sótano.
+- **Minijuegos** en los ordenadores y los carros del hospital (trazabilidad en esterilización, limpieza exprés, residuos y muestras), con un premio pequeño por semana de juego.
 
 Menú de campaña con los escenarios desbloqueables y las estrellas obtenidas.
 
@@ -256,6 +262,13 @@ Menú de campaña con los escenarios desbloqueables y las estrellas obtenidas.
 - [ ] Menú de campaña con estrellas y desbloqueos. Las estrellas están; los desbloqueos están programados pero desactivados (`UNLOCK_ALL_SCENARIOS` en `src/app/campaign.ts`): todos los escenarios salen abiertos.
 - [x] Guardado y carga de partida (adelantado a la Fase 1).
 - [x] Ajuste de equilibrio con los informes Monte Carlo.
+
+### Ampliación (hecha después de la Fase 2)
+- [x] Sótano 2 con la central de esterilización y el taller de mantenimiento, y la esterilización como cuello de botella del quirófano.
+- [x] Minijuegos del hospital, que se encuentran tocando los objetos y dan un premio pequeño (una vez por semana de juego, nunca en modo docente).
+- [x] Planta 5 de oncohematología, con ambiente protegido, la obra de fuera (Aspergillus) y la red de agua caliente (Legionella).
+- [x] Urgencias con la cola de la puerta y radiología con el orden de la lista.
+- [ ] Pediatría y neonatología, y el hospital de día. Quedan para más adelante.
 
 ### Futuro (no hacer ahora, pero que la arquitectura no lo impida)
 - [x] Modo docente: el profesor comparte un código de escenario y semilla y luego compara los resultados de la clase (`src/app/challenge.ts`, «Modo docente» en el menú).
@@ -287,7 +300,7 @@ Lo que se ha construido se aparta del encargo en tres cosas:
 - **Hay recorrido a pie en primera persona**, que estaba en «futuro»: se entra desde el mapa, se anda
   por la planta, se habla con el personal, se usan el lavabo y el gel y se revisa la limpieza con una
   linterna de luz ultravioleta. No es un modo aparte: es la misma partida vista desde dentro.
-- **El hospital tiene varias plantas.** La del escenario es la de la misión; el resto siguen vivas y
+- **El hospital tiene siete plantas** (S2, S1, baja y cinco de hospitalización). La del escenario es la de la misión; el resto siguen vivas y
   se comunican por traslados, reingresos, material compartido y bajas del personal. Los cruces reales
   de una cepa entre plantas solo se ven en el informe final.
 

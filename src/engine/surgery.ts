@@ -121,7 +121,7 @@ export function surgeryHour(
           });
           // Parar el programa tiene su precio en la dirección (diseño de juego: un rato de quirófano
           // perdido pesa menos que un paciente operado con material no estéril).
-          adjustMeter(state, 'trust', -0.3, 'surgerySuspended', tick, events);
+          if (!state.background) adjustMeter(state, 'trust', -0.3, 'surgerySuspended', tick, events);
         }
         st.lastSuspendedTick = tick;
       }

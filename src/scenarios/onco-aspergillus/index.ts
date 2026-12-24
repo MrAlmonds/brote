@@ -60,8 +60,10 @@ export const oncoAspergillus: ScenarioDef = {
     },
   ],
   deterioration: defaultDeterioration,
-  // El de contacto va primero: es el del brote que vigila la unidad.
-  pathogens: [kpc, aspergillus, legionella], // diseño de juego (estructura del escenario)
+  // El de contacto va primero: es el del brote que vigila la unidad. Llega más colonizado que a la UCI
+  // porque son pacientes con ingresos repetidos y mucho antibiótico detrás.
+  // REF_TODO: valor orientativo, verificar (colonización por EPC al ingreso en hematología)
+  pathogens: [{ ...kpc, importPrevalence: 0.05 }, aspergillus, legionella],
   staffing: oncoStaffing,
   surveillance: oncoSurveillance,
   economy: oncoEconomy,

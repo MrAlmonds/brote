@@ -2952,7 +2952,10 @@
         "one": "{count} waiting for a bed",
         "other": "{count} waiting for a bed"
       },
-      "tests": "{count} tests, {positives} positive",
+      "tests": {
+        "one": "{count} test, {positives} positive",
+        "other": "{count} tests, {positives} positive"
+      },
       "order": "Radiology list",
       "orderHint": "Known carriers at the end of the day: the table is left contaminated when nobody else is coming down. It can only order the ones you know about.",
       "asRequested": "As booked",

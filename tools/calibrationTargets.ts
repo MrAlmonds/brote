@@ -143,6 +143,12 @@ export const CALIBRATION_TARGETS: Record<string, Target[]> = {
     },
     HAND_HYGIENE,
   ],
+  'onco-aspergillus': [
+    // Sin diana de incidencia: la aspergilosis nosocomial se describe por brotes, no por tasas
+    // comparables con una planta sintética de doce semanas (PMID 16713019). Lo que sí se compara es
+    // la higiene de manos, que vale para cualquier planta.
+    HAND_HYGIENE,
+  ],
 };
 
 /** Vías y bacteriemia por catéter (escenarios con `lines`). Las tasas de bacteriemia se comparan sin la amplificación. */

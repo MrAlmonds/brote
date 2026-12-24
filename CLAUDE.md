@@ -24,6 +24,11 @@ Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github
 
 - `src/engine/`: simulación **TypeScript puro**. **Prohibido** importar Three.js, Preact, `src/game`, `src/ui` o `src/app`, y usar `window`, `document`, `navigator`, `localStorage`, `Math.random` o `Date.now`. Lo vigilan ESLint (`no-restricted-*`) y `tests/engine-purity.test.ts`. Tiene que poder ejecutarse headless en Node.
   - Hospital multiplanta (`hospital.ts`): cada planta con camas es una `Sim`; la de la misión (`focus`) tiene los medidores y los diálogos, y las demás siguen vivas de fondo. Presupuesto, horas de PCI y medidores son del hospital. Lo que conecta las plantas (traslados, reingresos, material compartido, gripe del personal) se resuelve después de avanzar todas, en orden fijo. `hospitalView()` solo da lo conocido; los cruces reales de un microorganismo entre plantas (`hstate.crossings`) solo salen en el informe final.
+  - El edificio y la puerta también infectan, y son del motor: `sterilization.ts` (la central del sótano 2: ciclos,
+    control biológico, lotes y material retirado), `building.ts` (esporas de la obra y Legionella de la red de agua
+    caliente, con el ambiente protegido y los filtros) y `frontdoor.ts` (la cola de urgencias, el pasillo y la mesa
+    del TC de radiología). Cada uno está solo en los escenarios que lo declaran (`sterilization`, `air`/`water`,
+    `emergency`/`radiology`), y ninguno enseña su estado real: la vista recibe lo que se ha hecho y lo que se ha medido.
 - `src/scenarios/<id>/`: datos de cada escenario (mapa, parámetros, eventos, objetivos). Las mismas reglas de pureza que el motor.
 - **Vista de la partida y portada: Godot** (`src/game/godot/GodotView.ts` le pasa el snapshot conocido, `CoverView.ts` dibuja la portada y `engine.ts` arranca el motor, uno solo para toda la web; el build exportado está en `public/godot/` y se genera desde el proyecto Godot, que está en `godot/` (ver `godot/LEEME.md`)). La vista Three.js de `view3d/` ya no se usa en la web: solo sirve para generar los retratos (`tools/retratos.cjs`).
 - `src/game/`: vista del hospital. `view3d/` es el diorama 3D en Three.js (cámara libre en perspectiva con planos de cine, luz según la hora, modelos generados por código); `logic/` es la parte pura (plano, rutas A*, agentes animados, estado visible de la cama, cámara en órbita, luz del día, traslados en camilla, cuaderno del investigador, plantas del edificio y bundles visibles en la cama). Solo **leen** el snapshot del motor y envían acciones.
@@ -35,6 +40,12 @@ Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github
   pantalla en `ui/Arcade.tsx` (se descarga aparte) y apertura, marca y sonidos en `app/arcade.ts`. Mientras se juega, el
   reloj del hospital está parado y no se guarda nada en la partida. Sus números son diseño de juego, no epidemiología,
   pero quién gana a quién (gel, jabón, antibiótico) tiene que ser verdad.
+- **Minijuegos del hospital** (trazabilidad en esterilización, limpieza exprés, residuos y muestras): reglas puras en
+  `game/logic/minigames.ts`, dibujo en `game/minigamesView.ts`, pantalla en `ui/Minigame.tsx` (se descarga aparte) y
+  apertura, marcas y premio en `app/minigames.ts`. Se encuentran tocando el autoclave, un carro de limpieza o los
+  contenedores; nunca saltan solos. El reloj se para mientras se juega. El premio es **una acción del motor**
+  (`minigameReward`), como mucho una por semana de juego y ninguna en modo docente, para que la partida siga siendo
+  reproducible con la misma semilla.
 - `src/ui/`: paneles Preact + `@preact/signals`. Solo **leen** y **envían acciones**.
 - `src/app/`: unión entre capas (reloj de juego, store, i18n reactivo, `storage.ts`, logros, modo docente,
   pantalla completa). El diccionario del idioma se carga aparte (`app/i18n.ts`): el resto de la web importa de

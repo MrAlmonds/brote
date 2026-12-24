@@ -18,15 +18,7 @@ import { adjustMeter, canAfford, charge } from './accounting';
 import { colonize } from './transmission';
 import { TICKS_PER_DAY } from './time';
 import type { Rng, RngStreams } from './rng';
-import type {
-  Action,
-  EmergencyDef,
-  FrontDoorState,
-  Patient,
-  ScenarioDef,
-  SimEvent,
-  SimState,
-} from './types';
+import type { Action, EmergencyDef, FrontDoorState, Patient, ScenarioDef, SimEvent, SimState } from './types';
 
 export const FRONTDOOR_ACTIONS = new Set<Action['type']>([
   'setDoorScreening',
@@ -97,7 +89,9 @@ export function emergencyHour(
 
   if (crowded(er, st)) {
     st.crowdedHours++;
-    adjustMeter(state, 'trust', -er.trustPerCrowdedDay / 24, 'emergencyCrowded', tick, events);
+    // Solo la planta de la misión: la cola de la puerta no le resta confianza a quien está en otra planta.
+    if (!state.background)
+      adjustMeter(state, 'trust', -er.trustPerCrowdedDay / 24, 'emergencyCrowded', tick, events);
     // Un aviso al día como mucho, y solo al entrar en saturación.
     if (st.crowdedHours % TICKS_PER_DAY === 1)
       events.push({ type: 'emergencyCrowded', tick, waiting: st.waiting });

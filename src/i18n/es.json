@@ -2952,7 +2952,10 @@
         "one": "{count} esperando cama",
         "other": "{count} esperando cama"
       },
-      "tests": "{count} pruebas, {positives} positivas",
+      "tests": {
+        "one": "{count} prueba, {positives} positivas",
+        "other": "{count} pruebas, {positives} positivas"
+      },
       "order": "Lista de radiología",
       "orderHint": "Los portadores conocidos, al final del día: la mesa se queda contaminada cuando ya no baja nadie más. Solo ordena a los que se conocen.",
       "asRequested": "Como vengan",
