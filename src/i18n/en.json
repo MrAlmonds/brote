@@ -506,7 +506,8 @@
         "antibiotics": "Drugs",
         "outbreak": "Outbreak",
         "surgery": "Theatre",
-        "hospital": "Hospital"
+        "hospital": "Hospital",
+        "sterilization": "Sterile"
       },
       "now": {
         "title": "Now",
@@ -1681,7 +1682,9 @@
         "pharmacy": "Pharmacy",
         "lobby": "Lobby",
         "emergency": "Emergency",
-        "cafeteria": "Cafeteria"
+        "cafeteria": "Cafeteria",
+        "sterilization": "Sterilization",
+        "maintenance": "Maintenance"
       }
     },
     "rookie": {
@@ -2675,9 +2678,9 @@
       },
       "none": "no instruments: the programme stops",
       "policy": "Sterile instruments",
-      "wait": "Wait for the indicator",
+      "wait": "Wait",
       "waitHint": "No set is used until its biological indicator reads negative. Safe, but the programme stops if a load fails.",
-      "early": "Release early",
+      "early": "Release",
       "earlyHint": "Sets go from the autoclave to theatre without waiting for the indicator. The programme runs smoothly; if the cycle failed, patients will already have been operated with those instruments.",
       "suspended": {
         "one": "{count} h of theatre time lost",

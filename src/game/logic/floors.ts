@@ -37,6 +37,16 @@ export function levelOf(h: HospitalView | null, unitId: string): number {
   return h?.floors.find((f) => f.unitId === unitId)?.level ?? 0;
 }
 
+/**
+ * Zona común de un nivel sin camas, para el rótulo: la central de esterilización en el −2, el laboratorio
+ * en el −1 y el vestíbulo en la planta baja.
+ */
+export const areaKey = (level: number): string =>
+  level <= -2 ? 'sterilization' : level < 0 ? 'lab' : 'lobby';
+
+/** La escena que dibuja Godot para cada zona común. */
+export const areaScene = (level: number): string => (level <= -2 ? 'cssd' : level < 0 ? 'lab' : 'cafe');
+
 /** Rótulo corto del botón del ascensor: S para el sótano, B para la planta baja, el número para las demás. */
 export function floorKey(level: number): string {
   if (level < 0) return level === -1 ? 'S' : `S${-level}`;

@@ -506,7 +506,8 @@
         "antibiotics": "Fàrmacs",
         "outbreak": "Brot",
         "surgery": "Quiròfan",
-        "hospital": "Hospital"
+        "hospital": "Hospital",
+        "sterilization": "Estèril"
       },
       "now": {
         "title": "Ara",
@@ -1681,7 +1682,9 @@
         "pharmacy": "Farmàcia",
         "lobby": "Vestíbul",
         "emergency": "Urgències",
-        "cafeteria": "Cafeteria"
+        "cafeteria": "Cafeteria",
+        "sterilization": "Esterilització",
+        "maintenance": "Manteniment"
       }
     },
     "rookie": {
@@ -2675,9 +2678,9 @@
       },
       "none": "sense material: el programa s'atura",
       "policy": "Material estèril",
-      "wait": "Esperar el control",
+      "wait": "Esperar",
       "waitHint": "No es fa servir cap caixa fins que el seu control biològic surt negatiu. Segur, però el programa s'atura si falla una càrrega.",
-      "early": "Alliberar abans",
+      "early": "Alliberar",
       "earlyHint": "La caixa surt de l'autoclau al quiròfan sense esperar el control. El programa va folgat; si el cicle va fallar, ja s'haurà operat amb aquell material.",
       "suspended": {
         "one": "{count} h de programa perduda",

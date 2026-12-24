@@ -42,7 +42,7 @@ import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 import { LookFinger } from '../logic/lookFinger';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
 import { bedChips, bedVisual, HEAT_COLOR, heatRect, needsDecision } from '../logic/bedState';
-import { floorKey, levelOf } from '../logic/floors';
+import { areaKey, areaScene, floorKey, levelOf } from '../logic/floors';
 import { streetItems, streetMoments } from '../logic/exterior';
 import { Crowd } from '../logic/crowd';
 import { buildLayout, type Layout } from '../logic/layout';
@@ -143,7 +143,7 @@ export class GodotView {
 
     const session = getSession();
     const level = commonFloor.value;
-    this.unit = level === null ? (floor.value ?? session.sim.focus) : level < 0 ? 'lab' : 'cafe';
+    this.unit = level === null ? (floor.value ?? session.sim.focus) : areaScene(level);
     const map =
       level === null
         ? session.sim.units[this.unit]!.map
@@ -371,7 +371,7 @@ export class GodotView {
       // En las zonas comunes no hay pizarra de camas: solo los rótulos, con el nombre del sitio.
       if (this.signs === locale.value) return;
       this.signs = locale.value;
-      const area = t(`ui.floors.areas.${common < 0 ? 'lab' : 'lobby'}`);
+      const area = t(`ui.floors.areas.${areaKey(common)}`);
       const sheet = signSheet(this.unit, this.rooms, '', floorKey(common), area);
       this.send({ type: 'signs', ...sheet });
       return;

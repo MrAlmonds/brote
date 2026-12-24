@@ -4,7 +4,7 @@
 import { t } from '../../app/i18n';
 import type { ParsedMap, SimView } from '../../engine';
 import { bedVisual } from '../logic/bedState';
-import { floorKey } from '../logic/floors';
+import { areaKey, floorKey } from '../logic/floors';
 import { STATUS_GLYPHS } from '../logic/statusGlyphs';
 import { WARD_SIGN } from '../logic/wardSigns';
 import { hospital } from '../../scenarios/hospital';
@@ -854,9 +854,7 @@ function directory(level: string): Sign {
         if (here) round(g, 0, y, w, row, 0, tone);
         round(g, 10, y + 5, 36, 36, 7, here ? '#ffffff' : tone);
         write(g, key, 28, y + 24, 30, 30, here ? tone : '#ffffff', 'center', 900);
-        const name = f.unitId
-          ? t(`ui.floors.names.${f.unitId}`)
-          : t(`ui.floors.areas.${f.level < 0 ? 'lab' : 'lobby'}`);
+        const name = f.unitId ? t(`ui.floors.names.${f.unitId}`) : t(`ui.floors.areas.${areaKey(f.level)}`);
         write(g, name, 58, y + 24, w - 68, 26, here ? '#ffffff' : INK);
       });
     },

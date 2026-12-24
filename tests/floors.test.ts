@@ -3,6 +3,8 @@ import { createGame, uciKpc } from '../src/scenarios';
 import {
   STOREY,
   adjacentFloor,
+  areaKey,
+  areaScene,
   areaLevel,
   floorId,
   floorKey,
@@ -27,8 +29,17 @@ describe('plantas del edificio (vista)', () => {
     let cur: string | null = all[0]!;
     while ((cur = adjacentFloor(h, cur, -1))) visited.push(cur);
     expect(visited).toEqual(all);
-    expect(all.map(areaLevel).filter((l) => l !== null)).toEqual([0, -1]);
+    expect(all.map(areaLevel).filter((l) => l !== null)).toEqual([0, -1, -2]);
     expect(adjacentFloor(h, 'no-existe', 1)).toBeNull();
+  });
+
+  it('nombra la zona y la escena de cada planta sin camas', () => {
+    expect(areaKey(0)).toBe('lobby');
+    expect(areaKey(-1)).toBe('lab');
+    expect(areaKey(-2)).toBe('sterilization');
+    expect(areaScene(0)).toBe('cafe');
+    expect(areaScene(-1)).toBe('lab');
+    expect(areaScene(-2)).toBe('cssd');
   });
 
   it('da el nivel de cada unidad y baja el suelo de la calle en proporción', () => {

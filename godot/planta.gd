@@ -6,7 +6,9 @@ const Paseantes=preload("res://paseantes.gd")
 var strollers
 var lite=false
 const T=2.3
-const COLORS={"uci-kpc":"63899d","medicina-sarm":"7db5af","geriatria-cdiff":"c59e75","cirugia-isq":"549da1","cafe":"ddae77","lab":"82a8b7"}
+const COLORS={"uci-kpc":"63899d","medicina-sarm":"7db5af","geriatria-cdiff":"c59e75","cirugia-isq":"549da1","cafe":"ddae77","lab":"82a8b7","cssd":"7fa6ae"}
+# Plantas sin camas: zonas comunes de la planta baja y de los dos sótanos.
+const COMMON=["cafe","lab","cssd"]
 # Color del rótulo de cada planta y líneas guía del suelo: los mismos que la interfaz (`src/game/logic/wardSigns.ts`).
 const SIGNS={"uci-kpc":"3c639c","medicina-sarm":"2f7358","geriatria-cdiff":"99591f","cirugia-isq":"14717a"}
 const GUIDE=["3c639c","2f7358","ff7f48","14717a"]
@@ -299,7 +301,7 @@ func interior(s):
 	# El suelo acaba donde acaban las paredes; debajo, el mismo forjado que se ve en la fachada.
 	box("388e96",w/2,-.25,d/2,w-T+.5,.24,d-T+.5)
 	box("d6d1bc",w/2,-.066,d/2,w-T+.24,.13,d-T+.24)
-	var common=last in ["cafe","lab"]
+	var common=last in COMMON
 	for room in s.rooms:
 		var r=room.rect
 		if room.kind=="corridor":continue
@@ -551,7 +553,7 @@ func wall_piece(s,i,j):
 		var half=T/2-.1225
 		var off=.1225+half/2
 		wall_box(x+n.x*off,z+n.y*off,half if n.x!=0 else .24,half if n.y!=0 else .245,arm[1])
-	if j==0 and i>0 and i<s.tiles[0].size()-1 and last!="lab":
+	if j==0 and i>0 and i<s.tiles[0].size()-1 and last!="lab" and last!="cssd":
 		cover_window(x,1.95,z+.125,1.36,i,1)
 		cover_window(x,1.95,z-.125,1.36,i,-1)
 
@@ -677,7 +679,7 @@ func lobby(w,d):
 			gates+=1
 			low=mini(low,j)
 	if gates:side_door(w-T/2,(low+gates*.5)*T,gates*T-.1)
-	var open_air=scene_data.tiles[0].size()<40 and last!="cafe" and last!="lab"
+	var open_air=scene_data.tiles[0].size()<40 and not last in COMMON
 	if not open_air:box("388e96",cx,-.25,cz,5.8,.24,z1-z0+.26)
 	box("d6d8d2",cx,-.064,cz,5.6,.13,z1-z0)
 	for a in [-1,1]:box(JADE,cx,.004,cz+a*(z1-z0-.8)/2,4.8,.008,.06)
@@ -1138,6 +1140,7 @@ func amenities(s):
 			var gx=(1.61+n*2)*T
 			box("ab6945",gx,.318,18.947,3.87,.635,.773)
 			for k in 5:static_model("Planta",gx-1.42+.71*k,.577,18.947,1.419)
+	elif s.unit=="cssd":common.central(s)
 	else:common.basement(s)
 
 func actor(info,index):

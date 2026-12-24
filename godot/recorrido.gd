@@ -110,7 +110,7 @@ func build(data):
 			if tile(i,j) in ["rub","sink"]:touch.append(["gel" if tile(i,j)=="rub" else "sink:%d,%d"%[i,j],Vector3((i+.5)*T,1,(j+.5)*T),2.6])
 	for d in plan.desks:touch.append(["pc",d*Vector3(0,.862,0),3.6])
 	lobby()
-	if not cut and s.unit in ["cafe","lab"]:Comunes.new(plan).above(self,s)
+	if not cut and s.unit in ["cafe","lab","cssd"]:Comunes.new(plan).above(self,s)
 	flush()
 	hang_signs()
 	if not cut:ceiling(Vector2(cols*T/2,rows*T/2),Vector2(cols*T-T+W,rows*T-T+W))
@@ -523,7 +523,7 @@ func dress_corridor():
 				turnover+=1
 	# Número y nombre de la planta, pintados en el suelo junto a los ascensores.
 	# Y otra vez en la otra punta, que es lo que se ve al empezar. En las zonas comunes ahí hay jardineras.
-	for i in [] if s.unit in ["cafe","lab"] else [3.4,cols-3.4]:
+	for i in [] if s.unit in ["cafe","lab","cssd"] else [3.4,cols-3.4]:
 		mark("ground",i*T,.03,6.75*T,0.0)
 		marks[-1].append(true)
 	# Letreros del techo, cada uno con dos caras.

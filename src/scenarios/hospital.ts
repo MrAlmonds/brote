@@ -7,7 +7,8 @@ import type { HospitalDef } from '../engine/hospital';
 //   Planta 2 · Medicina interna (SARM)
 //   Planta 1 · Cirugía (ISQ)
 //   Planta 0 · Vestíbulo, Urgencias y cafetería
-//   Sótano   · Laboratorio de microbiología y farmacia
+//   Sótano −1 · Laboratorio de microbiología y farmacia
+//   Sótano −2 · Central de esterilización y mantenimiento
 //
 // Las plantas comparten presupuesto, horas del equipo de PCI y medidores, se pasan pacientes (traslados y
 // reingresos con la alerta de la historia clínica), comparten material móvil y personal que coincide en la
@@ -15,6 +16,7 @@ import type { HospitalDef } from '../engine/hospital';
 
 export const hospital: HospitalDef = {
   floors: [
+    { level: -2, unitId: null, areas: ['sterilization', 'maintenance'] },
     { level: -1, unitId: null, areas: ['lab', 'pharmacy'] },
     { level: 0, unitId: null, areas: ['lobby', 'emergency', 'cafeteria'] },
     { level: 1, unitId: 'cirugia-isq', areas: [] },

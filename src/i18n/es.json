@@ -506,7 +506,8 @@
         "antibiotics": "Fármacos",
         "outbreak": "Brote",
         "surgery": "Quirófano",
-        "hospital": "Hospital"
+        "hospital": "Hospital",
+        "sterilization": "Estéril"
       },
       "now": {
         "title": "Ahora",
@@ -1681,7 +1682,9 @@
         "pharmacy": "Farmacia",
         "lobby": "Vestíbulo",
         "emergency": "Urgencias",
-        "cafeteria": "Cafetería"
+        "cafeteria": "Cafetería",
+        "sterilization": "Esterilización",
+        "maintenance": "Mantenimiento"
       }
     },
     "rookie": {
@@ -2675,9 +2678,9 @@
       },
       "none": "sin material: el programa se para",
       "policy": "Material estéril",
-      "wait": "Esperar al control",
+      "wait": "Esperar",
       "waitHint": "No se usa una caja hasta que su control biológico sale negativo. Seguro, pero el programa se para si falla una carga.",
-      "early": "Liberar antes",
+      "early": "Liberar",
       "earlyHint": "La caja sale del autoclave al quirófano sin esperar el control. El programa va holgado; si el ciclo falló, ya se habrá operado con ese material.",
       "suspended": {
         "one": "{count} h de programa perdida",
