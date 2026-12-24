@@ -124,16 +124,23 @@ async function play(browser, g) {
   const mission = await page.locator('.modal.briefing q').textContent();
   await page.locator('.modal [data-autofocus]').first().click();
 
-  // El arcade de los ordenadores: se abre desde la pausa, se juega hasta perder y se vuelve al hospital.
+  // Los juegos del ordenador: se abren desde la pausa, se juega a uno hasta perder (cada partida, a otro) y se vuelve.
   await page.keyboard.press('Escape');
   await page.locator('.arcade-open').click();
-  await page.waitForSelector('.arcade-card');
-  await check('arcade');
+  await page.waitForSelector('.desk-game');
+  await check('ordenador');
   const day = await page.locator('.clock-day').textContent();
+  await page
+    .locator('.desk-game')
+    .nth(GAMES.indexOf(g) % 3)
+    .click();
+  await page.waitForSelector('.arcade-rules');
+  await check('arcade');
   await page.locator('.arcade-card .btn-primary').click();
   await page.waitForSelector('.arcade-final', { timeout: 60_000 });
   await check('arcade-final');
   await page.locator('.arcade-card .btn:not(.btn-primary)').click();
+  await page.locator('.desk-leave').click();
   if (await page.locator('.arcade').count()) problems.push('arcade: no se cierra');
   if ((await page.locator('.clock-day').textContent()) !== day) problems.push('arcade: el reloj no se para');
 

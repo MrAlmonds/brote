@@ -2735,10 +2735,9 @@
       "note": "Un contagio es una adquisición, dentro de tu planta, del microorganismo de la misión. «Sin hacer nada» es la misma partida, con los mismos pacientes y sin ninguna acción tuya."
     },
     "arcade": {
-      "title": "Zona de inhibición",
       "canvas": "Placa de cultivo del juego",
-      "open": "Zona de inhibición",
-      "openHint": "El juego que hay en los ordenadores del control",
+      "open": "Juegos del ordenador",
+      "openHint": "Los que hay en los ordenadores del control",
       "intro": "Eres un disco de antibiograma en una placa llena de bacterias. Aguanta todas las oleadas que puedas.",
       "rule": {
         "gel": "Gel: rápido y de lejos. A las esporas no les hace nada.",
@@ -2788,7 +2787,101 @@
         "pause": "Seguir",
         "over": "Otra partida"
       },
-      "leave": "Volver al hospital"
+      "leave": "Volver al hospital",
+      "others": "Otros juegos",
+      "desk": {
+        "title": "Ordenador del control",
+        "intro": "El hospital espera: mientras juegas, el reloj está parado.",
+        "score": "Mejor marca: {score}",
+        "fresh": "Sin estrenar"
+      },
+      "zone": {
+        "title": "Zona de inhibición",
+        "hint": "Sobrevive en una placa llena de bacterias."
+      },
+      "gram": {
+        "title": "Tinción de Gram",
+        "hint": "Matamarcianos en la sangre: acierta el antibiótico.",
+        "canvas": "Vaso sanguíneo del juego",
+        "intro": "Una bacteriemia baja por el vaso y solo estás tú, con una jeringa. Que no pasen de largo: cada una que se escapa sube la fiebre.",
+        "rule": {
+          "pos": "Vancomicina: solo a las grampositivas, violetas y redondas.",
+          "neg": "Aztreonam: solo a las gramnegativas, rosas y alargadas.",
+          "reserve": "Reserva: arrasa con todo, también con las multirresistentes (con púas). Hay muy poco."
+        },
+        "keys": "Muévete con el ratón, con W, A, S y D o con las flechas; dispara sola. Cambia de antibiótico con clic, 1, 2 o Q, y suelta el de reserva con espacio.",
+        "touch": "Arrastra el dedo para moverte; dispara sola. Cambia de antibiótico con los botones.",
+        "stage": "Oleada {n}",
+        "gauge": "Fiebre: {value} °C",
+        "ammo": "Dosis de reserva: {value} de {of}",
+        "reached": "Has llegado a la oleada {n}",
+        "over": "Choque séptico",
+        "best": "Mejor marca: {score}, oleada {n}",
+        "tool": {
+          "pos": "Vancomicina",
+          "neg": "Aztreonam",
+          "reserve": "Reserva"
+        },
+        "tip": {
+          "new": {
+            "staph": "Estafilococos: grampositivos, en racimo. Vancomicina.",
+            "coli": "E. coli: gramnegativa, alargada y rosa. Cambia a aztreonam.",
+            "pseudo": "Pseudomonas: gramnegativa, rápida, y suelta toxinas. Esquívalas.",
+            "entero": "Enterococos: grampositivos, en fila.",
+            "line": "Biopelícula en el catéter: cambia de color. Dale siempre con el antibiótico que toca.",
+            "kleb": "Klebsiella con KPC: el aztreonam no le hace nada. Usa la reserva o apártate.",
+            "yeast": "Candida: es una levadura. Aquí no llevas nada contra ella: esquívala."
+          },
+          "vre": "Ese enterococo lleva púas: resiste a la vancomicina. Solo sirve la reserva.",
+          "wrong": "Si rebota, es el antibiótico equivocado. Violeta con violeta, rosa con rosa.",
+          "leak": "Se te ha escapado una: sube la fiebre. A 40 °C se acaba.",
+          "hurt": "Si te tocan, también sube la fiebre.",
+          "wasted": "Reserva gastada sin ninguna multirresistente delante: a partir de ahora vendrán más.",
+          "got": {
+            "culture": "Hemocultivo: ya sabes qué es. Unos segundos con el antibiótico que toca, siempre.",
+            "reserve": "Una dosis más de reserva."
+          }
+        },
+        "lesson": {
+          "wasted": "Has gastado {wasted} dosis de reserva sin necesitarlas. En el hospital se guardan para las multirresistentes, porque detrás queda muy poco.",
+          "blind": "Muchos disparos han rebotado. La tinción de Gram sale en minutos y ya orienta el tratamiento; el cultivo lo afina después.",
+          "leaks": "Buen ojo con los colores. Las que se escapan por los lados son las que suben la fiebre: barre el vaso entero.",
+          "start": "Fíjate en la forma: redondas y violetas, vancomicina; alargadas y rosas, aztreonam."
+        }
+      },
+      "lysis": {
+        "title": "Lisis",
+        "hint": "Un fago, y que reviente la placa entera.",
+        "canvas": "Placa de cultivo del juego",
+        "intro": "Tienes unos pocos bacteriófagos. Cada bacteria que infectas revienta y suelta más: busca la reacción en cadena.",
+        "rule": {
+          "host": "Cada fago solo entra en su especie. De las demás pasa de largo.",
+          "dense": "Toca donde haya muchas iguales juntas, o espera a que se dividan.",
+          "bald": "Las lisas, sin pelos, han perdido el receptor: no hay fago que entre."
+        },
+        "keys": "Apunta con el ratón y haz clic, o mueve la mira con las flechas y lanza con espacio.",
+        "touch": "Toca una bacteria para lanzarle un fago.",
+        "stage": "Placa {n}",
+        "gauge": "Reventadas: {value} de {of}",
+        "ammo": "Fagos: {value} de {of}",
+        "reached": "Has llegado a la placa {n}",
+        "over": "La placa se ha llenado",
+        "best": "Mejor marca: {score}, placa {n}",
+        "chain": "Cadena más larga: {n} eslabones",
+        "tip": {
+          "first": "Toca una bacteria que tenga muchas iguales cerca.",
+          "host": "Ahora hay dos especies: cada fago solo entra en la suya.",
+          "newBald": "Algunas ya no tienen receptor, y al dividirse tampoco lo tendrán sus hijas.",
+          "bald": "Sin receptor, el fago resbala. Busca una con pelos.",
+          "goal": "¡Placa limpia! Los fagos que te sobran se guardan.",
+          "late": "Quedan diez segundos: gasta los fagos."
+        },
+        "lesson": {
+          "bald": "Te han quedado muchas sin receptor. Los fagos también seleccionan: por eso se estudian en cócteles de varios a la vez.",
+          "host": "Cada fago tiene su huésped. Por eso, antes de tratar a alguien con fagos, hay que saber qué bacteria tiene.",
+          "density": "Un fago necesita bacterias cerca para propagarse. Espera a que se junten y lanza al centro."
+        }
+      }
     },
     "sterile": {
       "title": "Esterilización",

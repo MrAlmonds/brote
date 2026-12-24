@@ -2735,10 +2735,9 @@
       "note": "A transmission here is an acquisition of the mission’s microorganism on your ward. “Doing nothing” is the same game, with the same patients and none of your actions."
     },
     "arcade": {
-      "title": "Zone of Inhibition",
       "canvas": "The game's culture plate",
-      "open": "Zone of Inhibition",
-      "openHint": "The game on the nurses' station computers",
+      "open": "Computer games",
+      "openHint": "The ones on the nurses' station computers",
       "intro": "You are an antibiogram disc on a plate full of bacteria. Survive as many waves as you can.",
       "rule": {
         "gel": "Gel: fast and long range. Does nothing to spores.",
@@ -2788,7 +2787,101 @@
         "pause": "Resume",
         "over": "Play again"
       },
-      "leave": "Back to the hospital"
+      "leave": "Back to the hospital",
+      "others": "Other games",
+      "desk": {
+        "title": "Nurses' station computer",
+        "intro": "The hospital can wait: the clock is stopped while you play.",
+        "score": "Best: {score}",
+        "fresh": "Not played yet"
+      },
+      "zone": {
+        "title": "Zone of Inhibition",
+        "hint": "Survive on a plate full of bacteria."
+      },
+      "gram": {
+        "title": "Gram Stain",
+        "hint": "Space invaders in the blood: pick the right antibiotic.",
+        "canvas": "The game's blood vessel",
+        "intro": "Bacteraemia is coming down the vessel and there's only you, with a syringe. Don't let them past: each one that escapes raises the fever.",
+        "rule": {
+          "pos": "Vancomycin: only for gram-positives, purple and round.",
+          "neg": "Aztreonam: only for gram-negatives, pink and long.",
+          "reserve": "Reserve: wipes out everything, even the multidrug-resistant ones (with spikes). There is very little of it."
+        },
+        "keys": "Move with the mouse, W, A, S and D or the arrow keys; it fires by itself. Switch antibiotic with a click, 1, 2 or Q, and release the reserve one with space.",
+        "touch": "Drag your finger to move; it fires by itself. Switch antibiotic with the buttons.",
+        "stage": "Wave {n}",
+        "gauge": "Fever: {value} °C",
+        "ammo": "Reserve doses: {value} of {of}",
+        "reached": "You reached wave {n}",
+        "over": "Septic shock",
+        "best": "Best: {score}, wave {n}",
+        "tool": {
+          "pos": "Vancomycin",
+          "neg": "Aztreonam",
+          "reserve": "Reserve"
+        },
+        "tip": {
+          "new": {
+            "staph": "Staphylococci: gram-positive, in clusters. Vancomycin.",
+            "coli": "E. coli: gram-negative, long and pink. Switch to aztreonam.",
+            "pseudo": "Pseudomonas: gram-negative, fast, and it drops toxins. Dodge them.",
+            "entero": "Enterococci: gram-positive, in a line.",
+            "line": "Biofilm on the catheter: it changes colour. Always hit it with the matching antibiotic.",
+            "kleb": "Klebsiella with KPC: aztreonam does nothing. Use the reserve or get out of the way.",
+            "yeast": "Candida: it's a yeast. You carry nothing against it here: dodge it."
+          },
+          "vre": "That enterococcus has spikes: it resists vancomycin. Only the reserve works.",
+          "wrong": "If it bounces off, it's the wrong antibiotic. Purple on purple, pink on pink.",
+          "leak": "One got past you: the fever goes up. At 40 °C it's over.",
+          "hurt": "If they touch you, the fever goes up too.",
+          "wasted": "Reserve spent with no multidrug-resistant bacteria in sight: from now on more will come.",
+          "got": {
+            "culture": "Blood culture: now you know what it is. A few seconds of always using the right antibiotic.",
+            "reserve": "One more reserve dose."
+          }
+        },
+        "lesson": {
+          "wasted": "You spent {wasted} reserve doses without needing them. Hospitals keep them for multidrug-resistant bacteria, because there is very little left after that.",
+          "blind": "Many shots bounced off. A Gram stain takes minutes and already guides treatment; the culture refines it later.",
+          "leaks": "Good eye for colour. The ones that slip past at the sides are what raises the fever: sweep the whole vessel.",
+          "start": "Look at the shape: round and purple, vancomycin; long and pink, aztreonam."
+        }
+      },
+      "lysis": {
+        "title": "Lysis",
+        "hint": "One phage, and burst the whole plate.",
+        "canvas": "The game's culture plate",
+        "intro": "You have a few bacteriophages. Every bacterium you infect bursts and releases more: look for the chain reaction.",
+        "rule": {
+          "host": "Each phage only enters its own species. It drifts past the others.",
+          "dense": "Tap where many of the same are close together, or wait for them to divide.",
+          "bald": "The smooth ones, with no hairs, have lost the receptor: no phage gets in."
+        },
+        "keys": "Aim with the mouse and click, or move the sight with the arrow keys and launch with space.",
+        "touch": "Tap a bacterium to launch a phage at it.",
+        "stage": "Plate {n}",
+        "gauge": "Burst: {value} of {of}",
+        "ammo": "Phages: {value} of {of}",
+        "reached": "You reached plate {n}",
+        "over": "The plate is overgrown",
+        "best": "Best: {score}, plate {n}",
+        "chain": "Longest chain: {n} links",
+        "tip": {
+          "first": "Tap a bacterium with many of its kind nearby.",
+          "host": "Now there are two species: each phage only enters its own.",
+          "newBald": "Some no longer have the receptor, and when they divide, neither will their daughters.",
+          "bald": "With no receptor, the phage slides off. Look for one with hairs.",
+          "goal": "Plate cleared! Any phages left over are kept.",
+          "late": "Ten seconds left: use your phages."
+        },
+        "lesson": {
+          "bald": "Many were left without the receptor. Phages select too: that is why they are studied in cocktails of several at once.",
+          "host": "Each phage has its host. That is why, before treating someone with phages, you need to know which bacterium they have.",
+          "density": "A phage needs bacteria nearby to spread. Wait until they gather and launch at the centre."
+        }
+      }
     },
     "sterile": {
       "title": "Sterilization",

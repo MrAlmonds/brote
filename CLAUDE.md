@@ -35,11 +35,14 @@ Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github
   - Chapas de las camas (`logic/bedState.ts`): en grande solo los positivos y lo que pide una decisión; el resto, pequeño.
   - Cierre de semana (`logic/weekLog.ts`, `ui/WeekReport.tsx`): los lunes, positivos, gasto y qué prácticas han
     cambiado. Solo con lo observado: lo que nadie ha medido sale como «sin medir». Los anteriores quedan en Vigilancia (`WeekHistory`).
-- **Arcade** («Zona de inhibición»): el juego que hay en los ordenadores del control (se toca la pantalla, desde arriba o a
-  pie; también está en el menú de pausa). Reglas puras en `game/logic/arcade.ts`, dibujo en `game/arcadeView.ts`,
-  pantalla en `ui/Arcade.tsx` (se descarga aparte) y apertura, marca y sonidos en `app/arcade.ts`. Mientras se juega, el
-  reloj del hospital está parado y no se guarda nada en la partida. Sus números son diseño de juego, no epidemiología,
-  pero quién gana a quién (gel, jabón, antibiótico) tiene que ser verdad.
+- **Juegos del ordenador**: los que hay en los ordenadores del control (se toca la pantalla, desde arriba o a pie; también
+  están en el menú de pausa). `ui/Computer.tsx` es el escritorio donde se elige (se descarga aparte); la apertura, las
+  marcas y los sonidos están en `app/arcade.ts`. Mientras se juega, el reloj del hospital está parado y no se guarda nada
+  en la partida. Sus números son diseño de juego, no epidemiología, pero qué funciona contra qué tiene que ser verdad.
+  - «Zona de inhibición»: `game/logic/arcade.ts` (reglas), `game/arcadeView.ts` (dibujo) y `ui/Arcade.tsx`.
+  - «Tinción de Gram» (`logic/gram.ts`, `gramView.ts`) y «Lisis» (`logic/lysis.ts`, `lysisView.ts`) comparten pantalla,
+    `ui/Cabinet.tsx`. Para otro juego: una clase que cumpla `game/cabinet.ts`, su entrada en `SETUP`, en `PC_GAMES` y en
+    `GameCover.tsx`, y sus textos en `ui.arcade.<id>`.
 - **Minijuegos del hospital** (trazabilidad en esterilización, limpieza exprés, residuos y muestras): reglas puras en
   `game/logic/minigames.ts`, dibujo en `game/minigamesView.ts`, pantalla en `ui/Minigame.tsx` (se descarga aparte) y
   apertura, marcas y premio en `app/minigames.ts`. Se encuentran tocando el autoclave, un carro de limpieza o los

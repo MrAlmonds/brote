@@ -1,7 +1,8 @@
-// El arcade de los ordenadores del control: abrirlo y cerrarlo (el hospital espera, con el reloj parado), la mejor
-// marca y sus sonidos, sintetizados como los demás.
+// Los juegos de los ordenadores del control: abrirlos y cerrarlos (el hospital espera, con el reloj parado), las mejores
+// marcas y sus sonidos, sintetizados como los demás.
 
 import { signal } from '@preact/signals';
+import type { Cue } from '../game/cabinet';
 import type { Beat } from '../game/logic/arcade';
 import { sound } from './settings';
 import { audioContext } from './sound';
@@ -26,15 +27,21 @@ export function closeArcade(): void {
   if (resume && clock.paused) clock.togglePause();
 }
 
+/** Los juegos que hay, en el orden del escritorio. */
+export const PC_GAMES = ['zone', 'gram', 'lysis'] as const;
+export type PcGame = (typeof PC_GAMES)[number];
+/** Dónde se guarda la marca de cada uno. La del primero es de cuando no había más. */
+const SLOT: Record<PcGame, string> = { zone: 'arcade', gram: 'arcade-gram', lysis: 'arcade-lysis' };
+
 export interface Best {
   score: number;
   wave: number;
 }
-export const bestArcade = (): Best | null => loadJSON<Best | null>('arcade', null);
+export const bestArcade = (game: PcGame): Best | null => loadJSON<Best | null>(SLOT[game], null);
 /** Guarda la marca si mejora la anterior y dice si lo ha hecho. */
-export function recordArcade(now: Best): boolean {
-  if (now.score <= (bestArcade()?.score ?? 0)) return false;
-  saveJSON('arcade', now);
+export function recordArcade(game: PcGame, now: Best): boolean {
+  if (now.score <= (bestArcade(game)?.score ?? 0)) return false;
+  saveJSON(SLOT[game], now);
   return true;
 }
 
@@ -76,5 +83,35 @@ export function playBeats(beats: readonly Beat[]): void {
     else if (b.type === 'wave')
       [330, 440, 554].forEach((f, i) => blip('triangle', f, f, 0.14, 0.05, i * 0.1));
     else if (b.type === 'over') [392, 294, 196].forEach((f, i) => blip('triangle', f, f, 0.3, 0.07, i * 0.2));
+  }
+}
+
+const notes = (list: readonly number[], dur: number, gain: number, step: number) =>
+  list.forEach((f, i) => blip('triangle', f, f, dur, gain, i * step));
+
+/** Los sonidos de los demás juegos del ordenador; de los que se repiten, uno por paso. */
+export function playCues(cues: readonly Cue[]): void {
+  const once = new Set<string>();
+  for (const cue of cues) {
+    const id = typeof cue === 'string' ? cue : 'chain';
+    if (once.has(id)) continue;
+    once.add(id);
+    // Cada eslabón de la cadena sube una nota de la escala.
+    if (typeof cue === 'object') {
+      const tone = [0, 2, 4, 7, 9][(cue.chain - 1) % 5]! + 12 * Math.min(2, Math.floor((cue.chain - 1) / 5));
+      const f = 330 * 2 ** (tone / 12);
+      blip('triangle', f, f, 0.16, 0.05);
+      blip('square', 180, 60, 0.08, 0.02);
+    } else if (cue === 'shot') blip('triangle', 760, 300, 0.05, 0.016);
+    else if (cue === 'hit') blip('sine', 420, 300, 0.04, 0.02);
+    else if (cue === 'pop') blip('square', 260, 80, 0.1, 0.03);
+    else if (cue === 'boom') blip('sawtooth', 200, 40, 0.8, 0.09);
+    else if (cue === 'nope') blip('square', 130, 110, 0.05, 0.022);
+    else if (cue === 'infect') blip('sine', 900, 300, 0.12, 0.05);
+    else if (cue === 'surge') blip('sine', 90, 760, 0.6, 0.11);
+    else if (cue === 'hurt') blip('sawtooth', 240, 60, 0.3, 0.07);
+    else if (cue === 'gain') notes([523, 784], 0.12, 0.06, 0.08);
+    else if (cue === 'stage') notes([330, 440, 554], 0.14, 0.05, 0.1);
+    else notes([392, 294, 196], 0.3, 0.07, 0.2);
   }
 }

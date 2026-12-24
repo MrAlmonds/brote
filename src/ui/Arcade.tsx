@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { bestArcade, closeArcade, playBeats, recordArcade } from '../app/arcade';
+import { bestArcade, playBeats, recordArcade } from '../app/arcade';
 import { locale, t } from '../app/i18n';
 import { prefersReducedMotion } from '../game/keyboard';
 import { ArcadeView, type Stick } from '../game/arcadeView';
@@ -56,8 +56,8 @@ const REACH = 48;
 const WEAPONS: readonly Weapon[] = ['gel', 'soap'];
 const TIP_MS = 5200;
 
-/** «Zona de inhibición»: el arcade de los ordenadores del hospital. */
-export function Arcade() {
+/** «Zona de inhibición»: el primero de los juegos del ordenador. */
+export function Arcade({ onLeave }: { onLeave: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const game = useRef<State>(newArcade(1));
@@ -162,7 +162,7 @@ export function Arcade() {
           setHud(next);
         }
         if (s.over) {
-          setRecord(recordArcade({ score: s.score, wave: s.wave }));
+          setRecord(recordArcade('zone', { score: s.score, wave: s.wave }));
           release();
           setPhase('over');
         }
@@ -179,7 +179,7 @@ export function Arcade() {
       if (k === 'escape' || (k === 'p' && now === 'play')) {
         if (e.repeat) return;
         if (now === 'play') pause();
-        else closeArcade();
+        else onLeave();
         return;
       }
       if (now !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -247,10 +247,10 @@ export function Arcade() {
     if (i.aim?.id === e.pointerId) i.aim = null;
   };
   const num = (n: number) => formatNumber(locale.value, n);
-  const best = bestArcade();
+  const best = bestArcade('zone');
 
   return (
-    <div class="arcade" role="dialog" aria-modal="true" aria-label={t('ui.arcade.title')} ref={root}>
+    <div class="arcade" role="dialog" aria-modal="true" aria-label={t('ui.arcade.zone.title')} ref={root}>
       <canvas
         ref={canvas}
         tabIndex={phase === 'play' ? 0 : -1}
@@ -327,7 +327,7 @@ export function Arcade() {
               <>
                 <header class="arcade-title">
                   <Dish share={1} size={64} />
-                  <h2>{t('ui.arcade.title')}</h2>
+                  <h2>{t('ui.arcade.zone.title')}</h2>
                 </header>
                 <p>{t('ui.arcade.intro')}</p>
                 <ul class="arcade-rules">
@@ -378,9 +378,9 @@ export function Arcade() {
                 <Icon name={phase === 'over' ? 'repeat' : 'play'} />
                 {t(`ui.arcade.go.${phase}`)}
               </button>
-              <button type="button" class="btn btn-lg" onClick={closeArcade}>
-                <Icon name="exit" size={20} />
-                {t('ui.arcade.leave')}
+              <button type="button" class="btn btn-lg" onClick={onLeave}>
+                <Icon name="arcade" size={20} />
+                {t('ui.arcade.others')}
               </button>
             </div>
           </div>
