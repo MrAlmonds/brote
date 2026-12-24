@@ -349,7 +349,8 @@
         "antibiotics": "Antibióticos y dispositivos",
         "outbreak": "Investigación y comunicación",
         "surgery": "Quirófanos",
-        "hospital": "Todo el hospital"
+        "hospital": "Todo el hospital",
+        "sterilization": "Esterilización"
       },
       "items": {
         "admissionScreening": {
@@ -789,7 +790,13 @@
         }
       },
       "handsWatched": "Acompañaste a {name}: se limpió las manos {done} de {of} veces",
-      "handsNone": "Acompañaste a {name}, pero no llegó a atender a nadie"
+      "handsNone": "Acompañaste a {name}, pero no llegó a atender a nadie",
+      "sterileFailure": "Control biológico positivo: el lote {lot} no estaba estéril ({exposed} operados con su material)",
+      "lotRecalled": {
+        "one": "Lote {lot} retirado: se revisa a {count} paciente",
+        "other": "Lote {lot} retirado: se revisa a {count} pacientes"
+      },
+      "surgerySuspended": "Programa parado en el {room}: no hay material estéril"
     },
     "actionNames": {
       "setAdmissionsOpen": "ingresos",
@@ -829,7 +836,9 @@
       "checkCleaning": "linterna UV",
       "coachStaff": "acompañamiento en el turno",
       "inspectLine": "mirar la vía",
-      "swab": "hisopo del entorno"
+      "swab": "hisopo del entorno",
+      "setSterilizationRelease": "liberación del estéril",
+      "recallLot": "retirada de lote"
     },
     "levers": {
       "audit": "auditoría",
@@ -877,7 +886,12 @@
       "notOnDuty": "ahora no está de turno",
       "notClinical": "no atiende a pacientes",
       "alreadyChecked": "se acaba de mirar",
-      "notBedside": "acción desconocida"
+      "notBedside": "acción desconocida",
+      "unknownLot": "ese lote ya no está",
+      "notReported": "su control biológico todavía no ha salido",
+      "alreadyDone": "ya está hecho",
+      "noSterilization": "este escenario no tiene central de esterilización",
+      "notSterilization": "acción desconocida"
     },
     "dialog": {
       "paused": "El juego está en pausa hasta que decidas.",
@@ -1203,6 +1217,10 @@
         "bacteremia": {
           "title": "Bacteriemia por S. aureus",
           "body": "No admite atajos: hemocultivos antes del antibiótico, foco fuera, tratamiento según el antibiograma, controles hasta que salgan negativos y ecocardiograma para buscar endocarditis."
+        },
+        "sterilization": {
+          "title": "Esterilización y trazabilidad",
+          "body": "Cada carga del autoclave lleva un control biológico que tarda horas en leerse. Esperarlo frena el programa quirúrgico; liberar antes lo agiliza, pero si la carga falló habrá que saber a qué pacientes llegó su material y revisarlos."
         }
       },
       "verdictOf": {
@@ -1260,7 +1278,10 @@
         "tacconelli2019": "La guía europea no recomienda descolonizar de rutina a los portadores de enterobacterias resistentes a carbapenémicos.",
         "bode2010": "Ensayo con 917 portadores: mupirocina nasal y jabón de clorhexidina bajan la infección por S. aureus del 7,7 % al 3,4 %. En la herida profunda, un 79 % menos.",
         "tang2020": "20 ensayos: descolonizar la nariz baja la infección de sitio quirúrgico un 41 %; con clorhexidina en la piel, un 53 %.",
-        "slayton2015": "Modelo matemático de diez centros conectados: responder de forma coordinada evita el 74 % de las adquisiciones en cinco años frente a ir cada uno por su cuenta."
+        "slayton2015": "Modelo matemático de diez centros conectados: responder de forma coordinada evita el 74 % de las adquisiciones en cinco años frente a ir cada uno por su cuenta.",
+        "zaman2021": "Hospital cardiológico, 100 cargas de vapor con control biológico de lectura rápida: 2 positivos, cuyas cargas se volvieron a esterilizar antes de usarse.",
+        "dancer2012": "Brote quirúrgico de 15 casos de traumatología y 5 endoftalmitis por instrumental contaminado después de esterilizarlo, con mal mantenimiento del autoclave; 11 pacientes necesitaron más cirugía.",
+        "rutala2023": "Revisión crítica: con un ciclo de esterilización validado, el riesgo de infección quirúrgica atribuible al instrumental es prácticamente nulo."
       },
       "exportTitle": "Exportar para clase",
       "exportJson": "Descargar el resumen (JSON)",
@@ -1404,6 +1425,20 @@
         "failed": "No se ha podido crear la imagen",
         "dishes": "Una colonia por cada adquisición en la planta",
         "note": "Juego de prevención y control de infecciones. Datos sintéticos."
+      },
+      "sterile": {
+        "title": "La central por dentro",
+        "row": {
+          "lots": "Ciclos de autoclave",
+          "failed": "Ciclos que no esterilizaron",
+          "failedUsed": "De esos, los que llegaron al quirófano",
+          "exposedCases": "Intervenciones con material no estéril",
+          "exposedInfected": "De esos pacientes, los que se infectaron",
+          "suspendedHours": "Horas de programa perdidas",
+          "recalls": "Lotes retirados y revisados",
+          "untraced": "Lotes fallidos que nadie trazó"
+        },
+        "note": "Con un ciclo validado, el riesgo real de infección quirúrgica atribuible al instrumental es prácticamente nulo (Rutala y Weber, 2023): aquí está exagerado para que la decisión exista. Lo que sí está descrito son brotes por material contaminado después de esterilizarlo y por autoclaves mal mantenidos."
       }
     },
     "tutorial": {
@@ -1898,13 +1933,18 @@
           "weeklyScreening": {
             "label": "Activar el cribado semanal",
             "hint": "Mantiene la cobertura, pero consume horas del equipo cada semana."
+          },
+          "recallLot": {
+            "label": "Trazar el lote de esterilización",
+            "hint": "Un control biológico ha salido positivo y ya se ha operado con material de esa carga: retírala y pide un cultivo a cada paciente expuesto."
           }
         },
         "verb": {
           "investigate": "Abrir",
           "typing": "Tipar",
           "pointScreening": "Cribar ahora",
-          "weeklyScreening": "Activar"
+          "weeklyScreening": "Activar",
+          "recallLot": "Retirar"
         }
       },
       "process": {
@@ -2622,6 +2662,48 @@
         "over": "Otra partida"
       },
       "leave": "Volver al hospital"
+    },
+    "sterile": {
+      "title": "Esterilización",
+      "sets": {
+        "one": "{count} caja estéril lista",
+        "other": "{count} cajas estériles listas"
+      },
+      "pending": {
+        "one": "{count} en el autoclave",
+        "other": "{count} en el autoclave"
+      },
+      "none": "sin material: el programa se para",
+      "policy": "Material estéril",
+      "wait": "Esperar al control",
+      "waitHint": "No se usa una caja hasta que su control biológico sale negativo. Seguro, pero el programa se para si falla una carga.",
+      "early": "Liberar antes",
+      "earlyHint": "La caja sale del autoclave al quirófano sin esperar el control. El programa va holgado; si el ciclo falló, ya se habrá operado con ese material.",
+      "suspended": {
+        "one": "{count} h de programa perdida",
+        "other": "{count} h de programa perdidas"
+      },
+      "lots": "Lotes",
+      "lot": "Lote {lot} · autoclave {n}",
+      "state": {
+        "running": "en ciclo",
+        "waiting": "esperando el control",
+        "available": "estéril y disponible",
+        "failed": "control positivo",
+        "recalled": "retirado",
+        "spent": "gastado"
+      },
+      "used": {
+        "one": "{count} intervención",
+        "other": "{count} intervenciones"
+      },
+      "recall": "Retirar y revisar",
+      "recallHint": "Retira lo que queda del lote y pide un cultivo a cada paciente operado con su material.",
+      "exposed": {
+        "one": "{count} operado con este material",
+        "other": "{count} operados con este material"
+      },
+      "nothing": "La central va al día."
     }
   },
   "events": {

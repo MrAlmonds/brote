@@ -349,7 +349,8 @@
         "antibiotics": "Antibiòtics i dispositius",
         "outbreak": "Investigació i comunicació",
         "surgery": "Quiròfans",
-        "hospital": "Tot l'hospital"
+        "hospital": "Tot l'hospital",
+        "sterilization": "Esterilització"
       },
       "items": {
         "admissionScreening": {
@@ -789,7 +790,13 @@
         }
       },
       "handsWatched": "Vas acompanyar {name}: s'ha rentat les mans {done} de {of} vegades",
-      "handsNone": "Vas acompanyar {name}, però no va arribar a atendre ningú"
+      "handsNone": "Vas acompanyar {name}, però no va arribar a atendre ningú",
+      "sterileFailure": "Control biològic positiu: el lot {lot} no era estèril ({exposed} operats amb el seu material)",
+      "lotRecalled": {
+        "one": "Lot {lot} retirat: es revisa {count} pacient",
+        "other": "Lot {lot} retirat: es revisen {count} pacients"
+      },
+      "surgerySuspended": "Programa aturat al {room}: no hi ha material estèril"
     },
     "actionNames": {
       "setAdmissionsOpen": "ingressos",
@@ -829,7 +836,9 @@
       "checkCleaning": "llanterna UV",
       "coachStaff": "acompanyament al torn",
       "inspectLine": "mirar la via",
-      "swab": "hisop de l'entorn"
+      "swab": "hisop de l'entorn",
+      "setSterilizationRelease": "alliberament de l'estèril",
+      "recallLot": "retirada de lot"
     },
     "levers": {
       "audit": "auditoria",
@@ -877,7 +886,12 @@
       "notOnDuty": "ara no està de torn",
       "notClinical": "no atén pacients",
       "alreadyChecked": "s'acaba de mirar",
-      "notBedside": "acció desconeguda"
+      "notBedside": "acció desconeguda",
+      "unknownLot": "aquest lot ja no hi és",
+      "notReported": "el seu control biològic encara no ha sortit",
+      "alreadyDone": "ja està fet",
+      "noSterilization": "aquest escenari no té central d'esterilització",
+      "notSterilization": "acció desconeguda"
     },
     "dialog": {
       "paused": "El joc està en pausa fins que decideixis.",
@@ -1203,6 +1217,10 @@
         "bacteremia": {
           "title": "Bacterièmia per S. aureus",
           "body": "No admet dreceres: hemocultius abans de l'antibiòtic, focus fora, tractament segons l'antibiograma, controls fins que surtin negatius i ecocardiograma per buscar endocarditis."
+        },
+        "sterilization": {
+          "title": "Esterilització i traçabilitat",
+          "body": "Cada càrrega de l'autoclau porta un control biològic que triga hores a llegir-se. Esperar-lo frena el programa quirúrgic; alliberar abans l'agilitza, però si la càrrega va fallar caldrà saber a quins pacients va arribar el seu material i revisar-los."
         }
       },
       "verdictOf": {
@@ -1260,7 +1278,10 @@
         "tacconelli2019": "La guia europea no recomana descolonitzar de rutina els portadors d'enterobacteris resistents a carbapenèmics.",
         "bode2010": "Assaig amb 917 portadors: mupirocina nasal i sabó de clorhexidina baixen la infecció per S. aureus del 7,7 % al 3,4 %. A la ferida profunda, un 79 % menys.",
         "tang2020": "20 assaigs: descolonitzar el nas baixa la infecció de localització quirúrgica un 41 %; amb clorhexidina a la pell, un 53 %.",
-        "slayton2015": "Model matemàtic de deu centres connectats: respondre de manera coordinada evita el 74 % de les adquisicions en cinc anys respecte a anar cadascú pel seu compte."
+        "slayton2015": "Model matemàtic de deu centres connectats: respondre de manera coordinada evita el 74 % de les adquisicions en cinc anys respecte a anar cadascú pel seu compte.",
+        "zaman2021": "Hospital cardiològic, 100 càrregues de vapor amb control biològic de lectura ràpida: 2 positius, les càrregues dels quals es van tornar a esterilitzar abans de fer-les servir.",
+        "dancer2012": "Brot quirúrgic de 15 casos de traumatologia i 5 endoftalmitis per instrumental contaminat després d'esterilitzar-lo, amb mal manteniment de l'autoclau; 11 pacients van necessitar més cirurgia.",
+        "rutala2023": "Revisió crítica: amb un cicle d'esterilització validat, el risc d'infecció quirúrgica atribuïble a l'instrumental és pràcticament nul."
       },
       "exportTitle": "Exportar per a classe",
       "exportJson": "Descarregar el resum (JSON)",
@@ -1404,6 +1425,20 @@
         "failed": "No s'ha pogut crear la imatge",
         "dishes": "Una colònia per cada adquisició a la planta",
         "note": "Joc de prevenció i control d'infeccions. Dades sintètiques."
+      },
+      "sterile": {
+        "title": "La central per dins",
+        "row": {
+          "lots": "Cicles d'autoclau",
+          "failed": "Cicles que no van esterilitzar",
+          "failedUsed": "D'aquests, els que van arribar al quiròfan",
+          "exposedCases": "Intervencions amb material no estèril",
+          "exposedInfected": "D'aquests pacients, els que es van infectar",
+          "suspendedHours": "Hores de programa perdudes",
+          "recalls": "Lots retirats i revisats",
+          "untraced": "Lots fallits que ningú va traçar"
+        },
+        "note": "Amb un cicle validat, el risc real d'infecció quirúrgica atribuïble a l'instrumental és pràcticament nul (Rutala i Weber, 2023): aquí està exagerat perquè la decisió existeixi. El que sí que està descrit són brots per material contaminat després d'esterilitzar-lo i per autoclaus mal mantinguts."
       }
     },
     "tutorial": {
@@ -1898,13 +1933,18 @@
           "weeklyScreening": {
             "label": "Activar el cribratge setmanal",
             "hint": "Manté la cobertura, però consumeix hores de l'equip cada setmana."
+          },
+          "recallLot": {
+            "label": "Traçar el lot d'esterilització",
+            "hint": "Un control biològic ha sortit positiu i ja s'ha operat amb material d'aquella càrrega: retira-la i demana un cultiu a cada pacient exposat."
           }
         },
         "verb": {
           "investigate": "Obre",
           "typing": "Tipifica",
           "pointScreening": "Cribra ara",
-          "weeklyScreening": "Activa"
+          "weeklyScreening": "Activa",
+          "recallLot": "Retirar"
         }
       },
       "process": {
@@ -2622,6 +2662,48 @@
         "over": "Una altra partida"
       },
       "leave": "Tornar a l'hospital"
+    },
+    "sterile": {
+      "title": "Esterilització",
+      "sets": {
+        "one": "{count} caixa estèril a punt",
+        "other": "{count} caixes estèrils a punt"
+      },
+      "pending": {
+        "one": "{count} a l'autoclau",
+        "other": "{count} a l'autoclau"
+      },
+      "none": "sense material: el programa s'atura",
+      "policy": "Material estèril",
+      "wait": "Esperar el control",
+      "waitHint": "No es fa servir cap caixa fins que el seu control biològic surt negatiu. Segur, però el programa s'atura si falla una càrrega.",
+      "early": "Alliberar abans",
+      "earlyHint": "La caixa surt de l'autoclau al quiròfan sense esperar el control. El programa va folgat; si el cicle va fallar, ja s'haurà operat amb aquell material.",
+      "suspended": {
+        "one": "{count} h de programa perduda",
+        "other": "{count} h de programa perdudes"
+      },
+      "lots": "Lots",
+      "lot": "Lot {lot} · autoclau {n}",
+      "state": {
+        "running": "en cicle",
+        "waiting": "esperant el control",
+        "available": "estèril i disponible",
+        "failed": "control positiu",
+        "recalled": "retirat",
+        "spent": "gastat"
+      },
+      "used": {
+        "one": "{count} intervenció",
+        "other": "{count} intervencions"
+      },
+      "recall": "Retirar i revisar",
+      "recallHint": "Retira el que queda del lot i demana un cultiu a cada pacient operat amb el seu material.",
+      "exposed": {
+        "one": "{count} operat amb aquest material",
+        "other": "{count} operats amb aquest material"
+      },
+      "nothing": "La central va al dia."
     }
   },
   "events": {

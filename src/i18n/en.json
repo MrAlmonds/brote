@@ -349,7 +349,8 @@
         "antibiotics": "Antibiotics and devices",
         "outbreak": "Investigation and communication",
         "surgery": "Operating rooms",
-        "hospital": "Whole hospital"
+        "hospital": "Whole hospital",
+        "sterilization": "Sterilization"
       },
       "items": {
         "admissionScreening": {
@@ -789,7 +790,13 @@
         }
       },
       "handsWatched": "You shadowed {name}: hands cleaned {done} of {of} times",
-      "handsNone": "You shadowed {name}, but they didn't get to see any patient"
+      "handsNone": "You shadowed {name}, but they didn't get to see any patient",
+      "sterileFailure": "Positive biological indicator: lot {lot} was not sterile ({exposed} operated with its instruments)",
+      "lotRecalled": {
+        "one": "Lot {lot} recalled: {count} patient under review",
+        "other": "Lot {lot} recalled: {count} patients under review"
+      },
+      "surgerySuspended": "Programme stopped in {room}: no sterile instruments"
     },
     "actionNames": {
       "setAdmissionsOpen": "admissions",
@@ -829,7 +836,9 @@
       "checkCleaning": "UV torch",
       "coachStaff": "shadowing on shift",
       "inspectLine": "look at the line",
-      "swab": "environmental swab"
+      "swab": "environmental swab",
+      "setSterilizationRelease": "sterile release policy",
+      "recallLot": "lot recall"
     },
     "levers": {
       "audit": "audit",
@@ -877,7 +886,12 @@
       "notOnDuty": "they're not on shift now",
       "notClinical": "they don't care for patients",
       "alreadyChecked": "it has just been checked",
-      "notBedside": "unknown action"
+      "notBedside": "unknown action",
+      "unknownLot": "that lot is gone",
+      "notReported": "its biological indicator has not been read yet",
+      "alreadyDone": "already done",
+      "noSterilization": "this scenario has no sterilization unit",
+      "notSterilization": "unknown action"
     },
     "dialog": {
       "paused": "The game is paused until you decide.",
@@ -1203,6 +1217,10 @@
         "bacteremia": {
           "title": "S. aureus bacteraemia",
           "body": "There are no shortcuts: blood cultures before antibiotics, source out, treatment guided by susceptibility results, repeat cultures until negative, and an echocardiogram to look for endocarditis."
+        },
+        "sterilization": {
+          "title": "Sterilization and traceability",
+          "body": "Every autoclave load carries a biological indicator that takes hours to read. Waiting for it holds back the surgical programme; releasing early keeps it moving, but if the load failed you will have to know which patients got its instruments and review them."
         }
       },
       "verdictOf": {
@@ -1260,7 +1278,10 @@
         "tacconelli2019": "The European guideline does not recommend routine decolonisation of carriers of carbapenem-resistant Enterobacterales.",
         "bode2010": "Trial with 917 carriers: nasal mupirocin and chlorhexidine soap cut S. aureus infection from 7.7% to 3.4%. For deep wound infection, 79% less.",
         "tang2020": "20 trials: nasal decolonisation cuts surgical site infection by 41%; with chlorhexidine on the skin, by 53%.",
-        "slayton2015": "Mathematical model of ten connected facilities: a coordinated response prevents 74% of acquisitions over five years compared with each acting alone."
+        "slayton2015": "Mathematical model of ten connected facilities: a coordinated response prevents 74% of acquisitions over five years compared with each acting alone.",
+        "zaman2021": "Cardiac hospital, 100 steam loads with rapid-readout biological indicators: 2 positives, whose loads were re-sterilized before use.",
+        "dancer2012": "Surgical outbreak of 15 orthopaedic cases and 5 endophthalmitis from instruments contaminated after sterilization, with poor autoclave maintenance; 11 patients needed further surgery.",
+        "rutala2023": "Critical review: with a validated sterilization cycle, the risk of a surgical site infection attributable to the instruments is practically nil."
       },
       "exportTitle": "Export for class",
       "exportJson": "Download the summary (JSON)",
@@ -1404,6 +1425,20 @@
         "failed": "The image could not be created",
         "dishes": "One colony for each acquisition on the ward",
         "note": "An infection prevention and control game. Synthetic data."
+      },
+      "sterile": {
+        "title": "Inside the sterilization unit",
+        "row": {
+          "lots": "Autoclave cycles",
+          "failed": "Cycles that did not sterilize",
+          "failedUsed": "Of those, the ones that reached theatre",
+          "exposedCases": "Cases with non-sterile instruments",
+          "exposedInfected": "Of those patients, the ones who got infected",
+          "suspendedHours": "Hours of theatre time lost",
+          "recalls": "Lots recalled and reviewed",
+          "untraced": "Failed lots nobody traced"
+        },
+        "note": "With a validated cycle, the real risk of a surgical site infection attributable to the instruments is practically nil (Rutala and Weber, 2023): it is exaggerated here so that the decision exists. What is documented are outbreaks from instruments contaminated after sterilization and from poorly maintained autoclaves."
       }
     },
     "tutorial": {
@@ -1898,13 +1933,18 @@
           "weeklyScreening": {
             "label": "Turn on weekly screening",
             "hint": "Keeps coverage up, but uses team hours every week."
+          },
+          "recallLot": {
+            "label": "Trace the sterilization lot",
+            "hint": "A biological indicator came back positive and patients have already been operated with that load: pull it and order a culture for every exposed patient."
           }
         },
         "verb": {
           "investigate": "Open",
           "typing": "Type",
           "pointScreening": "Screen now",
-          "weeklyScreening": "Turn on"
+          "weeklyScreening": "Turn on",
+          "recallLot": "Recall"
         }
       },
       "process": {
@@ -2622,6 +2662,48 @@
         "over": "Play again"
       },
       "leave": "Back to the hospital"
+    },
+    "sterile": {
+      "title": "Sterilization",
+      "sets": {
+        "one": "{count} sterile set ready",
+        "other": "{count} sterile sets ready"
+      },
+      "pending": {
+        "one": "{count} in the autoclave",
+        "other": "{count} in the autoclave"
+      },
+      "none": "no instruments: the programme stops",
+      "policy": "Sterile instruments",
+      "wait": "Wait for the indicator",
+      "waitHint": "No set is used until its biological indicator reads negative. Safe, but the programme stops if a load fails.",
+      "early": "Release early",
+      "earlyHint": "Sets go from the autoclave to theatre without waiting for the indicator. The programme runs smoothly; if the cycle failed, patients will already have been operated with those instruments.",
+      "suspended": {
+        "one": "{count} h of theatre time lost",
+        "other": "{count} h of theatre time lost"
+      },
+      "lots": "Lots",
+      "lot": "Lot {lot} · autoclave {n}",
+      "state": {
+        "running": "in cycle",
+        "waiting": "awaiting the indicator",
+        "available": "sterile and available",
+        "failed": "positive indicator",
+        "recalled": "recalled",
+        "spent": "used up"
+      },
+      "used": {
+        "one": "{count} case",
+        "other": "{count} cases"
+      },
+      "recall": "Recall and review",
+      "recallHint": "Pulls what is left of the lot and orders a culture for every patient operated with its instruments.",
+      "exposed": {
+        "one": "{count} patient operated with these instruments",
+        "other": "{count} patients operated with these instruments"
+      },
+      "nothing": "The unit is up to date."
     }
   },
   "events": {

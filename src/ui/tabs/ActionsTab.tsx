@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useId, useState } from 'preact/hooks';
 import { More } from '../Disclosure';
 import { openBriefing } from '../Briefing';
-import type { Action, BundleId, Cost, HospitalView, SimView } from '../../engine';
+import type { Action, BundleId, Cost, HospitalView, SimView, SterilizationView } from '../../engine';
 import { locale, t } from '../../app/i18n';
 import {
   dispatch,
@@ -28,6 +28,7 @@ import { Icon } from '../Icon';
 import { prefersReducedMotion } from '../../game/keyboard';
 
 const TURNOVER_MODES = ['standard', 'thorough'] as const;
+const RELEASE_MODES = ['wait', 'early'] as const;
 const BUNDLE_IDS: readonly BundleId[] = ['cvc', 'urinary', 'mv', 'ssi'];
 
 interface RowProps {
@@ -115,6 +116,7 @@ const SECTION_ICON = {
   antibiotics: 'antibiotics',
   outbreak: 'outbreak',
   surgery: 'surgical',
+  sterilization: 'autoclave',
   hospital: 'transfer',
 } as const;
 
@@ -339,7 +341,10 @@ export function ActionsTab({ view: v }: { view: SimView }) {
       <Jump
         active={activeCount(v, hv)}
         ids={(Object.keys(SECTION_ICON) as (keyof typeof SECTION_ICON)[]).filter(
-          (id) => (id !== 'surgery' || v.operatingRooms.length > 0) && (id !== 'hospital' || !!hv),
+          (id) =>
+            (id !== 'surgery' || v.operatingRooms.length > 0) &&
+            (id !== 'sterilization' || !!v.sterilization) &&
+            (id !== 'hospital' || !!hv),
         )}
       />
       <Section id="screening">
@@ -496,6 +501,7 @@ export function ActionsTab({ view: v }: { view: SimView }) {
       </Section>
 
       {v.operatingRooms.length > 0 && <OperatingRooms view={v} />}
+      {v.sterilization && <Sterilization sterile={v.sterilization} />}
 
       <Section id="outbreak">
         {mission && (
@@ -675,6 +681,71 @@ function HospitalActions({ vaccinated, staff }: { vaccinated: number; staff: num
           {done ? t('ui.actions.done') : t('ui.actions.verb.vaccinate')}
         </button>
       </Row>
+    </Section>
+  );
+}
+
+/**
+ * Central de esterilización: cuánto material estéril hay, qué se hace con el control biológico y qué
+ * lote hay que retirar. Solo habla cuando hay algo que decidir.
+ */
+function Sterilization({ sterile: s }: { sterile: SterilizationView }) {
+  const c = viewedScenario().economy.costs;
+  // Lo que pide una decisión primero: los controles positivos; después, lo que está en marcha.
+  const failed = s.lots.filter((l) => l.state === 'failed');
+  const live = s.lots.filter(
+    (l) => l.state === 'running' || l.state === 'waiting' || l.state === 'available',
+  );
+  return (
+    <Section id="sterilization">
+      <Row
+        label={t('ui.sterile.policy')}
+        hint={t(`ui.sterile.${s.release}Hint`)}
+        status={[
+          s.sets > 0 ? t('ui.sterile.sets', { count: s.sets }) : t('ui.sterile.none'),
+          s.pending > 0 ? t('ui.sterile.pending', { count: s.pending }) : '',
+          s.suspended > 0 ? t('ui.sterile.suspended', { count: s.suspended }) : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        on={s.release === 'early'}
+      >
+        {RELEASE_MODES.map((mode) => (
+          <Run
+            key={mode}
+            action={{ type: 'setSterilizationRelease', mode }}
+            label={t(`ui.sterile.${mode}`)}
+            name={t('ui.sterile.policy')}
+            disabled={s.release === mode}
+          />
+        ))}
+      </Row>
+      {failed.map((l) => (
+        <Row
+          key={l.id}
+          label={t('ui.sterile.lot', { lot: l.id, n: l.autoclave })}
+          hint={t('ui.sterile.recallHint')}
+          status={[t('ui.sterile.state.failed'), t('ui.sterile.exposed', { count: l.exposed ?? 0 })].join(
+            ' · ',
+          )}
+          cost={c.sterilizationRecall}
+        >
+          <Run
+            action={{ type: 'recallLot', lotId: l.id }}
+            label={t('ui.sterile.recall')}
+            name={t('ui.sterile.lot', { lot: l.id, n: l.autoclave })}
+          />
+        </Row>
+      ))}
+      {failed.length === 0 && live.length > 0 && (
+        <Row
+          label={t('ui.sterile.lots')}
+          hint={live.map((l) => `${l.id}: ${t(`ui.sterile.state.${l.state}`)}`).join(' · ')}
+          status={t('ui.sterile.nothing')}
+        >
+          {null}
+        </Row>
+      )}
     </Section>
   );
 }

@@ -19,6 +19,25 @@ export interface Study {
 }
 
 export const STUDIES = {
+  // Esterilización y trazabilidad
+  zaman2021: {
+    cite: 'Zaman et al. Cureus 2021',
+    pmid: '34926019',
+    doi: '10.7759/cureus.19428',
+    verdict: 'supports',
+  },
+  dancer2012: {
+    cite: 'Dancer et al. J Hosp Infect 2012',
+    pmid: '22704634',
+    doi: '10.1016/j.jhin.2012.04.023',
+    verdict: 'supports',
+  },
+  rutala2023: {
+    cite: 'Rutala y Weber. Am J Infect Control 2023',
+    pmid: '37890956',
+    doi: '10.1016/j.ajic.2023.01.019',
+    verdict: 'noEffect',
+  },
   // Higiene de manos
   pittet2000: {
     cite: 'Pittet et al. Lancet 2000',
@@ -305,6 +324,7 @@ interface Cited {
 }
 
 const EVIDENCE: Record<CardId, readonly Cited[]> = {
+  sterilization: [{ study: 'zaman2021' }, { study: 'dancer2012' }, { study: 'rutala2023' }],
   handHygiene: [
     { study: 'oughton2009', only: ['cdiff'] },
     { study: 'pittet2000' },
@@ -371,6 +391,7 @@ export function cardsFor(scenario: ScenarioDef): CardId[] {
   return CARD_IDS.filter((id) => {
     if (id === 'lines' || id === 'bacteremia') return scenario.lines !== undefined;
     if (id === 'decolonization') return scenario.pathogens[0]!.decolonization.successProb > 0;
+    if (id === 'sterilization') return scenario.sterilization !== undefined;
     return true;
   });
 }

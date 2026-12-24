@@ -17,6 +17,7 @@ export const CARD_IDS = [
   'investigation',
   'decolonization',
   'communication',
+  'sterilization',
 ] as const;
 export type CardId = (typeof CARD_IDS)[number];
 
@@ -55,6 +56,8 @@ const CARD_OF: Partial<Record<Action['type'], CardId>> = {
   coachStaff: 'audit',
   checkCleaning: 'environment',
   swab: 'environment',
+  setSterilizationRelease: 'sterilization',
+  recallLot: 'sterilization',
 };
 
 /** Medidas que el jugador llegó a aplicar (decisiones aceptadas por el motor). */

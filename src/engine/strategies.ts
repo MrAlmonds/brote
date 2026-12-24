@@ -294,6 +294,7 @@ const max: Strategy = {
     }
     if (v.operatingRooms.length > 0 && once(mem, 'orThorough', v.tick))
       out.push({ type: 'setOrTurnover', mode: 'thorough' });
+    out.push(...lotRecalls(v));
     out.push(...escalateDeteriorating(v, mem), ...bedsideRounds(v, mem, { checkDays: 2, coachDays: 3 }));
     if (every(mem, 'campaign', v.tick, day(14))) out.push({ type: 'hygieneCampaign' });
     for (const b of occupied(v))
@@ -326,7 +327,7 @@ const reasonable: Strategy = {
           : []),
       );
     }
-    out.push(...targetedControl(v, mem, { cohortAt: 3 }));
+    out.push(...targetedControl(v, mem, { cohortAt: 3 }), ...lotRecalls(v));
     out.push(...escalateDeteriorating(v, mem), ...orCluster(v, mem, { clusterAt: 2 }));
     out.push(...lineManagement(v, mem), ...bedsideRounds(v, mem, { checkDays: 10, coachDays: null }));
     out.push(...escalation(v, mem, { weeklyAt: 1, investigateAt: 2 }));
@@ -377,6 +378,9 @@ const usual: Strategy = {
   id: 'usual',
   decide(v, mem) {
     const out: Action[] = [];
+    // Atención habitual: el material sale del autoclave al quirófano sin esperar al control.
+    if (v.sterilization && v.sterilization.release === 'wait' && once(mem, 'release', v.tick))
+      out.push({ type: 'setSterilizationRelease', mode: 'early' });
     for (const b of knownPositives(v))
       if (!b.patient.precautions.contact)
         out.push({ type: 'setContactPrecautions', patientId: b.patient.id, enabled: true });
@@ -385,6 +389,17 @@ const usual: Strategy = {
     return out;
   },
 };
+
+/**
+ * Esterilización: retirar y revisar todo lote con el control positivo cuyo material ya se usó. Lo hace
+ * cualquier respuesta sensata en cuanto el laboratorio lo informa.
+ */
+function lotRecalls(v: SimView): Action[] {
+  const lots = v.sterilization?.lots ?? [];
+  return lots
+    .filter((l) => l.state === 'failed' && (l.exposed ?? 0) > 0)
+    .map((l): Action => ({ type: 'recallLot', lotId: l.id }));
+}
 
 /** Referencia experta: cribado al ingreso y semanal desde el principio, control dirigido y cohorte pronta. */
 const expert: Strategy = {
@@ -409,7 +424,7 @@ const expert: Strategy = {
     }
     if (v.operatingRooms.length > 0 && once(mem, 'orThorough', v.tick))
       out.push({ type: 'setOrTurnover', mode: 'thorough' });
-    out.push(...targetedControl(v, mem, { cohortAt: 2 }));
+    out.push(...targetedControl(v, mem, { cohortAt: 2 }), ...lotRecalls(v));
     out.push(...escalateDeteriorating(v, mem), ...orCluster(v, mem, { clusterAt: 2 }));
     out.push(...lineManagement(v, mem), ...bedsideRounds(v, mem, { checkDays: 7, coachDays: 7 }));
     out.push(...escalation(v, mem, { weeklyAt: 0, investigateAt: 1 }));

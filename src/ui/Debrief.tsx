@@ -481,6 +481,38 @@ function OperatingRoomsReview({ d }: { d: DebriefData }) {
   );
 }
 
+/** La central de esterilización por dentro: qué ciclos fallaron y adónde fue su material. */
+const STERILE_ROWS = [
+  'lots',
+  'failed',
+  'failedUsed',
+  'exposedCases',
+  'exposedInfected',
+  'suspendedHours',
+  'recalls',
+  'untraced',
+] as const;
+
+function SterilizationReviewFold({ d }: { d: DebriefData }) {
+  const s = d.sterilization;
+  if (!s) return null;
+  return (
+    <Fold icon="autoclave" label={t('ui.debrief.sterile.title')}>
+      <table class="db-table">
+        <tbody>
+          {STERILE_ROWS.map((row) => (
+            <tr key={row}>
+              <th scope="row">{t(`ui.debrief.sterile.row.${row}`)}</th>
+              <td>{s[row]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="muted small">{t('ui.debrief.sterile.note')}</p>
+    </Fold>
+  );
+}
+
 function Reality({ d }: { d: DebriefData }) {
   const day = (i: number) => `${t('ui.debrief.axisDay')} ${i + 1}`;
   return (
@@ -832,6 +864,7 @@ export function Debrief() {
             <Deaths d={d} />
             <LinesChains d={d} />
             <OperatingRoomsReview d={d} />
+            <SterilizationReviewFold d={d} />
             <HospitalSection d={d} />
             <AchievementsSection scenarioId={sim.scenario.id} />
             <Alerts d={d} />

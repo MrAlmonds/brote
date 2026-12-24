@@ -87,8 +87,14 @@ export function createPatient(
   const surgery: Patient['surgery'] =
     scenario.surgery && surgical
       ? elapsed >= scenario.surgery.preOpHours + TICKS_PER_DAY
-        ? { status: 'done', orId: null, startTick: null, endTick: admittedTick + scenario.surgery.preOpHours }
-        : { status: 'pending', orId: null, startTick: null, endTick: null }
+        ? {
+            status: 'done',
+            orId: null,
+            startTick: null,
+            endTick: admittedTick + scenario.surgery.preOpHours,
+            lotId: null,
+          }
+        : { status: 'pending', orId: null, startTick: null, endTick: null, lotId: null }
       : null;
 
   // Causa de la muerte de base: se sortea al final y solo si el paciente va a morir, para no alterar

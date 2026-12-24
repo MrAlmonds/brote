@@ -349,6 +349,8 @@ export interface EconomyDef {
     orDeepClean: Cost;
     /** Sobrecoste por intervención de la limpieza minuciosa entre casos. */
     orThoroughTurnoverPerCase: Cost;
+    /** Retirar un lote de esterilización y revisar a los pacientes expuestos. */
+    sterilizationRecall: Cost;
     /** Horas semanales de PCI que consume leer y gestionar el cribado semanal (frotis, resultados, seguimiento). */
     weeklyScreeningReviewPerWeek: Cost;
     /** Ídem para el cribado al ingreso. */
@@ -549,6 +551,8 @@ export interface ScenarioDef {
   deterioration: DeteriorationDef;
   /** Quirófanos: solo en los escenarios con cirugía (habitaciones de tipo `operating`). */
   surgery?: SurgeryDef;
+  /** Central de esterilización: el material estéril que necesita el quirófano. Opcional. */
+  sterilization?: SterilizationDef;
   /** Cómo trabaja el laboratorio: cupo diario de cultivos y fin de semana. */
   labOps: LabOpsDef;
   /** Notificación obligatoria de un brote a Salud Pública. */
@@ -655,6 +659,77 @@ export interface PatientSurgery {
   /** Inicio y fin de la intervención. */
   startTick: number | null;
   endTick: number | null;
+  /** Lote de esterilización del que salió la caja de instrumental (trazabilidad). */
+  lotId: string | null;
+}
+
+// ─── Esterilización ───────────────────────────────────────────────────────────
+
+/** La central de esterilización: cuántas cajas salen al día y cuánto tarda su control biológico. */
+export interface SterilizationDef {
+  /** Autoclaves de la central. */
+  autoclaves: number;
+  /** Horas a las que cada autoclave arranca un ciclo. */
+  loadHours: number[];
+  /** Duración del ciclo (carga, esterilización y secado). */
+  cycleHours: number;
+  /** Horas hasta leer el control biológico del ciclo. */
+  indicatorHours: number;
+  /** Cajas de instrumental que salen de cada ciclo (una por intervención). */
+  setsPerCycle: number;
+  /** Probabilidad de que un ciclo no esterilice (control biológico positivo). */
+  failureProb: number;
+  /** Días que el material envasado se considera estéril en el almacén. */
+  shelfLifeDays: number;
+  /**
+   * Cajas que caben en el almacén de estéril. La central no lanza un ciclo si ya está lleno: por eso
+   * el material no se acumula sin fin y una carga perdida se nota al día siguiente.
+   */
+  storeCapacity: number;
+  /** Política inicial de liberación del material. */
+  initialRelease: 'wait' | 'early';
+  /**
+   * Cuánto multiplica el riesgo de contaminar la herida operar con material de un ciclo fallido.
+   * Es diseño de juego: con ciclos validados el riesgo real es casi nulo (PMID 37890956).
+   */
+  failedSetRisk: number;
+}
+
+/** Un ciclo de autoclave y las cajas que salieron de él. */
+export interface SterilizationLot {
+  id: string;
+  autoclave: number;
+  startedTick: number;
+  /** Fin del ciclo: a partir de aquí el material se puede liberar. */
+  readyTick: number;
+  /** Lectura del control biológico. */
+  indicatorTick: number;
+  /** Cajas estériles que quedan sin usar. */
+  sets: number;
+  /** Verdad: el ciclo no esterilizó. Solo se sabe cuando sale el control (`known`). */
+  failed: boolean;
+  /** Pacientes operados con cajas de este lote (trazabilidad). */
+  used: PatientId[];
+  /** El control biológico ya se ha leído: el resultado es conocido. */
+  known: boolean;
+  /** Tick en que el jugador retiró el lote y revisó a los expuestos. */
+  recalledTick: number | null;
+  /** El material del lote ya no está disponible (retirado o caducado). */
+  discarded: boolean;
+}
+
+export interface SterilizationState {
+  release: 'wait' | 'early';
+  lots: SterilizationLot[];
+  nextId: number;
+  /** Horas de programa quirúrgico perdidas por falta de material estéril. */
+  suspended: number;
+  /** Última hora en que el programa se quedó parado (para no repetir el aviso cada hora). */
+  lastSuspendedTick: number | null;
+  /** Cajas de un ciclo fallido que llegaron a usarse (verdad). */
+  exposed: number;
+  /** Lotes retirados por el jugador. */
+  recalls: number;
 }
 
 /** Causa real de la muerte (verdad). */
@@ -1096,6 +1171,10 @@ export type Action =
   /** Política de limpieza entre casos en los quirófanos. */
   | { type: 'setOrTurnover'; mode: 'standard' | 'thorough' }
   | { type: 'deepCleanOr'; roomId: RoomId }
+  /** Política de liberación del material estéril: esperar el control biológico o liberar antes. */
+  | { type: 'setSterilizationRelease'; mode: 'wait' | 'early' }
+  /** Retirar un lote con el control positivo y revisar a los pacientes operados con su material. */
+  | { type: 'recallLot'; lotId: string }
   // Vías y bacteriemia (solo en los escenarios con `lines`):
   /** Retirar una vía (el foco): la periférica o el catéter central. */
   | { type: 'removeLine'; patientId: PatientId; line: 'pvc' | 'cvc' }
@@ -1174,6 +1253,19 @@ export type SimEvent =
   | { type: 'surgeryStart'; tick: number; patientId: PatientId; roomId: RoomId }
   | { type: 'surgeryEnd'; tick: number; patientId: PatientId; roomId: RoomId; bedId: BedId }
   | { type: 'orCleaned'; tick: number; roomId: RoomId; kind: 'deep' }
+  | { type: 'sterilizationCycle'; tick: number; lotId: string; autoclave: number }
+  | {
+      type: 'sterilizationFailure';
+      tick: number;
+      lotId: string;
+      autoclave: number;
+      /** Pacientes ya operados con material de este lote. */
+      exposed: number;
+      /** Cajas del lote que se retiran sin usar. */
+      discarded: number;
+    }
+  | { type: 'lotRecalled'; tick: number; lotId: string; traced: number; exposed: number }
+  | { type: 'surgerySuspended'; tick: number; roomId: RoomId; patientId: PatientId; reason: 'noSterileSet' }
   /** Traslado a otra planta del hospital (sale por el ascensor). */
   | { type: 'transferOut'; tick: number; patientId: PatientId; bedId: BedId; to: string }
   /** Llega de otra planta (traslado) o de casa (reingreso). */
@@ -1295,6 +1387,10 @@ export interface SimStats {
   lateInfections: number;
   /** Intervenciones terminadas en quirófano. */
   surgeries: number;
+  /** Intervenciones que se quedaron sin empezar por falta de material estéril. */
+  suspendedSurgeries: number;
+  /** Intervenciones hechas con material de un ciclo fallido (verdad). */
+  unsterileSets: number;
   /** Veces que el jugador ha escalado cuidados, y pacientes que se han salvado así. */
   escalations: number;
   rescued: number;
@@ -1334,6 +1430,8 @@ export interface SimState {
   operatingRooms: OperatingRoom[];
   /** Política de limpieza entre casos en quirófano. */
   orTurnover: 'standard' | 'thorough';
+  /** Central de esterilización (null en los escenarios sin `sterilization`). */
+  sterilization: SterilizationState | null;
   patients: Record<PatientId, Patient>;
   departed: DepartedPatient[];
   lateCases: LateCase[];

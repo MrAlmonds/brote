@@ -10,7 +10,10 @@ export default {
     const data = files.get(a);
     files.delete(a);
     files.set(b, data);
-    if (saved(b)) try { localStorage.setItem(KEY, data); } catch {}
+    if (saved(b))
+      try {
+        localStorage.setItem(KEY, data);
+      } catch {}
   },
   readFileSync(p) {
     if (files.has(p)) return files.get(p);

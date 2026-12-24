@@ -31,6 +31,7 @@ export {
   type AlertReview,
   type DeathsReview,
   type OperatingRoomReview,
+  type SterilizationReview,
   type TimelineDay,
 } from './debrief';
 export {
@@ -64,6 +65,8 @@ export type {
   StaffView,
   BedsideView,
   SwabView,
+  SterilizationView,
+  LotView,
 } from './view';
 export { parseMap, type ParsedMap, type TileKind } from './map';
 export { Rng, RngStreams, hashString } from './rng';

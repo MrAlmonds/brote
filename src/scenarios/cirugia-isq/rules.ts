@@ -22,6 +22,8 @@ export const cirugiaEconomy: EconomyDef = {
     escalateCare: { euros: 100, hours: 0.5 },
     orDeepClean: { euros: 220, hours: 1 },
     orThoroughTurnoverPerCase: { euros: 20, hours: 0 },
+    // Retirar un lote: reponer el material, rehacer los ciclos y revisar a los operados (diseño de juego).
+    sterilizationRecall: { euros: 300, hours: 3 },
   },
 };
 export const cirugiaInterventions = uciInterventions;

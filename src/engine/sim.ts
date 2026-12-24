@@ -74,6 +74,12 @@ import { lateHour, scheduleLate } from './postdischarge';
 import { applyLinesAction, clinicalCultureHour, createLinesState, isLinesAction, linesHour } from './lines';
 import { deteriorationHour } from './deterioration';
 import { dailyClinicalUpdate, progressionHour } from './progression';
+import {
+  createSterilizationState,
+  sterilizationHour,
+  applySterilizationAction,
+  STERILIZATION_ACTIONS,
+} from './sterilization';
 import { createOperatingRooms, surgeryHour } from './surgery';
 import { RngStreams, type RngState } from './rng';
 import { applySurveillanceAction, createSurveillanceState, evaluateAlerts } from './surveillance';
@@ -159,6 +165,7 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
     })),
     operatingRooms: createOperatingRooms(scenario, map, pathogenIds),
     orTurnover: 'standard',
+    sterilization: scenario.sterilization ? createSterilizationState(scenario.sterilization) : null,
     patients: {},
     departed: [],
     lateCases: [],
@@ -240,6 +247,8 @@ function initialState(scenario: ScenarioDef, map: ParsedMap, seed: number): SimS
       decolonized: 0,
       lateInfections: 0,
       surgeries: 0,
+      suspendedSurgeries: 0,
+      unsterileSets: 0,
       escalations: 0,
       rescued: 0,
       transfersOut: 0,
@@ -292,6 +301,8 @@ function applyAction(
     default:
       if (isLinesAction(action)) return applyLinesAction(state, scenario, action, streams, tick, events);
       if (isBedsideAction(action)) return applyBedsideAction(state, scenario, action, streams, tick, events);
+      if (STERILIZATION_ACTIONS.has(action.type))
+        return applySterilizationAction(state, scenario, action, tick, events);
       if (isLeverAction(action)) return applyLeverAction(state, scenario, action, streams, tick, events);
       return applyLabAction(state, scenario, action, streams.stream('labActions'), tick);
   }
@@ -570,7 +581,10 @@ export function createSim(scenario: ScenarioDef, seed: number, options: SimOptio
       events.push({ type: 'shiftChange', tick, shift });
     }
 
-    // 4b. Quirófanos y signos de deterioro.
+    // 4b. Central de esterilización (antes que el quirófano: el programa depende de su material).
+    sterilizationHour(state, scenario, streams, tick, events);
+
+    // 4c. Quirófanos y signos de deterioro.
     surgeryHour(state, scenario, streams, tick, hour, events);
     if (state.orTurnover === 'thorough')
       for (const e of events)

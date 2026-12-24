@@ -1162,6 +1162,11 @@ button.toast {
   --c1: #5fc98a;
   --c2: #1a8368;
 }
+/* Esterilización: el acero del autoclave, emparentado con el verde del bloque quirúrgico. */
+.section-sterilization {
+  --c1: #74b8c4;
+  --c2: #2b6b7d;
+}
 
 .action-section ul {
   display: grid;

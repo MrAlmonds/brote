@@ -22,6 +22,8 @@ function suggestionCost(id: SuggestionId, action: Action, view: SimView): Cost |
     }
     case 'weeklyScreening':
       return c.weeklyScreeningReviewPerWeek;
+    case 'recallLot':
+      return c.sterilizationRecall;
   }
 }
 

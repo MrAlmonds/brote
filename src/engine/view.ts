@@ -66,6 +66,34 @@ export interface OperatingRoomView {
   knownInfected: number;
 }
 
+/** Un lote de la central, tal como lo ve el jugador: el fallo solo se sabe cuando sale el control. */
+export interface LotView {
+  id: string;
+  autoclave: number;
+  startedTick: number;
+  readyTick: number;
+  indicatorTick: number;
+  sets: number;
+  /** Pacientes operados con material de este lote (lo que permite trazarlo). */
+  used: number;
+  /** En ciclo, estéril y disponible, esperando el control, con el control positivo, o retirado. */
+  state: 'running' | 'waiting' | 'available' | 'failed' | 'recalled' | 'spent';
+  /** Intervenciones hechas con su material antes de que saliera un control positivo. */
+  exposed: number | null;
+}
+
+export interface SterilizationView {
+  release: 'wait' | 'early';
+  /** Cajas estériles disponibles ahora con la política en vigor. */
+  sets: number;
+  /** Cajas que están en el autoclave o esperando el control. */
+  pending: number;
+  lots: LotView[];
+  /** Horas de programa quirúrgico perdidas por falta de material. */
+  suspended: number;
+  recalls: number;
+}
+
 export interface PatientView {
   id: PatientId;
   daysInUnit: number;
@@ -163,6 +191,17 @@ export type ObservableEvent =
   | { type: 'surgeryStart'; tick: number; patientId: PatientId; roomId: RoomId }
   | { type: 'surgeryEnd'; tick: number; patientId: PatientId; roomId: RoomId; bedId: BedId }
   | { type: 'orCleaned'; tick: number; roomId: RoomId; kind: 'deep' }
+  | { type: 'sterilizationCycle'; tick: number; lotId: string; autoclave: number }
+  | {
+      type: 'sterilizationFailure';
+      tick: number;
+      lotId: string;
+      autoclave: number;
+      exposed: number;
+      discarded: number;
+    }
+  | { type: 'lotRecalled'; tick: number; lotId: string; traced: number; exposed: number }
+  | { type: 'surgerySuspended'; tick: number; roomId: RoomId; patientId: PatientId; reason: 'noSterileSet' }
   | { type: 'phlebitisSeen'; tick: number; patientId: PatientId; bedId: BedId }
   | { type: 'lineInspected'; tick: number; patientId: PatientId; bedId: BedId; grade: 0 | PhlebitisGrade }
   | { type: 'cleaningChecked'; tick: number; bedId: BedId; missed: CleaningPoint[]; of: number }
@@ -282,6 +321,8 @@ export interface SimView {
   beds: BedView[];
   /** Quirófanos (vacío en los escenarios sin cirugía). */
   operatingRooms: OperatingRoomView[];
+  /** Central de esterilización (null en los escenarios sin `sterilization`). */
+  sterilization: SterilizationView | null;
   orTurnover: 'standard' | 'thorough';
   occupied: number;
   openBeds: number;
@@ -393,6 +434,58 @@ function bedsideViewOf(state: SimState): BedsideView {
   };
 }
 
+/** Lo que se sabe de la central: el fallo de un ciclo solo aparece cuando se lee su control. */
+function sterilizationViewOf(state: SimState): SterilizationView | null {
+  const s = state.sterilization;
+  if (!s) return null;
+  const tick = state.tick;
+  // Al jugador solo le interesan los lotes vivos y los que aún piden una decisión: los gastados hace
+  // más de una semana se quedan en la trazabilidad del motor, no en la pantalla.
+  const shown = s.lots.filter(
+    (l) =>
+      l.sets > 0 ||
+      !l.known ||
+      (l.failed && l.recalledTick === null) ||
+      tick - l.indicatorTick < 7 * TICKS_PER_DAY,
+  );
+  const lots: LotView[] = shown.map((l) => {
+    const failed = l.known && l.failed;
+    const state_: LotView['state'] =
+      l.recalledTick !== null
+        ? 'recalled'
+        : failed
+          ? 'failed'
+          : tick < l.readyTick
+            ? 'running'
+            : l.sets <= 0
+              ? 'spent'
+              : s.release === 'wait' && tick < l.indicatorTick
+                ? 'waiting'
+                : 'available';
+    return {
+      id: l.id,
+      autoclave: l.autoclave,
+      startedTick: l.startedTick,
+      readyTick: l.readyTick,
+      indicatorTick: l.indicatorTick,
+      sets: l.sets,
+      used: l.used.length,
+      state: state_,
+      exposed: failed ? l.used.length : null,
+    };
+  });
+  return {
+    release: s.release,
+    sets: lots.filter((l) => l.state === 'available').reduce((n, l) => n + l.sets, 0),
+    pending: lots
+      .filter((l) => l.state === 'running' || l.state === 'waiting')
+      .reduce((n, l) => n + l.sets, 0),
+    lots,
+    suspended: s.suspended,
+    recalls: s.recalls,
+  };
+}
+
 export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMap): SimView {
   const pendingByPatient = new Map<PatientId, number>();
   for (const s of state.lab.samples)
@@ -459,6 +552,8 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     };
   });
 
+  const sterilization = sterilizationViewOf(state);
+
   const events = state.events
     .map((e) => observable(e, state))
     .filter((e): e is ObservableEvent => e !== null);
@@ -518,6 +613,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     admissionsOpen: state.admissionsOpen,
     beds,
     operatingRooms,
+    sterilization,
     orTurnover: state.orTurnover,
     occupied: beds.filter((b) => b.patient).length,
     openBeds: beds.filter((b) => b.open).length,

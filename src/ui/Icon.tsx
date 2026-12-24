@@ -132,6 +132,11 @@ const GLYPHS = {
     line: 'M3 7h11v9H3zM14 10h3.5l3.5 3v3h-7M7 18.5v.01M17 18.5v.01M8.5 9.5v4M6.5 11.5h4',
   },
   surgical: { line: 'M4 20L15 9M15 9l2.5-4.5c1.5 2 2 5-.5 7.5L13 13' },
+  // Autoclave: el tambor de la central de esterilización, con su puerta redonda y el manómetro.
+  autoclave: {
+    soft: 'M4.5 7.5h15V20h-15z',
+    line: 'M4.5 7.5h15V20h-15zM4.5 7.5V5h15v2.5M9 13.7a3.2 3.2 0 1 0 6.4 0 3.2 3.2 0 1 0-6.4 0M12.2 13.7l1.8-1.6M6.8 17.8v.01',
+  },
   language: {
     soft: DISC,
     line: `${DISC}M3.7 12h16.6M12 3.5c-5 5-5 12 0 17M12 3.5c5 5 5 12 0 17`,

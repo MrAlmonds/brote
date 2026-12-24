@@ -9,7 +9,7 @@ realidad; **fuente** = el comentario indica de dónde sale el valor; **sin anota
 o de diseño sin comentario propio (revisar si alguno debería llevar REF_TODO); **calibrado** = valor
 tomado de una fuente comprobada en PubMed o ajustado para reproducir una cifra publicada (la nota
 explica la conversión; ver REFERENCES.md y reports/calibration.md). Pendiente de revisión del autor.
-Resumen: 654 parámetros, 72 calibrados con fuente, 301 pendientes de referencia (REF_TODO).
+Resumen: 665 parámetros, 74 calibrados con fuente, 303 pendientes de referencia (REF_TODO).
 
 
 ## Todos los escenarios: deterioro clínico y causas de muerte
@@ -221,6 +221,7 @@ Fichero: `src/scenarios/uci-kpc/rules.ts`
 | `uciEconomy.costs.escalateCare` | `{ euros: 150, hours: 0.5 }` | diseño |  |
 | `uciEconomy.costs.orDeepClean` | `{ euros: 300, hours: 1 }` | diseño |  |
 | `uciEconomy.costs.orThoroughTurnoverPerCase` | `{ euros: 60, hours: 0 }` | diseño |  |
+| `uciEconomy.costs.sterilizationRecall` | `{ euros: 400, hours: 3 }` | diseño | diseño de juego |
 | `uciEconomy.costs.weeklyScreeningReviewPerWeek` | `{ euros: 0, hours: 3 }` | diseño |  |
 | `uciEconomy.costs.admissionScreeningReviewPerWeek` | `{ euros: 0, hours: 1.5 }` | diseño |  |
 | `uciEconomy.costs.reinforcedCleaningReviewPerWeek` | `{ euros: 0, hours: 2 }` | diseño |  |
@@ -665,6 +666,15 @@ Fichero: `src/scenarios/cirugia-isq/index.ts`
 | `cirugiaIsq.surgery.shedByCarrier` | `0.35` | REF_TODO | contaminación que deja un portador |
 | `cirugiaIsq.surgery.woundSeedingPerLevel` | `0.2` | REF_TODO | siembra de la herida desde el quirófano |
 | `cirugiaIsq.surgery.postOpMinHours` | `24` | REF_TODO |  |
+| `cirugiaIsq.sterilization.autoclaves` | `2` | diseño | diseño de juego |
+| `cirugiaIsq.sterilization.loadHours` | `[7, 13]` | diseño | diseño de juego (dos cargas por autoclave y día) |
+| `cirugiaIsq.sterilization.cycleHours` | `2` | REF_TODO | ciclo completo con secado |
+| `cirugiaIsq.sterilization.indicatorHours` | `24` | calibrado | el control biológico convencional se incuba 48 h y el de lectura rápida, 1 h (PMID 34926019 y PMID 8354870). El juego usa un término medio para que la decisión de liberar antes o esperar quepa en un día de programa. |
+| `cirugiaIsq.sterilization.setsPerCycle` | `2` | diseño | diseño de juego (cajas completas de instrumental por ciclo) |
+| `cirugiaIsq.sterilization.failureProb` | `0.02` | calibrado | 2 de 100 cargas de vapor con control biológico positivo en un hospital con mantenimiento correcto (PMID 34926019). En centros con autoclaves mal mantenidos la cifra es muchísimo peor (71 % de ciclos inefectivos, PMID 31751421). |
+| `cirugiaIsq.sterilization.shelfLifeDays` | `30` | REF_TODO | caducidad del envasado |
+| `cirugiaIsq.sterilization.storeCapacity` | `6` | diseño | diseño de juego (el almacén de estéril da para dos días de programa) |
+| `cirugiaIsq.sterilization.failedSetRisk` | `0.25` | diseño |  |
 | `cirugiaIsq.postDischarge.windowDays` | `21` | REF_TODO | ventana de vigilancia tras la cirugía |
 | `cirugiaIsq.postDischarge.hazardFactor` | `0.8` | REF_TODO |  |
 | `cirugiaIsq.postDischarge.passive` | `{ prob: 0.3, delayDays: { min: 7, max: 25 } }` | diseño | diseño de juego |
@@ -789,6 +799,7 @@ Fichero: `src/scenarios/cirugia-isq/rules.ts`
 | `cirugiaEconomy.costs.escalateCare` | `{ euros: 100, hours: 0.5 }` | diseño |  |
 | `cirugiaEconomy.costs.orDeepClean` | `{ euros: 220, hours: 1 }` | diseño |  |
 | `cirugiaEconomy.costs.orThoroughTurnoverPerCase` | `{ euros: 20, hours: 0 }` | diseño |  |
+| `cirugiaEconomy.costs.sterilizationRecall` | `{ euros: 300, hours: 3 }` | diseño |  |
 | `cirugiaMeters.trust` | `{ ...uciMeters.trust, perThousandEuros: 0.15, blockedBedPerDay: 0.06 }` | diseño | diseño de juego |
 | `cirugiaScoring.perAvoidedAcquisition` | `40` | diseño | diseño de juego |
 | `cirugiaScoring.perLostBedDay` | `0.5` | diseño | diseño de juego |
