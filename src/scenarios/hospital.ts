@@ -2,6 +2,7 @@ import type { HospitalDef } from '../engine/hospital';
 
 // El hospital sintético en el que pasan todas las misiones: un solo edificio con sus plantas conectadas.
 //
+//   Planta 5 · Oncohematología (Aspergillus por el aire y Legionella por el agua)
 //   Planta 4 · Geriatría (C. difficile)
 //   Planta 3 · UCI (KPC)
 //   Planta 2 · Medicina interna (SARM)
@@ -23,6 +24,7 @@ export const hospital: HospitalDef = {
     { level: 2, unitId: 'medicina-sarm', areas: [] },
     { level: 3, unitId: 'uci-kpc', areas: [] },
     { level: 4, unitId: 'geriatria-cdiff', areas: [] },
+    { level: 5, unitId: 'onco-aspergillus', areas: [] },
   ],
   // Fracción de las altas de cada planta que se trasladan a otra en vez de irse a casa.
   flows: [
@@ -31,6 +33,9 @@ export const hospital: HospitalDef = {
     { from: 'cirugia-isq', to: 'uci-kpc', prob: 0.03 }, // REF_TODO: valor orientativo, verificar (complicación posoperatoria)
     { from: 'medicina-sarm', to: 'geriatria-cdiff', prob: 0.06 }, // REF_TODO: valor orientativo, verificar
     { from: 'geriatria-cdiff', to: 'medicina-sarm', prob: 0.04 }, // REF_TODO: valor orientativo, verificar
+    { from: 'onco-aspergillus', to: 'uci-kpc', prob: 0.05 }, // REF_TODO: valor orientativo, verificar (neutropenia grave)
+    { from: 'onco-aspergillus', to: 'medicina-sarm', prob: 0.05 }, // REF_TODO: valor orientativo, verificar
+    { from: 'medicina-sarm', to: 'onco-aspergillus', prob: 0.02 }, // REF_TODO: valor orientativo, verificar
   ],
   // Horas que un traslado espera cama en la planta de destino antes de quedarse donde está (se pierde).
   transferWaitHours: 24, // diseño de juego

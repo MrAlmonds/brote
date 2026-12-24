@@ -41,6 +41,10 @@ describe('opciones de los avisos', () => {
   it('hay opciones con coste en los avisos que lo anuncian', () => {
     expect(paid.map((p) => `${p.id}.${p.option}`).sort()).toEqual([
       'abxPressure.negotiate',
+      'airborneCase.maskAndSingle',
+      'airborneCase.negativeRoom',
+      'buildingWorks.filters',
+      'buildingWorks.seal',
       'chiefAlly.jointSession',
       'chiefSpreads.memo',
       'chiefSpreads.roundTogether',
@@ -72,6 +76,8 @@ describe('opciones de los avisos', () => {
       'skepticalChief.showData',
       'staffShortage.agency',
       'surgicalPressure.negotiate',
+      'waterSample.flush',
+      'waterSample.sample',
       'weeklyMeeting.antibiotics',
       'weeklyMeeting.handHygiene',
       'weeklyMeeting.team',
@@ -93,7 +99,7 @@ describe('opciones de los avisos', () => {
       m.pciHours = 0;
     });
     expect(sim.state.dialogs.open.map((d) => d.eventId)).toContain(id);
-    expect(sim.state.actionLog.at(-1)?.rejected).toBe(cost.hours > 0 ? 'noHours' : 'noBudget');
+    expect(sim.state.actionLog.at(-1)?.rejected).toBe(cost.euros > 0 ? 'noBudget' : 'noHours');
   });
 
   it('participar en el corte de prevalencia criba a todos', () => {

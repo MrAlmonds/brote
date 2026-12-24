@@ -65,6 +65,7 @@ export type {
   StaffView,
   BedsideView,
   SwabView,
+  BuildingView,
   SterilizationView,
   LotView,
 } from './view';

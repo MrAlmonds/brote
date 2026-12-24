@@ -92,6 +92,14 @@ export const ROOKIE_TOURS: Record<string, readonly RookieStep[]> = {
     actions('followUp', 'screening', ['setFollowUp']),
     { id: 'done' },
   ],
+  'onco-aspergillus': [
+    { id: 'welcome' },
+    { id: 'protected', task: { enter: 'single' } },
+    actions('works', 'building', ['sealWorks', 'upgradeFilters']),
+    actions('water', 'building', ['flushWater']),
+    { id: 'hands' },
+    { id: 'done' },
+  ],
 };
 
 /** Clave de los textos de un paso. */

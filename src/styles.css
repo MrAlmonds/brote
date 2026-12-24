@@ -1162,6 +1162,11 @@ button.toast {
   --c1: #5fc98a;
   --c2: #1a8368;
 }
+/* Aire y agua: el violeta de la planta de oncohematología, donde más importan. */
+.section-building {
+  --c1: #a893c9;
+  --c2: #6a4f93;
+}
 /* Esterilización: el acero del autoclave, emparentado con el verde del bloque quirúrgico. */
 .section-sterilization {
   --c1: #74b8c4;
@@ -4510,6 +4515,8 @@ button.elines:hover,
   --ward-geriatricBay: #cba581;
   --ward-surgical: #4d9495;
   --ward-surgicalBay: #6baaa8;
+  --ward-haem: #8878a8;
+  --ward-haemBay: #9d90b8;
   --ward-theatre: #407d86;
   --ward-hall: #eedfca;
   --ward-supply: #8494a2;
@@ -7000,11 +7007,13 @@ h3,
   --sign-medicine: #2f7358;
   --sign-geriatrics: #99591f;
   --sign-surgery: #14717a;
+  --sign-haematology: #6a4f93;
   --guide: linear-gradient(
-    var(--sign-uci) 0 25%,
-    var(--sign-medicine) 0 50%,
-    var(--ora-2) 0 75%,
-    var(--sign-surgery) 0
+    var(--sign-uci) 0 20%,
+    var(--sign-medicine) 0 40%,
+    var(--ora-2) 0 60%,
+    var(--sign-surgery) 0 80%,
+    var(--sign-haematology) 0
   );
 }
 [data-ward='uci-kpc'] {
@@ -7018,6 +7027,9 @@ h3,
 }
 [data-ward='cirugia-isq'] {
   --sign: var(--sign-surgery);
+}
+[data-ward='onco-aspergillus'] {
+  --sign: var(--sign-haematology);
 }
 
 .ward-plate {

@@ -479,7 +479,89 @@ const FOLLOW_UP_SPECS = {
   },
 } satisfies Partial<Record<EventId, EventSpec>>;
 
+// ─── El edificio: aire, agua y lo que llega tosiendo ────────────────────────
+// Costes y efectos: diseño de juego. Lo que hacen las opciones sobre el edificio (sellar, filtros, purga)
+// es lo mismo que haría la acción equivalente en Acciones: aquí se ofrece en el momento en que importa.
+
+const BUILDING_SPECS = {
+  // Mantenimiento avisa de que empieza la obra de ampliación al otro lado de la fachada.
+  buildingWorks: {
+    options: ['seal', 'filters', 'nothing'],
+    defaultOption: 'nothing',
+    costs: { seal: { euros: 3200, hours: 4 }, filters: { euros: 5400, hours: 3 } },
+    requires: (state) => !!state.building && !state.building.sealed,
+    onOpen(ctx) {
+      return { fromDay: ctx.scenario.air?.works.fromDay ?? 0, toDay: ctx.scenario.air?.works.toDay ?? 0 };
+    },
+    resolve(ctx, option) {
+      const st = ctx.state.building;
+      if (!st) return;
+      if (option === 'seal') {
+        st.sealed = true;
+        adjustMeter(ctx.state, 'trust', 2, 'buildingWorks', ctx.tick, ctx.events);
+        ctx.events.push({ type: 'worksSealed', tick: ctx.tick });
+      } else if (option === 'filters') {
+        st.hepa = true;
+        ctx.events.push({ type: 'filtersUpgraded', tick: ctx.tick });
+      }
+    },
+  },
+
+  // Medicina preventiva propone muestrear el agua caliente de la planta.
+  waterSample: {
+    options: ['sample', 'flush', 'skip'],
+    defaultOption: 'skip',
+    costs: { sample: { euros: 420, hours: 2 }, flush: { euros: 900, hours: 2 } },
+    requires: (state) => !!state.building,
+    resolve(ctx, option) {
+      const st = ctx.state.building;
+      const water = ctx.scenario.water;
+      if (!st || !water) return;
+      if (option === 'sample') {
+        // Muestrear no cambia el agua: cambia lo que se sabe de ella.
+        st.measured = { tick: ctx.tick, level: st.legionella };
+      } else if (option === 'flush') {
+        st.legionella = Math.max(0, st.legionella * water.flushEffect);
+        st.lastFlushTick = ctx.tick;
+        st.flushes += 1;
+        st.measured = null;
+        ctx.events.push({ type: 'waterFlushed', tick: ctx.tick });
+      }
+    },
+  },
+
+  // Un paciente ingresado desde hace días resulta tener una tuberculosis pulmonar bacilífera: hasta que
+  // esté en una habitación con presión negativa, cada entrada es una exposición del personal.
+  airborneCase: {
+    options: ['negativeRoom', 'maskAndSingle', 'wait'],
+    defaultOption: 'wait',
+    costs: { negativeRoom: { euros: 650, hours: 3 }, maskAndSingle: { euros: 120, hours: 1 } },
+    onOpen(ctx) {
+      const first = Object.values(ctx.state.patients).sort((a, b) => a.arrivalIndex - b.arrivalIndex)[0];
+      return { bed: first?.bedId ?? '', patientId: first?.id ?? '' };
+    },
+    resolve(ctx, option, dialog) {
+      const p = ctx.state.patients[String(dialog.data.patientId)];
+      if (option === 'negativeRoom') {
+        // Se va al box de presión negativa de la UCI: la planta se queda tranquila y el equipo lo nota.
+        if (p) p.precautions = { contact: true, isolation: true };
+        adjustMeter(ctx.state, 'trust', 3, 'airborneCase', ctx.tick, ctx.events);
+        adjustMeter(ctx.state, 'morale', 1, 'airborneCase', ctx.tick, ctx.events);
+      } else if (option === 'maskAndSingle') {
+        // Mejor que nada, pero una habitación normal no saca el aire fuera.
+        if (p) p.precautions = { contact: true, isolation: true };
+        adjustMeter(ctx.state, 'trust', 1, 'airborneCase', ctx.tick, ctx.events);
+        adjustMeter(ctx.state, 'morale', -1, 'airborneCase', ctx.tick, ctx.events);
+      } else {
+        adjustMeter(ctx.state, 'trust', -4, 'airborneCase', ctx.tick, ctx.events);
+        adjustMeter(ctx.state, 'morale', -4, 'airborneCase', ctx.tick, ctx.events);
+      }
+    },
+  },
+} satisfies Partial<Record<EventId, EventSpec>>;
+
 export const EVENT_SPECS: Record<EventId, EventSpec> = {
+  ...BUILDING_SPECS,
   ...ORGANIZATION_SPECS,
   ...FOLLOW_UP_SPECS,
   weeklyMeeting,

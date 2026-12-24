@@ -75,6 +75,14 @@
       "pathogen": "S. aureus",
       "site": "nasal",
       "briefing": "Welcome to the team. Surgery has twenty-six beds, surgeons in a hurry and wounds that get infected once the patient is already home. I am asking you for three things, and please don’t blow my budget."
+    },
+    "onco-aspergillus": {
+      "title": "Haematology: the building makes people ill",
+      "body": "Twelve weeks on a 16-bed haematology ward, six of them with a protective environment. Three organisms at once, and only one travels on hands: the other two come from the dust of the works outside and from the building’s hot water.",
+      "unit": "haematology ward",
+      "pathogen": "KPC-producing K. pneumoniae",
+      "site": "rectal",
+      "briefing": "Welcome to floor 5. These patients have no defences: what would be nothing to anyone else kills them. Watch the usual, but do not forget the building: the works outside start in three weeks and nobody has looked at the hot water in years."
     }
   },
   "ui": {
@@ -272,7 +280,11 @@
       "deceased": "Deceased",
       "deceasedBody": "Staff will take the body away in a few hours. Until then the bed cannot be used.",
       "nurse": "Nurse on shift: {name}",
-      "nurseTired": "Nurse on shift: {name} (visibly exhausted)"
+      "nurseTired": "Nurse on shift: {name} (visibly exhausted)",
+      "air": {
+        "protected": "protective environment",
+        "negative": "negative pressure"
+      }
     },
     "meters": {
       "short": {
@@ -353,7 +365,8 @@
         "outbreak": "Investigation and communication",
         "surgery": "Operating rooms",
         "hospital": "Whole hospital",
-        "sterilization": "Sterilization"
+        "sterilization": "Sterilization",
+        "building": "Air and water"
       },
       "items": {
         "admissionScreening": {
@@ -510,7 +523,8 @@
         "outbreak": "Outbreak",
         "surgery": "Theatre",
         "hospital": "Hospital",
-        "sterilization": "Sterile"
+        "sterilization": "Sterile",
+        "building": "Air"
       },
       "now": {
         "title": "Now",
@@ -800,7 +814,11 @@
         "one": "Lot {lot} recalled: {count} patient under review",
         "other": "Lot {lot} recalled: {count} patients under review"
       },
-      "surgerySuspended": "Programme stopped in {room}: no sterile instruments"
+      "surgerySuspended": "Programme stopped in {room}: no sterile instruments",
+      "worksStarted": "The works start on the other side of the façade.",
+      "worksSealed": "The works are sealed off: gaps closed and barriers up.",
+      "filtersUpgraded": "New HEPA filters in the ward ventilation.",
+      "waterFlushed": "Hot water system flushed."
     },
     "actionNames": {
       "setAdmissionsOpen": "admissions",
@@ -843,7 +861,10 @@
       "swab": "environmental swab",
       "setSterilizationRelease": "sterile release policy",
       "recallLot": "lot recall",
-      "minigameReward": "Minigame reward"
+      "minigameReward": "Minigame reward",
+      "sealWorks": "Seal the works",
+      "upgradeFilters": "Replace the filters",
+      "flushWater": "Flush the water"
     },
     "levers": {
       "audit": "audit",
@@ -1226,6 +1247,10 @@
         "sterilization": {
           "title": "Sterilization and traceability",
           "body": "Every autoclave load carries a biological indicator that takes hours to read. Waiting for it holds back the surgical programme; releasing early keeps it moving, but if the load failed you will have to know which patients got its instruments and review them."
+        },
+        "building": {
+          "title": "The building’s air and water",
+          "body": "Some organisms travel on nobody’s hands: building dust carries Aspergillus spores and the hot water system colonises itself with Legionella. Sealing the works, a protective environment and flushing the water act on the building, not on clinical practice."
         }
       },
       "verdictOf": {
@@ -1286,7 +1311,11 @@
         "slayton2015": "Mathematical model of ten connected facilities: a coordinated response prevents 74% of acquisitions over five years compared with each acting alone.",
         "zaman2021": "Cardiac hospital, 100 steam loads with rapid-readout biological indicators: 2 positives, whose loads were re-sterilized before use.",
         "dancer2012": "Surgical outbreak of 15 orthopaedic cases and 5 endophthalmitis from instruments contaminated after sterilization, with poor autoclave maintenance; 11 patients needed further surgery.",
-        "rutala2023": "Critical review: with a validated sterilization cycle, the risk of a surgical site infection attributable to the instruments is practically nil."
+        "rutala2023": "Critical review: with a validated sterilization cycle, the risk of a surgical site infection attributable to the instruments is practically nil.",
+        "vonberg2006": "Review of 53 nosocomial aspergillosis outbreaks: 57.6% mortality in patients with haematological malignancy, with construction or demolition the probable source in 49.1%; under 1 CFU/m³ is enough.",
+        "eckmanns2006": "Meta-analysis of 16 studies: HEPA filtration showed no significant mortality advantage (RR 0.86; 0.65–1.14) in severe neutropenia.",
+        "stout2007": "20 hospitals: Legionella in 70% of water systems; cases occurred only in the 6 with 30% or more distal outlets positive for serogroup 1. Nosocomial fatality 28%.",
+        "borella2000": "Nosocomial outbreak: shock heating and hyperchlorination cut contaminated outlets, but the system was recolonised two months later."
       },
       "exportTitle": "Export for class",
       "exportJson": "Download the summary (JSON)",
@@ -1444,6 +1473,22 @@
           "untraced": "Failed lots nobody traced"
         },
         "note": "With a validated cycle, the real risk of a surgical site infection attributable to the instruments is practically nil (Rutala and Weber, 2023): it is exaggerated here so that the decision exists. What is documented are outbreaks from instruments contaminated after sterilization and from poorly maintained autoclaves."
+      },
+      "building": {
+        "title": "The building from the inside",
+        "row": {
+          "airCases": "Aspergillosis acquired from the air",
+          "waterCases": "Legionellosis acquired from the water",
+          "protectedDays": "Patient-days in a protective environment",
+          "exposedDays": "Immunosuppressed patient-days outside one",
+          "flushes": "Water system flushes",
+          "spores": "Spores in the air",
+          "water": "Legionella in the system",
+          "measures": "Measures taken on the building"
+        },
+        "peak": "peak {peak}, {final} at the end",
+        "nothing": "none",
+        "note": "These figures are the real state of the building, not what was ever measured. The water samples only said how the system stood on the day they were taken."
       }
     },
     "tutorial": {
@@ -1679,7 +1724,8 @@
         "uci-kpc": "ICU",
         "medicina-sarm": "Internal medicine",
         "geriatria-cdiff": "Geriatrics",
-        "cirugia-isq": "Surgery"
+        "cirugia-isq": "Surgery",
+        "onco-aspergillus": "Haematology"
       },
       "areas": {
         "lab": "Laboratory",
@@ -1887,7 +1933,36 @@
           "short": "That's Surgery. Shall we start?"
         }
       },
-      "finish": "Back to the start"
+      "finish": "Back to the start",
+      "onco-aspergillus": {
+        "welcome": {
+          "text": "This is Haematology. What changes here: the building infects people too. The clock is paused.",
+          "short": "Haematology: here the building infects people too."
+        },
+        "protected": {
+          "text": "The six rooms upstairs have a protective environment: positive pressure and a HEPA filter, for the neutropenic patient. They do nothing against anything that travels by contact.",
+          "task": "Step into a room with a protective environment.",
+          "short": "Six rooms with a protective environment, for neutropenic patients."
+        },
+        "works": {
+          "text": "In a few weeks the works start right against the façade. Building dust carries Aspergillus spores, and here that is a pneumonia that kills more than half of those who get it. You can seal the works and replace the filters.",
+          "task": "Seal the works or replace the filters.",
+          "short": "The works outside bring spores. You can seal them off."
+        },
+        "water": {
+          "text": "The building’s hot water colonises itself if nobody moves it. Flushing it and raising the temperature keeps it clean for a few weeks; sampling does not clean anything, but it tells you where you stand.",
+          "task": "Flush the hot water system.",
+          "short": "Hot water colonises itself. Flushing helps for a few weeks."
+        },
+        "hands": {
+          "text": "And even so, most of what you will see still travels on hands. Alcohol rub does nothing against a spore, but it is still what prevents the most cases.",
+          "short": "Rub does nothing against a spore, but it still prevents the most."
+        },
+        "done": {
+          "text": "That is what is particular to floor 5. Start your shift whenever you are ready.",
+          "short": "That is Haematology. Shall we start?"
+        }
+      }
     },
     "scenes": {
       "office": "Your office",
@@ -2252,7 +2327,8 @@
           "uci-kpc": "Last seen in a sink drain",
           "medicina-sarm": "Last seen on unwashed hands",
           "geriatria-cdiff": "Last seen on a door handle",
-          "cirugia-isq": "Last seen on skin, before surgery"
+          "cirugia-isq": "Last seen on skin, before surgery",
+          "onco-aspergillus": "Last seen in the dust of a building site"
         }
       },
       "fever": {
@@ -2793,6 +2869,29 @@
           "blood": "Blood culture"
         }
       }
+    },
+    "building": {
+      "works": "The works outside",
+      "worksNow": "works under way",
+      "worksOff": "no works today",
+      "sealed": "sealed",
+      "sealHint": "Close the gaps and put up sealed barriers for as long as the works last. The dust stays outside.",
+      "sealedHint": "The works are sealed: the air on the ward no longer gets worse because of them.",
+      "seal": "Seal",
+      "filters": "Ventilation filters",
+      "filtersHint": "HEPA filters improve the air in the rooms with a protective environment. They help, but less than you would think.",
+      "hepaOn": "new HEPA filters",
+      "upgrade": "Replace",
+      "protectedBeds": "{used}/{total} beds with a protective environment",
+      "water": "Hot water system",
+      "waterHint": "Flush the system and raise the temperature. Legionella drops at once and creeps back over a few weeks.",
+      "flush": "Flush",
+      "neverFlushed": "never flushed this game",
+      "sinceFlush": {
+        "one": "last flushed {count} day ago",
+        "other": "last flushed {count} days ago"
+      },
+      "measured": "day {day} sample: {level}%"
     }
   },
   "events": {
@@ -3087,6 +3186,36 @@
         "letBe": "Let it go"
       },
       "quote": "My nurses gown up to go in and meet them coming out in shirtsleeves."
+    },
+    "buildingWorks": {
+      "title": "The extension works begin",
+      "body": "Maintenance warns you: from day {fromDay} to day {toDay} they will be moving earth on the other side of the façade. With neutropenic patients next door, dust is not dust: it is spores.",
+      "options": {
+        "seal": "Seal the works",
+        "filters": "Fit HEPA filters",
+        "nothing": "Leave it as it is"
+      },
+      "quote": "It is only three weeks. Of earth, admittedly."
+    },
+    "waterSample": {
+      "title": "Sample the hot water",
+      "body": "Infection prevention suggests sampling the distal outlets of the system. Sampling cleans nothing: it tells you where you stand. Flushing does clean it, but without knowing what you started from.",
+      "options": {
+        "sample": "Take samples",
+        "flush": "Flush without sampling",
+        "skip": "Leave it for later"
+      },
+      "quote": "Either we look at the water, or we boil it and carry on in the dark."
+    },
+    "airborneCase": {
+      "title": "Tuberculosis in bed {bed}",
+      "body": "The patient in {bed} has had a cough and a low fever for days. The smear has come back positive. Every time someone walks in without respiratory protection, they are exposed.",
+      "options": {
+        "negativeRoom": "To the negative-pressure room in the ICU",
+        "maskAndSingle": "Mask and a single room",
+        "wait": "Wait for the culture"
+      },
+      "quote": "A normal room does not take the air outside. It spreads it down the corridor."
     }
   },
   "characters": {

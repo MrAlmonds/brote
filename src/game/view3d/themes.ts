@@ -1,11 +1,11 @@
 import { finish as F } from './palette';
 // Aspecto de cada planta según el escenario: suelos, paredes, señalética y decorado propios, para que una
-// UCI, una planta de medicina, geriatría y cirugía no se lean como el mismo hospital. Solo vista: no toca
+// UCI, una planta de medicina, geriatría, cirugía y oncohematología no se lean como el mismo hospital. Solo vista: no toca
 // el motor ni el mapa (el plano lo define cada escenario). Sin azar: mismo escenario, mismo aspecto.
 
 import { G, type Grad } from './kit';
 
-export type WardKind = 'icu' | 'medical' | 'geriatric' | 'surgical';
+export type WardKind = 'icu' | 'medical' | 'geriatric' | 'surgical' | 'haematology';
 
 type FloorPair = readonly [string, string];
 
@@ -109,6 +109,28 @@ const THEMES: Record<WardKind, Theme> = {
     theatres: ['store', 'store2'],
     curtain: ['#8fd6c8', '#4fa99b'],
   },
+  // Oncohematología: lilas y lavanda fríos, el aire limpio de las habitaciones con ambiente protegido.
+  haematology: {
+    kind: 'haematology',
+    floors: {
+      single: [F.haem, F.haem],
+      bay: [F.haemBay, F.haemBay],
+      corridor: [F.hall, F.hall],
+      support: [F.supply, F.supply],
+      none: [F.supply, F.supply],
+      operating: [F.theatre, F.theatre],
+    },
+    wall: [F.enamel, F.stripe],
+    cap: [F.cap, F.night],
+    accent: [F.petrol, F.cap],
+    surroundings: {
+      seed: 404,
+      leaf: [['#b4a6d8', '#6a4f93'], G.grnD, ['#7ed49a', '#3b9a78']],
+      grass: ['#93c9a6', '#5aa184'],
+    },
+    theatres: [],
+    curtain: ['#b9aede', '#7d68ad'],
+  },
 };
 
 const BY_SCENARIO: Record<string, WardKind> = {
@@ -116,6 +138,7 @@ const BY_SCENARIO: Record<string, WardKind> = {
   'medicina-sarm': 'medical',
   'geriatria-cdiff': 'geriatric',
   'cirugia-isq': 'surgical',
+  'onco-aspergillus': 'haematology',
 };
 
 export function themeFor(scenarioId: string): Theme {

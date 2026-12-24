@@ -7,6 +7,7 @@ import type { ParsedMap } from './map';
 import { plannedCourseDays } from './lines';
 import { buildSurveillanceView, type SurveillanceView } from './surveillance';
 import { dayOf, hourOf, TICKS_PER_DAY, weekOf } from './time';
+import { worksToday } from './building';
 import type {
   Action,
   Alert,
@@ -156,6 +157,22 @@ export interface BedView {
   deceased: boolean;
   /** Última limpieza terminal: si aún se puede mirar con la linterna y, si ya se miró, lo que brillaba. */
   terminal: { tick: number; checkable: boolean; missed: CleaningPoint[] | null } | null;
+  /** Aire de la habitación: ambiente protegido (HEPA y presión positiva) o presión negativa. */
+  air?: 'protected' | 'negative';
+}
+
+/** Lo que se sabe del edificio: lo que se ha hecho y lo último que se midió, nunca el nivel real. */
+export interface BuildingView {
+  /** Hay obra en marcha hoy (se ve y se oye desde la planta). */
+  works: boolean;
+  sealed: boolean;
+  hepa: boolean;
+  /** Días desde la última purga de la red (null si no se ha purgado). */
+  daysSinceFlush: number | null;
+  /** Última muestra del agua: el día y el nivel que salió (0–1). */
+  measured: { day: number; level: number } | null;
+  /** Camas con ambiente protegido y cuántas están ocupadas. */
+  protectedBeds: { total: number; used: number };
 }
 
 /** Hisopo del entorno: `pathogens` es null mientras el laboratorio no responde y vacío si no crece nada. */
@@ -202,6 +219,11 @@ export type ObservableEvent =
     }
   | { type: 'lotRecalled'; tick: number; lotId: string; traced: number; exposed: number }
   | { type: 'surgerySuspended'; tick: number; roomId: RoomId; patientId: PatientId; reason: 'noSterileSet' }
+  /** El edificio: lo que pasa con la obra y con el agua (lo que se adquiere por ellas no se ve hasta el cultivo). */
+  | { type: 'worksStarted'; tick: number }
+  | { type: 'worksSealed'; tick: number }
+  | { type: 'filtersUpgraded'; tick: number }
+  | { type: 'waterFlushed'; tick: number }
   | { type: 'phlebitisSeen'; tick: number; patientId: PatientId; bedId: BedId }
   | { type: 'lineInspected'; tick: number; patientId: PatientId; bedId: BedId; grade: 0 | PhlebitisGrade }
   | { type: 'cleaningChecked'; tick: number; bedId: BedId; missed: CleaningPoint[]; of: number }
@@ -323,6 +345,8 @@ export interface SimView {
   operatingRooms: OperatingRoomView[];
   /** Central de esterilización (null en los escenarios sin `sterilization`). */
   sterilization: SterilizationView | null;
+  /** Aire y agua del edificio (null en los escenarios sin obra ni red vigilada). */
+  building: BuildingView | null;
   /** Si esta semana de juego queda por cobrar el premio de un minijuego. */
   minigameReward: boolean;
   orTurnover: 'standard' | 'thorough';
@@ -359,6 +383,8 @@ export interface SimView {
 function observable(e: SimEvent, state: SimState): ObservableEvent | null {
   switch (e.type) {
     case 'acquisition':
+    case 'airAcquisition':
+    case 'waterAcquisition':
     case 'infection':
     case 'bacteremiaOnset':
     case 'bacteremiaStage':
@@ -436,6 +462,24 @@ function bedsideViewOf(state: SimState): BedsideView {
   };
 }
 
+/** Lo que se sabe del edificio: lo que se decidió y lo que se midió; el nivel real nunca sale de aquí. */
+function buildingViewOf(state: SimState, scenario: ScenarioDef): BuildingView | null {
+  const st = state.building;
+  const air = scenario.air;
+  if (!st || !air) return null;
+  const beds = state.beds.filter((b) => b.roomAir === 'protected');
+  return {
+    works: worksToday(air, state.tick),
+    sealed: st.sealed,
+    hepa: st.hepa,
+    daysSinceFlush: st.lastFlushTick === null ? null : Math.floor((state.tick - st.lastFlushTick) / 24),
+    measured: st.measured
+      ? { day: dayOf(st.measured.tick), level: Math.round(st.measured.level * 100) / 100 }
+      : null,
+    protectedBeds: { total: beds.length, used: beds.filter((b) => b.patientId).length },
+  };
+}
+
 /** Lo que se sabe de la central: el fallo de un ciclo solo aparece cuando se lee su control. */
 function sterilizationViewOf(state: SimState): SterilizationView | null {
   const s = state.sterilization;
@@ -501,6 +545,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
       id: b.id,
       roomId: b.roomId,
       roomKind: b.roomKind,
+      ...(b.roomAir ? { air: b.roomAir } : {}),
       x: b.x,
       y: b.y,
       open: b.open,
@@ -556,6 +601,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
 
   const sterilization = sterilizationViewOf(state);
   const minigameReward = state.minigameWeek !== weekOf(state.tick);
+  const building = buildingViewOf(state, scenario);
 
   const events = state.events
     .map((e) => observable(e, state))
@@ -617,6 +663,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     beds,
     operatingRooms,
     sterilization,
+    building,
     minigameReward,
     orTurnover: state.orTurnover,
     occupied: beds.filter((b) => b.patient).length,

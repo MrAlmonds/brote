@@ -30,6 +30,12 @@ export interface RoomDef {
   id: RoomId;
   kind: RoomKind;
   rect: Rect;
+  /**
+   * Aire de la habitación: `protected`, ambiente protegido (presión positiva y filtro HEPA, para el paciente
+   * inmunodeprimido); `negative`, presión negativa (para lo que se transmite por el aire). Sin esto, el aire
+   * de la habitación es el de la planta.
+   */
+  air?: 'protected' | 'negative';
 }
 
 export interface LosDef {
@@ -55,7 +61,12 @@ export interface ServiceDef {
   broadAbxProb: number;
   surgicalProb: number;
   transferInProb: number;
+  /** Fracción de pacientes inmunodeprimidos (neutropenia, trasplante): más riesgo frente al aire y al agua. */
+  immunosuppressedProb?: number;
 }
+
+/** De dónde sale una muestra de cribado. */
+export type SampleSite = 'rectal' | 'nasal' | 'blood' | 'urine';
 
 export type InfectionSite = 'bloodstream' | 'pneumonia' | 'urinary' | 'surgicalSite' | 'other';
 
@@ -138,7 +149,8 @@ export interface LabDef {
     backgroundSensitivityColonized: number;
   };
   screening: {
-    site: 'rectal' | 'nasal';
+    /** Dónde se toma la muestra del cribado (la sangre y la orina son de los microorganismos del edificio). */
+    site: SampleSite;
     turnaround: HoursRange;
     sensitivity: { colonized: number; infected: number };
     specificity: number;
@@ -469,7 +481,11 @@ export type EventId =
   | 'residentHurt'
   | 'residenceCall'
   | 'chiefAlly'
-  | 'chiefSpreads';
+  | 'chiefSpreads'
+  /** El edificio: la obra de fuera, el agua caliente y el paciente que llega tosiendo. */
+  | 'buildingWorks'
+  | 'waterSample'
+  | 'airborneCase';
 
 export type EventTrigger =
   /** Ocurre una vez, en un día sorteado dentro de la ventana. */
@@ -519,6 +535,74 @@ export type ObjectiveDef =
   /** Vías: como mucho `maxBacteremias` bacteriemias por catéter y `maxDeaths` muertes por ellas. */
   | { id: 'safeLines'; maxBacteremias: number; maxDeaths: number };
 
+/** El aire del edificio: la obra de fuera, las esporas y lo que las para. */
+export interface AirDef {
+  /** Microorganismo que se adquiere por el aire (Aspergillus). */
+  pathogen: PathogenId;
+  /** Días de obra con movimiento de tierras. */
+  works: { fromDay: number; toDay: number };
+  /** Nivel de esporas (0–1) sin obra y con obra. */
+  baseline: number;
+  worksLevel: number;
+  /** Semivida del recambio de aire: lo que tarda el nivel en acercarse a su objetivo. */
+  halfLifeHours: number;
+  /** Riesgo diario de adquisición de un paciente no protegido con el nivel de esporas a 1. */
+  riskPerDay: number;
+  /** Fracción del riesgo que queda con cada defensa. */
+  protection: {
+    /** Habitación con ambiente protegido. */
+    protectedRoom: number;
+    /** Filtros HEPA nuevos en la climatización de la planta (multiplica a la anterior). */
+    hepaUpgrade: number;
+    /** Obra sellada: cuánto del exceso de esporas de la obra se queda fuera. */
+    sealedWorks: number;
+  };
+  /** Riesgo relativo del paciente inmunodeprimido. */
+  immunosuppressedRisk: number;
+  sealCost: Cost;
+  hepaCost: Cost;
+}
+
+/** El agua del edificio: la red de agua caliente y la Legionella. */
+export interface WaterDef {
+  pathogen: PathogenId;
+  /** Nivel de Legionella al empezar la partida (0–1). */
+  start: number;
+  /** Lo que sube al día si nadie mueve la red. */
+  growthPerDay: number;
+  /** Horas que la purga mantiene la red limpia antes de que vuelva a subir. */
+  flushHours: number;
+  /** Lo que queda del nivel después de purgar. */
+  flushEffect: number;
+  /** Riesgo diario de adquisición con el nivel a 1. */
+  riskPerDay: number;
+  immunosuppressedRisk: number;
+  flushCost: Cost;
+}
+
+/** Estado del edificio durante la partida (verdad; la vista solo recibe lo medido). */
+export interface BuildingState {
+  /** Esporas en el aire de la planta (0–1). */
+  spores: number;
+  sealed: boolean;
+  hepa: boolean;
+  /** Legionella en la red de agua caliente (0–1). */
+  legionella: number;
+  lastFlushTick: number | null;
+  /** Purgas hechas en toda la partida. */
+  flushes: number;
+  airCases: number;
+  waterCases: number;
+  /** Días-paciente en ambiente protegido y días-paciente de inmunodeprimido fuera de él. */
+  protectedDays: number;
+  exposedDays: number;
+  /** Última muestra del agua: lo único que el jugador llega a saber del nivel real. */
+  measured: { tick: number; level: number } | null;
+  /** Máximos reales alcanzados (solo para el informe final). */
+  peakSpores: number;
+  peakLegionella: number;
+}
+
 export interface ScenarioDef {
   id: string;
   durationDays: number;
@@ -553,6 +637,10 @@ export interface ScenarioDef {
   surgery?: SurgeryDef;
   /** Central de esterilización: el material estéril que necesita el quirófano. Opcional. */
   sterilization?: SterilizationDef;
+  /** El aire del edificio (obra y ambiente protegido). Opcional: va con `water`. */
+  air?: AirDef;
+  /** El agua del edificio (red de agua caliente y Legionella). Opcional: va con `air`. */
+  water?: WaterDef;
   /** Cómo trabaja el laboratorio: cupo diario de cultivos y fin de semana. */
   labOps: LabOpsDef;
   /** Notificación obligatoria de un brote a Salud Pública. */
@@ -777,7 +865,17 @@ export interface LateCase {
 export type CarriageStatus = 'S' | 'C' | 'I' | 'D';
 
 /** equipment: material móvil compartido entre plantas (ecógrafo, radiología portátil, electrocardiógrafo). */
-export type AcquisitionRoute = 'import' | 'hands' | 'environment' | 'sink' | 'equipment' | 'scripted';
+export type AcquisitionRoute =
+  | 'import'
+  | 'hands'
+  | 'environment'
+  | 'sink'
+  | 'equipment'
+  | 'scripted'
+  /** Por el aire del edificio (esporas de la obra). */
+  | 'air'
+  /** Por el agua de la red (ducha y grifo). */
+  | 'water';
 
 export interface PathogenStatus {
   status: CarriageStatus;
@@ -806,6 +904,8 @@ export interface Patient {
   surgical: boolean;
   abx: { active: boolean; broad: boolean; days: number };
   transferIn: boolean;
+  /** Inmunodeprimido (neutropenia, trasplante): más riesgo frente al aire y al agua del edificio. */
+  immunosuppressed: boolean;
   /** Precauciones de contacto y aislamiento en habitación individual (el aislamiento implica precauciones). */
   precautions: { contact: boolean; isolation: boolean };
   carriage: Record<PathogenId, PathogenStatus>;
@@ -822,6 +922,8 @@ export interface Bed {
   id: BedId;
   roomId: RoomId;
   roomKind: RoomKind;
+  /** Aire de la habitación de la cama: ambiente protegido, presión negativa o el de la planta. */
+  roomAir?: 'protected' | 'negative';
   /** Cama de una sala abierta de 3 o más camas: la que se reserva cuando se activa la cohorte. */
   cohortArea: boolean;
   x: number;
@@ -1032,7 +1134,7 @@ export interface LabOrder {
   kind: SampleKind;
   reason: SampleReason;
   dueTick: number;
-  site: InfectionSite | 'rectal' | 'nasal';
+  site: InfectionSite | SampleSite;
 }
 
 /** Muestra tomada y en proceso. Los campos de resultado ya están decididos (verdad) pero no se ven. */
@@ -1042,7 +1144,7 @@ export interface LabSample {
   bedId: BedId;
   kind: SampleKind;
   reason: SampleReason;
-  site: InfectionSite | 'rectal' | 'nasal';
+  site: InfectionSite | SampleSite;
   takenTick: number;
   resultTick: number;
   /** Técnica del cribado (null en los cultivos clínicos). */
@@ -1060,7 +1162,7 @@ export interface LabResult {
   bedId: BedId;
   kind: SampleKind;
   reason: SampleReason;
-  site: InfectionSite | 'rectal' | 'nasal';
+  site: InfectionSite | SampleSite;
   takenTick: number;
   resultTick: number;
   pathogen: PathogenId;
@@ -1178,6 +1280,12 @@ export type Action =
   | { type: 'setSterilizationRelease'; mode: 'wait' | 'early' }
   /** Retirar un lote con el control positivo y revisar a los pacientes operados con su material. */
   | { type: 'recallLot'; lotId: string }
+  /** Sellar la obra de fuera: cierra los huecos y pone barreras, y el aire deja de empeorar. */
+  | { type: 'sealWorks' }
+  /** Cambiar los filtros de la climatización por HEPA: mejora el ambiente protegido. */
+  | { type: 'upgradeFilters' }
+  /** Purgar la red de agua caliente y subir la temperatura: la Legionella baja de golpe y vuelve a subir. */
+  | { type: 'flushWater' }
   /**
    * Premio de un minijuego del hospital (una vez por semana de juego, el que sea). Es una acción como
    * cualquier otra: queda en el registro y el contrafactual la repite, así que la partida sigue siendo
@@ -1275,6 +1383,13 @@ export type SimEvent =
     }
   | { type: 'lotRecalled'; tick: number; lotId: string; traced: number; exposed: number }
   | { type: 'surgerySuspended'; tick: number; roomId: RoomId; patientId: PatientId; reason: 'noSterileSet' }
+  /** El edificio: la obra de fuera, lo que se hace con ella y lo que se adquiere por el aire o por el agua. */
+  | { type: 'worksStarted'; tick: number }
+  | { type: 'worksSealed'; tick: number }
+  | { type: 'filtersUpgraded'; tick: number }
+  | { type: 'waterFlushed'; tick: number }
+  | { type: 'airAcquisition'; tick: number; patientId: PatientId; bedId: BedId }
+  | { type: 'waterAcquisition'; tick: number; patientId: PatientId; bedId: BedId }
   /** Traslado a otra planta del hospital (sale por el ascensor). */
   | { type: 'transferOut'; tick: number; patientId: PatientId; bedId: BedId; to: string }
   /** Llega de otra planta (traslado) o de casa (reingreso). */
@@ -1443,6 +1558,8 @@ export interface SimState {
   orTurnover: 'standard' | 'thorough';
   /** Central de esterilización (null en los escenarios sin `sterilization`). */
   sterilization: SterilizationState | null;
+  /** Aire y agua del edificio (null en los escenarios sin `air`). */
+  building: BuildingState | null;
   /** Semana de juego en que se cobró el último premio de un minijuego (solo uno por semana). */
   minigameWeek: number | null;
   patients: Record<PatientId, Patient>;

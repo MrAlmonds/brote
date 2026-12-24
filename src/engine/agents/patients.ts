@@ -45,6 +45,8 @@ export function createPatient(
   const losTicks = Math.max(1, daysToTicks(r.lognormal(s.los.medianDays, s.los.sigma)));
   const outcome = r.bernoulli(s.baselineMortality) ? 'death' : 'discharge';
   const transferIn = r.bernoulli(s.transferInProb);
+  // Inmunodeprimido: en las plantas sin oncohematología esto es siempre falso y no gasta sorteo.
+  const immunosuppressed = s.immunosuppressedProb ? r.bernoulli(s.immunosuppressedProb) : false;
   const devices = {
     cvc: r.bernoulli(s.deviceProb.cvc),
     urinary: r.bernoulli(s.deviceProb.urinary),
@@ -121,6 +123,7 @@ export function createPatient(
     surgical,
     abx: { active: onAbx, broad, days: initial ? Math.floor(elapsed / TICKS_PER_DAY) : 0 },
     transferIn,
+    immunosuppressed,
     precautions: { contact: false, isolation: false },
     carriage,
     surgery,

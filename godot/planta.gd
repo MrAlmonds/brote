@@ -6,12 +6,12 @@ const Paseantes=preload("res://paseantes.gd")
 var strollers
 var lite=false
 const T=2.3
-const COLORS={"uci-kpc":"63899d","medicina-sarm":"7db5af","geriatria-cdiff":"c59e75","cirugia-isq":"549da1","cafe":"ddae77","lab":"82a8b7","cssd":"7fa6ae"}
+const COLORS={"onco-aspergillus":"9a8bb8","uci-kpc":"63899d","medicina-sarm":"7db5af","geriatria-cdiff":"c59e75","cirugia-isq":"549da1","cafe":"ddae77","lab":"82a8b7","cssd":"7fa6ae"}
 # Plantas sin camas: zonas comunes de la planta baja y de los dos sótanos.
 const COMMON=["cafe","lab","cssd"]
 # Color del rótulo de cada planta y líneas guía del suelo: los mismos que la interfaz (`src/game/logic/wardSigns.ts`).
-const SIGNS={"uci-kpc":"3c639c","medicina-sarm":"2f7358","geriatria-cdiff":"99591f","cirugia-isq":"14717a"}
-const GUIDE=["3c639c","2f7358","ff7f48","14717a"]
+const SIGNS={"uci-kpc":"3c639c","medicina-sarm":"2f7358","geriatria-cdiff":"99591f","cirugia-isq":"14717a","onco-aspergillus":"6a4f93"}
+const GUIDE=["3c639c","2f7358","ff7f48","14717a","6a4f93"]
 const MILK="f4f3e8"
 const NAVY="284052"
 const INK="132c3b"
@@ -379,6 +379,10 @@ func interior(s):
 					shade(x,z,4.36,2.86)
 				"entrance":
 					pass
+	# Qué camas tienen ambiente protegido o presión negativa (viene del plano del escenario).
+	var bed_air={}
+	for rec in s.get("beds",[]):
+		if rec.get("air","")!="":bed_air[rec.id]=rec.air
 	for b in s.layout:
 		var x=(b.x+.5)*T
 		var dir=-1 if b.headDown else 1
@@ -454,6 +458,15 @@ func interior(s):
 			cart_at=Vector3((b.door.x+.5)*T+1.55,.02,(b.door.y+.5)*T+south*.5)
 			cart_turn=0.0 if south==1 else PI
 		var cart=model(map_root,"Carro",cart_at,1.35,cart_turn)
+		# Ambiente protegido: unidad de filtración HEPA sobre el cabecero, con su reja y su piloto.
+		var air_kind=bed_air.get(b.id,"")
+		if air_kind!="":
+			var hz=face+dir*.09
+			box(MILK,x,2.16,hz,1.08,.34,.2)
+			box("8fa0a8",x,2.16,hz+dir*.09,.92,.2,.04)
+			for k in 4:
+				box("cfdce2",x-.33+k*.22,2.16,hz+dir*.11,.12,.16,.02)
+			box("5fd3a7" if air_kind=="protected" else "e0a44a",x+.44,2.3,hz+dir*.1,.05,.05,.03)
 		var badge=chip()
 		var corner=chip()
 		corner.render_priority=21

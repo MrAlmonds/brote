@@ -176,6 +176,25 @@ export interface SterilizationReview {
   release: 'wait' | 'early';
 }
 
+/**
+ * El edificio por dentro: lo que de verdad pasó con el aire y el agua, con los casos que salieron de cada
+ * uno y los días-paciente de inmunodeprimido que pasaron fuera del ambiente protegido.
+ */
+export interface BuildingReview {
+  airCases: number;
+  waterCases: number;
+  /** Días-paciente en ambiente protegido y de inmunodeprimido fuera de él. */
+  protectedDays: number;
+  exposedDays: number;
+  sealed: boolean;
+  hepa: boolean;
+  flushes: number;
+  /** Nivel real de la red de agua al acabar (0–1) y el máximo que alcanzó. */
+  water: { final: number; peak: number };
+  /** Esporas en el aire al acabar (0–1) y el máximo durante la obra. */
+  spores: { final: number; peak: number };
+}
+
 /** Una planta del hospital al final de la partida (estado REAL, solo en el informe). */
 export interface UnitReview {
   unitId: string;
@@ -209,6 +228,8 @@ export interface Debrief {
   operatingRooms: OperatingRoomReview[];
   /** La central de esterilización por dentro (null en los escenarios sin central). */
   sterilization: SterilizationReview | null;
+  /** El aire y el agua del edificio por dentro (null en los escenarios sin obra ni red vigilada). */
+  building: BuildingReview | null;
   events: ResolvedDialog[];
   /** Resultado de la estrategia experta con la misma semilla (si se pidió). */
   expert: (TruthSummary & { spent: number }) | null;
@@ -463,6 +484,22 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
       }
     : null;
 
+  const round2 = (x: number) => Math.round(x * 100) / 100;
+  const bs = state.building;
+  const building: BuildingReview | null = bs
+    ? {
+        airCases: bs.airCases,
+        waterCases: bs.waterCases,
+        protectedDays: Math.round(bs.protectedDays),
+        exposedDays: Math.round(bs.exposedDays),
+        sealed: bs.sealed,
+        hepa: bs.hepa,
+        flushes: bs.flushes,
+        water: { final: round2(bs.legionella), peak: round2(bs.peakLegionella) },
+        spores: { final: round2(bs.spores), peak: round2(bs.peakSpores) },
+      }
+    : null;
+
   return {
     result,
     timeline,
@@ -476,6 +513,7 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     deaths,
     operatingRooms,
     sterilization,
+    building,
     events: structuredClone(state.dialogs.resolved),
     expert: expertRun ? { ...expertRun.summary, spent: expertRun.spent } : null,
     usual: opts.withExpert ? runUsual(scenario, state.seed, state.tick, f) : null,

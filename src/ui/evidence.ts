@@ -19,6 +19,30 @@ export interface Study {
 }
 
 export const STUDIES = {
+  // Aire y agua del edificio
+  vonberg2006: {
+    cite: 'Vonberg y Gastmeier. J Hosp Infect 2006',
+    pmid: '16713019',
+    doi: '10.1016/j.jhin.2006.02.014',
+    verdict: 'supports',
+  },
+  eckmanns2006: {
+    cite: 'Eckmanns et al. J Infect Dis 2006',
+    pmid: '16619189',
+    doi: '10.1086/503435',
+    verdict: 'noEffect',
+  },
+  stout2007: {
+    cite: 'Stout et al. Infect Control Hosp Epidemiol 2007',
+    pmid: '17564984',
+    doi: '10.1086/518754',
+    verdict: 'supports',
+  },
+  borella2000: {
+    cite: 'Borella et al. Ann Ig 2000',
+    pmid: '11140095',
+    verdict: 'mixed',
+  },
   // Esterilización y trazabilidad
   zaman2021: {
     cite: 'Zaman et al. Cureus 2021',
@@ -324,6 +348,12 @@ interface Cited {
 }
 
 const EVIDENCE: Record<CardId, readonly Cited[]> = {
+  building: [
+    { study: 'vonberg2006' },
+    { study: 'eckmanns2006' },
+    { study: 'stout2007' },
+    { study: 'borella2000' },
+  ],
   sterilization: [{ study: 'zaman2021' }, { study: 'dancer2012' }, { study: 'rutala2023' }],
   handHygiene: [
     { study: 'oughton2009', only: ['cdiff'] },
@@ -392,6 +422,7 @@ export function cardsFor(scenario: ScenarioDef): CardId[] {
     if (id === 'lines' || id === 'bacteremia') return scenario.lines !== undefined;
     if (id === 'decolonization') return scenario.pathogens[0]!.decolonization.successProb > 0;
     if (id === 'sterilization') return scenario.sterilization !== undefined;
+    if (id === 'building') return scenario.air !== undefined;
     return true;
   });
 }

@@ -75,6 +75,14 @@
       "pathogen": "S. aureus",
       "site": "nasal",
       "briefing": "Et dono la benvinguda a l’equip. A cirurgia hi ha vint-i-sis llits, cirurgians amb pressa i ferides que s’infecten quan el pacient ja és a casa. Et demano tres coses, i que no em disparis el pressupost."
+    },
+    "onco-aspergillus": {
+      "title": "Oncohematologia: l'edifici emmalalteix",
+      "body": "Dotze setmanes en una planta d'oncohematologia de 16 llits, sis amb ambient protegit. Aquí hi ha tres microorganismes alhora i només un va per les mans: els altres dos vénen per l'aire de l'obra i per l'aigua calenta de l'edifici.",
+      "unit": "planta d'oncohematologia",
+      "pathogen": "K. pneumoniae productora de KPC",
+      "site": "rectal",
+      "briefing": "Benvinguda a la planta 5. Aquí els pacients no tenen defenses: el que a un altre no li faria res, a aquests els mata. Vigila el de sempre, però no t'oblidis de l'edifici: en tres setmanes comença una obra aquí fora i l'aigua calenta fa anys que ningú no la mira."
     }
   },
   "ui": {
@@ -272,7 +280,11 @@
       "deceased": "Difunt",
       "deceasedBody": "El personal retirarà el cos d'aquí a unes hores. Fins llavors el llit no es pot fer servir.",
       "nurse": "Infermeria de torn: {name}",
-      "nurseTired": "Infermeria de torn: {name} (se li nota el cansament)"
+      "nurseTired": "Infermeria de torn: {name} (se li nota el cansament)",
+      "air": {
+        "protected": "ambient protegit",
+        "negative": "pressió negativa"
+      }
     },
     "meters": {
       "short": {
@@ -353,7 +365,8 @@
         "outbreak": "Investigació i comunicació",
         "surgery": "Quiròfans",
         "hospital": "Tot l'hospital",
-        "sterilization": "Esterilització"
+        "sterilization": "Esterilització",
+        "building": "Aire i aigua"
       },
       "items": {
         "admissionScreening": {
@@ -510,7 +523,8 @@
         "outbreak": "Brot",
         "surgery": "Quiròfan",
         "hospital": "Hospital",
-        "sterilization": "Estèril"
+        "sterilization": "Estèril",
+        "building": "Aire"
       },
       "now": {
         "title": "Ara",
@@ -800,7 +814,11 @@
         "one": "Lot {lot} retirat: es revisa {count} pacient",
         "other": "Lot {lot} retirat: es revisen {count} pacients"
       },
-      "surgerySuspended": "Programa aturat al {room}: no hi ha material estèril"
+      "surgerySuspended": "Programa aturat al {room}: no hi ha material estèril",
+      "worksStarted": "Comença l'obra a l'altre costat de la façana.",
+      "worksSealed": "L'obra queda segellada: forats tancats i barreres posades.",
+      "filtersUpgraded": "Filtres HEPA nous a la climatització de la planta.",
+      "waterFlushed": "Purga de la xarxa d'aigua calenta."
     },
     "actionNames": {
       "setAdmissionsOpen": "ingressos",
@@ -843,7 +861,10 @@
       "swab": "hisop de l'entorn",
       "setSterilizationRelease": "alliberament de l'estèril",
       "recallLot": "retirada de lot",
-      "minigameReward": "Premi d'un minijoc"
+      "minigameReward": "Premi d'un minijoc",
+      "sealWorks": "Segellar l'obra",
+      "upgradeFilters": "Canviar els filtres",
+      "flushWater": "Purgar l'aigua"
     },
     "levers": {
       "audit": "auditoria",
@@ -1226,6 +1247,10 @@
         "sterilization": {
           "title": "Esterilització i traçabilitat",
           "body": "Cada càrrega de l'autoclau porta un control biològic que triga hores a llegir-se. Esperar-lo frena el programa quirúrgic; alliberar abans l'agilitza, però si la càrrega va fallar caldrà saber a quins pacients va arribar el seu material i revisar-los."
+        },
+        "building": {
+          "title": "Aire i aigua de l'edifici",
+          "body": "Hi ha microorganismes que no van a les mans de ningú: la pols d'una obra porta espores d'Aspergillus i la xarxa d'aigua calenta es colonitza de Legionella. Segellar l'obra, l'ambient protegit i purgar l'aigua actuen sobre l'edifici, no sobre la pràctica clínica."
         }
       },
       "verdictOf": {
@@ -1286,7 +1311,11 @@
         "slayton2015": "Model matemàtic de deu centres connectats: respondre de manera coordinada evita el 74 % de les adquisicions en cinc anys respecte a anar cadascú pel seu compte.",
         "zaman2021": "Hospital cardiològic, 100 càrregues de vapor amb control biològic de lectura ràpida: 2 positius, les càrregues dels quals es van tornar a esterilitzar abans de fer-les servir.",
         "dancer2012": "Brot quirúrgic de 15 casos de traumatologia i 5 endoftalmitis per instrumental contaminat després d'esterilitzar-lo, amb mal manteniment de l'autoclau; 11 pacients van necessitar més cirurgia.",
-        "rutala2023": "Revisió crítica: amb un cicle d'esterilització validat, el risc d'infecció quirúrgica atribuïble a l'instrumental és pràcticament nul."
+        "rutala2023": "Revisió crítica: amb un cicle d'esterilització validat, el risc d'infecció quirúrgica atribuïble a l'instrumental és pràcticament nul.",
+        "vonberg2006": "Revisió de 53 brots d'aspergil·losi nosocomial: 57,6 % de mortalitat en pacients amb hemopatia maligna i obra o demolició com a font probable en el 49,1 %; n'hi ha prou amb menys d'1 UFC/m³.",
+        "eckmanns2006": "Metaanàlisi de 16 estudis: la filtració HEPA no va mostrar avantatge significatiu en mortalitat (RR 0,86; 0,65–1,14) en neutropènia greu.",
+        "stout2007": "20 hospitals: Legionella al 70 % de les xarxes; només hi va haver casos als 6 amb un 30 % o més dels punts distals positius per al serogrup 1. Letalitat nosocomial del 28 %.",
+        "borella2000": "Brot nosocomial: el xoc tèrmic i la hipercloració van reduir els punts contaminats, però la xarxa es va recolonitzar al cap de dos mesos."
       },
       "exportTitle": "Exportar per a classe",
       "exportJson": "Descarregar el resum (JSON)",
@@ -1444,6 +1473,22 @@
           "untraced": "Lots fallits que ningú va traçar"
         },
         "note": "Amb un cicle validat, el risc real d'infecció quirúrgica atribuïble a l'instrumental és pràcticament nul (Rutala i Weber, 2023): aquí està exagerat perquè la decisió existeixi. El que sí que està descrit són brots per material contaminat després d'esterilitzar-lo i per autoclaus mal mantinguts."
+      },
+      "building": {
+        "title": "L'edifici per dins",
+        "row": {
+          "airCases": "Aspergil·losis adquirides per l'aire",
+          "waterCases": "Legionel·losis adquirides per l'aigua",
+          "protectedDays": "Pacients-dia en ambient protegit",
+          "exposedDays": "Pacients-dia d'immunodeprimit fora de l'ambient protegit",
+          "flushes": "Purgues de la xarxa d'aigua",
+          "spores": "Espores a l'aire",
+          "water": "Legionella a la xarxa",
+          "measures": "Mesures sobre l'edifici"
+        },
+        "peak": "màxim {peak}, al final {final}",
+        "nothing": "cap",
+        "note": "Aquestes xifres són l'estat real de l'edifici, no el que es va arribar a mesurar. Les mostres d'aigua només deien com estava la xarxa el dia que es van prendre."
       }
     },
     "tutorial": {
@@ -1679,7 +1724,8 @@
         "uci-kpc": "UCI",
         "medicina-sarm": "Medicina interna",
         "geriatria-cdiff": "Geriatria",
-        "cirugia-isq": "Cirurgia"
+        "cirugia-isq": "Cirurgia",
+        "onco-aspergillus": "Oncohematologia"
       },
       "areas": {
         "lab": "Laboratori",
@@ -1887,7 +1933,36 @@
           "short": "Això és Cirurgia. Comencem?"
         }
       },
-      "finish": "Torna a l'inici"
+      "finish": "Torna a l'inici",
+      "onco-aspergillus": {
+        "welcome": {
+          "text": "Això és Oncohematologia. El que canvia respecte de la resta: aquí l'edifici també infecta. El rellotge està aturat.",
+          "short": "Oncohematologia: aquí l'edifici també infecta."
+        },
+        "protected": {
+          "text": "Les sis habitacions de dalt tenen ambient protegit: pressió positiva i filtre HEPA, per al pacient neutropènic. No serveixen de res contra el que va per contacte.",
+          "task": "Entra en una habitació amb ambient protegit.",
+          "short": "Sis habitacions amb ambient protegit, per als neutropènics."
+        },
+        "works": {
+          "text": "D'aquí a unes setmanes comença una obra enganxada a la façana. La pols d'una obra porta espores d'Aspergillus, i aquí això és una pneumònia que mata més de la meitat dels qui l'agafen. Pots segellar-la i canviar els filtres.",
+          "task": "Segella l'obra o canvia els filtres.",
+          "short": "L'obra de fora porta espores. Pots segellar-la."
+        },
+        "water": {
+          "text": "L'aigua calenta de l'edifici es colonitza sola si ningú no la mou. Purgar-la i pujar la temperatura la deixa neta unes setmanes; mostrejar-la no la neteja, però et diu com està.",
+          "task": "Purga la xarxa d'aigua calenta.",
+          "short": "L'aigua calenta es colonitza sola. Purgar-la ajuda unes setmanes."
+        },
+        "hands": {
+          "text": "I tot i així, la majoria del que veuràs continuarà anant per les mans. El gel no fa res contra una espora, però continua sent el que més casos evita.",
+          "short": "El gel no fa res contra una espora, però continua sent el que més evita."
+        },
+        "done": {
+          "text": "Això és el propi de la planta 5. Quan vulguis, comença el torn.",
+          "short": "Això és Oncohematologia. Comencem?"
+        }
+      }
     },
     "scenes": {
       "office": "El teu despatx",
@@ -2252,7 +2327,8 @@
           "uci-kpc": "Vista per última vegada en un desguàs",
           "medicina-sarm": "Vist per última vegada en unes mans sense rentar",
           "geriatria-cdiff": "Vist per última vegada al pom d’una porta",
-          "cirugia-isq": "Vist per última vegada a la pell, abans d’operar"
+          "cirugia-isq": "Vist per última vegada a la pell, abans d’operar",
+          "onco-aspergillus": "Vist per última vegada a la pols d'una obra"
         }
       },
       "fever": {
@@ -2793,6 +2869,29 @@
           "blood": "Hemocultiu"
         }
       }
+    },
+    "building": {
+      "works": "L'obra de fora",
+      "worksNow": "obra en marxa",
+      "worksOff": "sense obra avui",
+      "sealed": "segellada",
+      "sealHint": "Tancar els forats i posar barreres hermètiques mentre duri l'obra. La pols es queda fora.",
+      "sealedHint": "L'obra està segellada: l'aire de la planta ja no empitjora per això.",
+      "seal": "Segellar",
+      "filters": "Filtres de la climatització",
+      "filtersHint": "Canviar els filtres per HEPA millora l'aire de les habitacions amb ambient protegit. Ajuda, però menys del que sembla.",
+      "hepaOn": "filtres HEPA nous",
+      "upgrade": "Canviar",
+      "protectedBeds": "{used}/{total} llits amb ambient protegit",
+      "water": "Xarxa d'aigua calenta",
+      "waterHint": "Purgar la xarxa i pujar la temperatura. La Legionella baixa de cop i torna a pujar en unes setmanes.",
+      "flush": "Purgar",
+      "neverFlushed": "sense purgar en tota la partida",
+      "sinceFlush": {
+        "one": "última purga fa {count} dia",
+        "other": "última purga fa {count} dies"
+      },
+      "measured": "mostra del dia {day}: {level} %"
     }
   },
   "events": {
@@ -3087,6 +3186,36 @@
         "letBe": "Deixar-ho estar"
       },
       "quote": "Les meves infermeres es vesteixen per entrar i se'ls troben sortint en mànigues de camisa."
+    },
+    "buildingWorks": {
+      "title": "Comença l'obra de l'ampliació",
+      "body": "Manteniment avisa: del dia {fromDay} al {toDay} es mou terra a l'altre costat de la façana. Amb pacients neutropènics al costat, la pols no és pols: són espores.",
+      "options": {
+        "seal": "Segellar l'obra",
+        "filters": "Canviar els filtres per HEPA",
+        "nothing": "Deixar-ho així"
+      },
+      "quote": "Són tres setmanes de no res. Bé, de terra."
+    },
+    "waterSample": {
+      "title": "Mostrejar l'aigua calenta",
+      "body": "Medicina preventiva proposa prendre mostres dels punts distals de la xarxa. Mostrejar no neteja res: diu com està. Purgar sí que la neteja, però sense saber d'on es partia.",
+      "options": {
+        "sample": "Prendre mostres",
+        "flush": "Purgar sense mostrejar",
+        "skip": "Deixar-ho per més endavant"
+      },
+      "quote": "O mirem l'aigua, o la bullim i continuem sense saber-ho."
+    },
+    "airborneCase": {
+      "title": "Tuberculosi al llit {bed}",
+      "body": "El pacient del {bed} fa dies que té tos i febrícula. La bacil·loscòpia ha sortit positiva. Cada vegada que algú hi entra sense protecció respiratòria, s'hi exposa.",
+      "options": {
+        "negativeRoom": "Al box de pressió negativa de l’UCI",
+        "maskAndSingle": "Mascareta i habitació individual",
+        "wait": "Esperar el cultiu"
+      },
+      "quote": "Una habitació normal no treu l'aire a fora. El reparteix pel passadís."
     }
   },
   "characters": {

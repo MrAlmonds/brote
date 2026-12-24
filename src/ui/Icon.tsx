@@ -137,6 +137,11 @@ const GLYPHS = {
     soft: 'M4.5 7.5h15V20h-15z',
     line: 'M4.5 7.5h15V20h-15zM4.5 7.5V5h15v2.5M9 13.7a3.2 3.2 0 1 0 6.4 0 3.2 3.2 0 1 0-6.4 0M12.2 13.7l1.8-1.6M6.8 17.8v.01',
   },
+  // Aire del edificio: una reja de climatización con el flujo saliendo.
+  air: {
+    soft: 'M4.5 5h15v7h-15z',
+    line: 'M4.5 5h15v7h-15zM7 7.5h10M7 9.8h10M8.5 15c0 2 1.5 2 1.5 4M13 14.6c1.6 1.2.6 2.6 2.3 3.4',
+  },
   // Bayeta y cubo de la limpieza exprés.
   mop: {
     soft: 'M8 13h8l-1 7H9z',

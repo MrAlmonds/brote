@@ -54,6 +54,10 @@ const IN_FEED: { [K in Kind]: Rule<K> } = {
   leverSuspended: true,
   meterDelta: false,
   gameOver: true,
+  worksStarted: true,
+  worksSealed: true,
+  filtersUpgraded: true,
+  waterFlushed: false,
 };
 
 /** Eventos que aparecen en el registro. */

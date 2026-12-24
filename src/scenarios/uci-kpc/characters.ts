@@ -45,4 +45,7 @@ export const EVENT_SPEAKERS: Record<string, CharacterId> = {
   residenceCall: 'mentor',
   chiefAlly: 'chief',
   chiefSpreads: 'supervisor',
+  buildingWorks: 'director',
+  waterSample: 'microbiologist',
+  airborneCase: 'chief',
 };

@@ -26,6 +26,14 @@ export function feedLine(e: ObservableEvent, v: SimView): string | null {
       return t('ui.ward.lotRecalled', { lot: e.lotId, count: e.traced });
     case 'surgerySuspended':
       return t('ui.ward.surgerySuspended', { room: orName(e.roomId) });
+    case 'worksStarted':
+      return t('ui.ward.worksStarted');
+    case 'worksSealed':
+      return t('ui.ward.worksSealed');
+    case 'filtersUpgraded':
+      return t('ui.ward.filtersUpgraded');
+    case 'waterFlushed':
+      return t('ui.ward.waterFlushed');
     case 'diverted':
       return t(`ui.ward.diverted.${e.reason}`);
     case 'labResult':
@@ -142,6 +150,10 @@ const STYLE: Partial<Record<ObservableEvent['type'], { tone: FeedTone; icon: Ico
   sterilizationFailure: { tone: 'bad', icon: 'autoclave' },
   lotRecalled: { tone: 'info', icon: 'check' },
   surgerySuspended: { tone: 'warn', icon: 'surgical' },
+  worksStarted: { tone: 'warn', icon: 'air' },
+  worksSealed: { tone: 'info', icon: 'air' },
+  filtersUpgraded: { tone: 'info', icon: 'air' },
+  waterFlushed: { tone: 'info', icon: 'clean' },
   diverted: { tone: 'neutral', icon: 'transfer' },
   labResult: { tone: 'bad', icon: 'screening' },
   phlebitisSeen: { tone: 'warn', icon: 'device' },
