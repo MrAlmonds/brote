@@ -23,6 +23,7 @@
     "calibrate": "tsx tools/calibrate.ts",
     "sensitivity": "tsx tools/sensitivity.ts",
     "parameters": "tsx tools/parameters.ts",
+    "shaders": "tsx tools/sombreados.ts",
     "partida": "node tools/partida.cjs"
   },
   "dependencies": {

@@ -12,6 +12,10 @@ const GODOT = 'public/godot';
 const digest = (data: Buffer | string): string =>
   createHash('sha256').update(data).digest('hex').slice(0, 10);
 
+/** Huella del motor y de sus datos: con ella se sabe si la lista de sombreados está al día. */
+export const engineMark = (): string =>
+  digest(['index.wasm', 'index.pck'].map((f) => digest(readFileSync(join(GODOT, f)))).join());
+
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
@@ -43,6 +47,7 @@ export function pwa(): Plugin {
             js: info('index.js'),
             wasm: info('index.wasm'),
             pck: info('index.pck'),
+            shaders: info('index.shaders.json'),
           }),
         },
       };
@@ -76,6 +81,8 @@ export function pwa(): Plugin {
       const wasm = join(out, 'godot', 'index.wasm');
       // «.bin» y no «.gz»: así ningún servidor lo descomprime por su cuenta.
       writeFileSync(`${wasm}.bin`, gzipSync(readFileSync(wasm), { level: 9 }));
+      const shaders = readFileSync(join(GODOT, 'index.shaders.json'));
+      writeFileSync(join(out, 'godot', 'index.shaders.bin'), gzipSync(shaders, { level: 9 }));
       // Se guardan la página, el código, los estilos, las letras y las imágenes; Godot y la música, al pedirlos.
       const files = walk(out)
         .map((f) => relative(out, f).replaceAll('\\', '/'))
@@ -86,6 +93,7 @@ export function pwa(): Plugin {
         `godot/index.js?v=${v('index.js')}`,
         `godot/index.wasm.bin?v=${v('index.wasm')}`,
         `godot/index.pck?v=${v('index.pck')}`,
+        `godot/index.shaders.bin?v=${v('index.shaders.json')}`,
       ];
       const template = readFileSync('tools/sw.js', 'utf8');
       writeFileSync(

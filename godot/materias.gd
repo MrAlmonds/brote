@@ -21,3 +21,10 @@ static func de(hex:String)->int:
 	return tabla.get(hex.substr(0,6).to_lower(),PINTADO)
 static func alfa(k:int)->float:
 	return 1.0-k*.04
+
+# Los vértices de una malla. Pedírselos al motor es leerlos de la tarjeta gráfica, y en la web eso para todo cada vez:
+# se leen una vez y se quedan apuntados en la propia malla. Quien vaya a cambiarlos, que los duplique antes.
+static func vertices(mesh,surface=0):
+	var key="vertices"+str(surface)
+	if not mesh.has_meta(key):mesh.set_meta(key,mesh.surface_get_arrays(surface))
+	return mesh.get_meta(key)

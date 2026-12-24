@@ -41,12 +41,12 @@ func bake(key,list):
 	var pieces=[]
 	for piece in list:
 		var mesh=parts[piece[0]]
-		var arr=mesh.surface_get_arrays(0)
+		var arr=Materias.vertices(mesh)
 		var base=verts.size()
 		var at=piece[1]
 		verts.append_array(at*arr[Mesh.ARRAY_VERTEX])
 		for n in arr[Mesh.ARRAY_NORMAL]:norms.append((at.basis*n).normalized())
-		var own=arr[Mesh.ARRAY_COLOR]
+		var own=arr[Mesh.ARRAY_COLOR].duplicate()
 		for band in mesh.get_meta("tramos"):
 			if not piece[2].has(band[0]):continue
 			var was=Color(band[0])
@@ -92,7 +92,9 @@ func store(key,verts,norms,cols,index,pieces=[]):
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,out,[],lods)
 	made.surface_set_material(0,coat)
 	made.set_meta("lods",lods)
-	if key!="":cache[key]=made
+	if key!="":
+		cache[key]=made
+		made.set_meta("vertices0",out)
 	return made
 
 # Lo que se lleva en la mano o se empuja, hecho de cajas: [color, x, y, z, ancho, alto, fondo].
@@ -128,7 +130,7 @@ func fuse(a):
 		while n!=a.root:
 			at=n.transform*at
 			n=n.get_parent()
-		var arr=m.mesh.surface_get_arrays(0)
+		var arr=Materias.vertices(m.mesh)
 		var base=verts.size()
 		verts.append_array(at*arr[Mesh.ARRAY_VERTEX])
 		for v in arr[Mesh.ARRAY_NORMAL]:norms.append((at.basis*v).normalized())

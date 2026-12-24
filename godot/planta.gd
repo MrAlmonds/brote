@@ -1245,10 +1245,18 @@ func actor(info,index):
 	a.add_child(sh)
 	return {"rig":rig,"eyes":eyes,"mouth":mouth,"elbows":elbows,"root":a,"body":body,"head":head,"normal":normal,"ppe":ppe,"mask":mask,"legs":legs,"arms":arms,"pose":"stand","look":0.0,"hello":-30.0,"mix":1.0,"from":[],"lean":0.0,"turn":0.0,"mate":null}
 
+# Desde la portada, la planta en la que se va a entrar se deja montada y vacía: al empezar solo falta la gente.
+var prepared=false
+func prepare(s):
+	scene_data=s
+	interior(s)
+	prepared=true
+
 func sync(s):
 	scene_data=s
-	var rebuilt=last!=s.unit
-	if rebuilt:interior(s)
+	var rebuilt=last!=s.unit or prepared
+	if last!=s.unit:interior(s)
+	prepared=false
 	for info in s.beds:
 		var rec=beds[info.id]
 		var p=info.patient

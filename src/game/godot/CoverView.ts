@@ -4,6 +4,7 @@
 import { effect } from '@preact/signals';
 import { prefersReducedMotion } from '../keyboard';
 import { attach, detach, sampleFrame, sceneShown, skipFrames, type Host } from './engine';
+import { floorPlan } from './floorPlan';
 import { isLite, signWords } from './common';
 
 /** Hora local, con fracción. */
@@ -23,13 +24,17 @@ export class CoverView {
 
   /**
    * @param free hueco de la portada que no tapan el título ni la tarjeta: ahí se encuadra el edificio.
+   * @param entry escenario en el que seguramente se entre: el de la partida guardada o el elegido.
    */
   constructor(
     private readonly parent: HTMLElement,
     private readonly free: () => DOMRect | null,
     private floor: string,
+    entry: string,
   ) {
-    this.host = attach(this, parent);
+    this.host = attach(this, parent, {}, false);
+    // La planta donde se va a entrar se monta ya, detrás de la imagen fija: al pulsar «Jugar» está hecha.
+    if (!this.host.ready) this.host.queue.push(floorPlan(entry));
     this.dispose = effect(() => {
       // Cambiar de idioma cambia los rótulos de la calle.
       signWords();

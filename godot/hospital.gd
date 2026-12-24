@@ -496,6 +496,9 @@ func hosted(msg):
 			# Con el lienzo fuera de la página no se dibuja nada.
 			RenderingServer.render_loop_enabled=not msg.on
 			Engine.max_fps=6 if msg.on else 0
+		"prepare":
+			ward.lite=msg.lite
+			ward.prepare(msg)
 		"cover":
 			set_cover(msg)
 		"scene":
