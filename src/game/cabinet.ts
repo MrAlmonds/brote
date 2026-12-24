@@ -11,6 +11,8 @@ export type Cue =
   | 'surge'
   | 'hurt'
   | 'gain'
+  | 'swap'
+  | 'strip'
   | 'stage'
   | 'over'
   | { chain: number };
@@ -26,6 +28,8 @@ export interface Reading {
   ammo: number;
   /** El arma elegida, si hay varias. */
   weapon: string;
+  /** Los botones que tocan ahora, si no son siempre los mismos. */
+  tools?: readonly string[];
 }
 export interface Frame {
   cues: Cue[];

@@ -9,6 +9,7 @@ import { effect } from '@preact/signals';
 import { engineState } from '../game/godot/engine';
 import { music } from './settings';
 import { audioContext } from './sound';
+import { tune } from './tune';
 
 /** El tema viene masterizado alto: se deja por debajo de los avisos del juego. */
 const VOLUME = 0.35;
@@ -29,8 +30,8 @@ let unlocked = false;
 
 const source = (): string => `${import.meta.env.BASE_URL}audio/theme.mp3`;
 
-/** ¿Debe estar sonando ahora mismo? */
-const wanted = (): boolean => unlocked && music.value && !document.hidden;
+/** ¿Debe estar sonando ahora mismo? En los minijuegos no: tienen su propia música (chiptune.ts). */
+const wanted = (): boolean => unlocked && music.value && !tune.value && !document.hidden;
 
 function download(): void {
   if (downloading || local) return;
@@ -117,7 +118,7 @@ function stop(): void {
 /** Activa la música: la arranca y la para según el ajuste, y espera el primer gesto del jugador. */
 export function initMusic(): void {
   effect(() => {
-    if (!music.value) stop();
+    if (!music.value || tune.value) stop();
     else if (unlocked) start();
   });
   if (typeof window === 'undefined') return;
@@ -130,7 +131,7 @@ export function initMusic(): void {
   const onGesture = (): void => {
     unlocked = true;
     // Mientras ya suena no se toca, para no rehacer el fundido en cada toque.
-    if (music.value && (!player || player.paused || master)) start();
+    if (wanted() && (!player || player.paused || master)) start();
   };
   for (const ev of ['pointerdown', 'pointerup', 'keydown'] as const)
     window.addEventListener(ev, onGesture, { capture: true, passive: true });

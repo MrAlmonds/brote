@@ -41,6 +41,9 @@ Node ≥ 22.12 (`.nvmrc`). Despliegue: GitHub Actions → GitHub Pages (`.github
   marcas y los sonidos están en `app/arcade.ts`. Mientras se juega, el reloj del hospital está parado y no se guarda nada
   en la partida. Sus números son diseño de juego, no epidemiología, pero qué funciona contra qué tiene que ser verdad.
   - «Zona de inhibición»: `game/logic/arcade.ts` (reglas), `game/arcadeView.ts` (dibujo) y `ui/Arcade.tsx`.
+  - Música: cada juego tiene su canción, escrita nota a nota en `game/logic/tunes.ts` y tocada con osciladores por
+    `app/chiptune.ts` (`useTune` en cada pantalla). `app/tune.ts` avisa al tema del hospital (`app/music.ts`) para que calle.
+  - «Lisis» es un rompeladrillos: el fago rebota en la pala y solo entra en la especie elegida.
   - «Tinción de Gram» (`logic/gram.ts`, `gramView.ts`) y «Lisis» (`logic/lysis.ts`, `lysisView.ts`) comparten pantalla,
     `ui/Cabinet.tsx`. Para otro juego: una clase que cumpla `game/cabinet.ts`, su entrada en `SETUP`, en `PC_GAMES` y en
     `GameCover.tsx`, y sus textos en `ui.arcade.<id>`.

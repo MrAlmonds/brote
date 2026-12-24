@@ -48,14 +48,25 @@ export function GameCover({ id }: { id: PcGame }) {
       ) : (
         <>
           <rect width="96" height="72" fill="#1b4452" />
-          {[0, 60, 120, 180, 240, 300].map((a) => (
-            <g key={a} transform={`translate(48 36) rotate(${a}) translate(0 -26)`}>
-              <path d="M0-7l5 3v5l-5 3-5-3v-5z" fill="#a4f2d3" />
-              <path d="M0 4v6M-5 13l5-4 5 4" stroke="#a4f2d3" stroke-width="2" fill="none" />
+          {[14, 31, 48, 65, 82].map((x, i) => (
+            <g key={x} transform={`translate(${x} 13)`}>
+              <circle r="7.5" fill={i % 2 ? '#ef6a86' : '#f5b941'} />
+              <path d={EYES} fill="#231b33" />
             </g>
           ))}
-          <circle cx="48" cy="36" r="11" fill="#f5b941" />
-          <path d="M42 33l4 4m0-4l-4 4M50 33l4 4m0-4l-4 4" stroke="#231b33" stroke-width="2" />
+          {[14, 31, 82].map((x) => (
+            <g key={x} transform={`translate(${x} 30)`}>
+              <rect x="-8" y="-5.5" width="16" height="11" rx="5.5" fill="#3fcf9b" />
+              <path d={EYES} fill="#231b33" />
+            </g>
+          ))}
+          <path d="M48 58L60 38" stroke="#ffdf8a" stroke-width="2" stroke-dasharray="3 4" />
+          <g transform="translate(62 34) rotate(30)">
+            <path d="M0-9l6 3.5v7L0 5l-6-3.5v-7z" fill="#ffdf8a" />
+            <path d="M0 4v7M-6 16l6-6 6 6" stroke="#ffdf8a" stroke-width="2" fill="none" />
+          </g>
+          <rect x="30" y="60" width="36" height="7" rx="3.5" fill="#f7f5fd" />
+          <rect x="33" y="62" width="30" height="3" rx="1.5" fill="#f5b941" />
         </>
       )}
     </svg>

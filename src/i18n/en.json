@@ -1660,7 +1660,7 @@
       "soundHint": "Short tones for a positive, an alert, a death or a notice. Everything is also shown on screen.",
       "music": "Background music",
       "musicHint": "A calm looping theme. It is ambience only: it adds no information.",
-      "musicCredit": "Music generated with Google AI",
+      "musicCredit": "Hospital music generated with Google AI; minigame music synthesised by the game itself",
       "fullscreen": "Full screen",
       "fullscreenHint": "Hides the browser bar. Installed as an app it already opens like this."
     },
@@ -2851,35 +2851,51 @@
       },
       "lysis": {
         "title": "Lysis",
-        "hint": "One phage, and burst the whole plate.",
+        "hint": "Brick breaker: don't drop the phage.",
         "canvas": "The game's culture plate",
-        "intro": "You have a few bacteriophages. Every bacterium you infect bursts and releases more: look for the chain reaction.",
+        "intro": "The colony is growing and all you have is a paddle and a few bacteriophages. Bounce them, burst the bacteria and don't let them fall.",
         "rule": {
-          "host": "Each phage only enters its own species. It drifts past the others.",
-          "dense": "Tap where many of the same are close together, or wait for them to divide.",
-          "bald": "The smooth ones, with no hairs, have lost the receptor: no phage gets in."
+          "bounce": "The phage bounces off the paddle. Where it lands decides the angle it leaves at.",
+          "host": "Each phage only enters its own species: switch phage to match colour and shape. Those that burst infect their neighbours.",
+          "bald": "The smooth grey ones have lost the receptor: the phage bounces off. Only the cocktail gets in."
         },
-        "keys": "Aim with the mouse and click, or move the sight with the arrow keys and launch with space.",
-        "touch": "Tap a bacterium to launch a phage at it.",
+        "keys": "Move the paddle with the mouse, A and D or the arrow keys. Launch and switch phage with click or space; 1, 2 and 3 work too.",
+        "touch": "Drag to move the paddle and lift your finger to launch. Switch phage with the buttons.",
         "stage": "Plate {n}",
-        "gauge": "Burst: {value} of {of}",
-        "ammo": "Phages: {value} of {of}",
+        "gauge": "Left: {value}",
+        "ammo": "Lives: {value} of {of}",
         "reached": "You reached plate {n}",
-        "over": "The plate is overgrown",
+        "over": "The colony wins",
         "best": "Best: {score}, plate {n}",
         "chain": "Longest chain: {n} links",
+        "tool": {
+          "coccus": "Cocci",
+          "rod": "Rods",
+          "runner": "Flagellates"
+        },
         "tip": {
-          "first": "Tap a bacterium with many of its kind nearby.",
-          "host": "Now there are two species: each phage only enters its own.",
-          "newBald": "Some no longer have the receptor, and when they divide, neither will their daughters.",
-          "bald": "With no receptor, the phage slides off. Look for one with hairs.",
-          "goal": "Plate cleared! Any phages left over are kept.",
-          "late": "Ten seconds left: use your phages."
+          "first": "Bounce the phage with the paddle and burst the whole colony.",
+          "host": "It bounced: that phage is not for that species. Switch to the matching colour.",
+          "bald": "With no receptor, the phage bounces off. You don't need to clear those.",
+          "coat": "It had a capsule: the first hit strips it, the second bursts the bacterium.",
+          "creep": "Watch out: the colony is creeping down. Don't let it reach the line.",
+          "kinds": {
+            "2": "Now there are two species and the colony creeps down. Switch phage to match your target.",
+            "3": "Three species, three phages."
+          },
+          "film": "A biofilm. It changes species with every hit, so change phage too.",
+          "fall": "You dropped every phage: one life lost.",
+          "line": "The colony reached the line: one life lost.",
+          "got": {
+            "phages": "More phages!",
+            "wide": "Wide paddle for a while.",
+            "cocktail": "Phage cocktail: for a few seconds they enter everything, even the grey ones."
+          }
         },
         "lesson": {
-          "bald": "Many were left without the receptor. Phages select too: that is why they are studied in cocktails of several at once.",
+          "bald": "Bacteria that lose the receptor escape the phage. That is why cocktails are studied: several phages that enter through different receptors.",
           "host": "Each phage has its host. That is why, before treating someone with phages, you need to know which bacterium they have.",
-          "density": "A phage needs bacteria nearby to spread. Wait until they gather and launch at the centre."
+          "chain": "When a bacterium bursts, it releases new phages that infect its neighbours. Aim where many of the same are packed together."
         }
       }
     },

@@ -1660,7 +1660,7 @@
       "soundHint": "Tons breus amb un positiu, una alerta, una mort o un avís. Tot es veu també a la pantalla.",
       "music": "Música de fons",
       "musicHint": "Un tema tranquil en bucle. És només ambient: no afegeix informació.",
-      "musicCredit": "Música generada amb IA de Google",
+      "musicCredit": "La de l'hospital, generada amb IA de Google; la dels minijocs, sintetitzada pel mateix joc",
       "fullscreen": "Pantalla completa",
       "fullscreenHint": "Amaga la barra del navegador. Instal·lat com a aplicació ja s’obre així."
     },
@@ -2851,35 +2851,51 @@
       },
       "lysis": {
         "title": "Lisi",
-        "hint": "Un fag, i que rebenti la placa sencera.",
+        "hint": "Trencatotxos: que no et caigui el fag.",
         "canvas": "Placa de cultiu del joc",
-        "intro": "Tens uns quants bacteriòfags. Cada bacteri que infectes rebenta i en deixa anar més: busca la reacció en cadena.",
+        "intro": "La colònia creix i tu només tens una pala i uns quants bacteriòfags. Que rebotin, que rebentin bacteris i que no et caiguin.",
         "rule": {
-          "host": "Cada fag només entra en la seva espècie. De les altres passa de llarg.",
-          "dense": "Toca on n'hi hagi molts d'iguals junts, o espera que es divideixin.",
-          "bald": "Els llisos, sense pèls, han perdut el receptor: no hi ha fag que hi entri."
+          "bounce": "El fag rebota a la pala. Segons on toqui, surt més o menys de costat.",
+          "host": "Cada fag només entra en la seva espècie: canvia de fag perquè coincideixi en color i forma. Els que rebenten contagien els veïns.",
+          "bald": "Els grisos i llisos han perdut el receptor: allà el fag rebota. Només hi entra el còctel."
         },
-        "keys": "Apunta amb el ratolí i fes clic, o mou la mira amb les fletxes i llança amb espai.",
-        "touch": "Toca un bacteri per llançar-li un fag.",
+        "keys": "Mou la pala amb el ratolí, amb A i D o amb les fletxes. Llança i canvia de fag amb clic o espai; també amb 1, 2 i 3.",
+        "touch": "Arrossega el dit per moure la pala i deixa'l anar per llançar. Canvia de fag amb els botons.",
         "stage": "Placa {n}",
-        "gauge": "Rebentats: {value} de {of}",
-        "ammo": "Fags: {value} de {of}",
+        "gauge": "En queden: {value}",
+        "ammo": "Vides: {value} de {of}",
         "reached": "Has arribat a la placa {n}",
-        "over": "La placa s'ha omplert",
+        "over": "La colònia ha guanyat",
         "best": "Millor marca: {score}, placa {n}",
         "chain": "Cadena més llarga: {n} baules",
+        "tool": {
+          "coccus": "Cocs",
+          "rod": "Bacils",
+          "runner": "Flagel·lats"
+        },
         "tip": {
-          "first": "Toca un bacteri que en tingui molts d'iguals a prop.",
-          "host": "Ara hi ha dues espècies: cada fag només entra en la seva.",
-          "newBald": "Alguns ja no tenen receptor, i quan es divideixin tampoc no en tindran els seus fills.",
-          "bald": "Sense receptor, el fag hi rellisca. Busca’n un amb pèls.",
-          "goal": "Placa neta! Els fags que et sobren es guarden.",
-          "late": "Queden deu segons: gasta els fags."
+          "first": "Fes rebotar el fag amb la pala i rebenta tota la colònia.",
+          "host": "Ha rebotat: aquest fag no és de la seva espècie. Canvia al del mateix color.",
+          "bald": "Sense receptor, el fag rebota. Aquests no cal treure'ls.",
+          "coat": "Tenia càpsula: el primer cop la hi treu i el segon el rebenta.",
+          "creep": "Compte: la colònia va baixant. Que no arribi a la línia.",
+          "kinds": {
+            "2": "Ara hi ha dues espècies i la colònia baixa. Canvia de fag segons a quina hagis de tocar.",
+            "3": "Tres espècies, tres fags."
+          },
+          "film": "Una biopel·lícula. Canvia d'espècie amb cada cop: canvia tu també de fag.",
+          "fall": "T'han caigut tots els fags: una vida menys.",
+          "line": "La colònia ha arribat a la línia: una vida menys.",
+          "got": {
+            "phages": "Més fags!",
+            "wide": "Pala ampla durant una estona.",
+            "cocktail": "Còctel de fags: durant uns segons entren en tots, també en els grisos."
+          }
         },
         "lesson": {
-          "bald": "T'han quedat molts sense receptor. Els fags també seleccionen: per això s'estudien en còctels de diversos alhora.",
+          "bald": "Els que perden el receptor escapen del fag. Per això s'estudien còctels: diversos fags que entren per receptors diferents.",
           "host": "Cada fag té el seu hoste. Per això, abans de tractar algú amb fags, cal saber quin bacteri té.",
-          "density": "Un fag necessita bacteris a prop per propagar-se. Espera que s'ajuntin i llança al centre."
+          "chain": "Quan rebenta, un bacteri deixa anar fags nous que infecten els del costat. Apunta on n'hi hagi molts d'iguals junts."
         }
       }
     },

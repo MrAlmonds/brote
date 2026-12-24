@@ -105,6 +105,8 @@ export function playCues(cues: readonly Cue[]): void {
     } else if (cue === 'shot') blip('triangle', 760, 300, 0.05, 0.016);
     else if (cue === 'hit') blip('sine', 420, 300, 0.04, 0.02);
     else if (cue === 'pop') blip('square', 260, 80, 0.1, 0.03);
+    else if (cue === 'swap') blip('square', 440, 660, 0.05, 0.02);
+    else if (cue === 'strip') blip('triangle', 1300, 700, 0.09, 0.035);
     else if (cue === 'boom') blip('sawtooth', 200, 40, 0.8, 0.09);
     else if (cue === 'nope') blip('square', 130, 110, 0.05, 0.022);
     else if (cue === 'infect') blip('sine', 900, 300, 0.12, 0.05);
