@@ -250,7 +250,8 @@ function posters(unit: string, pathogen: string): Sign[] {
       g.strokeRect(10, 10, w - 20, h - 20);
       write(g, p('wanted.title').toUpperCase(), w / 2, 40, w - 40, 36, '#6d3f1f', 'center', 900);
       round(g, 26, 66, w - 52, 122, 6, '#d9c08c');
-      const tone = { 'uci-kpc': 0, 'medicina-sarm': 1, 'geriatria-cdiff': 2 }[unit] ?? 1;
+      const tone =
+        { 'uci-kpc': 0, 'medicina-sarm': 1, 'geriatria-cdiff': 2, 'onco-aspergillus': 2 }[unit] ?? 1;
       bug(
         g,
         w / 2,

@@ -5,8 +5,9 @@ const Paseantes=preload("res://paseantes.gd")
 # Pacientes y acompañantes que pasean o esperan; `lite` los reduce en el móvil.
 var strollers
 var lite=false
+const Exterior=preload("res://exterior/exterior.gd")
 const T=2.3
-const COLORS={"onco-aspergillus":"9a8bb8","uci-kpc":"63899d","medicina-sarm":"7db5af","geriatria-cdiff":"c59e75","cirugia-isq":"549da1","cafe":"ddae77","lab":"82a8b7","cssd":"7fa6ae"}
+const COLORS={"onco-aspergillus":"a79fba","uci-kpc":"63899d","medicina-sarm":"7db5af","geriatria-cdiff":"c59e75","cirugia-isq":"549da1","cafe":"ddae77","lab":"82a8b7","cssd":"7fa6ae"}
 # Plantas sin camas: zonas comunes de la planta baja y de los dos sótanos.
 const COMMON=["cafe","lab","cssd"]
 # Color del rótulo de cada planta y líneas guía del suelo: los mismos que la interfaz (`src/game/logic/wardSigns.ts`).
@@ -475,7 +476,8 @@ func interior(s):
 		plate.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		plate.visible=false
 		map_root.add_child(plate)
-		var id_label=sign3(b.id,pos+Vector3(0,.012,1.9*dir),.66,"ffffff",true)
+		# En las camas de abajo, más allá de los pies: justo detrás del piecero no se leería.
+		var id_label=sign3(b.id,pos+Vector3(0,.012,1.9 if dir==1 else -2.75),.66,"ffffff",true)
 		id_label.outline_size=14
 		beds[b.id]={"pos":pos,"sign_dir":dir,"body":body,"cloth":cloth,"vent":equip,"tube":tube,"bag":bag,"via":via,"line":line,"cart":cart,"badge":badge,"corner":corner,"plate":plate,"heat":false,"head":head,"eyes":eyes,"lids":lids,"points":points}
 		pickables.append([pos,b.id])
@@ -747,13 +749,16 @@ func terrace(x0,x1,z0,z1,d):
 	var xe=43*T-1.03
 	var top=1.03
 	var end=d-1.03
+	# Encima de la última planta no hay nada: es la azotea, sin pilares y con el helipuerto (`rooftop` en exterior.gd).
+	var roof=int(scene_data.get("level",0))==Exterior.TOP
+	var wood=xe-1.6 if not roof else 78.0
 	var deck=func(a,b,c,e,tint):box(tint,(a+b)/2,-.066,(c+e)/2,b-a,.13,e-c)
 	deck.call(x0,xe,top,z0,"d8cfc0")
 	deck.call(x0,xe,z1,end,"d8cfc0")
 	deck.call(x1,xe,z0,z1,"d8cfc0")
 	box("388e96",(x0+xe)/2,-.25,d/2,xe-x0+.26,.22,end-top+.26)
 	# Tarima de madera en el centro de cada zona.
-	for zone in [[x0+1.6,xe-1.6,z1+1.1,end-1.7],[x1+1.6,xe-1.6,top+1.6,z0+6.2]]:
+	for zone in [[x0+1.6,wood,z1+1.1,end-1.7],[x1+1.6,wood,top+1.6,z0+6.2]]:
 		var n=int((zone[3]-zone[2])/.42)
 		for i in n:box(["c48f5e","cd9a69","bd8856"][i%3],(zone[0]+zone[1])/2,.015,zone[2]+.21+i*.42,zone[1]-zone[0],.04,.38)
 	# Barandilla de vidrio y los pilares que sostienen la planta de arriba, cortados como los muros.
@@ -761,6 +766,7 @@ func terrace(x0,x1,z0,z1,d):
 	for z in [top+.1,end-.1]:
 		pane(map_root,glass,Vector3((x0+xe)/2,.56,z),Vector3(xe-x0,.95,.04))
 		box(NAVY,(x0+xe)/2,1.08,z,xe-x0,.07,.1)
+		if roof:continue
 		for i in 6:
 			var x=x0+1+i*(xe-x0-1.5)/5
 			var h=3.02 if z<5 else 1.3
@@ -769,14 +775,20 @@ func terrace(x0,x1,z0,z1,d):
 	for side in [[top,z0],[z1,end]]:
 		pane(map_root,glass,Vector3(xe-.1,.56,(side[0]+side[1])/2),Vector3(.04,.95,side[1]-side[0]))
 		box(NAVY,xe-.1,1.08,(side[0]+side[1])/2,.1,.07,side[1]-side[0])
-	# La torre de ascensores que sube por la fachada también para aquí, al otro lado de la terraza.
 	var tx=xe+2.8
-	box("388e96",tx,-.25,(z0+z1)/2,5.8,.24,z1-z0+.26)
-	box("dfe2df",tx,-.064,(z0+z1)/2,5.6,.13,z1-z0)
-	lifts(tx,z0)
-	tall_wall(xe+5.6,(z0+z1)/2,.24,z1-z0+.24,1.95)
-	tall_wall(tx,z1,5.6,.24,.52)
-	static_model("Planta",xe+4.9,.01,z1-.7,1.5)
+	if roof:
+		# La torre de ascensores del este acaba una planta más abajo: aquí solo asoma su remate.
+		box("b7b0cb",tx,.7,(z0+z1)/2,5.8,1.66,z1-z0+.26)
+		box("a9a3bd",tx,1.6,(z0+z1)/2,6.3,.2,z1-z0+.7)
+		helipad(87.0,(z0+z1)/2)
+	else:
+		# La torre de ascensores que sube por la fachada también para aquí, al otro lado de la terraza.
+		box("388e96",tx,-.25,(z0+z1)/2,5.8,.24,z1-z0+.26)
+		box("dfe2df",tx,-.064,(z0+z1)/2,5.6,.13,z1-z0)
+		lifts(tx,z0)
+		tall_wall(xe+5.6,(z0+z1)/2,.24,z1-z0+.24,1.95)
+		tall_wall(tx,z1,5.6,.24,.52)
+		static_model("Planta",xe+4.9,.01,z1-.7,1.5)
 	# Jardineras, bancos y mesas.
 	for i in 6:planter(x0+3.3+i*3.9,end-1.05,2.9,.8)
 	for i in 5:planter(x1+2.2+i*3.6,top+1.1,2.7,.8)
@@ -787,6 +799,24 @@ func terrace(x0,x1,z0,z1,d):
 		static_model("Planta",p[0],.79,p[1],.6)
 		for k in [-1,1]:static_model("Sillon",p[0]+k*1.3,.03,p[1],1.5,-k*PI/2)
 		shade(p[0],p[1],4.2,2.6)
+
+# El helipuerto de la azotea, a la misma altura y del mismo tamaño que se ve desde la calle.
+func helipad(x,z):
+	for ring in [[5.95,.12,"8d93a1"],[5.3,.15,"f7f6fd"],[4.8,.18,"8d93a1"]]:
+		var mi=MeshInstance3D.new()
+		mi.mesh=CylinderMesh.new()
+		mi.mesh.top_radius=ring[0]
+		mi.mesh.bottom_radius=ring[0]
+		mi.mesh.height=ring[1]
+		mi.mesh.radial_segments=40
+		mi.material_override=StandardMaterial3D.new()
+		mi.material_override.albedo_color=Color(ring[2])
+		mi.material_override.roughness=.95
+		mi.position=Vector3(x,ring[1]/2,z)
+		map_root.add_child(mi)
+	for a in [-1,1]:box("f7f6fd",x+a*1.3,.19,z,.62,.03,4.3)
+	box("f7f6fd",x,.19,z,2.6,.03,.62)
+	for i in 10:box("ffca6b",x+cos(i*TAU/10)*5.62,.17,z+sin(i*TAU/10)*5.62,.24,.16,.24)
 
 func planter(x,z,dx,dz):
 	box("7f8f96",x,.3,z,dx,.6,dz)

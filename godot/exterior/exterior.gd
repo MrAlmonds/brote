@@ -33,6 +33,10 @@ const ZB=-17.1
 # Donde acaba la UCI, que es más estrecha: allí su planta se abre en una terraza.
 const TERRACE=11.1
 const TERRACE_FLOOR=3
+# La última planta (Oncohematología) es la más corta: a su lado queda la azotea, con el helipuerto y un jardín.
+const TOP=5
+const TOP_BAND="6a4f93"
+const ATTIC=1.7
 
 var kit={}
 var shapes={}
@@ -58,6 +62,9 @@ var walker=null
 var behind
 var storeys=[]
 var roofing
+# La azotea que queda junto a la última planta: se ve desde la calle. Desde dentro la
+# dibuja la propia planta (`terrace` en planta.gd).
+var deck
 var soil
 var inner=false
 var clouds
@@ -96,6 +103,7 @@ func build(parts,small):
 	root=piece()
 	behind=piece()
 	roofing=piece()
+	deck=piece()
 	soil=piece()
 	solid=shader("solido")
 	leafy=shader("solido")
@@ -126,12 +134,14 @@ func build(parts,small):
 	entrance()
 	emergency()
 	flush(root)
-	for f in 5:
+	for f in TOP+1:
 		storeys.append(piece())
 		storey(f)
 		flush(storeys[f])
 	roof()
 	flush(roofing)
+	rooftop()
+	flush(deck)
 	garden()
 	city()
 	flush(behind)
@@ -178,6 +188,7 @@ func cut(level,origin=Vector3.ZERO):
 	life.visible=not under
 	soil.visible=under
 	roofing.visible=not inner
+	deck.visible=not inner
 	if grassing:grassing.visible=not inner
 	for f in storeys.size():storeys[f].visible=not inner or f<level
 	# El rótulo, las marquesinas y la copa de los árboles de la puerta no pueden tapar la planta que se mira.
@@ -509,8 +520,11 @@ func bike(x,z,c):
 	b(NAVY,x,.7,z-.2,.1,.05,.22)
 	b(NAVY,x,.72,z+.32,.4,.04,.05)
 
-# ── Edificio: la torre tiene las cinco plantas reales del hospital ───────────
+# ── Edificio: la torre tiene las plantas reales del hospital ─────────────────
 func floor_y(f):return 0.0 if f==0 else H0+(f-1)*H
+
+# Hasta dónde llega cada planta hacia el este.
+func east_of(f):return TERRACE if f==TERRACE_FLOOR else ATTIC if f==TOP else X1
 
 # La planta de la misión elegida en el menú, iluminada en la fachada.
 var beacon
@@ -524,13 +538,13 @@ func mark(level):
 		beacon.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		beacon.material_override=shader("planta")
 		root.add_child(beacon)
-	var east=TERRACE if level==TERRACE_FLOOR else X1
+	var east=east_of(level)
 	beacon.visible=true
 	beacon.mesh.size=Vector3(east-X0+.5,H-.06,ZF-ZB+1.7)
 	beacon.position=Vector3((X0+east)/2,floor_y(level)+H/2-.02,(ZF+ZB)/2+.1)
 
 func has_window(f,x):
-	if f>1:return f!=TERRACE_FLOOR or x<TERRACE
+	if f>1:return x<east_of(f)
 	return not(absf(x)<3.7) and not(x>9.6 and x<23.4)
 
 # Una planta vista por fuera. La torre del centro sobresale un poco; al este, la caja de ascensores.
@@ -538,17 +552,18 @@ func storey(f):
 	var y0=floor_y(f)
 	var h=floor_y(f+1)-y0
 	var mid=y0+h/2
-	var east=TERRACE if f==TERRACE_FLOOR else X1
+	var east=east_of(f)
 	var put_slab=func(x0,x1,z0,z1,c):
 		b(c,(x0+x1)/2,mid,(z0+z1)/2,x1-x0,h,z1-z0)
-		b(BAND,(x0+x1)/2,y0+h-.047,(z0+z1)/2,x1-x0+.1,.1,z1-z0+.1)
+		b(TOP_BAND if f==TOP else BAND,(x0+x1)/2,y0+h-.047,(z0+z1)/2,x1-x0+.1,.1,z1-z0+.1)
 		if f==0:b("b9b3c6",(x0+x1)/2,.2,(z0+z1)/2,x1-x0+.1,.4,z1-z0+.1)
 	put_slab.call(X0,east,ZB,ZF,WALL2)
-	put_slab.call(-9.0,9.0,ZF+.06,0.0,WALL)
-	b("c9c5cf",0,y0+h+.005,(ZF+.06)/2,17.7,.03,-ZF-.1)
-	for x in [-8.9,8.9]:b(WHITE,x,mid,.06,.34,h,.3)
+	var core=minf(9.0,east)
+	put_slab.call(-9.0,core,ZF+.06,0.0,WALL)
+	b("c9c5cf",(core-9.0)/2,y0+h+.005,(ZF+.06)/2,core+8.7,.03,-ZF-.1)
+	for x in [-8.9,core-.1]:b(WHITE,x,mid,.06,.34,h,.3)
 	var y=y0+(1.22 if f==0 else .95)
-	for part in [[X0,-9.0,ZF],[-9.0,9.0,0.0],[9.0,X1,ZF]]:
+	for part in [[X0,-9.0,ZF],[-9.0,core,0.0],[9.0,X1,ZF]]:
 		var w=part[1]-part[0]
 		var n=int((w-.5)/1.72)
 		for i in n:
@@ -567,9 +582,8 @@ func storey(f):
 			panes.append([Transform3D(Basis(Vector3.UP,side*PI/2)*Basis.from_scale(Vector3(.94,.94,.06)),Vector3(sx+side*.06,y,sz)),f*5+i+int(X0)])
 			b(WHITE,sx+side*.1,y+.6,sz,.22,.07,1.36)
 	# Ascensores: una caja acristalada que sube por el lado este.
-	var lx=TERRACE if f==TERRACE_FLOOR else X1
-	if f==TERRACE_FLOOR:lift_box(lx,y0,h)
-	lift_box(X1,y0,h)
+	if east<X1:lift_box(east,y0,h)
+	if f!=TOP:lift_box(X1,y0,h)
 	if f==TERRACE_FLOOR:terrace(y0,h)
 
 func lift_box(x,y0,h):
@@ -653,35 +667,67 @@ func entrance():
 	buckets=ground_parts
 
 func roof():
-	var top=floor_y(5)
-	b(ROOF,(X0+X1)/2,top+.06,(ZF+ZB)/2,X1-X0-.2,.12,ZF-ZB-.2)
-	b(ROOF,0,top+.06,-.4,17.8,.12,.8)
+	var top=floor_y(TOP+1)
+	var mid=(X0+ATTIC)/2
+	b(ROOF,mid,top+.06,(ZF+ZB)/2,ATTIC-X0-.2,.12,ZF-ZB-.2)
+	b(ROOF,(ATTIC-9.0)/2,top+.06,-.4,ATTIC+8.8,.12,.8)
 	# Peto, con el remate claro de la portada.
-	for z in [ZF+.1,ZB-.1]:
-		for part in ([[X0,-9.0],[9.0,X1]] if z>-5 else [[X0,X1]]):b(PALE,(part[0]+part[1])/2,top+.26,z,part[1]-part[0]+.4,.52,.3)
-	b(PALE,0,top+.36,.1,18.4,.72,.34)
-	for x in [-9.05,9.05]:b(PALE,x,top+.36,-.3,.3,.72,.9)
-	for x in [X0-.1,X1+.1]:b(PALE,x,top+.26,(ZF+ZB)/2,.3,.52,ZF-ZB+.4)
-	b("b7b0cb",27.65,top+.5,-8.9,3.5,1.0,5.4)
-	b(ROOF,27.65,top+1.05,-8.9,3.8,.14,5.7)
+	b(PALE,(X0-9.0)/2,top+.26,ZF+.1,-9.0-X0+.4,.52,.3)
+	b(PALE,mid,top+.26,ZB-.1,ATTIC-X0+.4,.52,.3)
+	b(PALE,(ATTIC-9.0)/2,top+.36,.1,ATTIC+9.4,.72,.34)
+	# El color de la planta, en el peto: así se distingue desde la calle.
+	b(TOP_BAND,(X0-9.0)/2,top+.15,ZF+.27,-9.0-X0+.2,.26,.05)
+	b(TOP_BAND,(ATTIC-9.0)/2,top+.15,.28,ATTIC+9.3,.26,.05)
+	b(TOP_BAND,ATTIC+.27,top+.15,(ZF+ZB)/2,.05,.26,ZF-ZB+.4)
+	for x in [-9.05,ATTIC+.05]:b(PALE,x,top+.36,-.3,.3,.72,.9)
+	for x in [X0-.1,ATTIC+.1]:b(PALE,x,top+.26,(ZF+ZB)/2,.3,.52,ZF-ZB+.4)
+	b("b7b0cb",ATTIC+1.65,top+.3,-8.9,3.5,.6,5.4)
+	b(ROOF,ATTIC+1.65,top+.65,-8.9,3.8,.14,5.7)
 	# Planta técnica y cruz.
-	b(WALL,0,top+.95,-7.5,10.5,1.9,6.5)
-	b(ROOF,0,top+1.95,-7.5,10.9,.16,6.9)
-	b(BAND,0,top+1.5,-4.2,10.6,.1,.1)
-	for i in 5:
-		b("aab4ba",-4+i*2.0,top+.85,-4.22,1.4,.9,.06)
-		for k in 4:b("d3d6da",-4+i*2.0,top+.55+k*.2,-4.17,1.3,.05,.04)
-	for x in [-1.1,1.1]:b(STEEL,x,top+.5,-2,.1,.9,.1)
-	b(WHITE,0,top+1.65,-2,3.1,2.0,.2)
-	b(RED,0,top+1.65,-1.88,1.6,.46,.08,0.0,.75)
-	b(RED,0,top+1.65,-1.88,.46,1.6,.08,0.0,.75)
-	for p in [[-12,-4],[-15.5,-9],[-27.5,-5],[12.5,-4],[-12,-13]]:
-		b("d3d6da",p[0],top+.6,p[1],1.8,.9,1.3)
-		for i in 4:b("aab4ba",p[0],top+.35+i*.16,p[1]+.67,1.4,.06,.03)
+	b(WALL,-4,top+.8,-7.5,9.0,1.6,6.5)
+	b(ROOF,-4,top+1.65,-7.5,9.4,.16,6.9)
+	b(BAND,-4,top+1.3,-4.2,9.1,.1,.1)
+	for i in 4:
+		b("aab4ba",-7+i*2.0,top+.75,-4.22,1.4,.9,.06)
+		for k in 4:b("d3d6da",-7+i*2.0,top+.45+k*.2,-4.17,1.3,.05,.04)
+	for x in [-1.1,1.1]:b(STEEL,-3.65+x,top+.5,-2,.1,.9,.1)
+	b(WHITE,-3.65,top+1.65,-2,3.1,2.0,.2)
+	b(RED,-3.65,top+1.65,-1.88,1.6,.46,.08,0.0,.75)
+	b(RED,-3.65,top+1.65,-1.88,.46,1.6,.08,0.0,.75)
+	# Las climatizadoras del ambiente protegido, con su conducto.
+	for p in [[-12,-4],[-15.5,-9],[-27.5,-5],[-12,-13]]:air_unit(p[0],top,p[1])
+	b("d3d6da",-13.7,top+.45,-9,3.2,.4,.5)
 	for i in 4:
 		for j in 4:put("box","31536e",-25.4+i*2.3,top+.55,-3.6-j*3.0,2.0,.06,1.5,Basis(Vector3.RIGHT,.42))
-	# Helipuerto sobre Urgencias.
-	var hy=top+.2
+
+func air_unit(x,top,z):
+	b("d3d6da",x,top+.6,z,1.8,.9,1.3)
+	for i in 4:b("aab4ba",x,top+.35+i*.16,z+.67,1.4,.06,.03)
+
+# La azotea del este, al nivel de la última planta: helipuerto sobre Urgencias y jardín para los pacientes.
+func rooftop():
+	var top=floor_y(TOP)
+	var x0=ATTIC+.2
+	b(ROOF,(x0+X1)/2,top+.03,(ZF+ZB)/2,X1-x0,.06,ZF-ZB-.2)
+	b(ROOF,(x0+8.9)/2,top+.03,-.4,8.9-x0,.06,.8)
+	b(PALE,(x0+9.0)/2,top+.3,.1,9.2-x0,.6,.34)
+	b(PALE,9.05,top+.3,-.3,.3,.6,.9)
+	b(PALE,17.5,top+.26,ZF+.1,17.4,.52,.3)
+	b(PALE,(x0+X1)/2,top+.26,ZB-.1,X1-x0+.4,.52,.3)
+	b(PALE,X1+.1,top+.26,(ZF+ZB)/2,.3,.52,ZF-ZB+.4)
+	b("b7b0cb",27.65,top+.5,-8.9,3.5,1.0,5.4)
+	b(ROOF,27.65,top+1.05,-8.9,3.8,.14,5.7)
+	air_unit(23.6,top,-14.6)
+	air_unit(20.9,top,-14.6)
+	# Jardín: tarima, jardineras y bancos.
+	b("e6c99a",9.6,top+.075,-3.6,8.4,.03,4.4)
+	for x in [6.4,9.6,12.8]:
+		b(OAK,x,top+.29,-1.7,2.3,.42,.7)
+		for k in 4:ball(["4f9377","6cae86","5fa583","5a9d7e"][k],x-.84+k*.56,top+.68,-1.7,.66,.55,.55)
+	for x in [8.0,11.2]:
+		b(OAK,x,top+.38,-4.9,1.7,.08,.5)
+		for a in [-.65,.65]:b(NAVY,x+a,top+.22,-4.9,.08,.28,.4)
+	var hy=top+.1
 	cyl("8d93a1",19,hy,-8.4,3.5,.2)
 	cyl(WHITE,19,hy+.05,-8.4,3.1,.2)
 	cyl("8d93a1",19,hy+.1,-8.4,2.8,.2)

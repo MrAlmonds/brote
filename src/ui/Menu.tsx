@@ -45,11 +45,14 @@ function freeSpot(): DOMRect | null {
 function Backdrop({ floor }: { floor: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const cover = useRef<CoverView | null>(null);
+  // La elegida ahora mismo: se puede cambiar antes de que arranque la vista.
+  const chosen = useRef(floor);
+  chosen.current = floor;
   useEffect(() => {
     if (savesData() || !hasWebGL2()) return;
     // El menú se pinta antes: descargar y arrancar el motor no puede retrasarlo.
     const id = window.setTimeout(() => {
-      if (ref.current) cover.current = new CoverView(ref.current, freeSpot, floor);
+      if (ref.current) cover.current = new CoverView(ref.current, freeSpot, chosen.current);
     }, 400);
     return () => {
       window.clearTimeout(id);

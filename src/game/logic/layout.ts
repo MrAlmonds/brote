@@ -62,13 +62,13 @@ export function buildLayout(map: ParsedMap): Layout {
       p.x < room.rect.x + room.rect.w &&
       p.y >= room.rect.y &&
       p.y < room.rect.y + room.rect.h;
-    // Al lado de la cama: primero a los lados, luego a los pies.
+    // Al lado de la cama: primero a los lados, luego junto a los pies y, si no queda otra, a los pies.
     const headDown = at(b.x, b.y + 1) === 'wall' && at(b.x, b.y - 1) !== 'wall';
     const candidates: Point[] = [
       { x: b.x + 1, y: b.y },
       { x: b.x - 1, y: b.y },
-      { x: b.x, y: headDown ? b.y - 1 : b.y + 1 },
       { x: b.x + 1, y: headDown ? b.y - 1 : b.y + 1 },
+      { x: b.x, y: headDown ? b.y - 1 : b.y + 1 },
     ];
     const side = candidates.find((p) => inRoom(p) && walkable[p.y]?.[p.x]) ??
       candidates.find((p) => walkable[p.y]?.[p.x]) ?? { x: b.x, y: b.y + 1 };

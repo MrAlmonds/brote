@@ -28,6 +28,7 @@ async function run() {
     'medicina-sarm': 30,
     'geriatria-cdiff': 24,
     'cirugia-isq': 26,
+    'onco-aspergillus': 16,
   })) {
     const s = await send('new', { id, seed: 1234 });
     assert.equal(s.beds.length, n);

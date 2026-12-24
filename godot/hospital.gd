@@ -7,7 +7,7 @@ const PAPER="eef3f1"
 const DIM="526c75"
 const WHITE="ffffff"
 const GOLD="ffbd65"
-const IDs=["uci-kpc","medicina-sarm","geriatria-cdiff","cirugia-isq"]
+const IDs=["uci-kpc","medicina-sarm","geriatria-cdiff","cirugia-isq","onco-aspergillus"]
 const LANG=["es","ca","en"]
 var lang="es"
 var lex={}
@@ -70,7 +70,7 @@ const FOV=28.0
 const LONG=17.0
 # Lo más que se aleja: lo que ocupa la planta más larga en una pantalla apaisada.
 const FAR=86.0
-const LEVELS={"cssd":-2,"lab":-1,"cafe":0,"cirugia-isq":1,"medicina-sarm":2,"uci-kpc":3,"geriatria-cdiff":4}
+const LEVELS={"cssd":-2,"lab":-1,"cafe":0,"cirugia-isq":1,"medicina-sarm":2,"uci-kpc":3,"geriatria-cdiff":4,"onco-aspergillus":5}
 var words={}
 var pixel_ratio=1.0
 var lite=false
@@ -683,8 +683,8 @@ func cover_shot():
 	var tall=clampf((1.15-view.x/view.y)/.5,0,1)
 	var wide=lerpf(33.0,27.0,tall)
 	# En vertical el hueco es apaisado: manda lo que cabe a lo ancho, pero sin dejar el tejado fuera.
-	var high=clampf(wide/(hole.x*view.x/view.y),lerpf(13.0,14.5,tall)/hole.y,64.0)
-	return {"target":Vector3(lerpf(2.6,1.6,tall),lerpf(5.7,4.6,tall),3),"yaw":lerpf(.2,.14,tall),"pitch":lerpf(.13,.16,tall),"dist":high/(2.0*tan(deg_to_rad(FOV/2)))}
+	var high=clampf(wide/(hole.x*view.x/view.y),lerpf(13.5,17.0,tall)/hole.y,64.0)
+	return {"target":Vector3(lerpf(2.6,1.6,tall),lerpf(5.9,5.6,tall),3),"yaw":lerpf(.2,.14,tall),"pitch":lerpf(.13,.16,tall),"dist":high/(2.0*tan(deg_to_rad(FOV/2)))}
 func cover_process(dt):
 	if not reduced:
 		drift+=dt
