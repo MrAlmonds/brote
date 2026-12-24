@@ -18,6 +18,7 @@ const GAMES = [
   { scenario: 'medicina-sarm', locale: 'ca-ES', width: 1280, height: 720 },
   { scenario: 'geriatria-cdiff', locale: 'en-GB', width: 320, height: 640 },
   { scenario: 'cirugia-isq', locale: 'es-ES', width: 844, height: 390 },
+  { scenario: 'onco-aspergillus', locale: 'ca-ES', width: 390, height: 844 },
 ];
 
 /** Un fotograma vale 250 ms de juego: a ×4, una hora por fotograma. */

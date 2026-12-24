@@ -236,6 +236,14 @@ const OWN_FILES: Record<string, string[]> = {
   'cirugia-isq': ['index', 'pathogen-staph', 'staffing', 'surveillance', 'rules'].map(
     (f) => `cirugia-isq/${f}`,
   ),
+  'onco-aspergillus': [
+    'index',
+    'pathogen-aspergillus',
+    'pathogen-legionella',
+    'staffing',
+    'surveillance',
+    'rules',
+  ].map((f) => `onco-aspergillus/${f}`),
 };
 
 /** Qué dice PARAMETERS.md del parámetro: se busca la ruta más larga que coincide, primero en el propio escenario. */
