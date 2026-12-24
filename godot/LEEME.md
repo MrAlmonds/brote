@@ -88,5 +88,7 @@ En `recorrido.gd`, `portal` enmarca las puertas del pasillo, `dress_beds` pone c
 `src/game/godot/signage.ts`.
 
 La vista de planta monta esas mismas paredes con `cut` (en `planta.gd`, `mock`): muros recortados, sin techo, y cada
-cosa bajada con `hung` hasta que cabe. Lo que se añada en `recorrido.gd` sale así en las dos vistas; si cuelga de una
+cosa bajada con `hung` hasta que cabe. Las dos fachadas van a su altura entera. En la de delante, las camas
+arrimadas a ella (`bedside`) tienen un ventanal despejado, para que la pared no esconda al paciente; la planta baja toma
+solo esa fachada (`facade`). Lo que se añada en `recorrido.gd` sale así en las dos vistas; si cuelga de una
 pared, que pase por `hung`.
