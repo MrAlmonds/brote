@@ -4,7 +4,7 @@ import type { Cost } from '../engine';
 import type { Translate } from '../i18n/t';
 
 export type CostUnit =
-  'once' | 'perDay' | 'perWeek' | 'perSample' | 'perPatientDay' | 'perIsolate' | 'perCase';
+  'once' | 'perDay' | 'perWeek' | 'perSample' | 'perPatientDay' | 'perIsolate' | 'perCase' | 'perStudy';
 
 export function formatNumber(locale: string, n: number, digits = 0): string {
   return new Intl.NumberFormat(locale, {

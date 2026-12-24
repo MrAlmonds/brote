@@ -1,4 +1,11 @@
-import type { EconomyDef, MetersDef, ObjectiveDef, ScenarioEventDef } from '../../engine/types';
+import type {
+  EconomyDef,
+  EmergencyDef,
+  MetersDef,
+  ObjectiveDef,
+  RadiologyDef,
+  ScenarioEventDef,
+} from '../../engine/types';
 import { uciEconomy, uciInterventions, uciMeters, uciScoring } from '../uci-kpc/rules';
 import { withFollowUps } from '../shared/followups';
 
@@ -21,6 +28,43 @@ export const medicinaEconomy: EconomyDef = {
     terminalCleaning: { euros: 80, hours: 0.5 },
   },
 };
+/**
+ * Urgencias de la planta baja: 8 boxes. Los números de llegadas y de boxes son diseño de juego (un hospital
+ * comarcal pequeño); lo que no es diseño es por qué importa: con la urgencia saturada la higiene de manos
+ * cae (29 % de cumplimiento, y peor cuanto más se espera al médico: OR 0,67 con esperas de más de 1,5 h;
+ * PMID 26356832) y los pacientes con el ingreso decidido pasan decenas de horas en el pasillo antes de subir
+ * a planta (media de 37 h; PMID 29573904). El riesgo del pasillo es diseño de juego sobre esa base.
+ */
+export const medicinaEmergency: EmergencyDef = {
+  boxes: 8, // diseño de juego
+  arrivalsPerDay: 58, // diseño de juego (un hospital comarcal pequeño)
+  hoursPerPatient: 2.6, // diseño de juego (lo que ocupa un box cada persona atendida)
+  admitProb: 0.12, // CALIBRADO (orden de magnitud): la mayoría de las urgencias se van de alta sin ingresar
+  crowdedAt: 12, // diseño de juego
+  // La planta no manda en la puerta: la pérdida es pequeña y constante, nunca decide la partida.
+  trustPerCrowdedDay: 0.1, // diseño de juego (ajustado con `npm run balance`)
+  corridorRisk: 0.07, // diseño de juego (sobre la base de PMID 26356832 y PMID 29573904)
+  doorTestCost: { euros: 38, hours: 0.2 }, // diseño de juego (PCR rápida en la puerta)
+};
+
+/**
+ * Radiología (sótano 1): un TC. Que el equipo de radiología se contamina y se lo pasa al siguiente está
+ * documentado: el 16,2 % de los chasis de rayos de un servicio tenían SARM y el 51,4 % S. haemolyticus
+ * resistente (PMID 22563556); en áreas fuera de las habitaciones (radiología incluida) el 9,4 % de las
+ * superficies de alto contacto daba positivo y solo se limpiaba un tercio de los puntos marcados
+ * (PMID 34294185); con las sondas de ecografía, limpiar entre pacientes baja de forma significativa las UFC
+ * que se transmiten (PMID 16092321). Las probabilidades del juego son diseño sobre esa base.
+ */
+export const medicinaRadiology: RadiologyDef = {
+  studiesPerDay: 7, // diseño de juego
+  carryProb: 0.16, // CALIBRADO (orden de magnitud): 16,2 % de chasis con SARM tras el uso (PMID 22563556)
+  acquireProb: 0.008, // diseño de juego (ajustado con `npm run balance`)
+  // CALIBRADO: de los puntos de alto contacto marcados fuera de las habitaciones solo se limpió el 33 %
+  // en una encuesta de cuatro hospitales y cinco centros ambulatorios (PMID 34294185).
+  dailyCleanProb: 0.33,
+  cleanCost: { euros: 4, hours: 0.15 }, // diseño de juego (por estudio)
+};
+
 export const medicinaInterventions = uciInterventions;
 export const medicinaMeters: MetersDef = {
   ...uciMeters,

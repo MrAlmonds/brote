@@ -34,7 +34,9 @@ llamadas de dibujo y triángulos cuesta cada toma. `tools/portada.py` lo usa par
   plantas, sin camas) y por la calle (`street_walk_on`): allí no hay rejilla de rutas, sino la huella de lo que
   sobresale del suelo, que `exterior.gd` apunta al construir (`blocks`). Lo que se ponga fuera después no estorba
   solo. `planta.gd`: montaje de la planta y animaciones.
-- `comunes.gd`: la cafetería, el vestíbulo y Urgencias (planta baja) y microbiología y farmacia (sótano). `planta.gd`
+- `comunes.gd`: la cafetería, el vestíbulo y Urgencias (planta baja), microbiología y farmacia (sótano 1) y la
+  central de esterilización con el taller de mantenimiento (sótano 2: `central`, `sterile`, `workshop`, con el
+  autoclave y las estanterías de material estéril). `planta.gd`
   monta lo que se ve desde arriba y a pie; `above()` añade a pie lo que desde arriba taparía la vista (columnas
   hasta el techo, lámparas, el móvil de la entrada). A pie, las puertas de la calle (`DOORS` en `hospital.gd`) unen
   la acera con el vestíbulo sin ascensor ni botones. Para verlas sin navegador, `banco.gd` admite `look`

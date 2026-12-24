@@ -79,7 +79,14 @@ export function PatientSheet({ bedId, view: v }: { bedId: string; view: SimView 
                     ? t('ui.bed.empty')
                     : t('ui.bed.closed')}
             </strong>
-            <span class="muted">{t(`ui.bed.room.${bed.roomKind === 'single' ? 'single' : 'bay'}`)}</span>
+            <span class="muted">
+              {[
+                t(`ui.bed.room.${bed.roomKind === 'single' ? 'single' : 'bay'}`),
+                bed.air ? t(`ui.bed.air.${bed.air}`) : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
           </p>
           {nurse && (
             <p class="muted small">

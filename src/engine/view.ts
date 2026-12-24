@@ -6,7 +6,8 @@ import { checkable } from './bedside';
 import type { ParsedMap } from './map';
 import { plannedCourseDays } from './lines';
 import { buildSurveillanceView, type SurveillanceView } from './surveillance';
-import { dayOf, hourOf, TICKS_PER_DAY } from './time';
+import { dayOf, hourOf, TICKS_PER_DAY, weekOf } from './time';
+import { worksToday } from './building';
 import type {
   Action,
   Alert,
@@ -64,6 +65,34 @@ export interface OperatingRoomView {
   /** Pacientes operados aquí con colonización o infección conocidas. */
   knownPositive: number;
   knownInfected: number;
+}
+
+/** Un lote de la central, tal como lo ve el jugador: el fallo solo se sabe cuando sale el control. */
+export interface LotView {
+  id: string;
+  autoclave: number;
+  startedTick: number;
+  readyTick: number;
+  indicatorTick: number;
+  sets: number;
+  /** Pacientes operados con material de este lote (lo que permite trazarlo). */
+  used: number;
+  /** En ciclo, estéril y disponible, esperando el control, con el control positivo, o retirado. */
+  state: 'running' | 'waiting' | 'available' | 'failed' | 'recalled' | 'spent';
+  /** Intervenciones hechas con su material antes de que saliera un control positivo. */
+  exposed: number | null;
+}
+
+export interface SterilizationView {
+  release: 'wait' | 'early';
+  /** Cajas estériles disponibles ahora con la política en vigor. */
+  sets: number;
+  /** Cajas que están en el autoclave o esperando el control. */
+  pending: number;
+  lots: LotView[];
+  /** Horas de programa quirúrgico perdidas por falta de material. */
+  suspended: number;
+  recalls: number;
 }
 
 export interface PatientView {
@@ -128,6 +157,35 @@ export interface BedView {
   deceased: boolean;
   /** Última limpieza terminal: si aún se puede mirar con la linterna y, si ya se miró, lo que brillaba. */
   terminal: { tick: number; checkable: boolean; missed: CleaningPoint[] | null } | null;
+  /** Aire de la habitación: ambiente protegido (HEPA y presión positiva) o presión negativa. */
+  air?: 'protected' | 'negative';
+}
+
+/** Urgencias y radiología, tal y como se ven desde la planta. */
+export interface FrontDoorView {
+  /** Personas esperando en urgencias y, de ellas, las que ya esperan cama aquí. */
+  waiting: number;
+  boarding: number;
+  crowded: boolean;
+  doorScreening: boolean;
+  /** Pruebas rápidas hechas en la puerta y las que salieron positivas. */
+  doorTests: number;
+  doorPositives: number;
+  imaging: { order: 'asRequested' | 'carriersLast'; clean: boolean; studies: number };
+}
+
+/** Lo que se sabe del edificio: lo que se ha hecho y lo último que se midió, nunca el nivel real. */
+export interface BuildingView {
+  /** Hay obra en marcha hoy (se ve y se oye desde la planta). */
+  works: boolean;
+  sealed: boolean;
+  hepa: boolean;
+  /** Días desde la última purga de la red (null si no se ha purgado). */
+  daysSinceFlush: number | null;
+  /** Última muestra del agua: el día y el nivel que salió (0–1). */
+  measured: { day: number; level: number } | null;
+  /** Camas con ambiente protegido y cuántas están ocupadas. */
+  protectedBeds: { total: number; used: number };
 }
 
 /** Hisopo del entorno: `pathogens` es null mientras el laboratorio no responde y vacío si no crece nada. */
@@ -163,6 +221,23 @@ export type ObservableEvent =
   | { type: 'surgeryStart'; tick: number; patientId: PatientId; roomId: RoomId }
   | { type: 'surgeryEnd'; tick: number; patientId: PatientId; roomId: RoomId; bedId: BedId }
   | { type: 'orCleaned'; tick: number; roomId: RoomId; kind: 'deep' }
+  | { type: 'sterilizationCycle'; tick: number; lotId: string; autoclave: number }
+  | {
+      type: 'sterilizationFailure';
+      tick: number;
+      lotId: string;
+      autoclave: number;
+      exposed: number;
+      discarded: number;
+    }
+  | { type: 'lotRecalled'; tick: number; lotId: string; traced: number; exposed: number }
+  | { type: 'surgerySuspended'; tick: number; roomId: RoomId; patientId: PatientId; reason: 'noSterileSet' }
+  /** El edificio: lo que pasa con la obra y con el agua (lo que se adquiere por ellas no se ve hasta el cultivo). */
+  | { type: 'worksStarted'; tick: number }
+  | { type: 'worksSealed'; tick: number }
+  | { type: 'filtersUpgraded'; tick: number }
+  | { type: 'waterFlushed'; tick: number }
+  | { type: 'emergencyCrowded'; tick: number; waiting: number }
   | { type: 'phlebitisSeen'; tick: number; patientId: PatientId; bedId: BedId }
   | { type: 'lineInspected'; tick: number; patientId: PatientId; bedId: BedId; grade: 0 | PhlebitisGrade }
   | { type: 'cleaningChecked'; tick: number; bedId: BedId; missed: CleaningPoint[]; of: number }
@@ -282,6 +357,14 @@ export interface SimView {
   beds: BedView[];
   /** Quirófanos (vacío en los escenarios sin cirugía). */
   operatingRooms: OperatingRoomView[];
+  /** Central de esterilización (null en los escenarios sin `sterilization`). */
+  sterilization: SterilizationView | null;
+  /** Aire y agua del edificio (null en los escenarios sin obra ni red vigilada). */
+  building: BuildingView | null;
+  /** Urgencias y radiología (null en los escenarios sin urgencias). */
+  frontdoor: FrontDoorView | null;
+  /** Si esta semana de juego queda por cobrar el premio de un minijuego. */
+  minigameReward: boolean;
   orTurnover: 'standard' | 'thorough';
   occupied: number;
   openBeds: number;
@@ -316,6 +399,9 @@ export interface SimView {
 function observable(e: SimEvent, state: SimState): ObservableEvent | null {
   switch (e.type) {
     case 'acquisition':
+    case 'airAcquisition':
+    case 'waterAcquisition':
+    case 'imagingAcquisition':
     case 'infection':
     case 'bacteremiaOnset':
     case 'bacteremiaStage':
@@ -393,6 +479,95 @@ function bedsideViewOf(state: SimState): BedsideView {
   };
 }
 
+/**
+ * Urgencias y radiología: la cola se ve desde la planta (y desde el móvil de todo el mundo), pero si la
+ * mesa del TC está contaminada no lo sabe nadie: eso solo está en el informe final.
+ */
+function frontDoorViewOf(state: SimState, scenario: ScenarioDef): FrontDoorView | null {
+  const st = state.frontdoor;
+  const er = scenario.emergency;
+  if (!st || !er) return null;
+  return {
+    waiting: st.waiting,
+    boarding: st.boarding,
+    crowded: st.waiting >= er.crowdedAt,
+    doorScreening: st.doorScreening,
+    doorTests: st.doorTests,
+    doorPositives: st.doorPositives,
+    imaging: { order: st.imaging.order, clean: st.imaging.clean, studies: st.imaging.studies },
+  };
+}
+
+/** Lo que se sabe del edificio: lo que se decidió y lo que se midió; el nivel real nunca sale de aquí. */
+function buildingViewOf(state: SimState, scenario: ScenarioDef): BuildingView | null {
+  const st = state.building;
+  const air = scenario.air;
+  if (!st || !air) return null;
+  const beds = state.beds.filter((b) => b.roomAir === 'protected');
+  return {
+    works: worksToday(air, state.tick),
+    sealed: st.sealed,
+    hepa: st.hepa,
+    daysSinceFlush: st.lastFlushTick === null ? null : Math.floor((state.tick - st.lastFlushTick) / 24),
+    measured: st.measured
+      ? { day: dayOf(st.measured.tick), level: Math.round(st.measured.level * 100) / 100 }
+      : null,
+    protectedBeds: { total: beds.length, used: beds.filter((b) => b.patientId).length },
+  };
+}
+
+/** Lo que se sabe de la central: el fallo de un ciclo solo aparece cuando se lee su control. */
+function sterilizationViewOf(state: SimState): SterilizationView | null {
+  const s = state.sterilization;
+  if (!s) return null;
+  const tick = state.tick;
+  // Al jugador solo le interesan los lotes vivos y los que aún piden una decisión: los gastados hace
+  // más de una semana se quedan en la trazabilidad del motor, no en la pantalla.
+  const shown = s.lots.filter(
+    (l) =>
+      l.sets > 0 ||
+      !l.known ||
+      (l.failed && l.recalledTick === null) ||
+      tick - l.indicatorTick < 7 * TICKS_PER_DAY,
+  );
+  const lots: LotView[] = shown.map((l) => {
+    const failed = l.known && l.failed;
+    const state_: LotView['state'] =
+      l.recalledTick !== null
+        ? 'recalled'
+        : failed
+          ? 'failed'
+          : tick < l.readyTick
+            ? 'running'
+            : l.sets <= 0
+              ? 'spent'
+              : s.release === 'wait' && tick < l.indicatorTick
+                ? 'waiting'
+                : 'available';
+    return {
+      id: l.id,
+      autoclave: l.autoclave,
+      startedTick: l.startedTick,
+      readyTick: l.readyTick,
+      indicatorTick: l.indicatorTick,
+      sets: l.sets,
+      used: l.used.length,
+      state: state_,
+      exposed: failed ? l.used.length : null,
+    };
+  });
+  return {
+    release: s.release,
+    sets: lots.filter((l) => l.state === 'available').reduce((n, l) => n + l.sets, 0),
+    pending: lots
+      .filter((l) => l.state === 'running' || l.state === 'waiting')
+      .reduce((n, l) => n + l.sets, 0),
+    lots,
+    suspended: s.suspended,
+    recalls: s.recalls,
+  };
+}
+
 export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMap): SimView {
   const pendingByPatient = new Map<PatientId, number>();
   for (const s of state.lab.samples)
@@ -406,6 +581,7 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
       id: b.id,
       roomId: b.roomId,
       roomKind: b.roomKind,
+      ...(b.roomAir ? { air: b.roomAir } : {}),
       x: b.x,
       y: b.y,
       open: b.open,
@@ -458,6 +634,11 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
       knownInfected: statuses.filter((s) => s.includes('infected')).length,
     };
   });
+
+  const sterilization = sterilizationViewOf(state);
+  const minigameReward = state.minigameWeek !== weekOf(state.tick);
+  const building = buildingViewOf(state, scenario);
+  const frontdoor = frontDoorViewOf(state, scenario);
 
   const events = state.events
     .map((e) => observable(e, state))
@@ -518,6 +699,10 @@ export function buildView(state: SimState, scenario: ScenarioDef, _map: ParsedMa
     admissionsOpen: state.admissionsOpen,
     beds,
     operatingRooms,
+    sterilization,
+    building,
+    frontdoor,
+    minigameReward,
     orTurnover: state.orTurnover,
     occupied: beds.filter((b) => b.patient).length,
     openBeds: beds.filter((b) => b.open).length,

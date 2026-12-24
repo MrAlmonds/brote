@@ -856,6 +856,145 @@ func pharmacy(half,w):
 	for k in 2:put("Carro",(half+2.4+k*.7)*T,.01,7.75*T,1.35)
 	for q in [[25.2,9.2,"aux",5,1.2],[31.0,10.3,"nurse",0,-1.6],[38.0,6.7,"doctor",4,-1.4]]:person(q[0]*T,q[1]*T,q[2],q[3],q[4])
 
+# ── Sótano −2: central de esterilización y mantenimiento ─────────────────────
+# El material va de oeste a este, como en una central de verdad: lavado (sucio), empaquetado (limpio),
+# autoclaves y almacén de estéril junto a los ascensores. La mitad este es el taller, con la lencería y
+# los residuos como decorado.
+func central(s):
+	var w=s.tiles[0].size()
+	var half=roundi(w/2.0)
+	sterile(half)
+	workshop(half,w)
+	# Tuberías vistas y rejillas de clima, como en el otro sótano.
+	var wide=w*T
+	for k in 3:box([STEEL,"6fa8c9","c9413d"][k],wide/2,2.78-.19*k,1.36,wide-2.8,.12,.12)
+	for i in range(2,w-1,5):box("8fa0a8",i*T,2.6,1.34,.14,.62,.2)
+
+# Autoclave: tambor de acero con su puerta redonda, el manómetro y la luz del ciclo.
+func autoclave(x,z,running):
+	box("c3ced3",x,1.0,z,1.9,2.0,1.5)
+	box(STEEL,x,1.0,z+.78,1.7,1.8,.12)
+	box(DARKSTEEL,x,2.02,z,1.94,.1,1.54)
+	disc(MILK,x,1.0,z+.86,.62,.1)
+	disc("46707c",x,1.0,z+.92,.5,.04)
+	for k in 6:box(DARKSTEEL,x+cos(k*PI/3)*.56,1.0+sin(k*PI/3)*.56,z+.9,.12,.12,.08)
+	box(DARKSTEEL,x+.72,1.0,z+.92,.12,.44,.1)
+	disc(INK,x-.62,2.1,z+.8,.16,.03)
+	disc("7fe0c800" if running else "c9413d00",x-.62,2.14,z+.8,.1,.02)
+	box(INK,x+.4,2.08,z+.79,.5,.3,.02)
+	box("8fb8e800" if running else "ffca6b00",x+.4,2.08,z+.8,.3,.1,.01)
+	shade(x,z,2.6,2.2)
+
+# Estantería del almacén de estéril: cajas envasadas con su etiqueta de lote.
+func sterile_rack(x,z,seed_value):
+	box(DARKSTEEL,x,1.1,z,2.4,.08,.9)
+	for e in [-1,1]:box(STEEL,x+e*1.14,1.1,z,.09,2.2,.09)
+	for level in 4:
+		var y=.42+level*.52
+		box(STEEL,x,y,z,2.3,.05,.86)
+		for k in 4:
+			if (k*3+level*5+seed_value)%7==0:continue
+			var bx=x-.86+k*.57
+			box(MILK,bx,y+.13,z,.5,.2,.66)
+			box(["7fd8c9","8fb8e8","9fd6a8"][(k+level+seed_value)%3],bx,y+.235,z-.1,.44,.012,.3)
+			box(INK,bx-.12,y+.235,z+.16,.16,.012,.1)
+	shade(x,z,3.0,1.4)
+
+func sterile(half):
+	var end=(half-.35)*T
+	# Tres zonas en el suelo: sucio, limpio y estéril, con su línea de separación.
+	for q in [[1.0,7.0,"e0cfcc"],[7.3,13.0,"cde5d8"],[13.3,half-.4,"cfe0e8"]]:
+		var x0=maxf(q[0]*T,2.45)
+		var x1=minf(q[1]*T,end)
+		if x1<=x0:continue
+		for zone in [[1.0*T+.15,5.0*T],[8.0*T,12.0*T-.15]]:
+			box(q[2],(x0+x1)/2,.012,(zone[0]+zone[1])/2,x1-x0,.006,zone[1]-zone[0])
+		box(SUN,(x0+x1)/2,.0135,5.0*T,x1-x0,.006,.07)
+	for k in 2:box(RED if k==0 else JADE,(7.15+k*6.0)*T,.014,3.0*T,.1,.008,4.0*T)
+	# Lavado: pilas de acero y cestillos de instrumental, al noroeste.
+	for k in 2:
+		var x=(2.9+k*2.0)*T
+		box(STEEL,x,.45,1.75*T,2.1,.9,1.0)
+		box(DARKSTEEL,x,.93,1.75*T,2.2,.07,1.1)
+		for m in 2:
+			box("46707c",x-.5+m*1.0,.9,1.75*T,.8,.14,.7)
+			for n in 5:box(STEEL,x-.78+m*1.0+n*.14,.99,1.75*T,.03,.1,.52,.1*n)
+		box(STEEL,x,1.5,1.75*T-.5,.06,1.1,.06)
+		box(STEEL,x,2.02,1.75*T-.3,.06,.06,.5)
+		shade(x,1.75*T,2.8,1.6)
+	# Empaquetado: mesas con bobinas de papel y selladora, a continuación del lavado.
+	for k in 2:
+		var x=(8.6+k*2.6)*T
+		var z=1.75*T
+		box(TEAL,x,.45,z,2.6,.9,1.2)
+		box(MILK,x,.94,z,2.7,.07,1.3)
+		disc("e9ddc8",x-.9,1.14,z,.26,.34)
+		for m in 4:box(MILK,x-.1+m*.34,1.0,z,.3,.05,.44,.08*m)
+		if k==1:
+			box(INK,x+.9,1.12,z,.6,.3,.5)
+			box("7fe0c800",x+.9,1.22,z+.26,.3,.06,.01)
+		person(x,z+1.3,"aux" if k else "nurse",k+1,PI)
+		shade(x,z,3.4,2.0)
+	# Carros esperando entre el lavado y el empaquetado.
+	for k in 2:put("Carro",(5.6+k*4.6)*T,.01,3.5*T,1.35)
+	# Autoclaves, al sur, con la carga esperando delante.
+	for k in 2:autoclave((3.6+k*3.2)*T,10.3*T,k==0)
+	for k in 2:put("Carro",(3.2+k*3.2)*T,.01,8.5*T,1.35)
+	# Almacén de estéril, junto a los ascensores, y el carro listo para subir.
+	for k in 2:sterile_rack((14.6+k*2.6)*T,10.3*T,k*3)
+	put("Carro",(15.2)*T,.01,8.3*T,1.35)
+	person((16.4)*T,8.6*T,"aux",4,-1.5)
+	walk([[2.6,6.0],[half-1.5,6.0]],false,2,"",.3)
+
+func workshop(half,w):
+	var x0=(half+.6)*T
+	var x1=(w-1.35)*T
+	box("cfe0d2",(x0+x1)/2,.012,(8.0*T+12.0*T-.15)/2,x1-x0,.006,4.0*T-.15)
+	box("d9cdb4",(x0+x1)/2,.012,(1.0*T+5.0*T-.15)/2,x1-x0,.006,4.0*T-.15)
+	# Taller: banco con tornillo, herramientas colgadas y una bomba de infusión abierta.
+	var bx=(half+4.0)*T
+	box(WOOD,bx,.45,10.6*T,3.6,.9,1.3)
+	box("8b6a3e",bx,.94,10.6*T,3.7,.08,1.4)
+	box(DARKSTEEL,bx-1.3,1.06,10.6*T,.3,.18,.3)
+	for k in 9:box([STEEL,DARKSTEEL,"d98a4e"][k%3],bx-1.4+k*.36,1.9,10.6*T-.62,.08,.46,.06)
+	box(INK,bx+.9,1.1,10.6*T,.5,.26,.4)
+	box("8fb8e800",bx+.9,1.2,10.6*T+.2,.26,.06,.01)
+	person(bx,10.6*T-1.2,"aux",0,0.0)
+	shade(bx,10.6*T,4.4,2.2)
+	# Lencería: jaulas de ropa limpia envuelta y un carro de sucia.
+	for k in 3:
+		var lx=(half+2.2+k*2.6)*T
+		for e in [-1,1]:box(STEEL,lx,.62,1.75*T+e*.6,1.7,1.24,.06)
+		for e in [-1,1]:box(STEEL,lx+e*.85,.62,1.75*T,.06,1.24,1.2)
+		for m in 4:box([MILK,"cfe8ee",MILK,"e9ddc8"][m],lx,.26+m*.32,1.75*T,1.52,.3,1.04)
+		box(DARKSTEEL,lx,.08,1.75*T,1.8,.1,1.3)
+		shade(lx,1.75*T,2.2,1.8)
+	put("Textil",(half+9.4)*T,.01,2.4*T,1.3)
+	# Residuos: contenedores con su tapa de color y la báscula.
+	for k in 3:
+		var rx=(half+8.6+k*1.5)*T
+		box(["e9ab37","c9413d","117983"][k],rx,.55,10.0*T,1.1,1.1,1.1)
+		box(INK,rx,1.12,10.0*T,1.16,.08,1.16)
+		box(MILK,rx,.62,10.0*T+.57,.5,.34,.02)
+		shade(rx,10.0*T,1.6,1.6)
+	box(DARKSTEEL,(half+11.6)*T,.06,11.2*T,1.4,.12,1.4)
+	# Cuadros eléctricos y la climatizadora, al fondo.
+	for k in 4:
+		var px=(half+2.0+k*1.4)*T
+		box("9aa9ae",px,1.5,1.28,1.1,1.3,.22)
+		box(INK,px,1.9,1.42,.6,.3,.02)
+		box(["7fe0c800","ffca6b00"][k%2],px,1.9,1.44,.3,.08,.01)
+	var ax=(w-4.0)*T
+	var az=3.3*T
+	box("c3ced3",ax,1.3,az,3.2,2.6,2.0)
+	for k in 5:box(DARKSTEEL,ax-1.3+k*.64,1.3,az+1.02,.5,2.2,.05)
+	box(DARKSTEEL,ax,2.62,az,3.24,.1,2.04)
+	disc(STEEL,ax+1.62,1.9,az,.5,.12)
+	box(INK,ax-1.0,2.3,az+1.03,.5,.26,.02)
+	box("8fb8e800",ax-1.0,2.3,az+1.04,.26,.07,.01)
+	shade(ax,az,4.0,3.0)
+	person((half+6.0)*T,6.0*T,"cleaner",2,1.6)
+
 # ── Lo que solo se ve a pie ──────────────────────────────────────────────────
 func above(shell,s):
 	var h=shell.H

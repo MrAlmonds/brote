@@ -44,6 +44,7 @@ export const uciEconomy: EconomyDef = {
     escalateCare: { euros: 150, hours: 0.5 },
     orDeepClean: { euros: 300, hours: 1 },
     orThoroughTurnoverPerCase: { euros: 60, hours: 0 },
+    sterilizationRecall: { euros: 400, hours: 3 }, // diseño de juego
     // Buscar casos y mantener medidas generales también cuesta tiempo del equipo (diseño de juego).
     weeklyScreeningReviewPerWeek: { euros: 0, hours: 3 },
     admissionScreeningReviewPerWeek: { euros: 0, hours: 1.5 },

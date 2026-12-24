@@ -12,6 +12,8 @@ export type WardModule =
   | 'bay4'
   /** Dos habitaciones individuales de aislamiento. */
   | 'singles'
+  /** Dos habitaciones individuales con ambiente protegido (presión positiva y filtro HEPA). */
+  | 'protected'
   /** Almacén o material (sin camas). */
   | 'support'
   /** Quirófano (sin camas): mesa quirúrgica, lavabo de lavado de manos y dispensador. */
@@ -59,14 +61,19 @@ export function buildWardMap(layout: WardLayout): MapDef {
     const x0 = 6 * k + 1;
     const y0 = row === 'top' ? 1 : 9;
     const prefix = row === 'top' ? 'top' : 'bot';
-    if (m === 'singles') {
+    if (m === 'singles' || m === 'protected') {
       for (let s = 0; s < 2; s++) {
         const sx = x0 + 3 * s;
         carve(sx, y0, 2, 3);
         put(sx, row === 'top' ? 4 : 8, 'D');
         put(sx + 1, y0, 'S');
         put(sx, row === 'top' ? y0 + 2 : y0 + 2, nextBed());
-        rooms.push({ id: idFor('iso'), kind: 'single', rect: { x: sx, y: y0, w: 2, h: 3 } });
+        rooms.push({
+          id: idFor(m === 'protected' ? 'prot' : 'iso'),
+          kind: 'single',
+          rect: { x: sx, y: y0, w: 2, h: 3 },
+          ...(m === 'protected' ? { air: 'protected' as const } : {}),
+        });
       }
       return;
     }

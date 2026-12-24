@@ -6,6 +6,7 @@ import type { SimView, StaffView } from '../engine';
 import { bedVisual } from '../game/logic/bedState';
 import { scenarios } from '../scenarios';
 import { openArcade } from './arcade';
+import { openMinigame } from './minigames';
 import { activeTab, floorView, selectedBed, sheetOpen, view, viewedUnit, walkAim } from './store';
 import { findMark, lamp, lightLamp, useTool } from './tools';
 import { walkCue } from './walkSound';
@@ -117,6 +118,10 @@ export function useAim(): void {
   else if (aim === 'pc') {
     walkCue('tap');
     openArcade();
+  } else if (aim === 'autoclave' || aim === 'cart' || aim === 'bins') {
+    // Los minijuegos se encuentran tocando el cacharro: la central, el carro de limpieza o los contenedores.
+    walkCue('tap');
+    openMinigame(aim === 'autoclave' ? 'trace' : aim === 'cart' ? 'clean' : 'waste');
   } else if (aim === 'board') {
     walkCue('tap');
     activeTab.value = 'ward';

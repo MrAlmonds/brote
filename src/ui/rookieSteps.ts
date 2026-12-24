@@ -71,6 +71,8 @@ export const ROOKIE_TOURS: Record<string, readonly RookieStep[]> = {
     { id: 'decolonize' },
     actions('cohort', 'organisation'),
     actions('lines', 'antibiotics', ['setLineCare']),
+    actions('door', 'frontdoor', ['setDoorScreening']),
+    actions('imaging', 'frontdoor', ['setImagingOrder', 'setImagingCleaning']),
     { id: 'walk', target: '.map-controls' },
     { id: 'done' },
   ],
@@ -90,6 +92,14 @@ export const ROOKIE_TOURS: Record<string, readonly RookieStep[]> = {
     actions('wound', 'antibiotics', ['setBundle']),
     actions('nasal', 'screening', ['setAdmissionScreening']),
     actions('followUp', 'screening', ['setFollowUp']),
+    { id: 'done' },
+  ],
+  'onco-aspergillus': [
+    { id: 'welcome' },
+    { id: 'protected', task: { enter: 'single' } },
+    actions('works', 'building', ['sealWorks', 'upgradeFilters']),
+    actions('water', 'building', ['flushWater']),
+    { id: 'hands' },
     { id: 'done' },
   ],
 };

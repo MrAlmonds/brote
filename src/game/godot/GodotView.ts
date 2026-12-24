@@ -3,6 +3,7 @@
 
 import { batch, effect } from '@preact/signals';
 import { arcade, openArcade } from '../../app/arcade';
+import { minigame, openMinigame } from '../../app/minigames';
 import { SPEEDS } from '../../app/clock';
 import { locale, t } from '../../app/i18n';
 import { cinematic, dayNight, sound } from '../../app/settings';
@@ -42,7 +43,7 @@ import { prefersReducedMotion, shortcutsBlocked } from '../keyboard';
 import { LookFinger } from '../logic/lookFinger';
 import { StaffAgent, visitsFromEvents, type AgentContext } from '../logic/agents';
 import { bedChips, bedVisual, HEAT_COLOR, heatRect, needsDecision } from '../logic/bedState';
-import { floorKey, levelOf } from '../logic/floors';
+import { areaKey, areaScene, floorKey, levelOf } from '../logic/floors';
 import { streetItems, streetMoments } from '../logic/exterior';
 import { Crowd } from '../logic/crowd';
 import { buildLayout, type Layout } from '../logic/layout';
@@ -124,6 +125,10 @@ export class GodotView {
           openArcade();
           return;
         }
+        if (bed === 'autoclave' || bed === 'cart' || bed === 'bins') {
+          openMinigame(bed === 'autoclave' ? 'trace' : bed === 'cart' ? 'clean' : 'waste');
+          return;
+        }
         if (!walkMode.value) selectedBed.value = bed || null;
         // A pie se abre la ficha de la cama que ya se tiene delante; a las demás, Godot va andando.
         else if (bed && walkAim.peek() === `bed:${bed}`) visitBed(bed);
@@ -143,7 +148,7 @@ export class GodotView {
 
     const session = getSession();
     const level = commonFloor.value;
-    this.unit = level === null ? (floor.value ?? session.sim.focus) : level < 0 ? 'lab' : 'cafe';
+    this.unit = level === null ? (floor.value ?? session.sim.focus) : areaScene(level);
     const map =
       level === null
         ? session.sim.units[this.unit]!.map
@@ -181,7 +186,7 @@ export class GodotView {
     this.disposers.push(
       effect(() => {
         // Mientras se juega en un ordenador, la planta está tapada: no se dibuja.
-        this.send({ type: 'sleep', on: arcade.value });
+        this.send({ type: 'sleep', on: arcade.value || minigame.value !== null });
       }),
       effect(() => {
         if (selectedBed.value && outside.peek()) outside.value = false;
@@ -371,7 +376,7 @@ export class GodotView {
       // En las zonas comunes no hay pizarra de camas: solo los rótulos, con el nombre del sitio.
       if (this.signs === locale.value) return;
       this.signs = locale.value;
-      const area = t(`ui.floors.areas.${common < 0 ? 'lab' : 'lobby'}`);
+      const area = t(`ui.floors.areas.${areaKey(common)}`);
       const sheet = signSheet(this.unit, this.rooms, '', floorKey(common), area);
       this.send({ type: 'signs', ...sheet });
       return;

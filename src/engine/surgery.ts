@@ -8,8 +8,10 @@
 //
 // Todo el azar sale de generadores derivados de (semilla, paciente), igual en la partida y su contrafactual.
 
+import { adjustMeter } from './accounting';
 import { clamp } from './math';
 import type { RngStreams } from './rng';
+import { takeSet } from './sterilization';
 import { colonize, decay, reduceContamination } from './transmission';
 import type { MapDef, OperatingRoom, Patient, ScenarioDef, SimEvent, SimState } from './types';
 
@@ -99,8 +101,33 @@ export function surgeryHour(
     .sort((a, b) => a.admittedTick - b.admittedTick || (a.id < b.id ? -1 : 1));
   for (const or of state.operatingRooms) {
     if (or.cleaning || or.patientId || or.busyUntilTick > tick) continue;
-    const patient = waiting.shift();
+    const patient = waiting[0];
     if (!patient) break;
+    // Sin caja estéril no se abre: el programa se para hasta que la central libere material.
+    const lot = scenario.sterilization ? takeSet(state, patient.id, tick) : null;
+    if (scenario.sterilization && !lot) {
+      state.stats.suspendedSurgeries++;
+      const st = state.sterilization;
+      if (st) {
+        st.suspended++;
+        // Un aviso por parada, no uno por hora.
+        if (st.lastSuspendedTick !== tick - 1) {
+          events.push({
+            type: 'surgerySuspended',
+            tick,
+            roomId: or.roomId,
+            patientId: patient.id,
+            reason: 'noSterileSet',
+          });
+          // Parar el programa tiene su precio en la dirección (diseño de juego: un rato de quirófano
+          // perdido pesa menos que un paciente operado con material no estéril).
+          if (!state.background) adjustMeter(state, 'trust', -0.3, 'surgerySuspended', tick, events);
+        }
+        st.lastSuspendedTick = tick;
+      }
+      break;
+    }
+    waiting.shift();
     const dur = Math.max(
       1,
       Math.round(
@@ -109,7 +136,13 @@ export function surgeryHour(
           .lognormal(cfg.duration.medianHours, cfg.duration.sigma),
       ),
     );
-    patient.surgery = { status: 'inOr', orId: or.roomId, startTick: tick, endTick: tick + dur };
+    patient.surgery = {
+      status: 'inOr',
+      orId: or.roomId,
+      startTick: tick,
+      endTick: tick + dur,
+      lotId: lot?.id ?? null,
+    };
     or.patientId = patient.id;
     or.busyUntilTick = tick + dur;
     events.push({ type: 'surgeryStart', tick, patientId: patient.id, roomId: or.roomId });
@@ -119,6 +152,16 @@ export function surgeryHour(
       const u = streams.deriveChance(`orSeed:${patient.arrivalIndex}:${p.id}`).next();
       if (patient.carriage[p.id]?.status === 'S' && c.strainId && u < cfg.woundSeedingPerLevel * c.level) {
         colonize(state, patient, p.id, c.strainId, 'environment', tick, events, { from: c.from });
+        or.seeded++;
+      }
+    }
+    // Material de un ciclo que no esterilizó: la caja trae lo suyo, pase lo que pase en el quirófano.
+    if (lot?.failed && scenario.sterilization) {
+      state.stats.unsterileSets++;
+      const first = scenario.pathogens[0];
+      const u = streams.deriveChance(`orSet:${patient.arrivalIndex}`).next();
+      if (first && patient.carriage[first.id]?.status === 'S' && u < scenario.sterilization.failedSetRisk) {
+        colonize(state, patient, first.id, `lot:${lot.id}`, 'environment', tick, events, {});
         or.seeded++;
       }
     }

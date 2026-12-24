@@ -24,6 +24,10 @@ const IN_FEED: { [K in Kind]: Rule<K> } = {
   surgeryStart: false,
   surgeryEnd: false,
   orCleaned: true,
+  sterilizationCycle: false,
+  sterilizationFailure: true,
+  lotRecalled: true,
+  surgerySuspended: true,
   phlebitisSeen: true,
   bloodCultureResult: true,
   imagingResult: true,
@@ -50,6 +54,11 @@ const IN_FEED: { [K in Kind]: Rule<K> } = {
   leverSuspended: true,
   meterDelta: false,
   gameOver: true,
+  worksStarted: true,
+  worksSealed: true,
+  filtersUpgraded: true,
+  waterFlushed: false,
+  emergencyCrowded: true,
 };
 
 /** Eventos que aparecen en el registro. */

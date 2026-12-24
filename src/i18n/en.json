@@ -75,6 +75,14 @@
       "pathogen": "S. aureus",
       "site": "nasal",
       "briefing": "Welcome to the team. Surgery has twenty-six beds, surgeons in a hurry and wounds that get infected once the patient is already home. I am asking you for three things, and please don’t blow my budget."
+    },
+    "onco-aspergillus": {
+      "title": "Haematology: the building makes people ill",
+      "body": "Twelve weeks on a 16-bed haematology ward, six of them with a protective environment. Three organisms at once, and only one travels on hands: the other two come from the dust of the works outside and from the building’s hot water.",
+      "unit": "haematology ward",
+      "pathogen": "KPC-producing K. pneumoniae",
+      "site": "rectal",
+      "briefing": "Welcome to floor 5. These patients have no defences: what would be nothing to anyone else kills them. Watch the usual, but do not forget the building: the works outside start in three weeks and nobody has looked at the hot water in years."
     }
   },
   "ui": {
@@ -237,7 +245,10 @@
       "lampWait": "Warming up…",
       "pc": "Nurses' station computer",
       "pcSaid": "Someone left a game open.",
-      "play": "Play a round"
+      "play": "Play a round",
+      "autoclave": "Autoclave in the unit",
+      "cart": "Cleaning cart",
+      "bins": "Waste bins"
     },
     "bed": {
       "title": "Bed {id}",
@@ -269,7 +280,11 @@
       "deceased": "Deceased",
       "deceasedBody": "Staff will take the body away in a few hours. Until then the bed cannot be used.",
       "nurse": "Nurse on shift: {name}",
-      "nurseTired": "Nurse on shift: {name} (visibly exhausted)"
+      "nurseTired": "Nurse on shift: {name} (visibly exhausted)",
+      "air": {
+        "protected": "protective environment",
+        "negative": "negative pressure"
+      }
     },
     "meters": {
       "short": {
@@ -328,7 +343,8 @@
         "perSample": " per sample",
         "perPatientDay": " per patient-day",
         "perIsolate": " per isolate",
-        "perCase": " per operation"
+        "perCase": " per operation",
+        "perStudy": " per study"
       },
       "minutes": "{value} min"
     },
@@ -349,7 +365,10 @@
         "antibiotics": "Antibiotics and devices",
         "outbreak": "Investigation and communication",
         "surgery": "Operating rooms",
-        "hospital": "Whole hospital"
+        "hospital": "Whole hospital",
+        "sterilization": "Sterilization",
+        "building": "Air and water",
+        "frontdoor": "Emergency and radiology"
       },
       "items": {
         "admissionScreening": {
@@ -505,7 +524,10 @@
         "antibiotics": "Drugs",
         "outbreak": "Outbreak",
         "surgery": "Theatre",
-        "hospital": "Hospital"
+        "hospital": "Hospital",
+        "sterilization": "Sterile",
+        "building": "Air",
+        "frontdoor": "Door"
       },
       "now": {
         "title": "Now",
@@ -789,7 +811,21 @@
         }
       },
       "handsWatched": "You shadowed {name}: hands cleaned {done} of {of} times",
-      "handsNone": "You shadowed {name}, but they didn't get to see any patient"
+      "handsNone": "You shadowed {name}, but they didn't get to see any patient",
+      "sterileFailure": "Positive biological indicator: lot {lot} was not sterile ({exposed} operated with its instruments)",
+      "lotRecalled": {
+        "one": "Lot {lot} recalled: {count} patient under review",
+        "other": "Lot {lot} recalled: {count} patients under review"
+      },
+      "surgerySuspended": "Programme stopped in {room}: no sterile instruments",
+      "worksStarted": "The works start on the other side of the façade.",
+      "worksSealed": "The works are sealed off: gaps closed and barriers up.",
+      "filtersUpgraded": "New HEPA filters in the ward ventilation.",
+      "waterFlushed": "Hot water system flushed.",
+      "emergencyCrowded": {
+        "one": "Emergency department crowded: {count} person waiting.",
+        "other": "Emergency department crowded: {count} people waiting."
+      }
     },
     "actionNames": {
       "setAdmissionsOpen": "admissions",
@@ -829,7 +865,16 @@
       "checkCleaning": "UV torch",
       "coachStaff": "shadowing on shift",
       "inspectLine": "look at the line",
-      "swab": "environmental swab"
+      "swab": "environmental swab",
+      "setSterilizationRelease": "sterile release policy",
+      "recallLot": "lot recall",
+      "minigameReward": "Minigame reward",
+      "sealWorks": "Seal the works",
+      "upgradeFilters": "Replace the filters",
+      "flushWater": "Flush the water",
+      "setDoorScreening": "Rapid test at the door",
+      "setImagingOrder": "Radiology order",
+      "setImagingCleaning": "Cleaning between studies"
     },
     "levers": {
       "audit": "audit",
@@ -877,7 +922,12 @@
       "notOnDuty": "they're not on shift now",
       "notClinical": "they don't care for patients",
       "alreadyChecked": "it has just been checked",
-      "notBedside": "unknown action"
+      "notBedside": "unknown action",
+      "unknownLot": "that lot is gone",
+      "notReported": "its biological indicator has not been read yet",
+      "alreadyDone": "already done",
+      "noSterilization": "this scenario has no sterilization unit",
+      "notSterilization": "unknown action"
     },
     "dialog": {
       "paused": "The game is paused until you decide.",
@@ -1203,6 +1253,18 @@
         "bacteremia": {
           "title": "S. aureus bacteraemia",
           "body": "There are no shortcuts: blood cultures before antibiotics, source out, treatment guided by susceptibility results, repeat cultures until negative, and an echocardiogram to look for endocarditis."
+        },
+        "sterilization": {
+          "title": "Sterilization and traceability",
+          "body": "Every autoclave load carries a biological indicator that takes hours to read. Waiting for it holds back the surgical programme; releasing early keeps it moving, but if the load failed you will have to know which patients got its instruments and review them."
+        },
+        "building": {
+          "title": "The building’s air and water",
+          "body": "Some organisms travel on nobody’s hands: building dust carries Aspergillus spores and the hot water system colonises itself with Legionella. Sealing the works, a protective environment and flushing the water act on the building, not on clinical practice."
+        },
+        "frontdoor": {
+          "title": "The door and shared equipment",
+          "body": "What happens before the bed counts too: a crowded emergency department and a CT scanner everyone goes down to. The rapid test at the door does not prevent colonisation, it brings isolation forward; the order of the list and cleaning between studies cut what travels on the equipment."
         }
       },
       "verdictOf": {
@@ -1260,7 +1322,19 @@
         "tacconelli2019": "The European guideline does not recommend routine decolonisation of carriers of carbapenem-resistant Enterobacterales.",
         "bode2010": "Trial with 917 carriers: nasal mupirocin and chlorhexidine soap cut S. aureus infection from 7.7% to 3.4%. For deep wound infection, 79% less.",
         "tang2020": "20 trials: nasal decolonisation cuts surgical site infection by 41%; with chlorhexidine on the skin, by 53%.",
-        "slayton2015": "Mathematical model of ten connected facilities: a coordinated response prevents 74% of acquisitions over five years compared with each acting alone."
+        "slayton2015": "Mathematical model of ten connected facilities: a coordinated response prevents 74% of acquisitions over five years compared with each acting alone.",
+        "zaman2021": "Cardiac hospital, 100 steam loads with rapid-readout biological indicators: 2 positives, whose loads were re-sterilized before use.",
+        "dancer2012": "Surgical outbreak of 15 orthopaedic cases and 5 endophthalmitis from instruments contaminated after sterilization, with poor autoclave maintenance; 11 patients needed further surgery.",
+        "rutala2023": "Critical review: with a validated sterilization cycle, the risk of a surgical site infection attributable to the instruments is practically nil.",
+        "vonberg2006": "Review of 53 nosocomial aspergillosis outbreaks: 57.6% mortality in patients with haematological malignancy, with construction or demolition the probable source in 49.1%; under 1 CFU/m³ is enough.",
+        "eckmanns2006": "Meta-analysis of 16 studies: HEPA filtration showed no significant mortality advantage (RR 0.86; 0.65–1.14) in severe neutropenia.",
+        "stout2007": "20 hospitals: Legionella in 70% of water systems; cases occurred only in the 6 with 30% or more distal outlets positive for serogroup 1. Nosocomial fatality 28%.",
+        "borella2000": "Nosocomial outbreak: shock heating and hyperchlorination cut contaminated outlets, but the system was recolonised two months later.",
+        "muller2015": "40-bed emergency department, 22 months: hand hygiene 29%; with waits over 1.5 h to be seen, compliance falls (OR 0.67; 0.51–0.89).",
+        "wang2018": "18 Beijing hospitals: patients already accepted for admission waited in the emergency department for an average of 37 hours.",
+        "kim2012": "Radiology department: 16.2% of X-ray cassettes carried MRSA and 51.4% methicillin-resistant S. haemolyticus, with related genetic patterns.",
+        "cadnum2022": "4 hospitals and 5 outpatient facilities: 9.4% of high-touch surfaces outside patient rooms were positive and only a third of marked points were cleaned.",
+        "bello2005": "40 ultrasound scans: an uncleaned probe transmits far more CFU than after one or two paper wipes (p < 0.05); inpatients need more than one."
       },
       "exportTitle": "Export for class",
       "exportJson": "Download the summary (JSON)",
@@ -1404,6 +1478,50 @@
         "failed": "The image could not be created",
         "dishes": "One colony for each acquisition on the ward",
         "note": "An infection prevention and control game. Synthetic data."
+      },
+      "sterile": {
+        "title": "Inside the sterilization unit",
+        "row": {
+          "lots": "Autoclave cycles",
+          "failed": "Cycles that did not sterilize",
+          "failedUsed": "Of those, the ones that reached theatre",
+          "exposedCases": "Cases with non-sterile instruments",
+          "exposedInfected": "Of those patients, the ones who got infected",
+          "suspendedHours": "Hours of theatre time lost",
+          "recalls": "Lots recalled and reviewed",
+          "untraced": "Failed lots nobody traced"
+        },
+        "note": "With a validated cycle, the real risk of a surgical site infection attributable to the instruments is practically nil (Rutala and Weber, 2023): it is exaggerated here so that the decision exists. What is documented are outbreaks from instruments contaminated after sterilization and from poorly maintained autoclaves."
+      },
+      "building": {
+        "title": "The building from the inside",
+        "row": {
+          "airCases": "Aspergillosis acquired from the air",
+          "waterCases": "Legionellosis acquired from the water",
+          "protectedDays": "Patient-days in a protective environment",
+          "exposedDays": "Immunosuppressed patient-days outside one",
+          "flushes": "Water system flushes",
+          "spores": "Spores in the air",
+          "water": "Legionella in the system",
+          "measures": "Measures taken on the building"
+        },
+        "peak": "peak {peak}, {final} at the end",
+        "nothing": "none",
+        "note": "These figures are the real state of the building, not what was ever measured. The water samples only said how the system stood on the day they were taken."
+      },
+      "frontdoor": {
+        "title": "The door and the basement",
+        "row": {
+          "crowdedHours": "Hours with the emergency department crowded",
+          "peakWaiting": "Most people waiting at once",
+          "corridorCases": "Arrived colonised after waiting in the corridor",
+          "doorTests": "Rapid tests at the door",
+          "doorPositives": "Of those, positive",
+          "studies": "Radiology studies",
+          "onDirty": "Studies with a contaminated table",
+          "cases": "Acquisitions on the CT table"
+        },
+        "note": "Nobody saw the contaminated table during the game: it is only known here. “Carriers last” could only order the ones that had been detected."
       }
     },
     "tutorial": {
@@ -1639,14 +1757,18 @@
         "uci-kpc": "ICU",
         "medicina-sarm": "Internal medicine",
         "geriatria-cdiff": "Geriatrics",
-        "cirugia-isq": "Surgery"
+        "cirugia-isq": "Surgery",
+        "onco-aspergillus": "Haematology"
       },
       "areas": {
         "lab": "Laboratory",
         "pharmacy": "Pharmacy",
         "lobby": "Lobby",
         "emergency": "Emergency",
-        "cafeteria": "Cafeteria"
+        "cafeteria": "Cafeteria",
+        "sterilization": "Sterilization",
+        "maintenance": "Maintenance",
+        "radiology": "Radiology"
       }
     },
     "rookie": {
@@ -1775,6 +1897,16 @@
         "done": {
           "text": "That is what is particular to Medicine. Start your shift whenever you like.",
           "short": "That's Medicine. Shall we start?"
+        },
+        "door": {
+          "text": "This ward fills up from the emergency department. When the queue grows, the patients already accepted wait hours in the corridor. You can order a PCR at the door for those coming from another hospital or a care home: it prevents nothing, but you know who to isolate on day one.",
+          "task": "Turn on the rapid test at the door.",
+          "short": "PCR at the door: prevents nothing, brings isolation forward."
+        },
+        "imaging": {
+          "text": "And they go down to the CT scanner in the basement. The table picks up whatever the patient leaves on it. You can send known carriers to the end of the list or clean between studies; the first is free but only orders the ones you have detected.",
+          "task": "Change the order of the list or turn on cleaning between studies.",
+          "short": "The CT table passes it on. Order the list or clean it."
         }
       },
       "geriatria-cdiff": {
@@ -1845,7 +1977,36 @@
           "short": "That's Surgery. Shall we start?"
         }
       },
-      "finish": "Back to the start"
+      "finish": "Back to the start",
+      "onco-aspergillus": {
+        "welcome": {
+          "text": "This is Haematology. What changes here: the building infects people too. The clock is paused.",
+          "short": "Haematology: here the building infects people too."
+        },
+        "protected": {
+          "text": "The six rooms upstairs have a protective environment: positive pressure and a HEPA filter, for the neutropenic patient. They do nothing against anything that travels by contact.",
+          "task": "Step into a room with a protective environment.",
+          "short": "Six rooms with a protective environment, for neutropenic patients."
+        },
+        "works": {
+          "text": "In a few weeks the works start right against the façade. Building dust carries Aspergillus spores, and here that is a pneumonia that kills more than half of those who get it. You can seal the works and replace the filters.",
+          "task": "Seal the works or replace the filters.",
+          "short": "The works outside bring spores. You can seal them off."
+        },
+        "water": {
+          "text": "The building’s hot water colonises itself if nobody moves it. Flushing it and raising the temperature keeps it clean for a few weeks; sampling does not clean anything, but it tells you where you stand.",
+          "task": "Flush the hot water system.",
+          "short": "Hot water colonises itself. Flushing helps for a few weeks."
+        },
+        "hands": {
+          "text": "And even so, most of what you will see still travels on hands. Alcohol rub does nothing against a spore, but it is still what prevents the most cases.",
+          "short": "Rub does nothing against a spore, but it still prevents the most."
+        },
+        "done": {
+          "text": "That is what is particular to floor 5. Start your shift whenever you are ready.",
+          "short": "That is Haematology. Shall we start?"
+        }
+      }
     },
     "scenes": {
       "office": "Your office",
@@ -1898,13 +2059,18 @@
           "weeklyScreening": {
             "label": "Turn on weekly screening",
             "hint": "Keeps coverage up, but uses team hours every week."
+          },
+          "recallLot": {
+            "label": "Trace the sterilization lot",
+            "hint": "A biological indicator came back positive and patients have already been operated with that load: pull it and order a culture for every exposed patient."
           }
         },
         "verb": {
           "investigate": "Open",
           "typing": "Type",
           "pointScreening": "Screen now",
-          "weeklyScreening": "Turn on"
+          "weeklyScreening": "Turn on",
+          "recallLot": "Recall"
         }
       },
       "process": {
@@ -2205,7 +2371,8 @@
           "uci-kpc": "Last seen in a sink drain",
           "medicina-sarm": "Last seen on unwashed hands",
           "geriatria-cdiff": "Last seen on a door handle",
-          "cirugia-isq": "Last seen on skin, before surgery"
+          "cirugia-isq": "Last seen on skin, before surgery",
+          "onco-aspergillus": "Last seen in the dust of a building site"
         }
       },
       "fever": {
@@ -2622,6 +2789,183 @@
         "over": "Play again"
       },
       "leave": "Back to the hospital"
+    },
+    "sterile": {
+      "title": "Sterilization",
+      "sets": {
+        "one": "{count} sterile set ready",
+        "other": "{count} sterile sets ready"
+      },
+      "pending": {
+        "one": "{count} in the autoclave",
+        "other": "{count} in the autoclave"
+      },
+      "none": "no instruments: the programme stops",
+      "policy": "Sterile instruments",
+      "wait": "Wait",
+      "waitHint": "No set is used until its biological indicator reads negative. Safe, but the programme stops if a load fails.",
+      "early": "Release",
+      "earlyHint": "Sets go from the autoclave to theatre without waiting for the indicator. The programme runs smoothly; if the cycle failed, patients will already have been operated with those instruments.",
+      "suspended": {
+        "one": "{count} h of theatre time lost",
+        "other": "{count} h of theatre time lost"
+      },
+      "lots": "Lots",
+      "lot": "Lot {lot} · autoclave {n}",
+      "state": {
+        "running": "in cycle",
+        "waiting": "awaiting the indicator",
+        "available": "sterile and available",
+        "failed": "positive indicator",
+        "recalled": "recalled",
+        "spent": "used up"
+      },
+      "used": {
+        "one": "{count} case",
+        "other": "{count} cases"
+      },
+      "recall": "Recall and review",
+      "recallHint": "Pulls what is left of the lot and orders a culture for every patient operated with its instruments.",
+      "exposed": {
+        "one": "{count} patient operated with these instruments",
+        "other": "{count} patients operated with these instruments"
+      },
+      "nothing": "The unit is up to date."
+    },
+    "mini": {
+      "score": "points",
+      "left": "{s} seconds left",
+      "seconds": {
+        "one": "{count} s",
+        "other": "{count} s"
+      },
+      "leave": "Leave it",
+      "start": "Start",
+      "again": "Again",
+      "back": "Back to the hospital",
+      "record": "New best!",
+      "best": "Your best: {score}",
+      "result": "{hits} right, {mistakes} wrong.",
+      "verdict": {
+        "great": "Spotless.",
+        "ok": "Room to sharpen.",
+        "poor": "Better luck next time."
+      },
+      "prize": {
+        "trace": "Play it and the team gains an hour of IPC this week.",
+        "clean": "Play it and the ward gains two points of morale this week.",
+        "waste": "Play it and the ward gains one point of morale this week.",
+        "spent": "You already took this week's reward: play for the fun of it."
+      },
+      "won": {
+        "trace": "One more hour of IPC this week.",
+        "clean": "Two points of morale for the ward.",
+        "waste": "One point of morale for the ward."
+      },
+      "trace": {
+        "title": "Traceability",
+        "canvas": "Belt of trays from the sterilization unit",
+        "intro": "A load failed its biological indicator. Pull its trays off the belt before they reach the operating room.",
+        "truth": "This is how it really works: when a biological indicator fails, every tray of that load is traced.",
+        "goal": "Pull the trays of lot {lot}",
+        "openHint": "The trays from the unit, one by one."
+      },
+      "clean": {
+        "title": "Quick clean",
+        "canvas": "Room with the points to be cleaned",
+        "intro": "Clean the room in the right order: from clean to dirty, never going back.",
+        "truth": "This is how it really works: the cloth goes from clean to dirty so it does not spread what it picks up.",
+        "goal": "Clean to dirty, never back",
+        "openHint": "The room, from clean to dirty.",
+        "spot": {
+          "rail": "Rail",
+          "table": "Table",
+          "pump": "Pump",
+          "bed": "Bed",
+          "button": "Call button",
+          "sink": "Sink",
+          "toilet": "Toilet"
+        }
+      },
+      "waste": {
+        "title": "Waste and samples",
+        "canvas": "Waste bins and samples",
+        "intro": "Everything in its place: general waste, clinical waste, cytotoxic waste or a sample for the laboratory.",
+        "truth": "This is how it really works: cytotoxic waste does not go with clinical waste, and a sample is not waste.",
+        "goal": "Each thing in its bin",
+        "openHint": "The bins in the store room.",
+        "bin": {
+          "general": "General waste",
+          "bio": "Clinical waste",
+          "cyto": "Cytotoxic",
+          "lab": "To the lab"
+        },
+        "item": {
+          "paper": "Paper from the ward",
+          "cup": "Vending cup",
+          "wrapper": "Clean wrapper",
+          "glove": "Used glove",
+          "gauze": "Bloody gauze",
+          "needle": "Used needle",
+          "chemo": "Cytotoxic vial",
+          "chemoBag": "Chemotherapy bag",
+          "swab": "Screening swab",
+          "blood": "Blood culture"
+        }
+      }
+    },
+    "building": {
+      "works": "The works outside",
+      "worksNow": "works under way",
+      "worksOff": "no works today",
+      "sealed": "sealed",
+      "sealHint": "Close the gaps and put up sealed barriers for as long as the works last. The dust stays outside.",
+      "sealedHint": "The works are sealed: the air on the ward no longer gets worse because of them.",
+      "seal": "Seal",
+      "filters": "Ventilation filters",
+      "filtersHint": "HEPA filters improve the air in the rooms with a protective environment. They help, but less than you would think.",
+      "hepaOn": "new HEPA filters",
+      "upgrade": "Replace",
+      "protectedBeds": "{used}/{total} beds with a protective environment",
+      "water": "Hot water system",
+      "waterHint": "Flush the system and raise the temperature. Legionella drops at once and creeps back over a few weeks.",
+      "flush": "Flush",
+      "neverFlushed": "never flushed this game",
+      "sinceFlush": {
+        "one": "last flushed {count} day ago",
+        "other": "last flushed {count} days ago"
+      },
+      "measured": "day {day} sample: {level}%"
+    },
+    "frontdoor": {
+      "door": "Rapid test at the door",
+      "doorHint": "PCR on arrival for patients coming from another hospital or a care home. It prevents nothing: it brings forward what you know, and that lets you isolate on day one instead of day four.",
+      "queue": {
+        "one": "{count} person in the emergency department",
+        "other": "{count} people in the emergency department"
+      },
+      "crowded": {
+        "one": "emergency department crowded: {count} person",
+        "other": "emergency department crowded: {count} people"
+      },
+      "boarding": {
+        "one": "{count} waiting for a bed",
+        "other": "{count} waiting for a bed"
+      },
+      "tests": {
+        "one": "{count} test, {positives} positive",
+        "other": "{count} tests, {positives} positive"
+      },
+      "order": "Radiology list",
+      "orderHint": "Known carriers at the end of the day: the table is left contaminated when nobody else is coming down. It can only order the ones you know about.",
+      "asRequested": "As booked",
+      "carriersLast": "Carriers last",
+      "studies": {
+        "one": "{count} study done",
+        "other": "{count} studies done"
+      },
+      "cleaning": "Clean the table between studies",
+      "cleaningHint": "A few minutes per study. It cuts the path from one patient to the next, known carrier or not."
     }
   },
   "events": {
@@ -2916,6 +3260,36 @@
         "letBe": "Let it go"
       },
       "quote": "My nurses gown up to go in and meet them coming out in shirtsleeves."
+    },
+    "buildingWorks": {
+      "title": "The extension works begin",
+      "body": "Maintenance warns you: from day {fromDay} to day {toDay} they will be moving earth on the other side of the façade. With neutropenic patients next door, dust is not dust: it is spores.",
+      "options": {
+        "seal": "Seal the works",
+        "filters": "Fit HEPA filters",
+        "nothing": "Leave it as it is"
+      },
+      "quote": "It is only three weeks. Of earth, admittedly."
+    },
+    "waterSample": {
+      "title": "Sample the hot water",
+      "body": "Infection prevention suggests sampling the distal outlets of the system. Sampling cleans nothing: it tells you where you stand. Flushing does clean it, but without knowing what you started from.",
+      "options": {
+        "sample": "Take samples",
+        "flush": "Flush without sampling",
+        "skip": "Leave it for later"
+      },
+      "quote": "Either we look at the water, or we boil it and carry on in the dark."
+    },
+    "airborneCase": {
+      "title": "Tuberculosis in bed {bed}",
+      "body": "The patient in {bed} has had a cough and a low fever for days. The smear has come back positive. Every time someone walks in without respiratory protection, they are exposed.",
+      "options": {
+        "negativeRoom": "To the negative-pressure room in the ICU",
+        "maskAndSingle": "Mask and a single room",
+        "wait": "Wait for the culture"
+      },
+      "quote": "A normal room does not take the air outside. It spreads it down the corridor."
     }
   },
   "characters": {

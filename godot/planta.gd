@@ -6,10 +6,12 @@ const Paseantes=preload("res://paseantes.gd")
 var strollers
 var lite=false
 const T=2.3
-const COLORS={"uci-kpc":"63899d","medicina-sarm":"7db5af","geriatria-cdiff":"c59e75","cirugia-isq":"549da1","cafe":"ddae77","lab":"82a8b7"}
+const COLORS={"onco-aspergillus":"9a8bb8","uci-kpc":"63899d","medicina-sarm":"7db5af","geriatria-cdiff":"c59e75","cirugia-isq":"549da1","cafe":"ddae77","lab":"82a8b7","cssd":"7fa6ae"}
+# Plantas sin camas: zonas comunes de la planta baja y de los dos sótanos.
+const COMMON=["cafe","lab","cssd"]
 # Color del rótulo de cada planta y líneas guía del suelo: los mismos que la interfaz (`src/game/logic/wardSigns.ts`).
-const SIGNS={"uci-kpc":"3c639c","medicina-sarm":"2f7358","geriatria-cdiff":"99591f","cirugia-isq":"14717a"}
-const GUIDE=["3c639c","2f7358","ff7f48","14717a"]
+const SIGNS={"uci-kpc":"3c639c","medicina-sarm":"2f7358","geriatria-cdiff":"99591f","cirugia-isq":"14717a","onco-aspergillus":"6a4f93"}
+const GUIDE=["3c639c","2f7358","ff7f48","14717a","6a4f93"]
 const MILK="f4f3e8"
 const NAVY="284052"
 const INK="132c3b"
@@ -157,6 +159,9 @@ func hose(parent,points,color,radius,rings):
 
 # Los ordenadores de los controles: en su pantalla hay un juego abierto (el arcade de la web).
 var desks=[]
+# Dónde está el carro de limpieza y la fila de contenedores: ahí se encuentran dos minijuegos.
+var carts=[]
+var bins=[]
 func screens():
 	if desks.is_empty():return
 	var mesh=PlaneMesh.new()
@@ -191,6 +196,7 @@ func arcade_glow():
 
 func static_model(key,x,y,z,s=1.0,angle=0.0):
 	if key=="Puesto":desks.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*s),Vector3(x,y,z)))
+	if key=="Carro" and carts.is_empty():carts.append(Vector3(x,y,z))
 	if not instanced.has(key):instanced[key]=[]
 	instanced[key].append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*s),Vector3(x,y,z)))
 
@@ -292,6 +298,8 @@ func interior(s):
 	labels.clear()
 	last=s.unit
 	desks.clear()
+	carts.clear()
+	bins.clear()
 	map_size=Vector2(s.tiles[0].size(),s.tiles.size())*T
 	var w=map_size.x
 	var d=map_size.y
@@ -299,7 +307,7 @@ func interior(s):
 	# El suelo acaba donde acaban las paredes; debajo, el mismo forjado que se ve en la fachada.
 	box("388e96",w/2,-.25,d/2,w-T+.5,.24,d-T+.5)
 	box("d6d1bc",w/2,-.066,d/2,w-T+.24,.13,d-T+.24)
-	var common=last in ["cafe","lab"]
+	var common=last in COMMON
 	for room in s.rooms:
 		var r=room.rect
 		if room.kind=="corridor":continue
@@ -371,6 +379,10 @@ func interior(s):
 					shade(x,z,4.36,2.86)
 				"entrance":
 					pass
+	# Qué camas tienen ambiente protegido o presión negativa (viene del plano del escenario).
+	var bed_air={}
+	for rec in s.get("beds",[]):
+		if rec.get("air","")!="":bed_air[rec.id]=rec.air
 	for b in s.layout:
 		var x=(b.x+.5)*T
 		var dir=-1 if b.headDown else 1
@@ -446,6 +458,15 @@ func interior(s):
 			cart_at=Vector3((b.door.x+.5)*T+1.55,.02,(b.door.y+.5)*T+south*.5)
 			cart_turn=0.0 if south==1 else PI
 		var cart=model(map_root,"Carro",cart_at,1.35,cart_turn)
+		# Ambiente protegido: unidad de filtración HEPA sobre el cabecero, con su reja y su piloto.
+		var air_kind=bed_air.get(b.id,"")
+		if air_kind!="":
+			var hz=face+dir*.09
+			box(MILK,x,2.16,hz,1.08,.34,.2)
+			box("8fa0a8",x,2.16,hz+dir*.09,.92,.2,.04)
+			for k in 4:
+				box("cfdce2",x-.33+k*.22,2.16,hz+dir*.11,.12,.16,.02)
+			box("5fd3a7" if air_kind=="protected" else "e0a44a",x+.44,2.3,hz+dir*.1,.05,.05,.03)
 		var badge=chip()
 		var corner=chip()
 		corner.render_priority=21
@@ -551,7 +572,7 @@ func wall_piece(s,i,j):
 		var half=T/2-.1225
 		var off=.1225+half/2
 		wall_box(x+n.x*off,z+n.y*off,half if n.x!=0 else .24,half if n.y!=0 else .245,arm[1])
-	if j==0 and i>0 and i<s.tiles[0].size()-1 and last!="lab":
+	if j==0 and i>0 and i<s.tiles[0].size()-1 and last!="lab" and last!="cssd":
 		cover_window(x,1.95,z+.125,1.36,i,1)
 		cover_window(x,1.95,z-.125,1.36,i,-1)
 
@@ -677,7 +698,7 @@ func lobby(w,d):
 			gates+=1
 			low=mini(low,j)
 	if gates:side_door(w-T/2,(low+gates*.5)*T,gates*T-.1)
-	var open_air=scene_data.tiles[0].size()<40 and last!="cafe" and last!="lab"
+	var open_air=scene_data.tiles[0].size()<40 and not last in COMMON
 	if not open_air:box("388e96",cx,-.25,cz,5.8,.24,z1-z0+.26)
 	box("d6d8d2",cx,-.064,cz,5.6,.13,z1-z0)
 	for a in [-1,1]:box(JADE,cx,.004,cz+a*(z1-z0-.8)/2,4.8,.008,.06)
@@ -1055,6 +1076,15 @@ func storeroom(r):
 	# Carros, ropa limpia y cajas de suministros.
 	for k in 3:
 		static_model("Carro",right-1.0-k*1.15,0,(r.y+.35)*T,1.35)
+	# Los contenedores de residuos, cada uno de su color, con su tapa y su pedal.
+	for k in 3:
+		var bx=left+.75+k*.8
+		var bz=bottom-1.9
+		box(["5c6b70","c9413d","7b5ea7"][k],bx,.38,bz,.66,.76,.62)
+		box(INK,bx,.79,bz,.72,.08,.68)
+		box("f4f3e8",bx,.5,bz+.32,.3,.3,.02)
+		if k==1:bins.append(Vector3(bx,.4,bz))
+	shade(left+1.55,bottom-1.9,2.8,1.2)
 	for k in 2:
 		var lx=left+1.0+k*1.25
 		box("5f86a8",lx,.62,(r.y+1.5)*T,.95,.8,.75)
@@ -1138,6 +1168,7 @@ func amenities(s):
 			var gx=(1.61+n*2)*T
 			box("ab6945",gx,.318,18.947,3.87,.635,.773)
 			for k in 5:static_model("Planta",gx-1.42+.71*k,.577,18.947,1.419)
+	elif s.unit=="cssd":common.central(s)
 	else:common.basement(s)
 
 func actor(info,index):

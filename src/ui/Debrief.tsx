@@ -481,6 +481,110 @@ function OperatingRoomsReview({ d }: { d: DebriefData }) {
   );
 }
 
+/** La central de esterilización por dentro: qué ciclos fallaron y adónde fue su material. */
+const STERILE_ROWS = [
+  'lots',
+  'failed',
+  'failedUsed',
+  'exposedCases',
+  'exposedInfected',
+  'suspendedHours',
+  'recalls',
+  'untraced',
+] as const;
+
+function SterilizationReviewFold({ d }: { d: DebriefData }) {
+  const s = d.sterilization;
+  if (!s) return null;
+  return (
+    <Fold icon="autoclave" label={t('ui.debrief.sterile.title')}>
+      <table class="db-table">
+        <tbody>
+          {STERILE_ROWS.map((row) => (
+            <tr key={row}>
+              <th scope="row">{t(`ui.debrief.sterile.row.${row}`)}</th>
+              <td>{s[row]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="muted small">{t('ui.debrief.sterile.note')}</p>
+    </Fold>
+  );
+}
+
+const BUILDING_ROWS = ['airCases', 'waterCases', 'protectedDays', 'exposedDays', 'flushes'] as const;
+
+/** El edificio por dentro: lo que de verdad hubo en el aire y en el agua, y qué se hizo con ello. */
+function BuildingReviewFold({ d }: { d: DebriefData }) {
+  const b = d.building;
+  if (!b) return null;
+  const pct = (x: number) => `${Math.round(x * 100)} %`;
+  return (
+    <Fold icon="air" label={t('ui.debrief.building.title')}>
+      <table class="db-table">
+        <tbody>
+          {BUILDING_ROWS.map((row) => (
+            <tr key={row}>
+              <th scope="row">{t(`ui.debrief.building.row.${row}`)}</th>
+              <td>{b[row]}</td>
+            </tr>
+          ))}
+          <tr>
+            <th scope="row">{t('ui.debrief.building.row.spores')}</th>
+            <td>{t('ui.debrief.building.peak', { peak: pct(b.spores.peak), final: pct(b.spores.final) })}</td>
+          </tr>
+          <tr>
+            <th scope="row">{t('ui.debrief.building.row.water')}</th>
+            <td>{t('ui.debrief.building.peak', { peak: pct(b.water.peak), final: pct(b.water.final) })}</td>
+          </tr>
+          <tr>
+            <th scope="row">{t('ui.debrief.building.row.measures')}</th>
+            <td>
+              {[b.sealed ? t('ui.building.sealed') : '', b.hepa ? t('ui.building.hepaOn') : '']
+                .filter(Boolean)
+                .join(' · ') || t('ui.debrief.building.nothing')}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted small">{t('ui.debrief.building.note')}</p>
+    </Fold>
+  );
+}
+
+const FRONTDOOR_ROWS = [
+  'crowdedHours',
+  'peakWaiting',
+  'corridorCases',
+  'doorTests',
+  'doorPositives',
+  'studies',
+  'onDirty',
+  'cases',
+] as const;
+
+/** Urgencias y radiología por dentro: la cola, el pasillo y la mesa del TC. */
+function FrontDoorReviewFold({ d }: { d: DebriefData }) {
+  const f = d.frontdoor;
+  if (!f) return null;
+  return (
+    <Fold icon="stretcher" label={t('ui.debrief.frontdoor.title')}>
+      <table class="db-table">
+        <tbody>
+          {FRONTDOOR_ROWS.map((row) => (
+            <tr key={row}>
+              <th scope="row">{t(`ui.debrief.frontdoor.row.${row}`)}</th>
+              <td>{f[row]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="muted small">{t('ui.debrief.frontdoor.note')}</p>
+    </Fold>
+  );
+}
+
 function Reality({ d }: { d: DebriefData }) {
   const day = (i: number) => `${t('ui.debrief.axisDay')} ${i + 1}`;
   return (
@@ -832,6 +936,9 @@ export function Debrief() {
             <Deaths d={d} />
             <LinesChains d={d} />
             <OperatingRoomsReview d={d} />
+            <SterilizationReviewFold d={d} />
+            <BuildingReviewFold d={d} />
+            <FrontDoorReviewFold d={d} />
             <HospitalSection d={d} />
             <AchievementsSection scenarioId={sim.scenario.id} />
             <Alerts d={d} />

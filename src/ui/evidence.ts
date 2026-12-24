@@ -19,6 +19,80 @@ export interface Study {
 }
 
 export const STUDIES = {
+  // La puerta y el equipo compartido
+  muller2015: {
+    cite: 'Muller et al. Acad Emerg Med 2015',
+    pmid: '26356832',
+    doi: '10.1111/acem.12754',
+    verdict: 'supports',
+  },
+  wang2018: {
+    cite: 'Wang et al. J Emerg Med 2018',
+    pmid: '29573904',
+    doi: '10.1016/j.jemermed.2018.02.009',
+    verdict: 'supports',
+  },
+  kim2012: {
+    cite: 'Kim et al. Ann Lab Med 2012',
+    pmid: '22563556',
+    doi: '10.3343/alm.2012.32.3.206',
+    verdict: 'supports',
+  },
+  cadnum2022: {
+    cite: 'Cadnum et al. Infect Control Hosp Epidemiol 2022',
+    pmid: '34294185',
+    doi: '10.1017/ice.2021.309',
+    verdict: 'supports',
+  },
+  bello2005: {
+    cite: 'Bello et al. West Afr J Med 2005',
+    pmid: '16092321',
+    doi: '10.4314/wajm.v24i2.28190',
+    verdict: 'mixed',
+  },
+  // Aire y agua del edificio
+  vonberg2006: {
+    cite: 'Vonberg y Gastmeier. J Hosp Infect 2006',
+    pmid: '16713019',
+    doi: '10.1016/j.jhin.2006.02.014',
+    verdict: 'supports',
+  },
+  eckmanns2006: {
+    cite: 'Eckmanns et al. J Infect Dis 2006',
+    pmid: '16619189',
+    doi: '10.1086/503435',
+    verdict: 'noEffect',
+  },
+  stout2007: {
+    cite: 'Stout et al. Infect Control Hosp Epidemiol 2007',
+    pmid: '17564984',
+    doi: '10.1086/518754',
+    verdict: 'supports',
+  },
+  borella2000: {
+    cite: 'Borella et al. Ann Ig 2000',
+    pmid: '11140095',
+    verdict: 'mixed',
+  },
+  // Esterilización y trazabilidad
+  zaman2021: {
+    cite: 'Zaman et al. Cureus 2021',
+    pmid: '34926019',
+    doi: '10.7759/cureus.19428',
+    verdict: 'supports',
+  },
+  dancer2012: {
+    cite: 'Dancer et al. J Hosp Infect 2012',
+    pmid: '22704634',
+    doi: '10.1016/j.jhin.2012.04.023',
+    verdict: 'supports',
+  },
+  rutala2023: {
+    cite: 'Rutala y Weber. Am J Infect Control 2023',
+    pmid: '37890956',
+    doi: '10.1016/j.ajic.2023.01.019',
+    verdict: 'noEffect',
+  },
   // Higiene de manos
   pittet2000: {
     cite: 'Pittet et al. Lancet 2000',
@@ -305,6 +379,20 @@ interface Cited {
 }
 
 const EVIDENCE: Record<CardId, readonly Cited[]> = {
+  frontdoor: [
+    { study: 'muller2015' },
+    { study: 'wang2018' },
+    { study: 'kim2012' },
+    { study: 'cadnum2022' },
+    { study: 'bello2005' },
+  ],
+  building: [
+    { study: 'vonberg2006' },
+    { study: 'eckmanns2006' },
+    { study: 'stout2007' },
+    { study: 'borella2000' },
+  ],
+  sterilization: [{ study: 'zaman2021' }, { study: 'dancer2012' }, { study: 'rutala2023' }],
   handHygiene: [
     { study: 'oughton2009', only: ['cdiff'] },
     { study: 'pittet2000' },
@@ -371,6 +459,9 @@ export function cardsFor(scenario: ScenarioDef): CardId[] {
   return CARD_IDS.filter((id) => {
     if (id === 'lines' || id === 'bacteremia') return scenario.lines !== undefined;
     if (id === 'decolonization') return scenario.pathogens[0]!.decolonization.successProb > 0;
+    if (id === 'sterilization') return scenario.sterilization !== undefined;
+    if (id === 'building') return scenario.air !== undefined;
+    if (id === 'frontdoor') return scenario.emergency !== undefined;
     return true;
   });
 }

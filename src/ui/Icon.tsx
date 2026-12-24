@@ -132,6 +132,36 @@ const GLYPHS = {
     line: 'M3 7h11v9H3zM14 10h3.5l3.5 3v3h-7M7 18.5v.01M17 18.5v.01M8.5 9.5v4M6.5 11.5h4',
   },
   surgical: { line: 'M4 20L15 9M15 9l2.5-4.5c1.5 2 2 5-.5 7.5L13 13' },
+  // Autoclave: el tambor de la central de esterilización, con su puerta redonda y el manómetro.
+  autoclave: {
+    soft: 'M4.5 7.5h15V20h-15z',
+    line: 'M4.5 7.5h15V20h-15zM4.5 7.5V5h15v2.5M9 13.7a3.2 3.2 0 1 0 6.4 0 3.2 3.2 0 1 0-6.4 0M12.2 13.7l1.8-1.6M6.8 17.8v.01',
+  },
+  // Aire del edificio: una reja de climatización con el flujo saliendo.
+  air: {
+    soft: 'M4.5 5h15v7h-15z',
+    line: 'M4.5 5h15v7h-15zM7 7.5h10M7 9.8h10M8.5 15c0 2 1.5 2 1.5 4M13 14.6c1.6 1.2.6 2.6 2.3 3.4',
+  },
+  // Urgencias: la camilla con sus ruedas, esperando en el pasillo.
+  stretcher: {
+    soft: 'M4 10.5h16v3H4z',
+    line: 'M4 10.5h16v3H4zM7 13.5v3M17 13.5v3M7 18a1.5 1.5 0 1 0 .01 0M17 18a1.5 1.5 0 1 0 .01 0M6 10.5V8h4',
+  },
+  // Radiología: el anillo del TC y la mesa que entra en él.
+  scanner: {
+    soft: 'M12 4a7 7 0 1 0 .01 0',
+    line: 'M12 4.5a7 7 0 1 0 .01 0M12 8.5a3 3 0 1 0 .01 0M3 18.5h18M8 16.5h8',
+  },
+  // Bayeta y cubo de la limpieza exprés.
+  mop: {
+    soft: 'M8 13h8l-1 7H9z',
+    line: 'M8 13h8l-1 7H9zM12 13V4M9.5 7.5 12 4l2.5 3.5M6.5 13h11',
+  },
+  // Los contenedores de residuos: tapa y pedal.
+  waste: {
+    soft: 'M6 8.5h12L17 20H7z',
+    line: 'M6 8.5h12L17 20H7zM4.5 8.5h15M9.5 8.5V6h5v2.5M10 12v4.5M14 12v4.5',
+  },
   language: {
     soft: DISC,
     line: `${DISC}M3.7 12h16.6M12 3.5c-5 5-5 12 0 17M12 3.5c5 5 5 12 0 17`,

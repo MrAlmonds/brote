@@ -7,7 +7,8 @@ export const WARD_SIGN: Record<string, string> = {
   'medicina-sarm': '#2f7358',
   'geriatria-cdiff': '#99591f',
   'cirugia-isq': '#14717a',
+  'onco-aspergillus': '#6a4f93',
 };
 
-/** Líneas guía, en el orden en que van por el suelo: UCI, Medicina, Geriatría y Cirugía. */
-export const GUIDE = ['#3c639c', '#2f7358', '#ff7f48', '#14717a'] as const;
+/** Líneas guía, en el orden en que van por el suelo: UCI, Medicina, Geriatría, Cirugía y Oncohematología. */
+export const GUIDE = ['#3c639c', '#2f7358', '#ff7f48', '#14717a', '#6a4f93'] as const;

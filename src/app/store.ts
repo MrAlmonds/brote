@@ -447,6 +447,7 @@ const FOCUS_ACTIONS = new Set<Action['type']>([
   'setAlertRule',
   'communicate',
   'startInvestigation',
+  'minigameReward',
 ]);
 
 /**

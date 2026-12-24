@@ -219,7 +219,7 @@ export type Reason =
   | { id: 'labDelay'; days: number }
   | { id: 'calm' };
 
-export type SuggestionId = 'investigate' | 'typing' | 'pointScreening' | 'weeklyScreening';
+export type SuggestionId = 'investigate' | 'typing' | 'pointScreening' | 'weeklyScreening' | 'recallLot';
 
 export interface Suggestion {
   id: SuggestionId;
@@ -303,6 +303,9 @@ export function situation(v: SimView, rows: readonly CaseRow[]): Situation {
     suggestions.push({ id: 'pointScreening', action: { type: 'pointPrevalenceScreening' } });
   if (blind && !v.lab.screening.weekly)
     suggestions.push({ id: 'weeklyScreening', action: { type: 'setWeeklyScreening', enabled: true } });
+  // Un control biológico positivo con pacientes ya operados no espera: hay que trazar el lote.
+  const badLot = v.sterilization?.lots.find((l) => l.state === 'failed' && (l.exposed ?? 0) > 0);
+  if (badLot) suggestions.push({ id: 'recallLot', action: { type: 'recallLot', lotId: badLot.id } });
   return { level, reasons, suggestions };
 }
 

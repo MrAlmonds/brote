@@ -2,12 +2,14 @@ import type { HospitalDef } from '../engine/hospital';
 
 // El hospital sintético en el que pasan todas las misiones: un solo edificio con sus plantas conectadas.
 //
+//   Planta 5 · Oncohematología (Aspergillus por el aire y Legionella por el agua)
 //   Planta 4 · Geriatría (C. difficile)
 //   Planta 3 · UCI (KPC)
 //   Planta 2 · Medicina interna (SARM)
 //   Planta 1 · Cirugía (ISQ)
 //   Planta 0 · Vestíbulo, Urgencias y cafetería
-//   Sótano   · Laboratorio de microbiología y farmacia
+//   Sótano −1 · Laboratorio de microbiología y farmacia
+//   Sótano −2 · Central de esterilización y mantenimiento
 //
 // Las plantas comparten presupuesto, horas del equipo de PCI y medidores, se pasan pacientes (traslados y
 // reingresos con la alerta de la historia clínica), comparten material móvil y personal que coincide en la
@@ -15,12 +17,14 @@ import type { HospitalDef } from '../engine/hospital';
 
 export const hospital: HospitalDef = {
   floors: [
-    { level: -1, unitId: null, areas: ['lab', 'pharmacy'] },
+    { level: -2, unitId: null, areas: ['sterilization', 'maintenance'] },
+    { level: -1, unitId: null, areas: ['lab', 'pharmacy', 'radiology'] },
     { level: 0, unitId: null, areas: ['lobby', 'emergency', 'cafeteria'] },
     { level: 1, unitId: 'cirugia-isq', areas: [] },
     { level: 2, unitId: 'medicina-sarm', areas: [] },
     { level: 3, unitId: 'uci-kpc', areas: [] },
     { level: 4, unitId: 'geriatria-cdiff', areas: [] },
+    { level: 5, unitId: 'onco-aspergillus', areas: [] },
   ],
   // Fracción de las altas de cada planta que se trasladan a otra en vez de irse a casa.
   flows: [
@@ -29,6 +33,9 @@ export const hospital: HospitalDef = {
     { from: 'cirugia-isq', to: 'uci-kpc', prob: 0.03 }, // REF_TODO: valor orientativo, verificar (complicación posoperatoria)
     { from: 'medicina-sarm', to: 'geriatria-cdiff', prob: 0.06 }, // REF_TODO: valor orientativo, verificar
     { from: 'geriatria-cdiff', to: 'medicina-sarm', prob: 0.04 }, // REF_TODO: valor orientativo, verificar
+    { from: 'onco-aspergillus', to: 'uci-kpc', prob: 0.05 }, // REF_TODO: valor orientativo, verificar (neutropenia grave)
+    { from: 'onco-aspergillus', to: 'medicina-sarm', prob: 0.05 }, // REF_TODO: valor orientativo, verificar
+    { from: 'medicina-sarm', to: 'onco-aspergillus', prob: 0.02 }, // REF_TODO: valor orientativo, verificar
   ],
   // Horas que un traslado espera cama en la planta de destino antes de quedarse donde está (se pierde).
   transferWaitHours: 24, // diseño de juego

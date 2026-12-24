@@ -70,7 +70,7 @@ const FOV=28.0
 const LONG=17.0
 # Lo más que se aleja: lo que ocupa la planta más larga en una pantalla apaisada.
 const FAR=86.0
-const LEVELS={"lab":-1,"cafe":0,"cirugia-isq":1,"medicina-sarm":2,"uci-kpc":3,"geriatria-cdiff":4}
+const LEVELS={"cssd":-2,"lab":-1,"cafe":0,"cirugia-isq":1,"medicina-sarm":2,"uci-kpc":3,"geriatria-cdiff":4}
 var words={}
 var pixel_ratio=1.0
 var lite=false
@@ -1108,10 +1108,10 @@ func ui():
 			if FileAccess.file_exists("user://turno.json"):btn(side,t("load"),send.bind({"op":"load"}))
 			section("new")
 			for k in IDs:btn(side,t(k),new_mission.bind(k))
-	elif tab=="view" or data.unit in ["cafe","lab"]:
-		if data.unit in ["lab","cafe"]:btn(side,t("details"),amenities_detail,1)
+	elif tab=="view" or data.unit in ["cafe","lab","cssd"]:
+		if data.unit in ["lab","cafe","cssd"]:btn(side,t("details"),amenities_detail,1)
 		section("unit")
-		for k in IDs+["cafe","lab"]:
+		for k in IDs+["cafe","lab","cssd"]:
 			var b=btn(side,t(k),view.bind(k),1 if data.unit==k else 0)
 			b.disabled=offline
 		btn(side,t("exterior"),outside,3)
@@ -1246,7 +1246,9 @@ func test_sequence(dt):
 		16:amenities_detail()
 		17:view("lab")
 		18:amenities_detail()
-		19:get_tree().quit()
+		19:view("cssd")
+		20:amenities_detail()
+		21:get_tree().quit()
 
 func initial(value):
 	return value.left(1).to_upper()+value.substr(1)
@@ -1601,7 +1603,7 @@ func walk_click(at):
 	var q=cam.project_ray_origin(at)
 	var desk=touched_desk(q,v)
 	if desk!=null and desk.distance_to(cam.global_position)<9.0:
-		if waim=="pc":js("higieaHost.pick('pc')")
+		if waim in ["pc","autoclave","cart","bins"]:js("higieaHost.pick('%s')"%waim)
 		else:walk_to(desk+Vector3(0,0,2.2))
 		return
 	var who=touched_crew(q,v)
@@ -1751,7 +1753,7 @@ func sense():
 				found=spot[0]
 				reach=far
 	if not (lamp and lamp.on):
-		var who=facing(fwd,mine,found,reach if found=="pc" else INF)
+		var who=facing(fwd,mine,found,reach if found in ["pc","autoclave","cart","bins"] else INF)
 		if who!="":found="staff:"+who
 	# El monitor y el respirador más cercanos que estén funcionando.
 	var beep=Vector2.ZERO

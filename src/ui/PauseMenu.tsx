@@ -3,6 +3,8 @@ import { echo } from '../app/echo';
 import { Echo, echoReady } from './Echo';
 import { useRef, useState } from 'preact/hooks';
 import { openArcade } from '../app/arcade';
+import { foundGames, openMinigame } from '../app/minigames';
+import type { MinigameId } from '../engine';
 import { t } from '../app/i18n';
 import { toMenu } from '../app/launch';
 import {
@@ -144,8 +146,15 @@ function ViewSettings() {
   );
 }
 
+const MINI_ICON: Record<MinigameId, 'autoclave' | 'mop' | 'waste'> = {
+  trace: 'autoclave',
+  clean: 'mop',
+  waste: 'waste',
+};
+
 export function PauseMenu() {
   const ref = useRef<HTMLDivElement>(null);
+  const found = foundGames.value;
   useFocusTrap(ref, 'pause');
   return (
     <div
@@ -203,6 +212,28 @@ export function PauseMenu() {
             <small>{t('ui.arcade.openHint')}</small>
           </span>
         </button>
+        {found.length > 0 && (
+          <div class="mini-list">
+            {found.map((id) => (
+              <button
+                key={id}
+                type="button"
+                class="btn mini-open"
+                data-mini={id}
+                onClick={() => {
+                  close();
+                  openMinigame(id);
+                }}
+              >
+                <Icon name={MINI_ICON[id]} size={22} />
+                <span>
+                  {t(`ui.mini.${id}.title`)}
+                  <small>{t(`ui.mini.${id}.openHint`)}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
         {/* Una comparación en marcha se ve sin abrir nada. */}
         {echo.value && <Echo />}
         <div class="folds">

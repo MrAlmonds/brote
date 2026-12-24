@@ -2,7 +2,16 @@ import type { ComponentChildren } from 'preact';
 import { useId, useState } from 'preact/hooks';
 import { More } from '../Disclosure';
 import { openBriefing } from '../Briefing';
-import type { Action, BundleId, Cost, HospitalView, SimView } from '../../engine';
+import type {
+  Action,
+  BuildingView,
+  FrontDoorView,
+  BundleId,
+  Cost,
+  HospitalView,
+  SimView,
+  SterilizationView,
+} from '../../engine';
 import { locale, t } from '../../app/i18n';
 import {
   dispatch,
@@ -28,6 +37,8 @@ import { Icon } from '../Icon';
 import { prefersReducedMotion } from '../../game/keyboard';
 
 const TURNOVER_MODES = ['standard', 'thorough'] as const;
+const RELEASE_MODES = ['wait', 'early'] as const;
+const IMAGING_ORDERS = ['asRequested', 'carriersLast'] as const;
 const BUNDLE_IDS: readonly BundleId[] = ['cvc', 'urinary', 'mv', 'ssi'];
 
 interface RowProps {
@@ -115,6 +126,9 @@ const SECTION_ICON = {
   antibiotics: 'antibiotics',
   outbreak: 'outbreak',
   surgery: 'surgical',
+  sterilization: 'autoclave',
+  building: 'air',
+  frontdoor: 'stretcher',
   hospital: 'transfer',
 } as const;
 
@@ -339,7 +353,12 @@ export function ActionsTab({ view: v }: { view: SimView }) {
       <Jump
         active={activeCount(v, hv)}
         ids={(Object.keys(SECTION_ICON) as (keyof typeof SECTION_ICON)[]).filter(
-          (id) => (id !== 'surgery' || v.operatingRooms.length > 0) && (id !== 'hospital' || !!hv),
+          (id) =>
+            (id !== 'surgery' || v.operatingRooms.length > 0) &&
+            (id !== 'sterilization' || !!v.sterilization) &&
+            (id !== 'building' || !!v.building) &&
+            (id !== 'frontdoor' || !!v.frontdoor) &&
+            (id !== 'hospital' || !!hv),
         )}
       />
       <Section id="screening">
@@ -496,6 +515,9 @@ export function ActionsTab({ view: v }: { view: SimView }) {
       </Section>
 
       {v.operatingRooms.length > 0 && <OperatingRooms view={v} />}
+      {v.sterilization && <Sterilization sterile={v.sterilization} />}
+      {v.building && <Building building={v.building} />}
+      {v.frontdoor && <FrontDoor front={v.frontdoor} />}
 
       <Section id="outbreak">
         {mission && (
@@ -675,6 +697,204 @@ function HospitalActions({ vaccinated, staff }: { vaccinated: number; staff: num
           {done ? t('ui.actions.done') : t('ui.actions.verb.vaccinate')}
         </button>
       </Row>
+    </Section>
+  );
+}
+
+/**
+ * Central de esterilización: cuánto material estéril hay, qué se hace con el control biológico y qué
+ * lote hay que retirar. Solo habla cuando hay algo que decidir.
+ */
+/**
+ * Aire y agua del edificio: la obra de fuera y la red de agua caliente. Solo aparece en las plantas que
+ * tienen de qué hablar, y solo enseña lo que se sabe (lo que se ha hecho y lo último que se midió).
+ */
+function Building({ building: b }: { building: BuildingView }) {
+  const air = viewedScenario().air;
+  const water = viewedScenario().water;
+  if (!air || !water) return null;
+  return (
+    <Section id="building">
+      <Row
+        label={t('ui.building.works')}
+        hint={b.sealed ? t('ui.building.sealedHint') : t('ui.building.sealHint')}
+        status={[
+          b.works ? t('ui.building.worksNow') : t('ui.building.worksOff'),
+          b.sealed ? t('ui.building.sealed') : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        cost={b.sealed ? undefined : air.sealCost}
+        on={b.sealed}
+      >
+        {b.sealed ? null : (
+          <Run action={{ type: 'sealWorks' }} label={t('ui.building.seal')} name={t('ui.building.works')} />
+        )}
+      </Row>
+      <Row
+        label={t('ui.building.filters')}
+        hint={t('ui.building.filtersHint')}
+        status={[
+          t('ui.building.protectedBeds', { used: b.protectedBeds.used, total: b.protectedBeds.total }),
+          b.hepa ? t('ui.building.hepaOn') : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        cost={b.hepa ? undefined : air.hepaCost}
+        on={b.hepa}
+      >
+        {b.hepa ? null : (
+          <Run
+            action={{ type: 'upgradeFilters' }}
+            label={t('ui.building.upgrade')}
+            name={t('ui.building.filters')}
+          />
+        )}
+      </Row>
+      <Row
+        label={t('ui.building.water')}
+        hint={t('ui.building.waterHint')}
+        status={
+          b.measured
+            ? t('ui.building.measured', {
+                day: b.measured.day + 1,
+                level: Math.round(b.measured.level * 100),
+              })
+            : b.daysSinceFlush === null
+              ? t('ui.building.neverFlushed')
+              : t('ui.building.sinceFlush', { count: b.daysSinceFlush })
+        }
+        cost={water.flushCost}
+      >
+        <Run action={{ type: 'flushWater' }} label={t('ui.building.flush')} name={t('ui.building.water')} />
+      </Row>
+    </Section>
+  );
+}
+
+/**
+ * La puerta y el sótano: urgencias y radiología. Solo habla cuando hay algo que decidir; la cola se enseña
+ * porque se ve desde la planta, pero la mesa del TC no dice si está contaminada (eso no lo sabe nadie).
+ */
+function FrontDoor({ front: f }: { front: FrontDoorView }) {
+  const sc = viewedScenario();
+  const er = sc.emergency;
+  const rad = sc.radiology;
+  if (!er || !rad) return null;
+  return (
+    <Section id="frontdoor">
+      <Row
+        label={t('ui.frontdoor.door')}
+        hint={t('ui.frontdoor.doorHint')}
+        status={[
+          f.crowded
+            ? t('ui.frontdoor.crowded', { count: f.waiting })
+            : t('ui.frontdoor.queue', { count: f.waiting }),
+          f.boarding > 0 ? t('ui.frontdoor.boarding', { count: f.boarding }) : '',
+          f.doorTests > 0 ? t('ui.frontdoor.tests', { count: f.doorTests, positives: f.doorPositives }) : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        cost={er.doorTestCost}
+        unit="perSample"
+        on={f.doorScreening}
+      >
+        <Toggle
+          on={f.doorScreening}
+          label={t('ui.frontdoor.door')}
+          action={(enabled) => ({ type: 'setDoorScreening', enabled })}
+        />
+      </Row>
+      <Row
+        label={t('ui.frontdoor.order')}
+        hint={t('ui.frontdoor.orderHint')}
+        status={t('ui.frontdoor.studies', { count: f.imaging.studies })}
+        on={f.imaging.order === 'carriersLast'}
+      >
+        {IMAGING_ORDERS.map((order) => (
+          <Run
+            key={order}
+            action={{ type: 'setImagingOrder', order }}
+            label={t(`ui.frontdoor.${order}`)}
+            name={t('ui.frontdoor.order')}
+            disabled={f.imaging.order === order}
+          />
+        ))}
+      </Row>
+      <Row
+        label={t('ui.frontdoor.cleaning')}
+        hint={t('ui.frontdoor.cleaningHint')}
+        cost={rad.cleanCost}
+        unit="perStudy"
+        on={f.imaging.clean}
+      >
+        <Toggle
+          on={f.imaging.clean}
+          label={t('ui.frontdoor.cleaning')}
+          action={(enabled) => ({ type: 'setImagingCleaning', enabled })}
+        />
+      </Row>
+    </Section>
+  );
+}
+
+function Sterilization({ sterile: s }: { sterile: SterilizationView }) {
+  const c = viewedScenario().economy.costs;
+  // Lo que pide una decisión primero: los controles positivos; después, lo que está en marcha.
+  const failed = s.lots.filter((l) => l.state === 'failed');
+  const live = s.lots.filter(
+    (l) => l.state === 'running' || l.state === 'waiting' || l.state === 'available',
+  );
+  return (
+    <Section id="sterilization">
+      <Row
+        label={t('ui.sterile.policy')}
+        hint={t(`ui.sterile.${s.release}Hint`)}
+        status={[
+          s.sets > 0 ? t('ui.sterile.sets', { count: s.sets }) : t('ui.sterile.none'),
+          s.pending > 0 ? t('ui.sterile.pending', { count: s.pending }) : '',
+          s.suspended > 0 ? t('ui.sterile.suspended', { count: s.suspended }) : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        on={s.release === 'early'}
+      >
+        {RELEASE_MODES.map((mode) => (
+          <Run
+            key={mode}
+            action={{ type: 'setSterilizationRelease', mode }}
+            label={t(`ui.sterile.${mode}`)}
+            name={t('ui.sterile.policy')}
+            disabled={s.release === mode}
+          />
+        ))}
+      </Row>
+      {failed.map((l) => (
+        <Row
+          key={l.id}
+          label={t('ui.sterile.lot', { lot: l.id, n: l.autoclave })}
+          hint={t('ui.sterile.recallHint')}
+          status={[t('ui.sterile.state.failed'), t('ui.sterile.exposed', { count: l.exposed ?? 0 })].join(
+            ' · ',
+          )}
+          cost={c.sterilizationRecall}
+        >
+          <Run
+            action={{ type: 'recallLot', lotId: l.id }}
+            label={t('ui.sterile.recall')}
+            name={t('ui.sterile.lot', { lot: l.id, n: l.autoclave })}
+          />
+        </Row>
+      ))}
+      {failed.length === 0 && live.length > 0 && (
+        <Row
+          label={t('ui.sterile.lots')}
+          hint={live.map((l) => `${l.id}: ${t(`ui.sterile.state.${l.state}`)}`).join(' · ')}
+          status={t('ui.sterile.nothing')}
+        >
+          {null}
+        </Row>
+      )}
     </Section>
   );
 }

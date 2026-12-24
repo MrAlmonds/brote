@@ -226,7 +226,9 @@ export function collectSamples(
     const patient = state.patients[order.patientId];
     if (!patient) continue; // se fue antes de la toma
     const p0 = scenario.pathogens[0]!;
-    const method: ScreeningMethod | null = order.kind === 'screening' ? state.lab.screening.method : null;
+    // La prueba rápida de la puerta va siempre por PCR, sea cual sea la política de cribado de la planta.
+    const method: ScreeningMethod | null =
+      order.kind === 'screening' ? (order.rapid ? 'pcr' : state.lab.screening.method) : null;
     const turnaround =
       order.kind === 'clinical'
         ? p0.lab.clinical.turnaround

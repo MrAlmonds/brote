@@ -10,6 +10,8 @@ export const finish = {
   geriatricBay: read('geriatricBay', '#cba581'),
   surgical: read('surgical', '#4d9495'),
   surgicalBay: read('surgicalBay', '#6baaa8'),
+  haem: read('haem', '#8878a8'),
+  haemBay: read('haemBay', '#9d90b8'),
   theatre: read('theatre', '#407d86'),
   hall: read('hall', '#eedfca'),
   supply: read('supply', '#8494a2'),

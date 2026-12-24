@@ -10,6 +10,7 @@ import { hospital } from './hospital';
 import { cirugiaIsq } from './cirugia-isq';
 import { geriatriaCdiff } from './geriatria-cdiff';
 import { medicinaSarm } from './medicina-sarm';
+import { oncoAspergillus } from './onco-aspergillus';
 import { uciKpc } from './uci-kpc';
 
 export const scenarios: Record<string, ScenarioDef> = {
@@ -17,6 +18,7 @@ export const scenarios: Record<string, ScenarioDef> = {
   [medicinaSarm.id]: medicinaSarm,
   [geriatriaCdiff.id]: geriatriaCdiff,
   [cirugiaIsq.id]: cirugiaIsq,
+  [oncoAspergillus.id]: oncoAspergillus,
 };
 
 /** Orden de la campaña: cada escenario se desbloquea al sacar estrellas en el anterior. */
@@ -25,9 +27,10 @@ export const CAMPAIGN_ORDER: readonly string[] = [
   medicinaSarm.id,
   geriatriaCdiff.id,
   cirugiaIsq.id,
+  oncoAspergillus.id,
 ];
 
-export { cirugiaIsq, geriatriaCdiff, medicinaSarm, uciKpc };
+export { cirugiaIsq, geriatriaCdiff, medicinaSarm, oncoAspergillus, uciKpc };
 
 /**
  * Partida de una misión: la planta del escenario dentro del hospital completo, con las demás plantas vivas.

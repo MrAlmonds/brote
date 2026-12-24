@@ -155,6 +155,60 @@ export interface OperatingRoomReview {
   infected: number;
 }
 
+/**
+ * La central de esterilización por dentro. Verdad: qué ciclos fallaron de verdad, a quién llegó su
+ * material y qué se hizo al respecto.
+ */
+export interface SterilizationReview {
+  lots: number;
+  failed: number;
+  /** Ciclos fallidos cuyo material llegó a usarse (liberando antes del control). */
+  failedUsed: number;
+  /** Intervenciones hechas con material de un ciclo fallido. */
+  exposedCases: number;
+  /** De esos pacientes, los que llegaron a infectarse (cualquier foco). */
+  exposedInfected: number;
+  /** Horas de programa quirúrgico perdidas por falta de material estéril. */
+  suspendedHours: number;
+  recalls: number;
+  /** Lotes fallidos con material usado que el jugador nunca llegó a retirar. */
+  untraced: number;
+  release: 'wait' | 'early';
+}
+
+/**
+ * El edificio por dentro: lo que de verdad pasó con el aire y el agua, con los casos que salieron de cada
+ * uno y los días-paciente de inmunodeprimido que pasaron fuera del ambiente protegido.
+ */
+export interface BuildingReview {
+  airCases: number;
+  waterCases: number;
+  /** Días-paciente en ambiente protegido y de inmunodeprimido fuera de él. */
+  protectedDays: number;
+  exposedDays: number;
+  sealed: boolean;
+  hepa: boolean;
+  flushes: number;
+  /** Nivel real de la red de agua al acabar (0–1) y el máximo que alcanzó. */
+  water: { final: number; peak: number };
+  /** Esporas en el aire al acabar (0–1) y el máximo durante la obra. */
+  spores: { final: number; peak: number };
+}
+
+/** La puerta y el sótano por dentro: lo que pasó en urgencias y en la mesa del TC. */
+export interface FrontDoorReview {
+  crowdedHours: number;
+  peakWaiting: number;
+  corridorCases: number;
+  doorTests: number;
+  doorPositives: number;
+  studies: number;
+  onDirty: number;
+  cases: number;
+  order: 'asRequested' | 'carriersLast';
+  clean: boolean;
+}
+
 /** Una planta del hospital al final de la partida (estado REAL, solo en el informe). */
 export interface UnitReview {
   unitId: string;
@@ -186,6 +240,12 @@ export interface Debrief {
   alerts: AlertReview[];
   deaths: DeathsReview;
   operatingRooms: OperatingRoomReview[];
+  /** La central de esterilización por dentro (null en los escenarios sin central). */
+  sterilization: SterilizationReview | null;
+  /** El aire y el agua del edificio por dentro (null en los escenarios sin obra ni red vigilada). */
+  building: BuildingReview | null;
+  /** Urgencias y radiología por dentro (null en los escenarios sin urgencias). */
+  frontdoor: FrontDoorReview | null;
   events: ResolvedDialog[];
   /** Resultado de la estrategia experta con la misma semilla (si se pidió). */
   expert: (TruthSummary & { spent: number }) | null;
@@ -421,6 +481,57 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     ).length,
   }));
 
+  const st = state.sterilization;
+  const failedUsedLots = st ? st.lots.filter((l) => l.failed && l.used.length > 0) : [];
+  const exposedIds = new Set(failedUsedLots.flatMap((l) => l.used));
+  const sterilization: SterilizationReview | null = st
+    ? {
+        lots: st.nextId - 1,
+        failed: st.lots.filter((l) => l.failed).length,
+        failedUsed: failedUsedLots.length,
+        exposedCases: st.exposed,
+        exposedInfected: allPatients.filter(
+          (p) => exposedIds.has(p.id) && Object.values(p.carriage).some((c) => c.infectedTick !== null),
+        ).length,
+        suspendedHours: st.suspended,
+        recalls: st.recalls,
+        untraced: failedUsedLots.filter((l) => l.recalledTick === null).length,
+        release: st.release,
+      }
+    : null;
+
+  const round2 = (x: number) => Math.round(x * 100) / 100;
+  const bs = state.building;
+  const building: BuildingReview | null = bs
+    ? {
+        airCases: bs.airCases,
+        waterCases: bs.waterCases,
+        protectedDays: Math.round(bs.protectedDays),
+        exposedDays: Math.round(bs.exposedDays),
+        sealed: bs.sealed,
+        hepa: bs.hepa,
+        flushes: bs.flushes,
+        water: { final: round2(bs.legionella), peak: round2(bs.peakLegionella) },
+        spores: { final: round2(bs.spores), peak: round2(bs.peakSpores) },
+      }
+    : null;
+
+  const fd = state.frontdoor;
+  const frontdoor: FrontDoorReview | null = fd
+    ? {
+        crowdedHours: fd.crowdedHours,
+        peakWaiting: fd.peakWaiting,
+        corridorCases: fd.corridorCases,
+        doorTests: fd.doorTests,
+        doorPositives: fd.doorPositives,
+        studies: fd.imaging.studies,
+        onDirty: fd.imaging.onDirty,
+        cases: fd.imaging.cases,
+        order: fd.imaging.order,
+        clean: fd.imaging.clean,
+      }
+    : null;
+
   return {
     result,
     timeline,
@@ -433,6 +544,9 @@ export function buildDebrief(sim: Sim, options: DebriefOptions | CounterfactualR
     alerts,
     deaths,
     operatingRooms,
+    sterilization,
+    building,
+    frontdoor,
     events: structuredClone(state.dialogs.resolved),
     expert: expertRun ? { ...expertRun.summary, spent: expertRun.spent } : null,
     usual: opts.withExpert ? runUsual(scenario, state.seed, state.tick, f) : null,
