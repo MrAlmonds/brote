@@ -21,10 +21,12 @@ const HALL=[Vector2i(0,5),Vector2i(0,7)]
 # Con alfa 0, luce.
 const COVE="fff1d600"
 
-# Alturas de la vista de planta: fondo, muros de dentro y murete del cabecero en la fachada de delante.
+# Alturas de la vista de planta: las dos fachadas, los muros de dentro y el murete tras un cabecero de espaldas.
 const BACK=3.02
 const CUT=2.0
 const FRONT=1.3
+# Puertas de la calle en la planta baja (planta.gd, `gate`): ahí la fachada solo lleva el dintel.
+const GATES=[[22,24],[35,36]]
 
 var cut=false
 var sink=0.0
@@ -39,6 +41,8 @@ var glass
 # Ventanas: columna → persiana bajada (0 a 1), al norte y al sur.
 var north={}
 var south={}
+# En la vista de planta, ventanales de delante con una cama detrás: sin montante ni persiana, para no taparla.
+var bedside={}
 var west=false
 var spots=[]
 var room_at={}
@@ -79,6 +83,7 @@ func build(data):
 	walls.clear()
 	north.clear()
 	south.clear()
+	bedside.clear()
 	spots.clear()
 	room_at.clear()
 	marks.clear()
@@ -136,7 +141,6 @@ func box(c,x,y,z,w,h,d,turn=0.0):
 	plan.box(c,x,y,z,w,h,d,turn)
 # Cuelga algo que llega a la altura `top` en la pared de `z`: donde el muro está recortado, baja hasta que cabe.
 func hung(top,x,z,fn,w=.5):
-	if cut and z>(rows-1)*T:return
 	var was=sink
 	if cut:sink=maxf(sink,top-roof(x,z,w)+.07)
 	fn.call()
@@ -149,38 +153,20 @@ func side(x,y,z,w,h,d,c=IVORY):
 func windows():
 	var heads={}
 	for b in s.layout:
-		if b.headDown and b.y>=rows-3:heads[Vector2i(b.x,1)]=true
+		if b.headDown and b.y>=rows-3:
+			if cut:bedside[int(b.x)]=true
+			else:heads[Vector2i(b.x,1)]=true
 		if not b.headDown and b.y==1:heads[Vector2i(b.x,0)]=true
 	for i in range(1,cols-1):
 		for face in 2:
 			var j=1 if face==0 else rows-2
 			var r=room(i,j)
 			if r==null or r.kind in ["support","operating"] or tile(i,j) in ["wall","sink"] or heads.has(Vector2i(i,face)):continue
-			(north if face==0 else south)[i]=[.08,.22,.0,.34,.14][(i*7+face*3)%5]
+			(north if face==0 else south)[i]=0.0 if face==1 and bedside.has(i) else [.08,.22,.0,.34,.14][(i*7+face*3)%5]
 
 func runs():
 	# Tramos de pared en medias casillas: cada tabique va por el centro de las suyas.
-	# En la vista de planta, la fachada de delante la pone planta.gd.
-	for j in rows-1 if cut else rows:
-		var high=tall(j)
-		var on=[]
-		for i in cols:
-			var here=tile(i,j)=="wall"
-			var open=(j==0 and north.has(i)) or (j==rows-1 and south.has(i))
-			if open:opening(i,j)
-			# Las que dentro no están (tapadas por un cabecero o un lavabo) sí se ven desde la calle.
-			elif cut and j==0 and i>0 and i<cols-1:plan.cover_window((i+.5)*T,1.95,(j+.5)*T-W/2,1.36,i,-1)
-			on.append(here and not open and i>0 and plan.solid(s,i-1,j))
-			on.append(here and not open and i<cols-1 and plan.solid(s,i+1,j))
-		var row=func(a,b,high):
-			var x0=a*T/2-(W/2 if int(a)%2==1 else 0.0)
-			var x1=b*T/2+(W/2 if int(b)%2==1 else 0.0)
-			side((x0+x1)/2,high/2,(j+.5)*T,x1-x0,high,W)
-			cap((x0+x1)/2,high,(j+.5)*T,x1-x0,W)
-		var low=[]
-		for k in on.size():low.append(on[k] and dips.has(Vector2i(k/2,j)))
-		stretch(range(on.size()).map(func(k):return on[k] and not low[k]),row.bind(high))
-		stretch(low,row.bind(FRONT))
+	for j in rows:run(j)
 	for i in cols:
 		var on=[]
 		for j in rows:
@@ -196,16 +182,71 @@ func runs():
 			cap((i+.5)*T,high,(z0+z1)/2,W,z1-z0))
 	if west:big_window()
 
+# Los muros de la fila `j`, con sus ventanas.
+func run(j):
+	var high=tall(j)
+	var gates=[]
+	if cut and s.unit=="cafe" and j==rows-1 and cols>=40:
+		for g in GATES:gates.append_array(range(g[0],g[1]+1))
+	var on=[]
+	for i in cols:
+		var here=tile(i,j)=="wall" and not i in gates
+		var open=not i in gates and ((j==0 and north.has(i)) or (j==rows-1 and south.has(i)))
+		if open:opening(i,j)
+		# Las que dentro no están (tapadas por un cabecero o un lavabo) sí se ven desde la calle.
+		elif cut and j==0 and i>0 and i<cols-1:plan.cover_window((i+.5)*T,1.95,(j+.5)*T-W/2,1.36,i,-1)
+		elif cut and j==rows-1 and here and room(i,j-1)!=null:plan.cover_window((i+.5)*T,1.95,(j+.5)*T+W/2,1.36,i,1)
+		on.append(here and not open and i>0 and plan.solid(s,i-1,j))
+		on.append(here and not open and i<cols-1 and plan.solid(s,i+1,j))
+	var row=func(a,b,high):
+		var x0=a*T/2-(W/2 if int(a)%2==1 else 0.0)
+		var x1=b*T/2+(W/2 if int(b)%2==1 else 0.0)
+		side((x0+x1)/2,high/2,(j+.5)*T,x1-x0,high,W)
+		cap((x0+x1)/2,high,(j+.5)*T,x1-x0,W)
+	var low=[]
+	for k in on.size():low.append(on[k] and j<rows-1 and dips.has(Vector2i(k/2,j)))
+	stretch(range(on.size()).map(func(k):return on[k] and not low[k]),row.bind(high))
+	stretch(low,row.bind(FRONT))
+	if gates.size():
+		for g in GATES:
+			var x0=g[0]*T
+			var x1=(g[1]+1)*T
+			side((x0+x1)/2,(2.1+high)/2,(j+.5)*T,x1-x0,high-2.1,W)
+			cap((x0+x1)/2,high,(j+.5)*T,x1-x0,W)
+
+# En las zonas comunes, la vista de planta solo toma de aquí la fachada de delante.
+func facade(data):
+	for n in get_children():n.free()
+	s=data
+	rows=s.tiles.size()
+	cols=s.tiles[0].size()
+	walls.clear()
+	north.clear()
+	south.clear()
+	bedside.clear()
+	dips.clear()
+	room_at.clear()
+	marks.clear()
+	hands.clear()
+	sign_node=null
+	for k in s.rooms.size():
+		var q=s.rooms[k].rect
+		for j in range(q.y,q.y+q.h):
+			for i in range(q.x,q.x+q.w):room_at[Vector2i(i,j)]=k
+	windows()
+	run(rows-1)
+	flush()
+
 # Hasta dónde llega el muro recortado en ese trozo de pared.
 var dips={}
 func roof(x,z,w=.5):
 	if z<T:return BACK
-	if z>(rows-1)*T:return FRONT
+	if z>(rows-1)*T:return BACK
 	for i in range(int(floor((x-w/2)/T)),int(floor((x+w/2)/T))+1):
 		if dips.has(Vector2i(i,int(z/T))):return FRONT
 	return CUT
 func tall(j):
-	return H if not cut else (BACK if j==0 else CUT)
+	return H if not cut else (BACK if j==0 or j==rows-1 else CUT)
 # El canto oscuro de los muros recortados.
 func cap(x,y,z,w,d):
 	if cut:box(NAVY,x,y+.037,z,w+.016,.074,d+.016)
@@ -225,22 +266,24 @@ func opening(i,j):
 	# `dir` apunta hacia dentro de la sala.
 	var dir=1 if j==0 else -1
 	var half=.9
+	var clear=j!=0 and bedside.has(i)
+	var head=HEAD+.24 if clear else HEAD
 	var high=tall(j)
 	cap(x,high,z,T,W)
 	for a in [-1,1]:side(x+a*(half+(T/2-half)/2),high/2,z,T/2-half,high,W)
 	side(x,SILL/2,z,half*2,SILL,W)
-	side(x,(HEAD+high)/2,z,half*2,high-HEAD,W)
-	var mid=(SILL+HEAD)/2
-	var tall=HEAD-SILL
+	side(x,(head+high)/2,z,half*2,high-head,W)
+	var mid=(SILL+head)/2
+	var tall=head-SILL
 	for a in [-1,1]:box(WHITE,x+a*(half-.03),mid,z,.06,tall,.15)
-	box(WHITE,x,mid,z,.055,tall,.1)
-	box(WHITE,x,HEAD-.03,z,half*2,.06,.15)
+	if not clear:box(WHITE,x,mid,z,.055,tall,.1)
+	box(WHITE,x,head-.03,z,half*2,.06,.15)
 	box(WHITE,x,SILL+.03,z,half*2,.06,.15)
 	# Repisa y persiana.
 	box(WHITE,x,SILL+.015,z+dir*.2,half*2+.16,.05,.24)
 	var drop=[north,south][0 if j==0 else 1][i]
-	box("dfe4e0",x,HEAD-.05,z+dir*.13,half*2-.02,.1,.1)
-	for k in int(round(drop*tall/.075)):box("eceee6",x,HEAD-.13-k*.075,z+dir*.13,half*2-.06,.05,.02)
+	box("dfe4e0",x,head-.05,z+dir*.13,half*2-.02,.1,.1)
+	for k in int(round(drop*tall/.075)):box("eceee6",x,head-.13-k*.075,z+dir*.13,half*2-.06,.05,.02)
 	pane(Vector3(x,mid,z),Vector3(half*2-.1,tall-.1,.02))
 
 # El pasillo acaba en un ventanal de suelo a techo.
@@ -691,12 +734,8 @@ func dress_beds():
 		var face=(b.y-.5)*T+W/2 if dir==1 else (b.y+1.5)*T-W/2
 		var wood=s.unit=="uci-kpc" and b.y==1 and dir==1
 		if cut:
-			# En la fachada de delante el muro es bajo: el cabecero lleva el suyo.
-			var ahead=face>(rows-1)*T
-			if ahead:
-				side(x,FRONT/2,face+W/2,T,FRONT,W)
-				cap(x,FRONT,face+W/2,T,W)
-			sink=maxf(0.0,2.55-roof(x,face)) if not wood else 0.0
+			# Delante, el cabecero se queda por debajo del ventanal que deja ver la cama.
+			sink=2.55-(SILL if bedside.has(int(b.x)) and dir==-1 and b.y>=rows-3 else minf(2.55,roof(x,face))) if not wood else 0.0
 		if not wood:
 			box(panel,x,1.42,face+dir*.02,2.24,2.1,.05)
 			for k in 9:box("cb925c" if k%2 else "d9a672",x+(k-4)*.246,1.96,face+dir*.055,.215,.94,.03)
@@ -708,7 +747,7 @@ func dress_beds():
 		var r=room(b.x,b.y)
 		if r==null or r.rect.w<4:continue
 		var far=r.rect.y+r.rect.h if dir==1 else r.rect.y-1
-		if tile(b.x,far)!="wall" or (far==rows-1 and south.has(b.x)) or (far==0 and north.has(b.x)):continue
+		if tile(b.x,far)!="wall" or (far==rows-1 and south.has(int(b.x))) or (far==0 and north.has(int(b.x))):continue
 		var z=(far+.5)*T-dir*W/2
 		if s.layout.any(func(o):return o.x==b.x and o.headDown!=b.headDown and room(o.x,o.y)==r):continue
 		hung(2.69,x,z,func():

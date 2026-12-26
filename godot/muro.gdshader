@@ -20,7 +20,7 @@ void fragment(){
 	float s=clamp(fwidth(y)*.7,.002,.06);
 	vec3 c=COLOR.rgb;
 	// En la vista de planta los muros también se ven por fuera: ahí son fachada.
-	bool fuera=andar<.5&&((n.z<-.5&&world_p.z<CASILLA*.5)||(n.x<-.5&&world_p.x<CASILLA*.5));
+	bool fuera=andar<.5&&((n.z<-.5&&world_p.z<CASILLA*.5)||(n.x<-.5&&world_p.x<CASILLA*.5)||(n.z>.5&&world_p.z>extension.y-CASILLA*.5));
 	if(fuera)c=mix(c,listel,smoothstep(.6-s,.6+s,y)*smoothstep(.72+s,.72-s,y));
 	else if(abs(n.y)<.5){
 		// Colinas en tres planos. `x+z` hace que sigan de una pared a la otra sin salto en las esquinas.

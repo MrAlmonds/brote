@@ -335,7 +335,7 @@ func interior(s):
 			match tile:
 				"wall":
 					# En las plantas con camas, los muros los monta recorrido.gd, con todo lo que cuelga de ellos.
-					if common or j==s.tiles.size()-1:cut(wall_piece.bind(s,i,j))
+					if common and not (last=="cafe" and j==s.tiles.size()-1 and not gate_tile(s,i,j)):cut(wall_piece.bind(s,i,j))
 				"door":
 					sliding_door(x,z,j)
 				"sink":
@@ -654,16 +654,18 @@ func theatre(x,z,r):
 	for k in 2:cabinet((r.x+.3+k*.6)*T,(r.y+r.h+.5)*T-.5,1.0,-1)
 
 # Puertas a la calle en la planta baja: detrás de la marquesina principal y de la de Urgencias.
+func gate_tile(s,i,j):
+	return last=="cafe" and j==s.tiles.size()-1 and s.tiles[0].size()>=40 and i in [22,23,24,35,36]
 func gate(s,i,j):
-	if last!="cafe" or j!=s.tiles.size()-1 or s.tiles[0].size()<40:return false
+	if not gate_tile(s,i,j):return false
 	var z=(j+.5)*T
 	if i==23:sliding_door((i+.5)*T,z,j)
 	if i in [22,24]:
 		sliding_glass((i+.5)*T,z)
-	if i in [35,36]:wall_box((i+.5)*T+(-.575 if i==35 else .575),z,1.0,.245,.52)
+	if i in [35,36]:wall_box((i+.5)*T+(-.575 if i==35 else .575),z,1.0,.245,2.1)
 	if i in [23,35]:
 		box("6f7a86",(i+.5)*T+(T/2 if i==35 else 0.0),.02,z-1.1,2.3,.02,1.5)
-	return i in [22,23,24,35,36]
+	return true
 
 func sliding_glass(x,z):
 	for a in [-1,1]:box("c9d3d6",x+a*1.1,1.0,z,.1,2.0,.2)
@@ -2013,7 +2015,7 @@ func need_shell():
 # Lo mismo que se ve a pie, para la vista de planta.
 var mock
 func model_walls(s,common):
-	if common:
+	if common and last!="cafe":
 		if mock:mock.visible=false
 		return
 	if not mock:
@@ -2022,7 +2024,8 @@ func model_walls(s,common):
 		add_child(mock)
 		mock.setup(self)
 		give_sheets(mock)
-	mock.build(s)
+	if common:mock.facade(s)
+	else:mock.build(s)
 	mock.visible=true
 # La lámina de rótulos y la pizarra, que manda la web, son las mismas en las dos vistas.
 var sheets={}
